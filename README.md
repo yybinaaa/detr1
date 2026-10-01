@@ -4,6 +4,34 @@ RT-DETR、DETR、Deformable DETR、DAB-DETR、DN-DETR、DINO 与 YOLO26n 在六�
 由 `detr1`（SEU 服务器 `/home/seu/Desktop/detr` 的代码快照）整理而来：**每个模型一个文件夹，每次版本迭代一个子文件夹**，
 数据、权重、虚拟环境和训练输出仍在服务器原位置，路径没有变。
 
+## 与 detr1 主分支的区别
+
+本分支（`claude/rtdetr1001-restructure-e1fon7`）只调整目录结构和代码写法，**训练行为不变**。
+
+| 方面 | 主分支 | 本分支 |
+|---|---|---|
+| 模型代码 | `repos/<模型>/`、`rtdetr_pytorch/` | `models/<模型>/v1_base/code/` |
+| 训练参数 | `benchmarks/weld_only/configs/<模型>.json`、`rtdetr_native.yml` | `models/<模型>/v1_base/config.json`、`models/rtdetr/v1_base/rtdetr_native.yml` |
+| 上游补丁 | `upstream_patches/`（另有一份重复的 `benchmarks/patches/`） | `models/<模型>/v1_base/upstream.patch`（去掉重复） |
+| YOLO26n | `benchmarks/weld_only/yolo_*.py`、`yolo_config.yaml` | `models/yolo26n/v1_base/` |
+| 训练框架 | `benchmarks/weld_only/train.py`（单文件 438 行，`main()` 约 200 行） | `common/`：拆成 `train.py`、`weld_data.py`、`model_factory.py`、`validation.py`、`checkpointing.py` |
+| 版本迭代 | 不支持 | `--version` 选择 `models/<模型>/<版本>/`，新版本输出到独立目录 |
+| 日志与结果 | 只在服务器 | 新增 `common/collect_results.py`，复制到各版本的 `logs/`、`results/` |
+| 服务器路径 | 写死在多个脚本里 | 集中在 `env/paths.sh`、`common/project_paths.py`，取值相同 |
+| 运行入口 | `benchmarks/weld_only/run.sh` 等 | `scripts/train.sh`、`yolo_run.sh`、`start_queue.sh`、`profile_run.sh` |
+| 环境脚本与依赖 | 根目录、`benchmarks/`、`scripts/` 各处 | `env/`、`env/requirements/` |
+| 数据整理 | `scripts/prepare_*.py`、`remove_validation_duplicates.py` | `data_tools/`（读写的仍是服务器 `data/`） |
+| 自检脚本 | `benchmarks/weld_only/validate_*.py` 等 | `common/checks/`，结果写到服务器 `reports/weld_only/checks/` |
+| 早期七类实验与权重转换 | `benchmarks/`、`scripts/` | `legacy/`（只读存档） |
+| 代码格式 | 大量单行多语句、超长行 | black + ruff（`pyproject.toml`）；官方模型源码不动 |
+
+几个细节：
+
+- `v1_base` 的输出目录名与主分支相同，主分支训练出的 `checkpoint.pth` / `training_pending.pth` 可以直接用本分支恢复。
+- 写入每次训练 `config.json` 的元数据多了 `model_version`、`repository_source` 两项；`repository_patch_sha256` 改为只统计该模型代码目录的 diff。
+- 队列锁文件从代码目录移到服务器 `reports/weld_only/.queue.lock`。
+- 验证方式：在 CPU 上用合成数据，把主分支与本分支的 DETR、DAB-DETR、DN-DETR、RT-DETR 各训练 1 轮，损失、mAP、权重、EMA、优化器状态逐位相同；本分支接着主分支的 checkpoint 继续训练，结果也相同。Deformable DETR、DINO 需要 CUDA 算子，YOLO 需要 ultralytics，未在 CPU 上跑通，建议先在服务器上小规模试跑。
+
 ## 目录
 
 ```
