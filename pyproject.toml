@@ -1,0 +1,36 @@
+# 代码格式配置。只作用于本项目自己的代码；models/*/*/code 下的官方模型源码保持原样
+# （这样 upstream.patch 仍然对得上）。
+#   black . && ruff check .
+[tool.black]
+line-length = 110
+target-version = ["py311"]
+extend-exclude = '''
+^/models/(?!yolo26n/)[^/]+/[^/]+/code/
+'''
+
+[tool.ruff]
+line-length = 110
+target-version = "py311"
+extend-exclude = [
+    "models/rtdetr/*/code",
+    "models/detr/*/code",
+    "models/deformable_detr/*/code",
+    "models/dab_detr/*/code",
+    "models/dn_detr/*/code",
+    "models/dino/*/code",
+]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "W"]
+ignore = ["E402", "E501", "E731", "E741"]
+
+[tool.ruff.lint.isort]
+known-first-party = [
+    "checkpointing",
+    "coco_eval_runner",
+    "early_stopping",
+    "model_factory",
+    "project_paths",
+    "validation",
+    "weld_data",
+]
