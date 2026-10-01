@@ -1,0 +1,129 @@
+{
+  "version": 1,
+  "created_at_utc": "2026-10-01T05:04:41.078527+00:00",
+  "dataset": "/home/seu/Desktop/detr/data/weld_only",
+  "classes": [
+    "overlap",
+    "porosity",
+    "slag",
+    "spatter",
+    "undercut",
+    "weld"
+  ],
+  "models": [
+    "rtdetr",
+    "detr",
+    "deformable_detr",
+    "dab_detr",
+    "dn_detr",
+    "dino",
+    "yolo"
+  ],
+  "checkpoint": "new six-class experiment best validation mAP50-95 checkpoint; use EMA when available, strict model load",
+  "input_shape": [
+    1,
+    3,
+    1280,
+    1280
+  ],
+  "precisions": [
+    "fp32",
+    "autocast_fp16"
+  ],
+  "tf32_allowed": false,
+  "cudnn_benchmark": false,
+  "deployment_fusion": false,
+  "device": "RTX 4090 (verified at measurement time)",
+  "gpu_idle_requirement": "No other nvidia-smi compute PIDs and three utilization samples <=10 percent. Profiles run between training jobs, never concurrently with training.",
+  "process_isolation": "Each model and precision measured in fresh subprocess; no allocator cache inherited across precision/model.",
+  "warmup_per_scope": 20,
+  "timed_samples_per_scope": 100,
+  "sampling": "Up to 100 evenly spaced validation image IDs after sorting by image ID. RAM-resident decoded images; source lists and annotation SHA256 stored.",
+  "latency": {
+    "scopes": [
+      "model_forward",
+      "decoded_image_to_cpu_detections"
+    ],
+    "statistics": [
+      "mean_ms",
+      "p50_ms",
+      "p95_ms",
+      "std_ms",
+      "min_ms",
+      "max_ms",
+      "fps"
+    ],
+    "wall_timer": "perf_counter with torch.cuda.synchronize before and after each request",
+    "gpu_timer": "CUDA events for model forward only; GPU stream elapsed reported separately",
+    "fps": "1000 / mean synchronized per-image wall milliseconds, batch=1; not maximum asynchronous throughput",
+    "forward": "Already preprocessed GPU tensor -> native model outputs. Excludes preprocessing, H2D, postprocess and D2H.",
+    "pipeline": "Decoded host-RAM RGB PIL -> CPU native preprocessing -> H2D -> forward -> float32 native bbox postprocess/YOLO NMS -> CPU detection tensors.",
+    "excluded": [
+      "disk I/O",
+      "image decoding",
+      "network transport",
+      "visualization",
+      "COCO metric calculation"
+    ],
+    "preprocessing": {
+      "detr_family": "CPU PIL bilinear square resize, float/255, ImageNet mean/std normalize",
+      "rtdetr": "CPU PIL bilinear square resize, float/255",
+      "yolo": "Ultralytics LetterBox(auto=False) preserving aspect ratio and square padding, RGB float/255"
+    },
+    "postprocessing": {
+      "rtdetr": "native top-k with original target size width,height",
+      "detr_family": "native bbox processor with original size height,width",
+      "yolo": {
+        "confidence": 0.25,
+        "iou": 0.7,
+        "max_det": 300,
+        "scope": "NMS and original-coordinate scaling",
+        "end2end": "Runtime checkpoint controls native NMS-free confidence filter vs NMS; branch is recorded"
+      }
+    },
+    "comparison_limit": "Forward input size/batch/device/precision are common; native preprocessing/postprocessing differ by architecture, documented separately."
+  },
+  "memory": {
+    "allocated": "PyTorch max_memory_allocated after warmup, includes model buffers/parameters, one input and temporaries",
+    "reserved": "PyTorch max_memory_reserved includes allocator cache",
+    "nvidia_smi": "own process memory sampled before and after each measured scope, includes CUDA context; observed maximum is not a continuous true peak",
+    "excludes": [
+      "optimizer",
+      "EMA replica",
+      "other processes"
+    ]
+  },
+  "parameters": "sum(p.numel() for p in model.parameters()) of actual six-class inference model, total including frozen parameters; trainable count separately recorded",
+  "flops": {
+    "gflops": null,
+    "complete": false,
+    "reason": "No validated complete FLOP counter for all native graphs including custom deformable attention. Do not present partial conv/matmul counts as complete model GFLOPs.",
+    "optional_partial_counter": "torch.profiler with_flops; count supported conv/mm/bmm operators, 2 FLOPs per multiply plus add, record operator list and omissions"
+  },
+  "environment": "Reuse model existing environment; Python/torch/torchvision/Ultralytics/driver/CUDA/GPU clocks and power limit recorded, no packages installed for measurement",
+  "outputs": "reports/weld_only/performance/{model}.json plus precision worker logs and summary.csv",
+  "failure_policy": "Failure/occupied GPU gives nonzero exit; no fabricated performance numbers; failed worker report includes traceback",
+  "cpu_validation": "--check validates paths/dataset/config without torch/CUDA; --check --check-load additionally builds actual six-class model and strictly loads EMA/model state on CPU, asserting no CUDA initialization",
+  "entrypoint": "python benchmarks/weld_only/profile_models.py --model MODEL --checkpoint NEW_SIX_CLASS_BEST [--config RTDETR_YAML]",
+  "manifest_schema": {
+    "models": [
+      {
+        "model": "detr",
+        "checkpoint": "/absolute/path/to/new/best.pth",
+        "python": "/model/environment/bin/python",
+        "config": null,
+        "environment": {}
+      }
+    ]
+  },
+  "finite_check": "All nested floating warmup/timed outputs checked outside timing windows; nonfinite precision report fails, remaining precision still runs",
+  "cpu_validation_completed": {
+    "syntax_compile": true,
+    "statistics_and_csv": true,
+    "strict_six_class_ema_load_without_cuda": [
+      "rtdetr",
+      "dino"
+    ],
+    "dataset_validation_images": 349
+  }
+}

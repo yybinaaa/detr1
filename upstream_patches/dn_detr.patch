@@ -1,0 +1,321 @@
+diff --git a/models/DN_DAB_DETR/DABDETR.py b/models/DN_DAB_DETR/DABDETR.py
+index 5ec3bb2..b0e2095 100755
+--- a/models/DN_DAB_DETR/DABDETR.py
++++ b/models/DN_DAB_DETR/DABDETR.py
+@@ -481,7 +481,7 @@ def build_DABDETR(args):
+     # you should pass `num_classes` to be 2 (max_obj_id + 1).
+     # For more details on this, check the following discussion
+     # https://github.com/facebookresearch/detr/issues/108#issuecomment-650269223
+-    num_classes = 20 if args.dataset_file != 'coco' else 91
++    num_classes = getattr(args, 'num_classes', 20 if args.dataset_file != 'coco' else 91)
+     if args.dataset_file == "coco_panoptic":
+         # for panoptic, we just add a num_classes that is large enough to hold
+         # max_obj_id + 1, but the exact value doesn't really matter
+diff --git a/models/DN_DAB_DETR/attention.py b/models/DN_DAB_DETR/attention.py
+index 157d58a..4b82ec3 100755
+--- a/models/DN_DAB_DETR/attention.py
++++ b/models/DN_DAB_DETR/attention.py
+@@ -358,7 +358,17 @@ def multi_head_attention_forward(query: Tensor,
+         if key_padding_mask is not None:
+             key_padding_mask = pad(key_padding_mask, (0, 1))
+ 
+-    attn_output_weights = torch.bmm(q, k.transpose(1, 2))
++    # Preserve AMP elsewhere, but compute attention scores in FP32 to avoid FP16 overflow.
++    with torch.cuda.amp.autocast(enabled=False):
++        score_q = q.float() if q.dtype in (torch.float16, torch.bfloat16) else q
++        score_k = k.float() if k.dtype in (torch.float16, torch.bfloat16) else k
++        attn_output_weights = torch.bmm(score_q, score_k.transpose(1, 2))
++    global _reported_fp16_score_overflow
++    if q.dtype == torch.float16 and not globals().get('_reported_fp16_score_overflow', False):
++        peak_score = attn_output_weights.detach().abs().max().item()
++        if peak_score > torch.finfo(torch.float16).max:
++            print('FP32_ATTENTION_PREVENTED_FP16_OVERFLOW', peak_score, flush=True)
++            _reported_fp16_score_overflow = True
+     assert list(attn_output_weights.size()) == [bsz * num_heads, tgt_len, src_len]
+ 
+     if attn_mask is not None:
+diff --git a/models/dn_dab_deformable_detr/dab_deformable_detr.py b/models/dn_dab_deformable_detr/dab_deformable_detr.py
+index 816164e..b2a19e9 100644
+--- a/models/dn_dab_deformable_detr/dab_deformable_detr.py
++++ b/models/dn_dab_deformable_detr/dab_deformable_detr.py
+@@ -511,7 +511,7 @@ class MLP(nn.Module):
+ 
+ 
+ def build_dab_deformable_detr(args):
+-    num_classes = 20 if args.dataset_file != 'coco' else 91
++    num_classes = getattr(args, 'num_classes', 20 if args.dataset_file != 'coco' else 91)
+     if args.dataset_file == "coco_panoptic":
+         num_classes = 250
+     device = torch.device(args.device)
+diff --git a/models/dn_dab_deformable_detr/ops/functions/ms_deform_attn_func.py b/models/dn_dab_deformable_detr/ops/functions/ms_deform_attn_func.py
+index 8c5df8c..8622562 100644
+--- a/models/dn_dab_deformable_detr/ops/functions/ms_deform_attn_func.py
++++ b/models/dn_dab_deformable_detr/ops/functions/ms_deform_attn_func.py
+@@ -20,6 +20,7 @@ import MultiScaleDeformableAttention as MSDA
+ 
+ class MSDeformAttnFunction(Function):
+     @staticmethod
++    @torch.cuda.amp.custom_fwd(cast_inputs=torch.float32)
+     def forward(ctx, value, value_spatial_shapes, value_level_start_index, sampling_locations, attention_weights, im2col_step):
+         ctx.im2col_step = im2col_step
+         output = MSDA.ms_deform_attn_forward(
+@@ -29,7 +30,9 @@ class MSDeformAttnFunction(Function):
+ 
+     @staticmethod
+     @once_differentiable
++    @torch.cuda.amp.custom_bwd
+     def backward(ctx, grad_output):
++        grad_output = grad_output.contiguous()
+         value, value_spatial_shapes, value_level_start_index, sampling_locations, attention_weights = ctx.saved_tensors
+         grad_value, grad_sampling_loc, grad_attn_weight = \
+             MSDA.ms_deform_attn_backward(
+diff --git a/models/dn_dab_deformable_detr/ops/src/cpu/ms_deform_attn_cpu.cpp b/models/dn_dab_deformable_detr/ops/src/cpu/ms_deform_attn_cpu.cpp
+index e1bf854..b78f220 100644
+--- a/models/dn_dab_deformable_detr/ops/src/cpu/ms_deform_attn_cpu.cpp
++++ b/models/dn_dab_deformable_detr/ops/src/cpu/ms_deform_attn_cpu.cpp
+@@ -11,7 +11,7 @@
+ #include <vector>
+ 
+ #include <ATen/ATen.h>
+-#include <ATen/cuda/CUDAContext.h>
++#include <c10/cuda/CUDAStream.h>
+ 
+ 
+ at::Tensor
+diff --git a/models/dn_dab_deformable_detr/ops/src/cuda/ms_deform_attn_cuda.cu b/models/dn_dab_deformable_detr/ops/src/cuda/ms_deform_attn_cuda.cu
+index d6d5836..51f2617 100644
+--- a/models/dn_dab_deformable_detr/ops/src/cuda/ms_deform_attn_cuda.cu
++++ b/models/dn_dab_deformable_detr/ops/src/cuda/ms_deform_attn_cuda.cu
+@@ -12,7 +12,7 @@
+ #include "cuda/ms_deform_im2col_cuda.cuh"
+ 
+ #include <ATen/ATen.h>
+-#include <ATen/cuda/CUDAContext.h>
++#include <c10/cuda/CUDAStream.h>
+ #include <cuda.h>
+ #include <cuda_runtime.h>
+ 
+@@ -62,7 +62,7 @@ at::Tensor ms_deform_attn_cuda_forward(
+     {
+         auto columns = output_n.select(0, n);
+         AT_DISPATCH_FLOATING_TYPES(value.type(), "ms_deform_attn_forward_cuda", ([&] {
+-            ms_deformable_im2col_cuda(at::cuda::getCurrentCUDAStream(),
++            ms_deformable_im2col_cuda(c10::cuda::getCurrentCUDAStream(),
+                 value.data<scalar_t>() + n * im2col_step_ * per_value_size,
+                 spatial_shapes.data<int64_t>(),
+                 level_start_index.data<int64_t>(),
+@@ -132,7 +132,7 @@ std::vector<at::Tensor> ms_deform_attn_cuda_backward(
+     {
+         auto grad_output_g = grad_output_n.select(0, n);
+         AT_DISPATCH_FLOATING_TYPES(value.type(), "ms_deform_attn_backward_cuda", ([&] {
+-            ms_deformable_col2im_cuda(at::cuda::getCurrentCUDAStream(),
++            ms_deformable_col2im_cuda(c10::cuda::getCurrentCUDAStream(),
+                                     grad_output_g.data<scalar_t>(),
+                                     value.data<scalar_t>() + n * im2col_step_ * per_value_size,
+                                     spatial_shapes.data<int64_t>(),
+diff --git a/models/dn_dab_deformable_detr/ops/src/cuda/ms_deform_im2col_cuda.cuh b/models/dn_dab_deformable_detr/ops/src/cuda/ms_deform_im2col_cuda.cuh
+index 6bc2acb..de9fb45 100644
+--- a/models/dn_dab_deformable_detr/ops/src/cuda/ms_deform_im2col_cuda.cuh
++++ b/models/dn_dab_deformable_detr/ops/src/cuda/ms_deform_im2col_cuda.cuh
+@@ -14,9 +14,9 @@
+ #include <cstring>
+ 
+ #include <ATen/ATen.h>
+-#include <ATen/cuda/CUDAContext.h>
++#include <c10/cuda/CUDAStream.h>
+ 
+-#include <THC/THCAtomics.cuh>
++#include <ATen/cuda/Atomic.cuh>
+ 
+ #define CUDA_KERNEL_LOOP(i, n)                          \
+   for (int i = blockIdx.x * blockDim.x + threadIdx.x;   \
+diff --git a/models/dn_dab_deformable_detr_deformable_encoder_only/dabdeformabledetrv0.py b/models/dn_dab_deformable_detr_deformable_encoder_only/dabdeformabledetrv0.py
+index 3b4634b..574b8ee 100644
+--- a/models/dn_dab_deformable_detr_deformable_encoder_only/dabdeformabledetrv0.py
++++ b/models/dn_dab_deformable_detr_deformable_encoder_only/dabdeformabledetrv0.py
+@@ -570,7 +570,7 @@ def build_dab_deformable_detr_deformable_encoder_only(args):
+     # you should pass `num_classes` to be 2 (max_obj_id + 1).
+     # For more details on this, check the following discussion
+     # https://github.com/facebookresearch/detr/issues/108#issuecomment-650269223
+-    num_classes = 20 if args.dataset_file != 'coco' else 91
++    num_classes = getattr(args, 'num_classes', 20 if args.dataset_file != 'coco' else 91)
+     if args.dataset_file == "coco_panoptic":
+         # for panoptic, we just add a num_classes that is large enough to hold
+         # max_obj_id + 1, but the exact value doesn't really matter
+diff --git a/models/dn_dab_deformable_detr_deformable_encoder_only/ops/functions/ms_deform_attn_func.py b/models/dn_dab_deformable_detr_deformable_encoder_only/ops/functions/ms_deform_attn_func.py
+index 8c5df8c..8622562 100644
+--- a/models/dn_dab_deformable_detr_deformable_encoder_only/ops/functions/ms_deform_attn_func.py
++++ b/models/dn_dab_deformable_detr_deformable_encoder_only/ops/functions/ms_deform_attn_func.py
+@@ -20,6 +20,7 @@ import MultiScaleDeformableAttention as MSDA
+ 
+ class MSDeformAttnFunction(Function):
+     @staticmethod
++    @torch.cuda.amp.custom_fwd(cast_inputs=torch.float32)
+     def forward(ctx, value, value_spatial_shapes, value_level_start_index, sampling_locations, attention_weights, im2col_step):
+         ctx.im2col_step = im2col_step
+         output = MSDA.ms_deform_attn_forward(
+@@ -29,7 +30,9 @@ class MSDeformAttnFunction(Function):
+ 
+     @staticmethod
+     @once_differentiable
++    @torch.cuda.amp.custom_bwd
+     def backward(ctx, grad_output):
++        grad_output = grad_output.contiguous()
+         value, value_spatial_shapes, value_level_start_index, sampling_locations, attention_weights = ctx.saved_tensors
+         grad_value, grad_sampling_loc, grad_attn_weight = \
+             MSDA.ms_deform_attn_backward(
+diff --git a/models/dn_dab_deformable_detr_deformable_encoder_only/ops/src/cpu/ms_deform_attn_cpu.cpp b/models/dn_dab_deformable_detr_deformable_encoder_only/ops/src/cpu/ms_deform_attn_cpu.cpp
+index e1bf854..b78f220 100644
+--- a/models/dn_dab_deformable_detr_deformable_encoder_only/ops/src/cpu/ms_deform_attn_cpu.cpp
++++ b/models/dn_dab_deformable_detr_deformable_encoder_only/ops/src/cpu/ms_deform_attn_cpu.cpp
+@@ -11,7 +11,7 @@
+ #include <vector>
+ 
+ #include <ATen/ATen.h>
+-#include <ATen/cuda/CUDAContext.h>
++#include <c10/cuda/CUDAStream.h>
+ 
+ 
+ at::Tensor
+diff --git a/models/dn_dab_deformable_detr_deformable_encoder_only/ops/src/cuda/ms_deform_attn_cuda.cu b/models/dn_dab_deformable_detr_deformable_encoder_only/ops/src/cuda/ms_deform_attn_cuda.cu
+index d6d5836..51f2617 100644
+--- a/models/dn_dab_deformable_detr_deformable_encoder_only/ops/src/cuda/ms_deform_attn_cuda.cu
++++ b/models/dn_dab_deformable_detr_deformable_encoder_only/ops/src/cuda/ms_deform_attn_cuda.cu
+@@ -12,7 +12,7 @@
+ #include "cuda/ms_deform_im2col_cuda.cuh"
+ 
+ #include <ATen/ATen.h>
+-#include <ATen/cuda/CUDAContext.h>
++#include <c10/cuda/CUDAStream.h>
+ #include <cuda.h>
+ #include <cuda_runtime.h>
+ 
+@@ -62,7 +62,7 @@ at::Tensor ms_deform_attn_cuda_forward(
+     {
+         auto columns = output_n.select(0, n);
+         AT_DISPATCH_FLOATING_TYPES(value.type(), "ms_deform_attn_forward_cuda", ([&] {
+-            ms_deformable_im2col_cuda(at::cuda::getCurrentCUDAStream(),
++            ms_deformable_im2col_cuda(c10::cuda::getCurrentCUDAStream(),
+                 value.data<scalar_t>() + n * im2col_step_ * per_value_size,
+                 spatial_shapes.data<int64_t>(),
+                 level_start_index.data<int64_t>(),
+@@ -132,7 +132,7 @@ std::vector<at::Tensor> ms_deform_attn_cuda_backward(
+     {
+         auto grad_output_g = grad_output_n.select(0, n);
+         AT_DISPATCH_FLOATING_TYPES(value.type(), "ms_deform_attn_backward_cuda", ([&] {
+-            ms_deformable_col2im_cuda(at::cuda::getCurrentCUDAStream(),
++            ms_deformable_col2im_cuda(c10::cuda::getCurrentCUDAStream(),
+                                     grad_output_g.data<scalar_t>(),
+                                     value.data<scalar_t>() + n * im2col_step_ * per_value_size,
+                                     spatial_shapes.data<int64_t>(),
+diff --git a/models/dn_dab_deformable_detr_deformable_encoder_only/ops/src/cuda/ms_deform_im2col_cuda.cuh b/models/dn_dab_deformable_detr_deformable_encoder_only/ops/src/cuda/ms_deform_im2col_cuda.cuh
+index 6bc2acb..de9fb45 100644
+--- a/models/dn_dab_deformable_detr_deformable_encoder_only/ops/src/cuda/ms_deform_im2col_cuda.cuh
++++ b/models/dn_dab_deformable_detr_deformable_encoder_only/ops/src/cuda/ms_deform_im2col_cuda.cuh
+@@ -14,9 +14,9 @@
+ #include <cstring>
+ 
+ #include <ATen/ATen.h>
+-#include <ATen/cuda/CUDAContext.h>
++#include <c10/cuda/CUDAStream.h>
+ 
+-#include <THC/THCAtomics.cuh>
++#include <ATen/cuda/Atomic.cuh>
+ 
+ #define CUDA_KERNEL_LOOP(i, n)                          \
+   for (int i = blockIdx.x * blockDim.x + threadIdx.x;   \
+diff --git a/models/dn_dab_dino_deformable_detr/dab_deformable_detr.py b/models/dn_dab_dino_deformable_detr/dab_deformable_detr.py
+index a7eca9a..5d7dc59 100644
+--- a/models/dn_dab_dino_deformable_detr/dab_deformable_detr.py
++++ b/models/dn_dab_dino_deformable_detr/dab_deformable_detr.py
+@@ -527,7 +527,7 @@ class MLP(nn.Module):
+ 
+ 
+ def build_dab_dino_deformable_detr(args):
+-    num_classes = 20 if args.dataset_file != 'coco' else 91
++    num_classes = getattr(args, 'num_classes', 20 if args.dataset_file != 'coco' else 91)
+     if args.dataset_file == "coco_panoptic":
+         num_classes = 250
+     device = torch.device(args.device)
+diff --git a/models/dn_dab_dino_deformable_detr/ops/functions/ms_deform_attn_func.py b/models/dn_dab_dino_deformable_detr/ops/functions/ms_deform_attn_func.py
+index 8c5df8c..8622562 100644
+--- a/models/dn_dab_dino_deformable_detr/ops/functions/ms_deform_attn_func.py
++++ b/models/dn_dab_dino_deformable_detr/ops/functions/ms_deform_attn_func.py
+@@ -20,6 +20,7 @@ import MultiScaleDeformableAttention as MSDA
+ 
+ class MSDeformAttnFunction(Function):
+     @staticmethod
++    @torch.cuda.amp.custom_fwd(cast_inputs=torch.float32)
+     def forward(ctx, value, value_spatial_shapes, value_level_start_index, sampling_locations, attention_weights, im2col_step):
+         ctx.im2col_step = im2col_step
+         output = MSDA.ms_deform_attn_forward(
+@@ -29,7 +30,9 @@ class MSDeformAttnFunction(Function):
+ 
+     @staticmethod
+     @once_differentiable
++    @torch.cuda.amp.custom_bwd
+     def backward(ctx, grad_output):
++        grad_output = grad_output.contiguous()
+         value, value_spatial_shapes, value_level_start_index, sampling_locations, attention_weights = ctx.saved_tensors
+         grad_value, grad_sampling_loc, grad_attn_weight = \
+             MSDA.ms_deform_attn_backward(
+diff --git a/models/dn_dab_dino_deformable_detr/ops/src/cpu/ms_deform_attn_cpu.cpp b/models/dn_dab_dino_deformable_detr/ops/src/cpu/ms_deform_attn_cpu.cpp
+index e1bf854..b78f220 100644
+--- a/models/dn_dab_dino_deformable_detr/ops/src/cpu/ms_deform_attn_cpu.cpp
++++ b/models/dn_dab_dino_deformable_detr/ops/src/cpu/ms_deform_attn_cpu.cpp
+@@ -11,7 +11,7 @@
+ #include <vector>
+ 
+ #include <ATen/ATen.h>
+-#include <ATen/cuda/CUDAContext.h>
++#include <c10/cuda/CUDAStream.h>
+ 
+ 
+ at::Tensor
+diff --git a/models/dn_dab_dino_deformable_detr/ops/src/cuda/ms_deform_attn_cuda.cu b/models/dn_dab_dino_deformable_detr/ops/src/cuda/ms_deform_attn_cuda.cu
+index d6d5836..51f2617 100644
+--- a/models/dn_dab_dino_deformable_detr/ops/src/cuda/ms_deform_attn_cuda.cu
++++ b/models/dn_dab_dino_deformable_detr/ops/src/cuda/ms_deform_attn_cuda.cu
+@@ -12,7 +12,7 @@
+ #include "cuda/ms_deform_im2col_cuda.cuh"
+ 
+ #include <ATen/ATen.h>
+-#include <ATen/cuda/CUDAContext.h>
++#include <c10/cuda/CUDAStream.h>
+ #include <cuda.h>
+ #include <cuda_runtime.h>
+ 
+@@ -62,7 +62,7 @@ at::Tensor ms_deform_attn_cuda_forward(
+     {
+         auto columns = output_n.select(0, n);
+         AT_DISPATCH_FLOATING_TYPES(value.type(), "ms_deform_attn_forward_cuda", ([&] {
+-            ms_deformable_im2col_cuda(at::cuda::getCurrentCUDAStream(),
++            ms_deformable_im2col_cuda(c10::cuda::getCurrentCUDAStream(),
+                 value.data<scalar_t>() + n * im2col_step_ * per_value_size,
+                 spatial_shapes.data<int64_t>(),
+                 level_start_index.data<int64_t>(),
+@@ -132,7 +132,7 @@ std::vector<at::Tensor> ms_deform_attn_cuda_backward(
+     {
+         auto grad_output_g = grad_output_n.select(0, n);
+         AT_DISPATCH_FLOATING_TYPES(value.type(), "ms_deform_attn_backward_cuda", ([&] {
+-            ms_deformable_col2im_cuda(at::cuda::getCurrentCUDAStream(),
++            ms_deformable_col2im_cuda(c10::cuda::getCurrentCUDAStream(),
+                                     grad_output_g.data<scalar_t>(),
+                                     value.data<scalar_t>() + n * im2col_step_ * per_value_size,
+                                     spatial_shapes.data<int64_t>(),
+diff --git a/models/dn_dab_dino_deformable_detr/ops/src/cuda/ms_deform_im2col_cuda.cuh b/models/dn_dab_dino_deformable_detr/ops/src/cuda/ms_deform_im2col_cuda.cuh
+index 6bc2acb..de9fb45 100644
+--- a/models/dn_dab_dino_deformable_detr/ops/src/cuda/ms_deform_im2col_cuda.cuh
++++ b/models/dn_dab_dino_deformable_detr/ops/src/cuda/ms_deform_im2col_cuda.cuh
+@@ -14,9 +14,9 @@
+ #include <cstring>
+ 
+ #include <ATen/ATen.h>
+-#include <ATen/cuda/CUDAContext.h>
++#include <c10/cuda/CUDAStream.h>
+ 
+-#include <THC/THCAtomics.cuh>
++#include <ATen/cuda/Atomic.cuh>
+ 
+ #define CUDA_KERNEL_LOOP(i, n)                          \
+   for (int i = blockIdx.x * blockDim.x + threadIdx.x;   \

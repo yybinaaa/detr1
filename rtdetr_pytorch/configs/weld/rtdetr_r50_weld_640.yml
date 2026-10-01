@@ -1,0 +1,57 @@
+__include__:
+  - ../rtdetr/rtdetr_r50vd_6x_coco.yml
+
+# Original YOLO IDs are preserved in the generated COCO categories.
+num_classes: 7
+remap_mscoco_category: False
+epoches: 72
+use_amp: True
+use_ema: True
+sync_bn: False
+log_step: 10
+checkpoint_step: 10
+clip_max_norm: 0.1
+output_dir: /home/seu/Desktop/detr/outputs/rtdetr_r50_weld
+
+# Fixed resolution bounds GPU memory and keeps evaluation consistent.
+RTDETR:
+  multi_scale: null
+PResNet:
+  pretrained: False
+lr_scheduler:
+  type: MultiStepLR
+  milestones: [60]
+  gamma: 0.1
+
+train_dataloader:
+  batch_size: 8
+  num_workers: 8
+  pin_memory: True
+  persistent_workers: True
+  prefetch_factor: 2
+  shuffle: True
+  drop_last: True
+  dataset:
+    img_folder: /home/seu/Desktop/detr/data/weld/images/train
+    ann_file: /home/seu/Desktop/detr/data/weld/annotations/instances_train.json
+    transforms:
+      type: Compose
+      ops:
+        - {type: Resize, size: [640, 640]}
+        - {type: RandomPhotometricDistort, p: 0.5}
+        - {type: RandomHorizontalFlip, p: 0.5}
+        - {type: ToImageTensor}
+        - {type: ConvertDtype}
+        - {type: ConvertBox, out_fmt: cxcywh, normalize: True}
+
+val_dataloader:
+  batch_size: 8
+  num_workers: 4
+  pin_memory: True
+  persistent_workers: True
+  prefetch_factor: 2
+  shuffle: False
+  drop_last: False
+  dataset:
+    img_folder: /home/seu/Desktop/detr/data/weld/images/val
+    ann_file: /home/seu/Desktop/detr/data/weld/annotations/instances_val.json
