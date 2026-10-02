@@ -64,6 +64,7 @@ def launch(a, exp, fingerprint, out):
     resume_guard.preflight(
         out, exp, a.seed, cfg, fingerprint,
         resume=out / 'weights/last.pt' if a.resume else None, smoke=a.smoke)
+    archived = None if a.resume else resume_guard.archive_unstarted_attempt(out)
     out.mkdir(parents=True, exist_ok=True)
     config_path = out / 'experiment_config/yolo_config.yaml'
     config_path.parent.mkdir(parents=True, exist_ok=True)
@@ -72,8 +73,9 @@ def launch(a, exp, fingerprint, out):
         'experiment': exp, 'seed': a.seed, 'epochs': cfg['train']['epochs'],
         'physical_batch': cfg['train']['batch'], 'nbs': cfg['train']['nbs'],
         'note': 'run_report.json "model" is hard-coded to yolo26n by yolo_train.py; this file names the real model',
-        'split_fingerprint': fingerprint, 'smoke': a.smoke, 'environment': common.environment_record(),
-        'command': sys.argv})
+        'split_fingerprint': fingerprint, 'split_manifest_sha256': common.split_manifest_sha256(),
+        'smoke': a.smoke, 'environment': common.environment_record(),
+        'command': sys.argv, 'archived_unstarted_attempt': str(archived) if archived else None})
     argv = [sys.executable, str(YOLO_TRAIN), '--config', str(config_path), '--output', str(out), '--skip-coco-eval']
     if a.resume:
         argv.append('--resume')

@@ -47,8 +47,10 @@ bash rtdetr_vs_yolo26/run.sh summarize
 - 错误 seed、实验、数据、预训练权重或模型配置的断点会在写入运行文件前失败。恢复时保留有效 batch；显式延长轮次且 LR 降点尚未到达时才允许移动未来降点。
 - 训练、预测、完整评估、导出、校准和构建均检查冻结数据的图片内容与标注哈希。
 - 标注框使用容差内的一对一匹配，避免浮点排序误报；本服务器的 EXIF=0 已核对 PIL/OpenCV 解码逐像素一致，按未指定方向处理，实际旋转/镜像方向仍会拒绝。
+- 训练在保存第一个断点前崩溃时，可用原命令（不加 `--resume`）直接重跑：只含本实验同一 seed 元数据、没有任何断点或结果的目录会被整体移入 `.aborted_<n>/` 后重新开始，不删除任何文件；目录里一旦有 checkpoint、metrics.jsonl、weights/、results.csv 等训练状态，仍必须用 `--resume` 或新目录。
+- 每个运行和预测文件记录 `split_manifest_sha256`（冻结清单保留在服务器、不进 git），以及运行时实算的代码哈希 `code_sha256`；`INTEGRATION.json` 只记录版本标签和当前代码是否仍与其中的哈希一致。
 - 新训练入口使用输出目录之外的 launcher 锁，并检查原训练器 `.run.lock`；YOLO 跨进程替换仍保留锁，活跃训练的元数据不会被第二个入口改写。
-- TensorRT 构建与评估要求完整 ONNX FP32 指标核对通过，绑定 checkpoint、ONNX、预测、数据和指标文件；容差最大 `1e-4`，即 0.01 个百分点。子集试跑不能授权构建。
+- TensorRT 构建与评估要求完整 ONNX FP32 指标核对通过，绑定 checkpoint、ONNX、预测、数据和指标文件；默认容差总体 `1e-3`（0.1 个百分点）、单类 `1e-2`（1 个百分点），可用 `--fp32-tolerance` / `--fp32-class-tolerance` 调整，上限 `2e-2`；每项实际差值都记入 `fp32_verification.json`。子集试跑不能授权构建。
 
 ## 训练协议
 

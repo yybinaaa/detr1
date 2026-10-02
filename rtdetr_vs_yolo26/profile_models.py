@@ -164,11 +164,11 @@ def main():
     if r50 and len(yolo) == 2:
         for key in ['params_m', 'gflops']:
             lo, hi = yolo['A4'][key], yolo['A5'][key]
-            if key == 'gflops':
-                verdict = 'partial-work diagnostic; cannot verify total compute matching'
-            else:
-                verdict = 'brackets R50' if lo < r50[key] < hi else 'does NOT bracket R50: adjust YOLO scales (doc 4.1)'
-            scope = 'partial counted work only, total FLOPs unverified' if key == 'gflops' else 'parameter count'
+            # Doc 4.1 / checklist: params AND GFLOPs of YOLO26-l/x must bracket R50. Both families
+            # are counted by the same flops.py (doc 3.5: one tool, one convention), so the
+            # partial counts are comparable for this check even though they are not totals.
+            verdict = 'brackets R50' if lo < r50[key] < hi else 'does NOT bracket R50: adjust YOLO scales (doc 4.1)'
+            scope = 'partial GFLOPs, same counter for both families' if key == 'gflops' else 'parameter count'
             print(f'YOLO26-l/x {key} ({scope}): {lo:.2f} / {hi:.2f} vs R50 {r50[key]:.2f} -> {verdict}')
     print('PROFILE_WRITTEN', a.output)
 

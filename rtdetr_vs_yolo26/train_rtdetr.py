@@ -54,15 +54,19 @@ def launch(a, exp, smoke, fingerprint, out):
     recovery = resume_guard.preflight(
         out, exp, a.seed, cfg, fingerprint, resume=resume, smoke=smoke,
         explicit_epochs=a.epochs is not None, explicit_lr_drop=a.lr_drop is not None)
+    archived = None if resume else resume_guard.archive_unstarted_attempt(out)
     cfg_dir, cfg = rtdetr_lib.prepare_config_dir(exp, a.seed, out, config=cfg)
     rtdetr_lib.configure(exp, cfg_dir, resume_config=cfg if recovery else None)
     common.save_json(out / 'comparison_run.json', {
         'experiment': exp, 'seed': a.seed, 'epochs': cfg['epochs'], 'lr_drop': cfg['lr_drop'],
         'physical_batch': cfg['batch_size'], 'effective_batch': cfg['effective_batch_size'],
-        'split_fingerprint': fingerprint, 'smoke': smoke, 'environment': common.environment_record(),
-        'command': sys.argv, 'resumed_from': str(resume) if resume else None})
-    argv = ['train.py', '--model', 'rtdetr', '--output', str(out), '--init', 'coco',
-            '--seed', str(a.seed), '--early-stop-patience', '0']
+        'split_fingerprint': fingerprint, 'split_manifest_sha256': common.split_manifest_sha256(),
+        'smoke': smoke, 'environment': common.environment_record(),
+        'command': sys.argv, 'resumed_from': str(resume) if resume else None,
+        'archived_unstarted_attempt': str(archived) if archived else None})
+    # benchmarks/weld_only/train.py has no --seed option; it reads cfg['seed'] from the
+    # generated experiment_config/configs/rtdetr.json written above.
+    argv = ['train.py', '--model', 'rtdetr', '--output', str(out), '--init', 'coco', '--early-stop-patience', '0']
     if a.resume:
         argv += ['--resume', str(common.resolve(a.resume))]
     if a.max_train_batches:

@@ -42,6 +42,16 @@ class ImageIntegrityTests(unittest.TestCase):
         with self.assertRaisesRegex(SystemExit, 'images/val'):
             common.verify_split()
 
+    def test_repeated_checks_hash_each_unchanged_image_once(self):
+        common.verify_split()
+        with patch.object(common, 'sha256', wraps=common.sha256) as hashed:
+            common.verify_split()
+        image_reads = [c for c in hashed.call_args_list if '/images/' in str(c.args[0])]
+        self.assertEqual(image_reads, [])
+        (common.DATA_ROOT / 'images/val/image.jpg').write_bytes(b'xxx')
+        with self.assertRaisesRegex(SystemExit, 'images/val'):
+            common.verify_split()
+
     def test_new_image_is_rejected(self):
         (common.DATA_ROOT / 'images/train/extra.jpg').write_bytes(b'extra')
         with self.assertRaisesRegex(SystemExit, 'images/train'):
@@ -92,12 +102,29 @@ class FP32BindingTests(unittest.TestCase):
 
     def test_one_class_mismatch_blocks_build(self):
         metric = json.loads(self.candidate.read_text())
-        metric['per_class']['porosity']['ar100'] += .001
+        metric['per_class']['porosity']['ar100'] += .011
         common.save_json(self.candidate, metric)
         with self.assertRaisesRegex(ValueError, 'porosity.ar100'):
             verify_fp32(self.run, self.candidate)
         with self.assertRaisesRegex(ValueError, 'has not passed'):
             require_verified_fp32(self.run)
+
+    def test_small_backend_noise_passes_and_is_recorded(self):
+        metric = json.loads(self.candidate.read_text())
+        metric['ap50_95'] += .0009
+        metric['per_class']['undercut']['ap50_95'] -= .009
+        common.save_json(self.candidate, metric)
+        report = verify_fp32(self.run, self.candidate)
+        self.assertEqual(report['status'], 'passed')
+        self.assertAlmostEqual(report['max_abs_delta_overall'], .0009)
+        self.assertAlmostEqual(report['max_abs_delta_class'], .009)
+
+    def test_overall_mismatch_blocks_build(self):
+        metric = json.loads(self.candidate.read_text())
+        metric['ap50'] -= .002
+        common.save_json(self.candidate, metric)
+        with self.assertRaisesRegex(ValueError, 'overall.ap50'):
+            verify_fp32(self.run, self.candidate)
 
     def test_changed_onnx_invalidates_verified_record(self):
         verify_fp32(self.run, self.candidate)

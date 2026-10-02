@@ -80,6 +80,24 @@ def annotation_path(split):
     return DATA_ROOT / 'annotations' / f'instances_{split}.json'
 
 
+_IMAGE_HASHES = {}
+
+
+def _cached_sha256(path):
+    """SHA256 of an image, recomputed whenever the file's stat signature changes.
+
+    One command can verify the split several times (e.g. build_engine checks it directly and
+    again through the FP32 verification record); the cache keeps that to one full read per
+    process. Any rewrite changes mtime/ctime, so a replacement is still re-hashed.
+    """
+    st = path.stat()
+    key = (st.st_dev, st.st_ino, st.st_size, st.st_mtime_ns, st.st_ctime_ns)
+    cached = _IMAGE_HASHES.get(str(path))
+    if cached is None or cached[0] != key:
+        cached = _IMAGE_HASHES[str(path)] = (key, sha256(path))
+    return cached[1]
+
+
 def quick_fingerprint():
     """Content fingerprint, including every image; a same-name replacement must be detected."""
     fp = {f'instances_{s}.json': sha256(annotation_path(s)) for s in ['train', 'val']}
@@ -93,7 +111,7 @@ def quick_fingerprint():
         digest = hashlib.sha256()
         for path in sorted(p for p in images.rglob('*') if p.is_file()):
             digest.update(path.relative_to(images).as_posix().encode() + b'\0')
-            digest.update(sha256(path).encode() + b'\0')
+            digest.update(_cached_sha256(path).encode() + b'\0')
         fp[f'images/{split}'] = digest.hexdigest()
         labels = DATA_ROOT / 'labels' / split
         if labels.is_dir():
@@ -102,6 +120,12 @@ def quick_fingerprint():
                 digest.update(p.name.encode() + b'\0' + p.read_bytes() + b'\0')
             fp[f'labels/{split}'] = digest.hexdigest()
     return fp
+
+
+def split_manifest_sha256():
+    """Hash of split/split_manifest.json. The manifest stays on the server (see .gitignore),
+    so each run records which manifest it was checked against."""
+    return sha256(SPLIT_MANIFEST) if SPLIT_MANIFEST.exists() else None
 
 
 def verify_split(allow_unfrozen=False):
@@ -124,6 +148,23 @@ def verify_split(allow_unfrozen=False):
     if changed:
         raise SystemExit(f'Dataset differs from the frozen split manifest: {changed}')
     return current
+
+
+CODE_SUFFIXES = {'.py', '.sh', '.yaml', '.yml', '.json', '.md'}
+CODE_SKIP = {'split', '__pycache__', 'tests'}
+
+
+def code_fingerprint():
+    """SHA256 of every code/config file of this folder (no data, manifests or tests)."""
+    files = {}
+    for path in sorted(HERE.rglob('*')):
+        rel = path.relative_to(HERE)
+        if not path.is_file() or path.suffix not in CODE_SUFFIXES or set(rel.parts) & CODE_SKIP \
+                or rel.as_posix() == 'INTEGRATION.json' or rel.name.startswith('.'):
+            continue
+        files[rel.as_posix()] = sha256(path)
+    combined = hashlib.sha256(json.dumps(files, sort_keys=True).encode()).hexdigest()
+    return {'combined': combined, 'files': files}
 
 
 def environment_record():
@@ -150,12 +191,20 @@ def environment_record():
         record['nvidia_driver'] = None
     try:
         import subprocess
-        record['repo_commit'] = subprocess.run(['git', '-C', str(REPO), 'rev-parse', 'HEAD'],
+        # git -C HERE finds the innermost repository: detr1 here, the folder's own local
+        # repository on the server. Status is limited to this folder.
+        record['repo_commit'] = subprocess.run(['git', '-C', str(HERE), 'rev-parse', 'HEAD'],
                                                capture_output=True, text=True, timeout=20).stdout.strip() or None
-        record['repo_dirty'] = bool(subprocess.run(['git', '-C', str(REPO), 'status', '--porcelain'],
+        record['repo_dirty'] = bool(subprocess.run(['git', '-C', str(HERE), 'status', '--porcelain', '--', '.'],
                                                    capture_output=True, text=True, timeout=20).stdout.strip())
     except Exception:
         pass
+    # Hashes of the code actually run, computed now. INTEGRATION.json is a hand-written
+    # snapshot that goes stale after any edit, so only its labels are recorded, together
+    # with whether the current files still match it.
+    code = code_fingerprint()
+    record['code_sha256'] = code['combined']
+    record['code_files'] = len(code['files'])
     provenance = HERE / 'UPSTREAM.json'
     if provenance.exists():
         source = json.loads(provenance.read_text())
@@ -163,7 +212,15 @@ def environment_record():
         record['upstream_branch'] = source['branch']
         record['upstream_commit'] = source['commit']
     if (HERE / 'INTEGRATION.json').exists():
-        record['integration'] = json.loads((HERE / 'INTEGRATION.json').read_text())
+        integration = json.loads((HERE / 'INTEGRATION.json').read_text())
+        listed = integration.get('files_sha256', {})
+        differing = sorted(k for k, v in listed.items() if not (HERE / k).is_file() or sha256(HERE / k) != v)
+        record['integration'] = {
+            'integration_version': integration.get('integration_version'),
+            'upstream_commit': integration.get('upstream_commit'),
+            'files_match_current_code': bool(listed) and not differing,
+            'files_differing_from_record': differing,
+        }
     return record
 
 

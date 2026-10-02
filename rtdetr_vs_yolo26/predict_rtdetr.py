@@ -65,6 +65,7 @@ def main():
         'ids': ids, 'results': results, 'experiment': exp['id'], 'seed': cfg['seed'], 'checkpoint': str(ck_path),
         'checkpoint_epoch': epoch, 'weights': 'EMA', 'resize': exp['resize'], 'device': a.device,
         'checkpoint_sha256': common.sha256(ck_path), 'split_fingerprint': fingerprint,
+        'split_manifest_sha256': common.split_manifest_sha256(),
         'precision': 'fp32', 'elapsed_seconds': time.time() - started}))
     print('PREDICTIONS', out, len(results), flush=True)
 

@@ -1,4 +1,5 @@
 """Recovery identity and write-order regressions; no CUDA or dataset is required."""
+import ast
 import copy
 import json
 import os
@@ -79,6 +80,43 @@ class ResumeGuardTests(unittest.TestCase):
         self.assertIsNone(self.validate(out=new, resume=None))
         self.assertFalse(new.exists())
 
+    def crashed_attempt(self, experiment_id='A1', seed=42):
+        new = self.root / 'crashed'
+        (new / 'experiment_config/configs').mkdir(parents=True)
+        (new / 'experiment_config/configs/rtdetr.json').write_text('{}')
+        (new / 'config.json').write_text('{}')
+        (new / '.run.lock').write_text('')
+        common.save_json(new / 'comparison_run.json', {'experiment': {'id': experiment_id}, 'seed': seed, 'smoke': False})
+        return new
+
+    def test_attempt_without_training_state_is_archived_not_deleted(self):
+        new = self.crashed_attempt()
+        before = self.snapshot()
+        self.assertIsNone(self.validate(out=new, resume=None))
+        self.assertEqual(before, self.snapshot())
+        target = resume_guard.archive_unstarted_attempt(new)
+        self.assertEqual(target.name, '.aborted_1')
+        self.assertEqual([p.name for p in new.iterdir()], ['.aborted_1'])
+        self.assertTrue((target / 'comparison_run.json').is_file())
+        # A second crash archives next to the first one.
+        common.save_json(new / 'comparison_run.json', {'experiment': {'id': 'A1'}, 'seed': 42, 'smoke': False})
+        self.assertIsNone(self.validate(out=new, resume=None))
+        self.assertEqual(resume_guard.archive_unstarted_attempt(new).name, '.aborted_2')
+
+    def test_attempt_of_other_run_or_with_state_is_not_restarted(self):
+        with self.assertRaisesRegex(ValueError, 'another experiment/seed'):
+            self.validate(out=self.crashed_attempt(seed=43), resume=None)
+        new = self.root / 'crashed'
+        common.save_json(new / 'comparison_run.json', {'experiment': {'id': 'A1'}, 'seed': 42, 'smoke': False})
+        (new / 'checkpoint_0010.pth').write_bytes(b'state')
+        with self.assertRaisesRegex(ValueError, 'training state'):
+            self.validate(out=new, resume=None)
+        foreign = self.root / 'foreign'
+        foreign.mkdir()
+        (foreign / 'notes.txt').write_text('x')
+        with self.assertRaisesRegex(ValueError, 'not written by this launcher'):
+            self.validate(out=foreign, resume=None)
+
     def test_same_experiment_can_resume(self):
         before = self.snapshot()
         result = self.validate()
@@ -158,7 +196,7 @@ class ResumeGuardTests(unittest.TestCase):
         fake.configure.assert_not_called()
         self.assertEqual(before, self.snapshot())
 
-    def test_rtdetr_entry_passes_explicit_seed_to_existing_trainer(self):
+    def test_rtdetr_entry_argv_is_accepted_by_existing_trainer(self):
         new = self.root / 'fresh'
         trainer = types.SimpleNamespace(main=Mock())
         fake = types.SimpleNamespace(make_config=Mock(return_value=self.cfg),
@@ -174,7 +212,16 @@ class ResumeGuardTests(unittest.TestCase):
                 patch.object(common, 'checked_weights'), \
                 patch.object(common, 'environment_record', return_value={}):
             train_rtdetr.main()
-        self.assertEqual(passed[passed.index('--seed') + 1], '42')
+        # The seed reaches the trainer through the generated config, not the command line.
+        self.assertNotIn('--seed', passed)
+        self.assertEqual(self.cfg['seed'], 42)
+        # Options are checked against the real trainer's argparse definitions, so a
+        # mocked main() cannot hide an option the trainer would reject.
+        source = (common.REPO / 'benchmarks/weld_only/train.py').read_text()
+        accepted = {node.args[0].value for node in ast.walk(ast.parse(source))
+                    if isinstance(node, ast.Call) and getattr(node.func, 'attr', None) == 'add_argument'
+                    and node.args and isinstance(node.args[0], ast.Constant)}
+        self.assertEqual({x for x in passed if x.startswith('--')} - accepted, set())
 
     def yolo_fixture(self):
         exp = {'id': 'A4', 'family': 'yolo', 'scale': 'l', 'model': 'yolo26l',

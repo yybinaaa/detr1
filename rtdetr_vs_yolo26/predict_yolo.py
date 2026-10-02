@@ -78,6 +78,7 @@ def main():
         'ids': ids, 'results': results, 'experiment': meta.get('experiment', {}).get('id'), 'seed': meta.get('seed'),
         'checkpoint': str(weights), 'epochs_in_results_csv': epochs_done, 'weights': 'EMA (Ultralytics checkpoint)',
         'checkpoint_sha256': common.sha256(weights), 'split_fingerprint': fingerprint,
+        'split_manifest_sha256': common.split_manifest_sha256(),
         'end2end_head': end2end, 'inference': {'imgsz': common.INPUT_SIZE, 'rect': False, 'precision': 'fp32',
                                                'conf': 0.001, 'max_det': 300, 'batch': 1},
         'elapsed_seconds': time.time() - started}))

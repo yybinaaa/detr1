@@ -9,6 +9,48 @@ from pathlib import Path
 
 IDENTITY_KEYS = ('id', 'family', 'scale', 'model', 'train_config', 'native_config',
                  'weights', 'weights_sha256', 'resize', 'augment')
+# Anything here means training produced state worth keeping: such an output is only
+# continued with --resume. RT-DETR: train.py; YOLO: Ultralytics; both: later evaluation.
+TRAINING_STATE = ('metrics.jsonl', 'checkpoint.pth', 'training_pending.pth', 'best.pth',
+                  'results.csv', 'weights', 'eval', 'quant')
+ABORTED_PREFIX = '.aborted_'
+
+
+def _leftovers(out):
+    return sorted(p for p in out.iterdir() if not p.name.startswith(ABORTED_PREFIX))
+
+
+def _check_unstarted_attempt(out, experiment, seed, smoke):
+    """Accept an output left by this launcher for the same run that died before saving state."""
+    names = [p.name for p in _leftovers(out)]
+    state = [n for n in names if n in TRAINING_STATE or (n.startswith('checkpoint_') and n.endswith('.pth'))]
+    if state:
+        raise ValueError(f'Output already contains training state ({", ".join(state)}); '
+                         f'use --resume or a new --output: {out}')
+    record_path = out / 'comparison_run.json'
+    if not record_path.is_file():
+        raise ValueError(f'Output already contains files not written by this launcher; use a new --output: {out}')
+    record = _read_json(record_path)
+    if record.get('experiment', {}).get('id') != experiment['id'] or record.get('seed') != seed \
+            or bool(record.get('smoke')) != bool(smoke):
+        raise ValueError(f'Output already contains files of another experiment/seed; use a new --output: {out}')
+    return names
+
+
+def archive_unstarted_attempt(out):
+    """Move a validated, never-trained attempt into .aborted_<n>/ instead of deleting it."""
+    out = Path(out)
+    if not out.is_dir() or not _leftovers(out):
+        return None
+    index = 1
+    while (out / f'{ABORTED_PREFIX}{index}').exists():
+        index += 1
+    target = out / f'{ABORTED_PREFIX}{index}'
+    target.mkdir()
+    for path in _leftovers(out):
+        if path != target:
+            path.rename(target / path.name)
+    return target
 
 
 @contextmanager
@@ -108,8 +150,12 @@ def preflight(out, experiment, seed, requested_config, fingerprint, *, resume=No
     if not 0 <= int(seed) < 2 ** 32:
         raise ValueError('Seed must be in [0, 2**32)')
     if not resume:
-        if out.exists() and (not out.is_dir() or any(out.iterdir())):
-            raise ValueError(f'Output already contains files; use --resume or a new --output: {out}')
+        if out.exists() and not out.is_dir():
+            raise ValueError(f'Output is not a directory: {out}')
+        if out.exists() and _leftovers(out):
+            # A crash before the first checkpoint leaves only launcher/trainer metadata;
+            # the entry point archives it with archive_unstarted_attempt() and starts over.
+            _check_unstarted_attempt(out, experiment, seed, smoke)
         return None
     checkpoint_path = Path(resume)
     if not checkpoint_path.is_file():
