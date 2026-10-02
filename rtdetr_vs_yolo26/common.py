@@ -1,0 +1,160 @@
+"""Shared paths, experiment matrix and small helpers for the RT-DETR vs YOLO26 comparison."""
+import hashlib
+import json
+import os
+import sys
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+REPO = HERE.parent
+# The repository is checked out at /home/seu/Desktop/detr on the server; data, weights,
+# virtual environments and outputs live under the same root. DETR_ROOT only exists for tests.
+ROOT = Path(os.environ.get('DETR_ROOT', '/home/seu/Desktop/detr'))
+DATA_ROOT = ROOT / 'data/weld_only'
+CLASSES = ['overlap', 'porosity', 'slag', 'spatter', 'undercut', 'weld']
+INPUT_SIZE = 1280
+SPLIT_MANIFEST = HERE / 'split/split_manifest.json'
+
+
+def load_yaml(path):
+    import yaml
+    return yaml.safe_load(Path(path).read_text())
+
+
+def matrix():
+    return load_yaml(HERE / 'experiments.yaml')
+
+
+def experiment(exp_id):
+    exps = matrix()['experiments']
+    if exp_id not in exps:
+        raise SystemExit(f'Unknown experiment {exp_id}; choose from {", ".join(exps)}')
+    return {'id': exp_id, **exps[exp_id]}
+
+
+def resolve(path):
+    """Paths in experiments.yaml are relative to the server root."""
+    path = Path(path)
+    return path if path.is_absolute() else ROOT / path
+
+
+def repo_path(path):
+    """Config files that ship with this repository resolve against the checkout."""
+    path = Path(path)
+    return path if path.is_absolute() else REPO / path
+
+
+def checked_weights(exp):
+    """COCO checkpoint of an experiment, verified against the SHA256 pinned in experiments.yaml."""
+    path = resolve(exp['weights'])
+    if not path.exists():
+        raise SystemExit(f'Missing COCO checkpoint {path}; run `bash rtdetr_vs_yolo26/download_weights.sh`')
+    digest = sha256(path)
+    if exp.get('weights_sha256') and digest != exp['weights_sha256']:
+        raise SystemExit(f'{path} sha256 {digest} != pinned {exp["weights_sha256"]}')
+    return path, digest
+
+
+def run_dir(exp_id, seed, output_root=None):
+    root = Path(output_root) if output_root else resolve(matrix()['output_root'])
+    return root / f'{exp_id}_s{seed}'
+
+
+def sha256(path, chunk=1 << 22):
+    digest = hashlib.sha256()
+    with open(path, 'rb') as handle:
+        for block in iter(lambda: handle.read(chunk), b''):
+            digest.update(block)
+    return digest.hexdigest()
+
+
+def save_json(path, data):
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(path.suffix + '.tmp')
+    tmp.write_text(json.dumps(data, indent=2, ensure_ascii=False, default=str))
+    os.replace(tmp, path)
+
+
+def annotation_path(split):
+    return DATA_ROOT / 'annotations' / f'instances_{split}.json'
+
+
+def quick_fingerprint():
+    """Cheap fingerprint of the frozen split, checked before every training/evaluation run."""
+    fp = {f'instances_{s}.json': sha256(annotation_path(s)) for s in ['train', 'val']}
+    data_yaml = DATA_ROOT / 'data.yaml'
+    if data_yaml.exists():
+        fp['data.yaml'] = sha256(data_yaml)
+    for split in ['train', 'val']:
+        labels = DATA_ROOT / 'labels' / split
+        if labels.is_dir():
+            digest = hashlib.sha256()
+            for p in sorted(labels.glob('*.txt')):
+                digest.update(p.name.encode() + b'\0' + p.read_bytes() + b'\0')
+            fp[f'labels/{split}'] = digest.hexdigest()
+    return fp
+
+
+def verify_split(allow_unfrozen=False):
+    """Fail if annotations or YOLO labels changed since split/split_manifest.json was frozen."""
+    if not SPLIT_MANIFEST.exists():
+        message = (f'{SPLIT_MANIFEST} is missing: run `bash rtdetr_vs_yolo26/run.sh split` and commit the manifest '
+                   'before formal runs (doc 3.1).')
+        if allow_unfrozen:
+            print('WARNING', message, file=sys.stderr, flush=True)
+            return None
+        raise SystemExit(message)
+    manifest = json.loads(SPLIT_MANIFEST.read_text())
+    if manifest.get('problem_counts') and not allow_unfrozen:
+        raise SystemExit(f'The frozen split has unresolved problems: {manifest["problem_counts"]}')
+    frozen = manifest['fingerprint']
+    current = quick_fingerprint()
+    changed = sorted(k for k in set(frozen) | set(current) if frozen.get(k) != current.get(k))
+    if changed:
+        raise SystemExit(f'Dataset differs from the frozen split manifest: {changed}')
+    return current
+
+
+def environment_record():
+    record = {'python': sys.version.split()[0]}
+    try:
+        import torch
+        record.update(torch=torch.__version__, cuda=torch.version.cuda,
+                      cudnn=torch.backends.cudnn.version() if torch.backends.cudnn.is_available() else None)
+        if torch.cuda.is_available():
+            record['gpu'] = torch.cuda.get_device_name(0)
+    except ImportError:
+        pass
+    for module in ['torchvision', 'ultralytics', 'tensorrt', 'onnx', 'onnxruntime']:
+        try:
+            record[module] = __import__(module).__version__
+        except Exception:
+            pass
+    try:
+        import subprocess
+        record['nvidia_driver'] = subprocess.run(
+            ['nvidia-smi', '--query-gpu=driver_version', '--format=csv,noheader'],
+            capture_output=True, text=True, timeout=20).stdout.strip() or None
+    except Exception:
+        record['nvidia_driver'] = None
+    try:
+        import subprocess
+        record['repo_commit'] = subprocess.run(['git', '-C', str(REPO), 'rev-parse', 'HEAD'],
+                                               capture_output=True, text=True, timeout=20).stdout.strip() or None
+        record['repo_dirty'] = bool(subprocess.run(['git', '-C', str(REPO), 'status', '--porcelain'],
+                                                   capture_output=True, text=True, timeout=20).stdout.strip())
+    except Exception:
+        pass
+    return record
+
+
+if __name__ == '__main__':
+    # Tiny CLI used by run.sh: `python common.py family A1` / `python common.py rundir A1 42`.
+    command, *args = sys.argv[1:]
+    if command == 'family':
+        print(experiment(args[0])['family'])
+    elif command == 'rundir':
+        print(run_dir(args[0], int(args[1])))
+    else:
+        raise SystemExit(f'unknown command {command}')
