@@ -12,6 +12,7 @@ inspector, needs DETAILED profiling verbosity) and <precision>_build.json with t
 that do not run in INT8.
 """
 import argparse
+import hashlib
 import json
 import sys
 import time
@@ -22,6 +23,7 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import common  # noqa: E402
 from quant import pipeline  # noqa: E402
+from quant.fp32_verification import require_verified_fp32  # noqa: E402
 
 import tensorrt as trt  # noqa: E402
 import torch  # noqa: E402  (CUDA buffers; avoids a pycuda dependency)
@@ -29,7 +31,14 @@ import torch  # noqa: E402  (CUDA buffers; avoids a pycuda dependency)
 
 def calibration_images(path):
     names = [x.strip() for x in Path(path).read_text().splitlines() if x.strip() and not x.startswith('#')]
-    return [common.DATA_ROOT / 'images/train' / n for n in names]
+    allowed = {im['file_name'] for im in json.loads(common.annotation_path('train').read_text())['images']}
+    if len(names) != len(set(names)) or any(name not in allowed for name in names):
+        raise ValueError('Calibration list must contain unique image names from the frozen training split')
+    root = (common.DATA_ROOT / 'images/train').resolve()
+    paths = [(root / name).resolve() for name in names]
+    if any(not p.is_relative_to(root) or not p.is_file() for p in paths):
+        raise ValueError('Calibration image is missing or outside the training directory')
+    return paths
 
 
 class EntropyCalibrator(trt.IInt8EntropyCalibrator2):
@@ -83,9 +92,11 @@ def main():
     p.add_argument('--calib-list', default=str(common.repo_path(common.matrix()['quant']['calibration_list'])))
     p.add_argument('--workspace-gb', type=float, default=8)
     a = p.parse_args()
+    fingerprint = common.verify_split()
     run = common.resolve(a.run) if a.run else common.run_dir(a.exp, a.seed)
     qdir = run / 'quant'
     export = json.loads((qdir / 'export.json').read_text())
+    fp32_verification = require_verified_fp32(run, export['onnx'])
     family = export['family']
     logger = trt.Logger(trt.Logger.INFO)
     builder = trt.Builder(logger)
@@ -105,7 +116,10 @@ def main():
         if not images:
             raise SystemExit(f'Empty calibration list {a.calib_list}; run quant/make_calib_list.py')
         config.set_flag(trt.BuilderFlag.INT8)
-        calib = EntropyCalibrator(family, images, qdir / 'int8_calibration.cache')
+        cache_identity = {'onnx': export['onnx_sha256'], 'calibration_list': common.sha256(a.calib_list),
+                          'split': fingerprint, 'family': family, 'input_size': pipeline.SIZE}
+        cache_key = hashlib.sha256(json.dumps(cache_identity, sort_keys=True).encode()).hexdigest()
+        calib = EntropyCalibrator(family, images, qdir / f'int8_calibration_{cache_key}.cache')
         config.int8_calibrator = calib
     started = time.time()
     serialized = builder.build_serialized_network(network, config)
@@ -119,17 +133,20 @@ def main():
     not_int8 = [l for l in layers if l['int8'] is False]
     report = {'family': family, 'experiment': export['experiment'], 'precision': a.precision,
               'engine': str(engine_path), 'engine_mb': engine_path.stat().st_size / 2 ** 20,
+              'engine_sha256': common.sha256(engine_path),
               'build_seconds': time.time() - started, 'onnx_sha256': export['onnx_sha256'],
               'tensorrt': trt.__version__, 'builder_flags': ['FP16'] + (['INT8'] if a.precision == 'int8' else []),
               'calibrator': 'IInt8EntropyCalibrator2' if calib else None,
               'calibration_list': a.calib_list if calib else None,
               'calibration_list_sha256': common.sha256(a.calib_list) if calib else None,
               'calibration_images': len(calib.images) if calib else None,
+              'calibration_cache': str(calib.cache) if calib else None,
               'layers_total': len(layers),
               'layers_not_int8': len(not_int8) if a.precision == 'int8' else None,
               'layers_not_int8_names': [l['name'] for l in not_int8][:500] if a.precision == 'int8' else None,
               'grid_sample_layers': [l['name'] for l in layers if 'grid' in (l['name'] or '').lower()
                                      or 'grid' in (l['type'] or '').lower()],
+              'split_fingerprint': fingerprint, 'fp32_verification': fp32_verification,
               'environment': common.environment_record()}
     common.save_json(qdir / f'{a.precision}_build.json', report)
     print('ENGINE_BUILT', json.dumps({k: report[k] for k in ['experiment', 'precision', 'engine_mb', 'layers_total',

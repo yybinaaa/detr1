@@ -23,6 +23,7 @@ def main():
     p.add_argument('--seed', type=int, default=0)
     p.add_argument('--output', default=str(common.repo_path(common.matrix()['quant']['calibration_list'])))
     a = p.parse_args()
+    common.verify_split()
     coco = json.loads(common.annotation_path('train').read_text())
     names = {c['id']: c['name'] for c in coco['categories']}
     files = {im['id']: im['file_name'] for im in coco['images']}

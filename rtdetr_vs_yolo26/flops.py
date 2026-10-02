@@ -1,7 +1,7 @@
 """One FLOP counter for both environments (torch 2.0.1 for RT-DETR, torch 2.1 for YOLO).
 
 Counts multiply-accumulate work of matrix products and convolutions at the aten level and
-reports FLOPs = 2 x MACs (doc 3.5). Element-wise ops, normalisation, softmax, interpolation and
+reports PARTIAL FLOPs = 2 x MACs (doc 3.5). Element-wise ops, normalisation, softmax, interpolation and
 grid_sample are not counted, for either family. The model runs with autograd enabled so that
 nn.MultiheadAttention takes its decomposed path (linear + bmm) instead of the fused inference
 kernel, which would otherwise be invisible to the counter.
@@ -13,6 +13,15 @@ import torch
 from torch.utils._python_dispatch import TorchDispatchMode
 
 aten = torch.ops.aten
+
+FLOP_SCOPE = {
+    'coverage': 'partial', 'total_flops_verified': False,
+    'counted': ['aten matrix products', 'convolution', 'handled scaled dot product attention'],
+    'excluded': ['elementwise operators', 'normalization', 'softmax', 'interpolation',
+                 'grid_sample/deformable sampling', 'sorting/top-k', 'postprocessing arithmetic'],
+    'definition': '2 FLOPs per multiply-accumulate in handled operators; autograd decomposition, no backward',
+    'comparison_limit': 'Different architectures omit different work; not a verified total compute comparison',
+}
 
 
 def _mm(args, out):
@@ -82,7 +91,7 @@ class FlopCounter(TorchDispatchMode):
 
 
 def count(fn, *inputs):
-    """FLOPs of fn(*inputs), with autograd on (see module docstring) but no backward pass."""
+    """Partial counted FLOPs of fn(*inputs); total model FLOPs remain unverified."""
     counter = FlopCounter()
     with torch.enable_grad(), counter:
         fn(*inputs)

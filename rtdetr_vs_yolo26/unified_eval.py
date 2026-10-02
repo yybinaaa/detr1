@@ -8,7 +8,7 @@ frozen validation annotations.
 
 Reported:
   * AP50:95 / AP50 / AP75 (standard COCO, maxDets=100) and AP50:95 with maxDets=300;
-  * per-class AP50:95 and AP50 with the number of validation boxes per class;
+  * overall/per-class AP50:95, AP50, AR100 and AR50_100 (COCO maxDets=100);
   * AP_S / AP_M / AP_L after rescaling GT and detections to a 1280 long side (doc 5.1);
   * working points per class and overall: recall at precision 0.9 and miss rate at 1 FPPI (IoU 0.5).
 
@@ -27,7 +27,6 @@ import time
 from pathlib import Path
 
 import numpy as np
-from pycocotools.coco import COCO
 
 import common
 
@@ -74,6 +73,7 @@ def load_predictions(path, image_ids, subset=False):
 
 
 def run_eval(gt, dets, max_dets=(1, 10, 100), img_ids=None, quiet=True):
+    from pycocotools.coco import COCO
     Evaluator = stable_cocoeval()
     sink = io.StringIO()
     with contextlib.redirect_stdout(sink) if quiet else contextlib.nullcontext():
@@ -93,12 +93,46 @@ def run_eval(gt, dets, max_dets=(1, 10, 100), img_ids=None, quiet=True):
 
 
 def mean_valid(x):
-    x = x[x > -1]
-    return float(x.mean()) if x.size else float('nan')
+    x = np.asarray(x)
+    x = x[x >= 0]
+    return float(x.mean()) if x.size else None
+
+
+def standard_metrics(ev):
+    """Use the same COCO PR/recall slices as benchmarks/weld_only/coco_metric_details.py.
+
+    AP is averaged over the 101 recall points. AR100 averages maximum recall over
+    IoU .50:.05:.95; AR50_100 uses only IoU .50. Both use area=all, maxDets=100.
+    An absent category remains None instead of being counted as zero.
+    """
+    p = ev.params
+    area = p.areaRngLbl.index('all')
+    max_det = p.maxDets.index(100)
+    iou50 = int(np.flatnonzero(np.isclose(p.iouThrs, .5))[0])
+    precision = ev.eval['precision'][:, :, :, area, max_det]
+    recall = ev.eval['recall'][:, :, area, max_det]
+    per_category = {}
+    for k, cat in enumerate(p.catIds):
+        per_category[int(cat)] = {
+            'ap50_95': mean_valid(precision[:, :, k]),
+            'ap50': mean_valid(precision[iou50, :, k]),
+            'ar100': mean_valid(recall[:, k]),
+            'ar50_100': mean_valid(recall[iou50, k]),
+        }
+    overall = {
+        'ap50_95': mean_valid(precision), 'ap50': mean_valid(precision[iou50]),
+        'ar100': mean_valid(recall), 'ar50_100': mean_valid(recall[iou50]),
+    }
+    # Keep the named overall numbers tied to COCO's unmodified summary as well.
+    for key, index in [('ap50_95', 0), ('ap50', 1), ('ar100', 8)]:
+        if overall[key] is not None and not np.isclose(overall[key], ev.stats[index], rtol=0, atol=1e-12):
+            raise ValueError(f'COCO summary/category consistency failed for {key}')
+    return overall, per_category
 
 
 def rescaled(gt_dataset, dets, reference):
     """GT and detections in a coordinate system whose long side is `reference` pixels."""
+    from pycocotools.coco import COCO
     factor = {im['id']: reference / max(im['width'], im['height']) for im in gt_dataset['images']}
     data = copy.deepcopy(gt_dataset)
     for im in data['images']:
@@ -126,7 +160,7 @@ def working_points(ev, gt, cat_ids):
     p = ev.params
     t = int(np.where(np.isclose(p.iouThrs, 0.5))[0][0])
     a = p.areaRngLbl.index('all')
-    m = len(p.maxDets) - 1
+    m = p.maxDets.index(100)
     precision = ev.eval['precision']  # [T, R, K, A, M]
     n_images = len(p.imgIds)
     a_rng = p.areaRng[a]
@@ -144,7 +178,8 @@ def working_points(ev, gt, cat_ids):
             keep = ~np.asarray(e['dtIgnore'][t], dtype=bool)
             scores.extend(np.asarray(e['dtScores'])[keep].tolist())
             tp.extend((np.asarray(e['dtMatches'][t])[keep] > 0).tolist())
-        out[cat] = {'recall_at_p90': recall_p90, **miss_rate_at_fppi(scores, tp, n_gt, n_images)}
+        out[cat] = {'recall_at_p90': recall_p90 if n_gt else None,
+                    **miss_rate_at_fppi(scores, tp, n_gt, n_images)}
         pooled['scores'] += scores
         pooled['tp'] += tp
         pooled['n_gt'] += n_gt
@@ -154,7 +189,7 @@ def working_points(ev, gt, cat_ids):
 
 def miss_rate_at_fppi(scores, tp, n_gt, n_images, fppi=1.0):
     if n_gt == 0:
-        return {'miss_rate_at_fppi1': float('nan'), 'score_at_fppi1': None}
+        return {'miss_rate_at_fppi1': None, 'score_at_fppi1': None}
     order = np.argsort(-np.asarray(scores, dtype=float), kind='mergesort')
     tp = np.asarray(tp, dtype=bool)[order]
     scores = np.asarray(scores, dtype=float)[order]
@@ -169,6 +204,10 @@ def miss_rate_at_fppi(scores, tp, n_gt, n_images, fppi=1.0):
 
 def evaluate(predictions, annotations, fast=False):
     started = time.time()
+    # Full reports verify image bytes as well as labels/annotations. Per-epoch
+    # fast validation uses the training run's already-verified split context.
+    split_fingerprint = common.verify_split() if not fast else None
+    from pycocotools.coco import COCO
     with contextlib.redirect_stdout(io.StringIO()):
         gt = COCO(str(annotations))
     # --fast (per-epoch validation) may score a smoke subset named by the file's "ids";
@@ -186,15 +225,13 @@ def evaluate(predictions, annotations, fast=False):
         raise SystemExit(f'Unexpected categories {names}')
     cat_ids = [c['id'] for c in cats]
     gt_boxes = {c: sum(1 for x in gt.loadAnns(gt.getAnnIds(catIds=[c])) if not x.get('iscrowd', 0)) for c in cat_ids}
-    precision = ev.eval['precision']
-    a, m = ev.params.areaRngLbl.index('all'), len(ev.params.maxDets) - 1
-    t50 = int(np.where(np.isclose(ev.params.iouThrs, 0.5))[0][0])
+    a = ev.params.areaRngLbl.index('all')
+    overall, category_metrics = standard_metrics(ev)
     wp, overall_wp = working_points(ev, gt, cat_ids)
     per_class = {}
-    for k, (cat, name) in enumerate(zip(cat_ids, names)):
+    for cat, name in zip(cat_ids, names):
         per_class[name] = {'category_id': cat, 'val_boxes': gt_boxes[cat],
-                           'ap50_95': mean_valid(precision[:, :, k, a, m]),
-                           'ap50': mean_valid(precision[t50, :, k, a, m]), **wp[cat]}
+                           **category_metrics[cat], **wp[cat]}
     ev300 = run_eval(gt, dets, max_dets=(1, 10, MAX_DETECTIONS))
     sgt, sdets = rescaled(gt.dataset, dets, SIZE_REFERENCE)
     evs = run_eval(sgt, sdets)
@@ -202,7 +239,7 @@ def evaluate(predictions, annotations, fast=False):
     for label, (lo, hi) in zip(['small', 'medium', 'large'], [(0, 32 ** 2), (32 ** 2, 96 ** 2), (96 ** 2, 1e10)]):
         size_counts[label] = sum(1 for x in sgt.dataset['annotations'] if lo <= x['area'] < hi and not x.get('iscrowd', 0))
     report.update({
-        'ap50_95': stats[0], 'ap50': stats[1], 'ap75': stats[2],
+        **overall, 'ap75': stats[2],
         # pycocotools' summary is hard-wired to maxDets=100, so read the PR table directly
         'ap50_95_maxdet300': mean_valid(ev300.eval['precision'][:, :, :, a, ev300.params.maxDets.index(MAX_DETECTIONS)]),
         'size_ap_1280': {'small': float(evs.stats[3]), 'medium': float(evs.stats[4]), 'large': float(evs.stats[5]),
@@ -210,13 +247,23 @@ def evaluate(predictions, annotations, fast=False):
                          'definition': 'GT and detections rescaled per image to a 1280-pixel long side, then COCO '
                                        'area thresholds 32^2 / 96^2'},
         'per_class': per_class,
-        'worst_class': min(per_class, key=lambda n: per_class[n]['ap50_95']),
+        'worst_class': min((n for n in per_class if per_class[n]['ap50_95'] is not None),
+                           key=lambda n: per_class[n]['ap50_95'], default=None),
         'working_point_overall': overall_wp,
         'settings': {'score_threshold': SCORE_THRESHOLD, 'max_detections_per_image': MAX_DETECTIONS,
                      'coco_summary_max_dets': 100, 'evaluator': 'pycocotools 2.x via StableCOCOeval',
-                     'coordinates': 'original image pixels'},
+                     'coordinates': 'original image pixels', 'area': 'all',
+                     'metric_units': 'proportions in [0, 1]; unavailable categories are null',
+                     'overall_aggregation': 'unweighted category mean over valid categories',
+                     'ap50_95': '101 recall points, IoU 0.50:0.05:0.95, maxDets=100',
+                     'ap50': '101 recall points, IoU 0.50, maxDets=100',
+                     'ar100': 'COCO maximum recall averaged over IoU 0.50:0.05:0.95, maxDets=100',
+                     'ar50_100': 'COCO maximum recall at IoU 0.50, maxDets=100',
+                     'recall_at_p90': 'separate IoU 0.50 PR-curve working point at precision >= 0.9',
+                     'recall_note': 'COCO AR is not recall at a fixed confidence or precision threshold'},
         'detections_in_file': raw_count, 'detections_scored': len(dets),
         'annotations': str(annotations), 'annotations_sha256': common.sha256(annotations),
+        'split_fingerprint': split_fingerprint,
         'predictions': str(predictions), 'elapsed_seconds': time.time() - started,
     })
     return report
@@ -234,7 +281,7 @@ def main():
     tmp = out.with_suffix('.tmp')
     tmp.write_text(json.dumps(report, indent=2, ensure_ascii=False))
     os.replace(tmp, out)
-    summary = {k: report[k] for k in ['images', 'ap50_95', 'ap50', 'ap75'] if k in report} or \
+    summary = {k: report[k] for k in ['images', 'ap50_95', 'ap50', 'ap75', 'ar100', 'ar50_100'] if k in report} or \
         {'images': report['images'], 'ap50_95': report['metrics'][0]}
     print('UNIFIED_COCO', json.dumps(summary), flush=True)
 

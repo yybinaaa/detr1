@@ -1,0 +1,141 @@
+"""Bind a full ONNX FP32 evaluation to its PyTorch checkpoint and frozen validation split.
+
+The tolerance is an absolute metric proportion: 1e-4 means 0.01 percentage points.
+TensorRT construction requires a successful, still-current verification record.
+"""
+import json
+import math
+from pathlib import Path
+
+import common
+
+METRICS = ('ap50_95', 'ap50', 'ar100', 'ar50_100')
+DEFAULT_TOLERANCE = 1e-4
+
+
+def compare_metrics(reference, candidate, tolerance=DEFAULT_TOLERANCE):
+    if not math.isfinite(tolerance) or not 0 <= tolerance <= DEFAULT_TOLERANCE:
+        raise ValueError('FP32 tolerance must be between 0 and 1e-4 (0.01 percentage points)')
+    differences = {}
+    failures = []
+    if set(reference.get('per_class', {})) != set(common.CLASSES) or set(candidate.get('per_class', {})) != set(common.CLASSES):
+        raise ValueError('FP32 verification requires all six per-class metric records')
+    scopes = [('overall', reference, candidate)]
+    scopes += [(name, reference['per_class'][name], candidate['per_class'][name]) for name in common.CLASSES]
+    for scope, old, new in scopes:
+        for key in METRICS:
+            a, b = old.get(key), new.get(key)
+            if a is None or b is None or not all(isinstance(x, (int, float)) and math.isfinite(x) and 0 <= x <= 1 for x in (a, b)):
+                raise ValueError(f'FP32 verification needs valid {scope}.{key}; regenerate both full evaluations')
+            delta = float(b) - float(a)
+            differences[f'{scope}.{key}'] = {'pytorch': float(a), 'onnx_fp32': float(b), 'delta': delta,
+                                          'delta_percentage_points': delta * 100}
+            if abs(delta) > tolerance + 1e-12:
+                failures.append(f'{scope}.{key}: delta {delta:+.8g} > tolerance {tolerance:g}')
+    return differences, failures
+
+
+def _read(path):
+    return json.loads(Path(path).read_text())
+
+
+def _binding(path):
+    path = Path(path).resolve()
+    return {'path': str(path), 'sha256': common.sha256(path)}
+
+
+def verify_fp32(run, candidate_metrics_path, onnx_path=None, *, full_validation=True, tolerance=DEFAULT_TOLERANCE):
+    run = Path(run)
+    destination = run / 'quant/fp32_verification.json'
+    if not full_validation:
+        report = {'status': 'not_verified', 'reason': 'A validation subset cannot authorize TensorRT construction',
+                  'candidate_metrics': str(candidate_metrics_path), 'full_validation': False}
+        common.save_json(run / 'quant/fp32_verification_smoke.json', report)
+        return report
+    report = {'status': 'failed', 'full_validation': True, 'tolerance': tolerance,
+              'tolerance_percentage_points': tolerance * 100, 'metric_definition': 'COCO maxDets=100'}
+    try:
+        fingerprint = common.verify_split()
+        export = _read(run / 'quant/export.json')
+        onnx = Path(onnx_path or export['onnx'])
+        checkpoint = Path(export['checkpoint'])
+        if common.sha256(onnx) != export['onnx_sha256']:
+            raise ValueError('ONNX file differs from export.json')
+        checkpoint_hash = common.sha256(checkpoint)
+        if checkpoint_hash != export.get('checkpoint_sha256'):
+            raise ValueError('Exported checkpoint differs from export.json; re-export the model')
+        if export.get('split_fingerprint') != fingerprint:
+            raise ValueError('Export did not use the current frozen split; re-export the model')
+        selection = export.get('weights_selection', 'last')
+        selection = selection if selection in ('last', 'best') else 'custom'
+        reference_path = run / f'eval/{selection}_metrics.json'
+        reference, candidate = _read(reference_path), _read(candidate_metrics_path)
+        annotation = common.annotation_path('val')
+        expected_images = len(_read(annotation)['images'])
+        for label, metric in [('PyTorch', reference), ('ONNX', candidate)]:
+            if metric.get('images') != expected_images:
+                raise ValueError(f'{label} evaluated {metric.get("images")} images; expected {expected_images}')
+            if metric.get('annotations_sha256') != common.sha256(annotation):
+                raise ValueError(f'{label} validation annotation hash differs')
+        reference_predictions_path = Path(reference['predictions'])
+        reference_predictions = _read(reference_predictions_path)
+        if reference_predictions.get('checkpoint_sha256') != checkpoint_hash:
+            raise ValueError('PyTorch reference used a different checkpoint; regenerate its predictions/evaluation')
+        if reference_predictions.get('split_fingerprint') != fingerprint:
+            raise ValueError('PyTorch reference used a different frozen split')
+        if reference_predictions.get('experiment') != export['experiment'] or reference_predictions.get('seed') != export['seed']:
+            raise ValueError('PyTorch reference experiment/seed differs from exported model')
+        candidate_predictions_path = Path(candidate['predictions'])
+        candidate_predictions = _read(candidate_predictions_path)
+        if candidate_predictions.get('backend') != 'onnxruntime' or candidate_predictions.get('precision') != 'fp32':
+            raise ValueError('Candidate must come from ONNX Runtime FP32')
+        if common.sha256(candidate_predictions['engine']) != common.sha256(onnx):
+            raise ValueError('Candidate predictions used another ONNX file')
+        differences, failures = compare_metrics(reference, candidate, tolerance)
+        report.update(experiment=export['experiment'], seed=export['seed'], weights_selection=selection,
+                      images=expected_images, split_fingerprint=fingerprint, differences=differences,
+                      bindings={
+                          'onnx': _binding(onnx), 'checkpoint': _binding(checkpoint),
+                          'export': _binding(run / 'quant/export.json'), 'annotations': _binding(annotation),
+                          'reference_metrics': _binding(reference_path), 'candidate_metrics': _binding(candidate_metrics_path),
+                          'reference_predictions': _binding(reference_predictions_path),
+                          'candidate_predictions': _binding(candidate_predictions_path),
+                      })
+        if failures:
+            raise ValueError('FP32 metric mismatch: ' + '; '.join(failures))
+        report['status'] = 'passed'
+    except (KeyError, OSError, TypeError, ValueError, SystemExit) as error:
+        report['error'] = str(error)
+        common.save_json(destination, report)
+        raise ValueError(f'ONNX FP32 verification failed: {error}') from error
+    common.save_json(destination, report)
+    return report
+
+
+def require_verified_fp32(run, onnx_path=None):
+    path = Path(run) / 'quant/fp32_verification.json'
+    if not path.exists():
+        raise ValueError('Run a full quant-eval --backend onnxruntime --precision fp32 before building TensorRT')
+    record = _read(path)
+    if record.get('status') != 'passed' or not record.get('full_validation'):
+        raise ValueError('ONNX FP32 verification has not passed for the full validation split')
+    if record.get('split_fingerprint') != common.verify_split():
+        raise ValueError('Frozen dataset differs from the verified FP32 reference')
+    for name, binding in record['bindings'].items():
+        if common.sha256(binding['path']) != binding['sha256']:
+            raise ValueError(f'FP32 verification is stale: {name} changed; repeat full verification')
+    if onnx_path is not None and common.sha256(onnx_path) != record['bindings']['onnx']['sha256']:
+        raise ValueError('TensorRT would use another ONNX file')
+    return record
+
+
+def require_verified_engine(run, precision):
+    record = require_verified_fp32(run)
+    run = Path(run)
+    build = _read(run / f'quant/{precision}_build.json')
+    if build.get('precision') != precision or build.get('onnx_sha256') != record['bindings']['onnx']['sha256']:
+        raise ValueError('TensorRT engine was built from another export; rebuild the engine')
+    path = run / f'quant/{precision}.engine'
+    if common.sha256(path) != build.get('engine_sha256'):
+        raise ValueError('TensorRT engine hash differs from its build record; rebuild the engine')
+    return record

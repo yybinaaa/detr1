@@ -8,7 +8,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parent
 # The repository is checked out at /home/seu/Desktop/detr on the server; data, weights,
-# virtual environments and outputs live under the same root. DETR_ROOT only exists for tests.
+# virtual environments and outputs live under the same root. DETR_ROOT can override that root.
 ROOT = Path(os.environ.get('DETR_ROOT', '/home/seu/Desktop/detr'))
 DATA_ROOT = ROOT / 'data/weld_only'
 CLASSES = ['overlap', 'porosity', 'slag', 'spatter', 'undercut', 'weld']
@@ -81,12 +81,20 @@ def annotation_path(split):
 
 
 def quick_fingerprint():
-    """Cheap fingerprint of the frozen split, checked before every training/evaluation run."""
+    """Content fingerprint, including every image; a same-name replacement must be detected."""
     fp = {f'instances_{s}.json': sha256(annotation_path(s)) for s in ['train', 'val']}
     data_yaml = DATA_ROOT / 'data.yaml'
     if data_yaml.exists():
         fp['data.yaml'] = sha256(data_yaml)
     for split in ['train', 'val']:
+        images = DATA_ROOT / 'images' / split
+        if not images.is_dir():
+            raise SystemExit(f'Missing images directory {images}')
+        digest = hashlib.sha256()
+        for path in sorted(p for p in images.rglob('*') if p.is_file()):
+            digest.update(path.relative_to(images).as_posix().encode() + b'\0')
+            digest.update(sha256(path).encode() + b'\0')
+        fp[f'images/{split}'] = digest.hexdigest()
         labels = DATA_ROOT / 'labels' / split
         if labels.is_dir():
             digest = hashlib.sha256()
@@ -97,9 +105,9 @@ def quick_fingerprint():
 
 
 def verify_split(allow_unfrozen=False):
-    """Fail if annotations or YOLO labels changed since split/split_manifest.json was frozen."""
+    """Fail if images, annotations or YOLO labels differ from the frozen manifest."""
     if not SPLIT_MANIFEST.exists():
-        message = (f'{SPLIT_MANIFEST} is missing: run `bash rtdetr_vs_yolo26/run.sh split` and commit the manifest '
+        message = (f'{SPLIT_MANIFEST} is missing: run `bash rtdetr_vs_yolo26/run.sh split` and retain the manifest '
                    'before formal runs (doc 3.1).')
         if allow_unfrozen:
             print('WARNING', message, file=sys.stderr, flush=True)
@@ -109,6 +117,8 @@ def verify_split(allow_unfrozen=False):
     if manifest.get('problem_counts') and not allow_unfrozen:
         raise SystemExit(f'The frozen split has unresolved problems: {manifest["problem_counts"]}')
     frozen = manifest['fingerprint']
+    if any(f'images/{s}' not in frozen for s in ['train', 'val']):
+        raise SystemExit('The split manifest predates image-content verification; run run.sh split again.')
     current = quick_fingerprint()
     changed = sorted(k for k in set(frozen) | set(current) if frozen.get(k) != current.get(k))
     if changed:
@@ -146,6 +156,14 @@ def environment_record():
                                                    capture_output=True, text=True, timeout=20).stdout.strip())
     except Exception:
         pass
+    provenance = HERE / 'UPSTREAM.json'
+    if provenance.exists():
+        source = json.loads(provenance.read_text())
+        record['upstream_repository'] = source['repository']
+        record['upstream_branch'] = source['branch']
+        record['upstream_commit'] = source['commit']
+    if (HERE / 'INTEGRATION.json').exists():
+        record['integration'] = json.loads((HERE / 'INTEGRATION.json').read_text())
     return record
 
 
@@ -156,5 +174,7 @@ if __name__ == '__main__':
         print(experiment(args[0])['family'])
     elif command == 'rundir':
         print(run_dir(args[0], int(args[1])))
+    elif command == 'resolve':
+        print(resolve(args[0]))
     else:
         raise SystemExit(f'unknown command {command}')

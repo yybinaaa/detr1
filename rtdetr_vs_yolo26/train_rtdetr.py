@@ -16,6 +16,7 @@ import signal
 import sys
 
 import common
+import resume_guard
 
 
 def main():
@@ -41,17 +42,27 @@ def main():
     out = common.resolve(a.output) if a.output else common.run_dir(a.exp, a.seed)
     if a.epochs and a.epochs != exp['epochs'] and not a.lr_drop:
         raise SystemExit('Extending the schedule needs --lr-drop as well (doc 3.3: 120/100 -> 200/170)')
+    with resume_guard.launcher_lock(out, common.ROOT / 'reports/rtdetr_vs_yolo26/locks'):
+        launch(a, exp, smoke, fingerprint, out)
 
+
+def launch(a, exp, smoke, fingerprint, out):
     common.checked_weights(exp)
     import rtdetr_lib
-    cfg_dir, cfg = rtdetr_lib.prepare_config_dir(exp, a.seed, out, a.epochs, a.lr_drop, a.batch_size)
-    rtdetr_lib.configure(exp, cfg_dir)
+    cfg = rtdetr_lib.make_config(exp, a.seed, a.epochs, a.lr_drop, a.batch_size)
+    resume = common.resolve(a.resume) if a.resume else None
+    recovery = resume_guard.preflight(
+        out, exp, a.seed, cfg, fingerprint, resume=resume, smoke=smoke,
+        explicit_epochs=a.epochs is not None, explicit_lr_drop=a.lr_drop is not None)
+    cfg_dir, cfg = rtdetr_lib.prepare_config_dir(exp, a.seed, out, config=cfg)
+    rtdetr_lib.configure(exp, cfg_dir, resume_config=cfg if recovery else None)
     common.save_json(out / 'comparison_run.json', {
         'experiment': exp, 'seed': a.seed, 'epochs': cfg['epochs'], 'lr_drop': cfg['lr_drop'],
         'physical_batch': cfg['batch_size'], 'effective_batch': cfg['effective_batch_size'],
         'split_fingerprint': fingerprint, 'smoke': smoke, 'environment': common.environment_record(),
-        'command': sys.argv})
-    argv = ['train.py', '--model', 'rtdetr', '--output', str(out), '--init', 'coco', '--early-stop-patience', '0']
+        'command': sys.argv, 'resumed_from': str(resume) if resume else None})
+    argv = ['train.py', '--model', 'rtdetr', '--output', str(out), '--init', 'coco',
+            '--seed', str(a.seed), '--early-stop-patience', '0']
     if a.resume:
         argv += ['--resume', str(common.resolve(a.resume))]
     if a.max_train_batches:

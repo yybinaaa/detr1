@@ -26,8 +26,13 @@ def main():
     p.add_argument('--device', default='0')
     p.add_argument('--allow-incomplete', action='store_true')
     a = p.parse_args()
+    fingerprint = common.verify_split()
     run = common.resolve(a.run) if a.run else common.run_dir(a.exp, a.seed)
     meta = json.loads((run / 'comparison_run.json').read_text()) if (run / 'comparison_run.json').exists() else {}
+    if a.exp is not None and a.exp != meta.get('experiment', {}).get('id'):
+        raise SystemExit('Requested experiment differs from the run metadata')
+    if a.seed is not None and a.seed != meta.get('seed'):
+        raise SystemExit('Requested seed differs from the run metadata')
     weights = {'last': run / 'weights/last.pt', 'best': run / 'weights/best.pt'}.get(a.weights, Path(a.weights))
     results_csv = run / 'results.csv'
     epochs_done = sum(1 for _ in csv.DictReader(results_csv.open())) if results_csv.exists() else None
@@ -67,11 +72,12 @@ def main():
         # Ultralytics decodes with OpenCV (EXIF rotation applied); COCO sizes come from the raw file.
         raise SystemExit(f'{len(shape_errors)} images decode to a different size than COCO, e.g. {shape_errors[:3]}; '
                          'see freeze_split.py exif_rotation/size_mismatch')
-    out = Path(a.output) if a.output else run / 'eval' / f'{a.weights if a.weights in ("last", "best") else "custom"}_predictions.json'
+    out = common.resolve(a.output) if a.output else run / 'eval' / f'{a.weights if a.weights in ("last", "best") else "custom"}_predictions.json'
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps({
         'ids': ids, 'results': results, 'experiment': meta.get('experiment', {}).get('id'), 'seed': meta.get('seed'),
         'checkpoint': str(weights), 'epochs_in_results_csv': epochs_done, 'weights': 'EMA (Ultralytics checkpoint)',
+        'checkpoint_sha256': common.sha256(weights), 'split_fingerprint': fingerprint,
         'end2end_head': end2end, 'inference': {'imgsz': common.INPUT_SIZE, 'rect': False, 'precision': 'fp32',
                                                'conf': 0.001, 'max_det': 300, 'batch': 1},
         'elapsed_seconds': time.time() - started}))

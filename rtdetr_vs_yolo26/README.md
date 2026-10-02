@@ -5,6 +5,19 @@
 
 数据、权重、虚拟环境和输出仍在服务器 `/home/seu/Desktop/detr` 下的原位置；所有结果写到 `outputs/rtdetr_vs_yolo26/<编号>_s<种子>/`。
 
+## SEU 集成修补版
+
+已为现有服务器目录适配；入口、验证步骤和统计口径见 [SERVER_SETUP.md](SERVER_SETUP.md)。
+总指标及六类均补齐 AP50:95、AP50、AR100、AR50_100，汇总每个 seed 及均值±样本标准差。
+推理报告补齐 FPS、平均/P95 延迟、加载与推理阶段显存；GFLOPs 标为部分算子计数。
+恢复训练会在写文件前核验实验、seed、配置、权重和冻结数据；TensorRT 构建前要求完整 ONNX FP32 核对通过。
+所有正式入口核验图片内容哈希，子集试跑不能代替完整验证。
+
+```bash
+bash rtdetr_vs_yolo26/run.sh preflight
+bash rtdetr_vs_yolo26/run.sh checks
+```
+
 ## 实验矩阵（文档表 3、表 4）
 
 | 编号 | 模型 | 配置 | 轮数 | 预训练权重 |
@@ -30,7 +43,7 @@ bash rtdetr_vs_yolo26/download_weights.sh
 
 # 1-2. 冻结划分并核对 YOLO/COCO 两种格式：图片清单、类别映射、逐图标注框、EXIF 旋转、训练/验证重复
 bash rtdetr_vs_yolo26/run.sh split
-git add rtdetr_vs_yolo26/split/split_manifest.json && git commit -m "Freeze weld train/val split"
+# 冻结清单保留在服务器本地；代码提交通过 git -C rtdetr_vs_yolo26 管理。
 
 # 3、7. 真值自检：统一评估、A1 拉伸后处理、B2 去填充后处理都应得到 AP≈100；A6 增强输出合法
 bash rtdetr_vs_yolo26/run.sh selfcheck
@@ -66,7 +79,8 @@ bash rtdetr_vs_yolo26/run.sh train A1 --seed 42 --epochs 200 --lr-drop 170 --out
 先在 YOLO 环境装好 TensorRT 和 ONNX Runtime（例如 `pip install tensorrt-cu11 onnx onnxruntime-gpu`，版本会自动记进结果文件），然后对主表模型（种子 42）：
 
 ```bash
-bash rtdetr_vs_yolo26/run.sh calib                   # 训练集分层抽 500 张，写 quant/calib_images.txt，提交入库
+bash rtdetr_vs_yolo26/run.sh calib                   # 训练集分层抽 500 张，写并保留 quant/calib_images.txt
+bash rtdetr_vs_yolo26/run.sh evaluate A1 --seed 42   # 完整验证集的 PyTorch FP32 参考，默认 last 权重
 bash rtdetr_vs_yolo26/run.sh export A1 --seed 42     # ONNX，1×3×1280×1280，opset 16
 bash rtdetr_vs_yolo26/run.sh quant-eval A1 --seed 42 --backend onnxruntime   # FP32 流程核对，应与主表数字一致
 bash rtdetr_vs_yolo26/run.sh engine A1 --seed 42 --precision fp16
@@ -82,7 +96,9 @@ bash rtdetr_vs_yolo26/run.sh quant-table A1_s42 A2_s42 A5_s42   # 表 13
 bash rtdetr_vs_yolo26/run.sh legacy --exp A1 --source outputs/weld_only/rtdetr_r50_1280_120ep
 bash rtdetr_vs_yolo26/run.sh legacy --exp A3 --source outputs/weld_only/yolo26n_1280_120ep
 L=outputs/rtdetr_vs_yolo26
+bash rtdetr_vs_yolo26/run.sh evaluate A1 --run $L/legacy_A1 --allow-incomplete
 bash rtdetr_vs_yolo26/run.sh export A1 --run $L/legacy_A1
+bash rtdetr_vs_yolo26/run.sh quant-eval A1 --run $L/legacy_A1 --backend onnxruntime
 bash rtdetr_vs_yolo26/run.sh engine A1 --run $L/legacy_A1 --precision int8
 bash rtdetr_vs_yolo26/run.sh quant-eval A1 --run $L/legacy_A1 --backend tensorrt --precision int8
 # A3 同理
@@ -115,7 +131,7 @@ bash rtdetr_vs_yolo26/run.sh quant-eval A1 --run $L/legacy_A1 --backend tensorrt
 - **A6 的顺序**：ZoomOut 和 IoUCrop 在缩放前做，为了速度先把原图按比例缩到长边 1280；之后的拉伸、颜色扰动、翻转与 A1 完全一样。
 - **统一评估**：主数字是标准 COCO（maxDets=100）的 AP50:95、AP50、AP75；另记每图 300 框的 AP50:95。按尺寸 AP 先把真值和预测按图换算到长边 1280 再用 COCO 阈值。工作点指标是每类在精确率 0.9 时的召回率，以及每图 1 个误检时的漏检率（IoU 0.5）。
 - **收敛判定**：最后 20 轮极差 ≤ 0.3 点，且线性拟合的 20 轮上升 ≤ 0.15 点。RT-DETR 用逐轮统一评估曲线，YOLO 用 Ultralytics 原生逐轮 mAP 曲线（训练中只有它）。
-- **GFLOPs**：两个环境都用 `flops.py` 在算子层统计矩阵乘和卷积，报告 FLOPs（= 2×MACs），grid_sample 和逐元素运算两边都不计。YOLO 的结果与 Ultralytics 自带 thop 数字相差 1–6%（thop 不计 bmm）。
+- **GFLOPs**：两个环境都用 `flops.py` 在算子层统计矩阵乘和卷积，报告部分算子 FLOPs（= 2×MACs），grid_sample 和逐元素运算两边都不计；未经完整覆盖的 `total_gflops` 为 null。原作者的 CPU 检查中 YOLO 结果与 Ultralytics 自带 thop 数字相差 1–6%（thop 不计 bmm）。
 - **RT-DETR 导出**：按官方导出脚本的结构（`model.deploy()` + `postprocessor.deploy()`），但把 `orig_target_sizes` 固定为 1280 画布，还原到原图统一放在 Python 后处理里；torch 2.0 无法导出融合注意力算子，导出时让多头注意力走等价的 `need_weights=True` 路径。
 - `yolo_train.py` 生成的 `run_report.json` 里 `model` 字段写死为 yolo26n；真实型号看同目录的 `comparison_run.json`。
 

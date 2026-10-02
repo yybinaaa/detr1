@@ -1,17 +1,11 @@
 #!/usr/bin/env python
-"""Score an exported model on the validation set with the unified evaluator (doc 7.2, 7.3).
+"""Unified accuracy and explicitly scoped backend latency/memory measurements.
 
-    python quant/evaluate_backend.py --exp A1 --seed 42 --backend tensorrt --precision fp16
-    python quant/evaluate_backend.py --exp A1 --seed 42 --backend tensorrt --precision int8
-    python quant/evaluate_backend.py --exp A1 --seed 42 --backend onnxruntime   # FP32 pipeline check
-
-Every backend uses quant/pipeline.py for pre/post-processing, so the ONNX Runtime FP32 number must
-match the PyTorch number of predict_*.py (eval/last_metrics.json) up to rounding; if it does not,
-the difference is in the pipeline, not in quantisation. The same engine file is used for accuracy
-and latency. Latency (reference only): batch 1, 50 warm-up runs, mean and P95 of (a) engine
-execution alone and (b) preprocess + execution + postprocess. GPU memory: device memory taken by
-deserialising the engine and creating its execution context, plus I/O buffers.
-Writes <run>/quant/<backend>_<precision>_{predictions,metrics,latency}.json.
+Pure execution uses preloaded device I/O. Transfer timing includes H2D, execution
+and D2H. Accuracy-pass timing also includes decode, preprocessing and COCO
+postprocessing. All GPU operations finish before wall-clock timing ends.
+Loading memory is distinct from inference peaks. NVML polls only this PID;
+PyTorch allocator counters exclude ORT/TRT's own allocations.
 """
 import argparse
 import json
@@ -24,138 +18,233 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import common  # noqa: E402
+from performance_metrics import GpuMemoryMonitor, latency_summary, measure_calls  # noqa: E402
 from quant import pipeline  # noqa: E402
+from quant.fp32_verification import require_verified_engine, verify_fp32  # noqa: E402
 
 
 class OnnxRuntimeBackend:
     def __init__(self, onnx_path, device):
         import onnxruntime as ort
-        providers = ['CUDAExecutionProvider', 'CPUExecutionProvider'] if device == 'cuda' else ['CPUExecutionProvider']
+        self.ort = ort
+        self.device = str(device)
+        self.cuda = self.device.startswith('cuda')
+        self.device_id = int(self.device.split(':')[1]) if ':' in self.device else 0
+        providers = [('CUDAExecutionProvider', {'device_id': self.device_id}),
+                     'CPUExecutionProvider'] if self.cuda else ['CPUExecutionProvider']
+        if self.cuda and 'CUDAExecutionProvider' not in ort.get_available_providers():
+            raise RuntimeError('CUDA ORT requested but CUDAExecutionProvider is unavailable')
         self.session = ort.InferenceSession(str(onnx_path), providers=providers)
+        self.providers = self.session.get_providers()
+        if self.cuda and 'CUDAExecutionProvider' not in self.providers:
+            raise RuntimeError('ORT fell back to CPU; refusing to label CPU measurements as CUDA')
         self.input = self.session.get_inputs()[0].name
         self.outputs = [o.name for o in self.session.get_outputs()]
-        self.memory_mb = None
+        self.torch = None
+        self.binding = None
 
     def __call__(self, x):
+        # CPU NumPy outputs force session.run to finish, including device-to-host copies.
         return dict(zip(self.outputs, self.session.run(self.outputs, {self.input: x})))
 
-    def execute_only(self, x):
-        self.session.run(self.outputs, {self.input: x})
+    def prepare_input(self, x):
+        self.binding = self.session.io_binding()
+        kind = 'cuda' if self.cuda else 'cpu'
+        self.input_value = self.ort.OrtValue.ortvalue_from_numpy(x, kind, self.device_id)
+        self.binding.bind_ortvalue_input(self.input, self.input_value)
+        for name in self.outputs:
+            self.binding.bind_output(name, device_type=kind, device_id=self.device_id)
+        self.binding.synchronize_inputs()
+        self.session.run_with_iobinding(self.binding)
+        self.binding.synchronize_outputs()
+        # Fixed input/output shapes: retain device buffers to exclude repeated H2D/D2H.
+        self.output_values = self.binding.get_outputs()
+        self.binding.clear_binding_outputs()
+        for name, value in zip(self.outputs, self.output_values):
+            self.binding.bind_ortvalue_output(name, value)
+
+    def synchronize(self):
+        if self.binding is not None:
+            self.binding.synchronize_outputs()
+
+    def execute_only(self):
+        if self.binding is None:
+            raise RuntimeError('prepare_input must preload input before pure execution')
+        self.session.run_with_iobinding(self.binding)
+        self.binding.synchronize_outputs()
 
 
 class TensorRTBackend:
-    def __init__(self, engine_path):
+    def __init__(self, engine_path, device='cuda'):
         import tensorrt as trt
         import torch
         self.torch = torch
-        free_before = torch.cuda.mem_get_info()[0]
+        self.device = str(device)
+        if not self.device.startswith('cuda') or not torch.cuda.is_available():
+            raise RuntimeError('TensorRT measurements require a CUDA device')
+        torch.cuda.set_device(torch.device(self.device))
         self.logger = trt.Logger(trt.Logger.WARNING)
-        self.engine = trt.Runtime(self.logger).deserialize_cuda_engine(Path(engine_path).read_bytes())
+        self.runtime = trt.Runtime(self.logger)
+        self.engine = self.runtime.deserialize_cuda_engine(Path(engine_path).read_bytes())
+        if self.engine is None:
+            raise RuntimeError('TensorRT engine deserialization failed')
         self.context = self.engine.create_execution_context()
-        dtypes = {trt.float32: torch.float32, trt.float16: torch.float16, trt.int32: torch.int32,
-                  trt.int8: torch.int8, trt.bool: torch.bool}
+        if self.context is None:
+            raise RuntimeError('TensorRT execution context creation failed')
+        dtypes = {trt.float32: torch.float32, trt.float16: torch.float16,
+                  trt.int32: torch.int32, trt.int8: torch.int8, trt.bool: torch.bool}
         if hasattr(trt, 'int64'):
             dtypes[trt.int64] = torch.int64
         self.buffers, self.inputs, self.outputs = {}, [], []
         for i in range(self.engine.num_io_tensors):
             name = self.engine.get_tensor_name(i)
             shape = tuple(self.engine.get_tensor_shape(name))
-            tensor = torch.empty(shape, dtype=dtypes[self.engine.get_tensor_dtype(name)], device='cuda')
+            if any(d < 0 for d in shape):
+                raise ValueError('Pure latency requires the fixed batch-one export, not dynamic shapes')
+            tensor = torch.empty(shape, dtype=dtypes[self.engine.get_tensor_dtype(name)], device=self.device)
             self.buffers[name] = tensor
             self.context.set_tensor_address(name, int(tensor.data_ptr()))
-            (self.inputs if self.engine.get_tensor_mode(name) == trt.TensorIOMode.INPUT else self.outputs).append(name)
-        assert len(self.inputs) == 1, self.inputs
-        self.stream = torch.cuda.Stream()
-        torch.cuda.synchronize()
-        self.memory_mb = (free_before - torch.cuda.mem_get_info()[0]) / 2 ** 20
+            (self.inputs if self.engine.get_tensor_mode(name) == trt.TensorIOMode.INPUT
+             else self.outputs).append(name)
+        if len(self.inputs) != 1:
+            raise ValueError(f'Expected one image input, got {self.inputs}')
+        self.stream = torch.cuda.Stream(device=self.device)
+        torch.cuda.synchronize(torch.device(self.device))
 
-    def execute_only(self, x=None):
-        if x is not None:
-            self.buffers[self.inputs[0]].copy_(self.torch.from_numpy(x))
-        self.context.execute_async_v3(self.stream.cuda_stream)
+    def prepare_input(self, x):
+        # Copy and execution share a stream; a second stream must not read an unfinished copy.
+        with self.torch.cuda.stream(self.stream):
+            self.buffers[self.inputs[0]].copy_(self.torch.from_numpy(x), non_blocking=False)
+        self.stream.synchronize()
+
+    def synchronize(self):
+        self.stream.synchronize()
+
+    def execute_only(self):
+        if not self.context.execute_async_v3(self.stream.cuda_stream):
+            raise RuntimeError('TensorRT execute_async_v3 failed')
         self.stream.synchronize()
 
     def __call__(self, x):
-        self.execute_only(x)
-        return {name: self.buffers[name].float().cpu().numpy() if self.buffers[name].is_floating_point()
-                else self.buffers[name].cpu().numpy() for name in self.outputs}
+        self.prepare_input(x)
+        self.execute_only()
+        with self.torch.cuda.stream(self.stream):
+            result = {name: self.buffers[name].float().cpu().numpy()
+                      if self.buffers[name].is_floating_point() else
+                      self.buffers[name].cpu().numpy() for name in self.outputs}
+        self.stream.synchronize()
+        return result
 
 
 def percentile(values, q):
-    values = sorted(values)
-    return values[int(q * (len(values) - 1))]
+    # Compatibility helper; latency_summary supplies the documented linear P95.
+    return float(np.quantile(values, q))
 
 
 def main():
-    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('--exp')
     p.add_argument('--seed', type=int)
     p.add_argument('--run')
     p.add_argument('--backend', choices=['onnxruntime', 'tensorrt'], required=True)
     p.add_argument('--precision', choices=['fp32', 'fp16', 'int8'], default='fp32')
     p.add_argument('--device', default='cuda')
-    p.add_argument('--limit', type=int, default=0, help='first N images only (pipeline smoke test)')
+    p.add_argument('--limit', type=int, default=0, help='first N images; never passes full FP32 verification')
     p.add_argument('--latency-runs', type=int, default=300)
-    p.add_argument('--eval-python', default=str(common.ROOT / 'benchmarks/.venv/bin/python'),
-                   help='Python with pycocotools for unified_eval.py')
+    p.add_argument('--warmup', type=int, default=50)
+    p.add_argument('--fp32-tolerance', type=float, default=1e-4)
+    p.add_argument('--eval-python', default=str(common.ROOT / 'benchmarks/.venv/bin/python'))
     a = p.parse_args()
+    if a.limit < 0 or a.latency_runs < 1 or a.warmup < 0:
+        p.error('limit/warmup must be nonnegative and latency-runs positive')
+    common.verify_split()
     run = common.resolve(a.run) if a.run else common.run_dir(a.exp, a.seed)
     qdir = run / 'quant'
     export = json.loads((qdir / 'export.json').read_text())
     family = export['family']
+    verification = None
     if a.backend == 'tensorrt':
         if a.precision == 'fp32':
-            raise SystemExit('Build fp16/int8 engines; the FP32 column is the PyTorch number')
+            raise SystemExit('Build fp16/int8 engines; the FP32 reference is the PyTorch evaluation')
+        verification = require_verified_engine(run, a.precision)
         engine_path = qdir / f'{a.precision}.engine'
-        backend = TensorRTBackend(engine_path)
     else:
+        if a.precision != 'fp32':
+            p.error('ONNX Runtime pipeline verification uses the FP32 export')
         engine_path = Path(export['onnx'])
-        backend = OnnxRuntimeBackend(engine_path, a.device)
+    # Separate loading measurements; no inference result uses a loading delta as a peak.
+    with GpuMemoryMonitor(a.device) as loading:
+        backend = TensorRTBackend(engine_path, a.device) if a.backend == 'tensorrt' else OnnxRuntimeBackend(engine_path, a.device)
     gt = json.loads(common.annotation_path('val').read_text())
     images = sorted(gt['images'], key=lambda x: x['id'])
     if a.limit:
         images = images[:a.limit]
+    if not images:
+        raise ValueError('Validation set is empty')
     preprocess = pipeline.PREPROCESS[family]
+    first_x, _, _ = preprocess(common.DATA_ROOT / 'images/val' / images[0]['file_name'])
+    for _ in range(a.warmup):
+        backend(first_x)
     results, ids, end_to_end = [], [], []
-    for n, info in enumerate(images, 1):
-        t = time.perf_counter()
-        x, meta, (w, h) = preprocess(common.DATA_ROOT / 'images/val' / info['file_name'])
-        if (w, h) != (info['width'], info['height']):
-            raise SystemExit(f"{info['file_name']} decodes to {(w, h)}, COCO says {(info['width'], info['height'])}")
-        outputs = backend(x)
-        results.extend(pipeline.postprocess(family, outputs, meta, w, h, info['id']))
-        end_to_end.append((time.perf_counter() - t) * 1000)
-        ids.append(info['id'])
-        if n % 50 == 0:
-            print('BACKEND_EVAL', n, len(images), flush=True)
+    with GpuMemoryMonitor(a.device, torch_module=backend.torch,
+                          allocator_scope='PyTorch I/O buffers only; TRT engine/context allocations excluded') as accuracy_memory:
+        for n, info in enumerate(images, 1):
+            t = time.perf_counter()
+            x, meta, (w, h) = preprocess(common.DATA_ROOT / 'images/val' / info['file_name'])
+            if (w, h) != (info['width'], info['height']):
+                raise ValueError(f"{info['file_name']} decodes to {(w, h)}, COCO says {(info['width'], info['height'])}")
+            outputs = backend(x)
+            results.extend(pipeline.postprocess(family, outputs, meta, w, h, info['id']))
+            end_to_end.append((time.perf_counter() - t) * 1000)
+            ids.append(info['id'])
+            if n % 50 == 0:
+                print('BACKEND_EVAL', n, len(images), flush=True)
     tag = f'{a.backend}_{a.precision}' + (f'_first{a.limit}' if a.limit else '')
     pred_path = qdir / f'{tag}_predictions.json'
-    pred_path.write_text(json.dumps({'ids': ids, 'results': results, 'backend': a.backend, 'precision': a.precision,
-                                     'engine': str(engine_path)}))
+    common.save_json(pred_path, {'ids': ids, 'results': results, 'backend': a.backend,
+                               'precision': a.precision, 'engine': str(engine_path),
+                               'engine_sha256': common.sha256(engine_path)})
     metric_path = qdir / f'{tag}_metrics.json'
     cmd = [a.eval_python, str(common.HERE / 'unified_eval.py'), '--predictions', str(pred_path), '--output', str(metric_path)]
     if a.limit:
         cmd.append('--fast')
     subprocess.run(cmd, check=True)
-    # Latency on the same engine file (reference only).
-    x, _, _ = preprocess(common.DATA_ROOT / 'images/val' / images[0]['file_name'])
-    for _ in range(50):
-        backend.execute_only(x)
-    exec_ms = []
-    for _ in range(a.latency_runs):
-        t = time.perf_counter()
-        backend.execute_only(x)
-        exec_ms.append((time.perf_counter() - t) * 1000)
-    latency = {'backend': a.backend, 'precision': a.precision, 'engine': str(engine_path),
-               'engine_mb': Path(engine_path).stat().st_size / 2 ** 20, 'gpu_memory_mb': backend.memory_mb,
-               'execute_only_ms': {'mean': float(np.mean(exec_ms)), 'p95': percentile(exec_ms, 0.95), 'runs': len(exec_ms),
-                                   'note': 'TensorRT: host->device copy of the input + execution; ORT: session.run'},
-               'end_to_end_ms': {'mean': float(np.mean(end_to_end[5:] or end_to_end)),
-                                 'p95': percentile(end_to_end[5:] or end_to_end, 0.95), 'images': len(end_to_end),
-                                 'note': 'decode + preprocess + inference + postprocess, measured during the accuracy pass'},
+    if a.backend == 'onnxruntime':
+        verification = verify_fp32(run, metric_path, engine_path,
+                                   full_validation=not bool(a.limit), tolerance=a.fp32_tolerance)
+    # Preload once. Pure execution excludes both input and output transfers.
+    backend.prepare_input(first_x)
+    pure = measure_calls(backend.execute_only, warmup=a.warmup, runs=a.latency_runs,
+                         synchronize=backend.synchronize, device=a.device,
+                         torch_module=backend.torch,
+                         scope='preloaded device I/O -> engine execution and synchronization; excludes H2D/D2H and preprocessing',
+                         allocator_scope='PyTorch TRT I/O buffers only; excludes engine/context allocations')
+    transfer = measure_calls(lambda: backend(first_x), warmup=a.warmup, runs=a.latency_runs,
+                             device=a.device, torch_module=backend.torch,
+                             scope=('preprocessed NumPy input -> H2D + inference + D2H NumPy outputs; no decode/pre/postprocess'
+                                    if a.device.startswith('cuda') else
+                                    'preprocessed NumPy input -> CPU inference -> NumPy outputs; no H2D/D2H or decode/pre/postprocess'),
+                             allocator_scope='PyTorch TRT I/O/transfer buffers only; excludes engine/context allocations')
+    end = latency_summary(end_to_end, warmup=a.warmup,
+                          scope='validation accuracy pass: disk read/decode + preprocess + H2D + inference + D2H + COCO postprocess')
+    end.update(images=len(images), memory=accuracy_memory.result,
+               note='Different validation images; accuracy-pass timing, not repeated one-image steady-state timing')
+    phase_memory = [item['memory']['nvml_process']['peak_mib'] for item in [pure, transfer, end]]
+    phase_memory = [item for item in phase_memory if item is not None]
+    latency = {'backend': a.backend, 'precision': a.precision, 'device': a.device,
+               'engine': str(engine_path), 'engine_sha256': common.sha256(engine_path),
+               'engine_mb': Path(engine_path).stat().st_size / 2 ** 20,
+               'providers': getattr(backend, 'providers', None), 'fp32_verification': verification,
+               'execute_only_ms': pure, 'transfer_inclusive_ms': transfer, 'end_to_end_ms': end,
+               'loading_memory': loading.result,
+               'gpu_memory_mb': max(phase_memory) if phase_memory else None,
+               'gpu_memory_mb_definition': 'compatibility alias: maximum sampled NVML memory of this PID during inference phases; MiB, not engine-load delta',
+               'memory_note': 'NVML peaks are sampled lower bounds; allocator metrics exclude non-PyTorch allocations; CPU memory fields are null',
                'environment': common.environment_record()}
     common.save_json(qdir / f'{tag}_latency.json', latency)
-    print('BACKEND_DONE', metric_path, json.dumps({k: latency[k] for k in ['engine_mb', 'gpu_memory_mb']}))
+    print('BACKEND_DONE', metric_path, json.dumps({'execute_fps': pure['fps'],
+                                                'transfer_fps': transfer['fps'],
+                                                'gpu_memory_mb': latency['gpu_memory_mb']}))
 
 
 if __name__ == '__main__':

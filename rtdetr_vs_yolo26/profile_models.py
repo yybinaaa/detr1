@@ -5,12 +5,12 @@
     python profile_models.py --exp A1 A4 --latency --device cuda
 
 * Params: sum(p.numel()) of the six-class model that is actually trained.
-* FLOPs: flops.py, one aten-level counter used for both families, on one 1x3x1280x1280 image in
+* Partial FLOPs: flops.py, one aten-level counter used for both families, on one 1x3x1280x1280 image in
   eval mode. It reports FLOPs (= 2 x MACs) of matmul/conv/attention; element-wise ops and
   grid_sample (RT-DETR deformable attention) are left out for both. The Ultralytics/thop figure is
   recorded for YOLO only as a cross-check.
 * Weight size: bytes of the FP32 state_dict serialised with torch.save.
-* Latency (--latency): PyTorch FP32, batch 1, 50 warm-up + 300 timed runs, mean and P95 of the
+* Latency (--latency): PyTorch FP32, batch 1, 50 warm-up + 300 timed runs, mean/P95/FPS of the
   model forward (RT-DETR: backbone..decoder + post-processor; YOLO26: end-to-end head). Reference only.
 
 Each model is profiled in its own process (RT-DETR's config registry is global): RT-DETR with
@@ -21,11 +21,11 @@ import io
 import json
 import subprocess
 import sys
-import time
 import types
 from pathlib import Path
 
 import common
+from performance_metrics import GpuMemoryMonitor, measure_calls
 
 
 def build_rtdetr(exp):
@@ -87,30 +87,40 @@ def profile_one(exp_id, latency, device):
         parameter.requires_grad_(True)
     flops, by_op = flop_counter.count(run, x)
     report = {'experiment': exp_id, 'title': exp['title'], 'params': params, 'params_m': params / 1e6,
-              'gflops': flops / 1e9, 'gmacs': flops / 2e9, 'flops_by_op': by_op,
-              'flop_tool': 'rtdetr_vs_yolo26/flops.py (aten mm/bmm/conv/sdpa, FLOPs = 2 x MACs)',
+              'gflops': flops / 1e9, 'gmacs': flops / 2e9, 'partial_gflops': flops / 1e9,
+              'total_gflops': None, 'flops_by_op': by_op, 'flops_scope': flop_counter.FLOP_SCOPE,
+              'gflops_compatibility_note': 'gflops is a legacy alias of partial_gflops; not verified total GFLOPs',
+              'flop_tool': 'rtdetr_vs_yolo26/flops.py (partial aten mm/bmm/conv/sdpa, FLOPs = 2 x MACs)',
               'input': [1, 3, common.INPUT_SIZE, common.INPUT_SIZE],
               'fp32_state_dict_mb': buffer.getbuffer().nbytes / 2 ** 20, **extra}
     if latency:
-        model.to(device)
-        if exp['family'] == 'rtdetr':
-            post.to(device)
-        x = x.to(device)
-        times = []
+        target = torch.device(device)
+        is_cuda = target.type == 'cuda'
+        if is_cuda and not torch.cuda.is_available():
+            raise RuntimeError('CUDA latency requested but CUDA is unavailable')
+        synchronize = (lambda: torch.cuda.synchronize(target)) if is_cuda else None
+        # Loading is measured separately and is never called an inference peak.
+        with GpuMemoryMonitor(device, torch_module=torch if is_cuda else None,
+                              allocator_scope='PyTorch model, input and postprocessor allocator') as loading:
+            model.to(target)
+            if exp['family'] == 'rtdetr':
+                post.to(target)
+            x = x.to(target)
+            if synchronize:
+                synchronize()
         with torch.inference_mode():
-            for i in range(350):
-                if device.startswith('cuda'):
-                    torch.cuda.synchronize()
-                t = time.perf_counter()
-                run(x)
-                if device.startswith('cuda'):
-                    torch.cuda.synchronize()
-                if i >= 50:
-                    times.append((time.perf_counter() - t) * 1000)
-        times.sort()
-        report['latency_ms'] = {'device': device, 'gpu': torch.cuda.get_device_name(0) if device.startswith('cuda') else None,
-                                'precision': 'fp32', 'batch': 1, 'mean': sum(times) / len(times),
-                                'p95': times[int(0.95 * (len(times) - 1))], 'runs': len(times), 'warmup': 50}
+            measured = measure_calls(lambda: run(x), device=device, torch_module=torch if is_cuda else None,
+                                     synchronize=synchronize, warmup=50, runs=300,
+                                     scope=('preloaded GPU/CPU input -> RT-DETR model plus native postprocessor'
+                                            if exp['family'] == 'rtdetr' else
+                                            'preloaded GPU/CPU input -> YOLO end-to-end head output; no CPU postprocess'),
+                                     allocator_scope='PyTorch allocator for loaded model, input and inference intermediates')
+        measured.update(device=device, gpu=torch.cuda.get_device_name(target) if is_cuda else None,
+                        precision='fp32', excludes=['image decode', 'CPU preprocessing', 'H2D', 'D2H'])
+        report['latency_ms'] = measured
+        report['fps'] = measured['fps']
+        report['gpu_memory'] = measured['memory']
+        report['loading_memory'] = loading.result
     return report
 
 
@@ -138,8 +148,8 @@ def main():
             raise SystemExit(f'{exp_id} failed:\n{proc.stdout[-2000:]}\n{proc.stderr[-4000:]}')
         report = json.loads(line.split(' ', 1)[1])
         reports.append(report)
-        print(f"{exp_id:5s} {report['title']:28s} params {report['params_m']:7.2f}M  GFLOPs {report['gflops']:8.1f}"
-              + (f"  latency {report['latency_ms']['mean']:.2f} ms (P95 {report['latency_ms']['p95']:.2f})" if a.latency else ''),
+        print(f"{exp_id:5s} {report['title']:28s} params {report['params_m']:7.2f}M  partial GFLOPs {report['gflops']:8.1f}"
+              + (f"  latency {report['latency_ms']['mean']:.2f} ms (P95 {report['latency_ms']['p95']:.2f}), {report['fps']:.2f} FPS" if a.latency else ''),
               flush=True)
     environments = {}
     if a.merge and Path(a.output).exists():
@@ -154,8 +164,12 @@ def main():
     if r50 and len(yolo) == 2:
         for key in ['params_m', 'gflops']:
             lo, hi = yolo['A4'][key], yolo['A5'][key]
-            verdict = 'brackets R50' if lo < r50[key] < hi else 'does NOT bracket R50: adjust YOLO scales (doc 4.1)'
-            print(f'YOLO26-l/x {key}: {lo:.2f} / {hi:.2f} vs R50 {r50[key]:.2f} -> {verdict}')
+            if key == 'gflops':
+                verdict = 'partial-work diagnostic; cannot verify total compute matching'
+            else:
+                verdict = 'brackets R50' if lo < r50[key] < hi else 'does NOT bracket R50: adjust YOLO scales (doc 4.1)'
+            scope = 'partial counted work only, total FLOPs unverified' if key == 'gflops' else 'parameter count'
+            print(f'YOLO26-l/x {key} ({scope}): {lo:.2f} / {hi:.2f} vs R50 {r50[key]:.2f} -> {verdict}')
     print('PROFILE_WRITTEN', a.output)
 
 

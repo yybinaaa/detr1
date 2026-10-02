@@ -18,9 +18,11 @@ from PIL import Image
 from torchvision.transforms import functional as TF
 
 import common
+import resume_guard
 
 sys.path.insert(0, str(common.REPO / 'benchmarks/weld_only'))
 import train as weld_train  # noqa: E402  (existing six-class trainer)
+_base_preflight_output = weld_train.preflight_output
 
 weld_train.ROOT = common.ROOT
 weld_train.DATA_ROOT = common.DATA_ROOT
@@ -235,27 +237,37 @@ def load_coco_weights_from(path):
     return load
 
 
-def prepare_config_dir(exp, seed, out, epochs=None, lr_drop=None, batch_size=None):
-    """Write the per-run trainer config where train.py expects it (HERE/configs/rtdetr.*)."""
-    cfg_dir = Path(out) / 'experiment_config'
-    (cfg_dir / 'configs').mkdir(parents=True, exist_ok=True)
+def make_config(exp, seed, epochs=None, lr_drop=None, batch_size=None):
+    """Build a candidate configuration without writing any recovery metadata."""
     cfg = json.loads(common.repo_path(exp['train_config']).read_text())
-    cfg.update(seed=int(seed), epochs=int(epochs or exp['epochs']), lr_drop=int(lr_drop or exp['lr_drop']),
+    cfg.update(seed=int(seed), epochs=int(exp['epochs'] if epochs is None else epochs),
+               lr_drop=int(exp['lr_drop'] if lr_drop is None else lr_drop),
                early_stop_patience=0, dataset_root=str(common.DATA_ROOT),
                native_config=str(common.repo_path(exp['native_config'])),
                comparison={'experiment': exp['id'], 'title': exp['title'], 'resize': exp['resize'],
                            'augment': exp['augment'], 'weights': str(common.resolve(exp['weights'])),
                            'weights_rule': 'last-epoch EMA (checkpoint.pth["ema"]) is the reported number'})
-    if batch_size:
+    if batch_size is not None:
         # Keep the effective batch at 6 through gradient accumulation (doc section 8).
-        assert cfg['effective_batch_size'] % batch_size == 0, 'batch size must divide 6'
+        if batch_size <= 0 or cfg['effective_batch_size'] % batch_size:
+            raise ValueError('Physical batch must be a positive divisor of effective batch 6')
         cfg['batch_size'] = int(batch_size)
+    if not 0 < cfg['lr_drop'] < cfg['epochs']:
+        raise ValueError('lr-drop must be strictly between 0 and epochs')
+    return cfg
+
+
+def prepare_config_dir(exp, seed, out, epochs=None, lr_drop=None, batch_size=None, *, config=None):
+    """Write a configuration only after the entry point has completed recovery validation."""
+    cfg = config if config is not None else make_config(exp, seed, epochs, lr_drop, batch_size)
+    cfg_dir = Path(out) / 'experiment_config'
+    (cfg_dir / 'configs').mkdir(parents=True, exist_ok=True)
     (cfg_dir / 'configs/rtdetr.json').write_text(json.dumps(cfg, indent=2, ensure_ascii=False))
     shutil.copyfile(common.repo_path(exp['native_config']), cfg_dir / 'configs/rtdetr_native.yml')
     return cfg_dir, cfg
 
 
-def configure(exp, cfg_dir):
+def configure(exp, cfg_dir, resume_config=None):
     """Point train.py at the run's config, dataset variant, weights and evaluator."""
     ComparisonDataset.resize_mode = exp['resize']
     ComparisonDataset.augment_mode = exp['augment']
@@ -263,6 +275,14 @@ def configure(exp, cfg_dir):
     weld_train.WeldDataset = ComparisonDataset
     weld_train.evaluate = evaluate
     weld_train.load_coco_weights = load_coco_weights_from(common.resolve(exp['weights']))
+    # Loading a scheduler checkpoint normally overwrites the newly requested milestone.
+    # Only the entry point's validated, explicit future schedule extension may replace it.
+    def preflight_output(out, resume, model_name, classes):
+        checkpoint = _base_preflight_output(out, resume, model_name, classes)
+        if checkpoint is not None and resume_config is not None:
+            checkpoint = resume_guard.extended_scheduler_state(checkpoint, resume_config)
+        return checkpoint
+    weld_train.preflight_output = preflight_output
 
 
 def build_from_run(run):

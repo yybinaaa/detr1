@@ -91,6 +91,7 @@ def main():
     p.add_argument('--opset', type=int, default=common.matrix()['quant']['onnx_opset'])
     p.add_argument('--check', action='store_true', help='onnx.checker on the result')
     a = p.parse_args()
+    fingerprint = common.verify_split()
     run = common.resolve(a.run) if a.run else common.run_dir(a.exp, a.seed)
     meta = json.loads((run / 'comparison_run.json').read_text())
     family = meta['experiment']['family']
@@ -103,6 +104,8 @@ def main():
         onnx.checker.check_model(onnx.load(str(out)))
     info.update(family=family, experiment=meta['experiment']['id'], seed=meta['seed'], onnx=str(out),
                 onnx_sha256=common.sha256(out), onnx_mb=out.stat().st_size / 2 ** 20, opset=a.opset,
+                weights_selection=a.weights, checkpoint_sha256=common.sha256(info['checkpoint']),
+                split_fingerprint=fingerprint,
                 environment=common.environment_record())
     common.save_json(qdir / 'export.json', info)
     print('ONNX_EXPORTED', out, json.dumps({k: info[k] for k in ['family', 'experiment', 'opset', 'onnx_mb']}))

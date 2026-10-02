@@ -18,6 +18,7 @@ Rules implemented from the document:
 import argparse
 import csv
 import json
+import math
 import statistics
 from pathlib import Path
 
@@ -26,10 +27,62 @@ import common
 WINDOW = 20
 TOLERANCE = 0.3
 BEST_LAST_GAP = 0.5
+METRIC_KEYS = ('ap50_95', 'ap50', 'ar100', 'ar50_100')
+WORKING_POINT_KEYS = ('recall_at_p90', 'miss_rate_at_fppi1')
+MAIN_SCALES = ('RT-DETR-R50', 'RT-DETR-R18', 'YOLO26-n', 'YOLO26-l', 'YOLO26-x')
+METRIC_LABELS = {'ap50_95': 'AP50:95', 'ap50': 'AP50', 'ar100': 'AR100', 'ar50_100': 'AR50_100',
+                 'recall_at_p90': 'Recall@precision≥0.9', 'miss_rate_at_fppi1': 'Miss rate@1 FPPI'}
+METRIC_PROTOCOL = {
+    'units': 'percent (0..100)', 'area': 'all', 'max_detections': 100,
+    'ap50_95': 'COCO AP, 101 recall points, IoU 0.50:0.05:0.95',
+    'ap50': 'COCO AP, 101 recall points, IoU 0.50',
+    'ar100': 'COCO maximum recall averaged over IoU 0.50:0.05:0.95, maxDets=100',
+    'ar50_100': 'COCO maximum recall at IoU 0.50, maxDets=100',
+    'recall_at_p90': 'Separate IoU 0.50 PR-curve working point at precision >= 0.9',
+    'aggregation': 'Unweighted category mean; seed mean and sample std (ddof=1)',
+    'missing_values': 'null / blank CSV / em dash; never substituted with zero',
+    'single_seed_std': 'undefined (null), not evidence of zero variability',
+}
+FLOPS_PROTOCOL = {
+    'flops_scope': 'partial: convolution, matrix multiplication and attention multiply-accumulate operations only',
+    'excluded_operations': ['grid_sample', 'softmax', 'normalisation', 'interpolation', 'element-wise operations'],
+    'convention': 'FLOPs = 2 * MACs, batch=1, input=1280x1280',
+    'total_gflops': None,
+    'total_gflops_note': 'Full-model GFLOPs have not been verified; gflops remains a compatibility field for partial GFLOPs',
+}
 
 
 def pts(x):
     return None if x is None else 100.0 * x
+
+
+def metric_value(report, key, category=None):
+    """Read old/new eval JSON without inventing missing recall metrics.
+
+    Old COCO summary metrics[8] can recover overall AR100, but contains no
+    per-class recall or IoU-0.50-only maximum recall. Those remain unavailable.
+    """
+    if not report:
+        return None
+    data = report if category is None else report.get('per_class', {}).get(category, {})
+    value = data.get(key)
+    if value is None and category is None:
+        index = {'ap50_95': 0, 'ap50': 1, 'ap75': 2, 'ar100': 8}.get(key)
+        summary = report.get('metrics', [])
+        if index is not None and len(summary) > index:
+            value = summary[index]
+    if value is None:
+        return None
+    value = float(value)
+    return value if math.isfinite(value) and 0 <= value <= 1 else None
+
+
+def seed_metrics(report):
+    return {
+        'overall': {key: pts(metric_value(report, key)) for key in METRIC_KEYS},
+        'per_class': {c: {key: pts(metric_value(report, key, c))
+                          for key in METRIC_KEYS + WORKING_POINT_KEYS} for c in common.CLASSES},
+    }
 
 
 def load_json(path):
@@ -88,8 +141,9 @@ def collect(mx):
             entry = {'experiment': exp_id, 'seed': seed, 'run': str(run), 'last': last, 'best': best,
                      'epochs_planned': meta.get('epochs', exp['epochs']),
                      'convergence': convergence(points, exp['family'], meta.get('epochs', exp['epochs']))}
-            if last and best:
-                gap = pts(best['ap50_95'] - last['ap50_95'])
+            last_ap, best_ap = metric_value(last, 'ap50_95'), metric_value(best, 'ap50_95')
+            if last_ap is not None and best_ap is not None:
+                gap = pts(best_ap - last_ap)
                 entry['best_minus_last_pts'] = gap
                 entry['best_last_flag'] = gap > BEST_LAST_GAP
             runs[(exp_id, seed)] = entry
@@ -97,11 +151,20 @@ def collect(mx):
 
 
 def stat(values):
-    values = [v for v in values if v is not None]
+    values = [v for v in values if v is not None and math.isfinite(v)]
     if not values:
         return None
-    return {'mean': statistics.mean(values), 'std': statistics.stdev(values) if len(values) > 1 else 0.0, 'n': len(values),
-            'values': values}
+    return {'mean': statistics.mean(values), 'std': statistics.stdev(values) if len(values) > 1 else None,
+            'n': len(values), 'values': values, 'std_ddof': 1}
+
+
+def metric_stat(reports, key, category=None):
+    values = {seed: pts(metric_value(report, key, category)) for seed, report in reports.items()}
+    available = {seed: value for seed, value in values.items() if value is not None}
+    result = stat(list(available.values()))
+    if result:
+        result['seeds'] = sorted(available)
+    return result
 
 
 def fmt(s, digits=2):
@@ -116,18 +179,29 @@ def per_experiment(runs, mx):
         done = {seed: r for (e, seed), r in runs.items() if e == exp_id and r['last']}
         if not done:
             continue
-        lasts = [r['last'] for r in done.values()]
+        reports = {seed: r['last'] for seed, r in done.items()}
+        lasts = list(reports.values())
+        classes = {c: {key: metric_stat(reports, key, c) for key in METRIC_KEYS + WORKING_POINT_KEYS}
+                   for c in common.CLASSES}
+        worst = {m.get('worst_class') for m in lasts} - {None}
         row = {'experiment': exp_id, 'title': exp['title'], 'seeds': sorted(done),
-               'ap50_95': stat([pts(m['ap50_95']) for m in lasts]),
-               'ap50': stat([pts(m['ap50']) for m in lasts]),
-               'ap75': stat([pts(m['ap75']) for m in lasts]),
-               'ap_small_1280': stat([pts(m['size_ap_1280']['small']) if m['size_ap_1280']['small'] >= 0 else None for m in lasts]),
-               'worst_class_ap': stat([pts(m['per_class'][m['worst_class']]['ap50_95']) for m in lasts]),
-               'worst_class': sorted({m['worst_class'] for m in lasts}),
-               'per_class': {c: stat([pts(m['per_class'][c]['ap50_95']) for m in lasts]) for c in common.CLASSES},
-               'val_boxes': {c: lasts[0]['per_class'][c]['val_boxes'] for c in common.CLASSES},
-               'best_ckpt_ap50_95': stat([pts(r['best']['ap50_95']) for r in done.values() if r['best']]),
-               'by_seed': {seed: pts(r['last']['ap50_95']) for seed, r in done.items()}}
+               **{key: metric_stat(reports, key) for key in METRIC_KEYS + ('ap75',)},
+               'ap_small_1280': stat([pts(m.get('size_ap_1280', {}).get('small'))
+                                     if m.get('size_ap_1280', {}).get('small', -1) is not None
+                                     and m.get('size_ap_1280', {}).get('small', -1) >= 0 else None for m in lasts]),
+               'worst_class_ap': stat([pts(metric_value(m, 'ap50_95', m.get('worst_class')))
+                                      if m.get('worst_class') else None for m in lasts]),
+               'worst_class': sorted(worst),
+               # Keep the previous AP-only field for existing consumers and plotting.
+               'per_class': {c: classes[c]['ap50_95'] for c in common.CLASSES},
+               'per_class_metrics': classes,
+               'val_boxes': {c: next((m.get('per_class', {}).get(c, {}).get('val_boxes') for m in lasts
+                                      if m.get('per_class', {}).get(c, {}).get('val_boxes') is not None), None)
+                             for c in common.CLASSES},
+               'best_ckpt_ap50_95': stat([pts(metric_value(r['best'], 'ap50_95')) for r in done.values() if r['best']]),
+               'by_seed': {seed: pts(metric_value(r['last'], 'ap50_95')) for seed, r in done.items()},
+               'seed_metrics': {seed: seed_metrics(r['last']) for seed, r in done.items()},
+               'epochs_planned': sorted({r.get('epochs_planned', exp['epochs']) for r in done.values()})}
         table[exp_id] = row
     return table
 
@@ -143,7 +217,7 @@ def recipe_label(exp):
 def choose_main(table, mx):
     chosen = {}
     for scale, candidates in mx['main_table'].items():
-        have = [c for c in candidates if c in table]
+        have = [c for c in candidates if c in table and table[c]['ap50_95']]
         if not have:
             continue
         pick = max(have, key=lambda c: table[c]['ap50_95']['mean'])
@@ -155,10 +229,11 @@ def compare(a, b):
     """Rule of doc 5.3 for two per-experiment rows (AP50:95 in points)."""
     sa, sb = a['ap50_95'], b['ap50_95']
     diff = sa['mean'] - sb['mean']
-    shared = sorted(set(a['by_seed']) & set(b['by_seed']))
+    shared = sorted(s for s in set(a['by_seed']) & set(b['by_seed'])
+                    if a['by_seed'][s] is not None and b['by_seed'][s] is not None)
     directions = {(a['by_seed'][s] > b['by_seed'][s]) for s in shared}
     consistent = len(directions) == 1 and len(shared) >= 2
-    threshold = max(sa['std'], sb['std'])
+    threshold = max(sa['std'] or 0.0, sb['std'] or 0.0)
     if sa['n'] < 2 or sb['n'] < 2:
         verdict = '单种子，暂不判断'
     elif abs(diff) > threshold and consistent:
@@ -182,7 +257,7 @@ def interpret(table, chosen, prof):
             notes.append('主表配置还没有 3 个种子，先不按表 6 下结论。')
         elif vx['verdict'] == '前者更优' or (vx['verdict'] == '相当' and cheaper):
             notes.append(f"R50 对 YOLO26-x：{vx['verdict']}（差 {vx['diff_pts']:+.2f}）"
-                         + ('，且参数量和 GFLOPs 都更少' if vx['verdict'] == '相当' else '') + ' → 表 6 第 1 行：选型成立。')
+                         + ('，且参数量和部分算子 GFLOPs 都更少' if vx['verdict'] == '相当' else '') + ' → 表 6 第 1 行：选型成立。')
         elif vl['verdict'] == '后者更优':
             notes.append(f"R50 低于 YOLO26-l（差 {vl['diff_pts']:+.2f}）→ 表 6 第 3 行：差距主要来自规模，需重新考虑选型。")
         else:
@@ -191,7 +266,7 @@ def interpret(table, chosen, prof):
                          + ' → 表 6 第 2 行：整体相当，需用小目标 AP、类别 AP 或工作点召回率支撑选型。')
     if r50 and r18:
         gap = r50['ap50_95']['mean'] - r18['ap50_95']['mean']
-        within = gap <= max(r50['ap50_95']['std'], r18['ap50_95']['std']) and r50['ap50_95']['n'] > 1
+        within = gap <= max(r50['ap50_95']['std'] or 0.0, r18['ap50_95']['std'] or 0.0) and r50['ap50_95']['n'] > 1
         notes.append(f"R18 比 R50 低 {gap:.2f} 点" + ('，在一个标准差内 → 表 6 第 4 行：后续改进可改用 R18。' if within else '。'))
     return notes
 
@@ -215,6 +290,93 @@ def write_csv(path, header, rows):
         writer.writerows(rows)
 
 
+def detailed_metric_rows(runs, mx):
+    """Machine-readable percentages for each checkpoint/seed and each aggregate.
+
+    Best checkpoints stay explicitly marked as references. Missing old fields
+    retain None, and each aggregate records exactly which seeds provided it.
+    """
+    per_seed, aggregates = [], []
+    for exp_id, exp in mx['experiments'].items():
+        for checkpoint in ('last', 'best'):
+            reports = {seed: r[checkpoint] for (e, seed), r in sorted(runs.items())
+                       if e == exp_id and r.get(checkpoint)}
+            for seed, report in reports.items():
+                for category in (None, *common.CLASSES):
+                    source = report.get('per_class', {}).get(category, {}) if category else {}
+                    per_seed.append({
+                        'experiment': exp_id, 'title': exp['title'], 'seed': seed,
+                        'checkpoint': checkpoint, 'scope': 'class' if category else 'overall',
+                        'class': category, 'val_boxes': source.get('val_boxes'),
+                        **{key: pts(metric_value(report, key, category)) for key in METRIC_KEYS},
+                        **{key: pts(metric_value(report, key, category)) if category else None
+                           for key in WORKING_POINT_KEYS},
+                        'units': 'percent', 'area': 'all', 'max_dets': 100,
+                    })
+            if not reports:
+                continue
+            for category in (None, *common.CLASSES):
+                for key in METRIC_KEYS + (WORKING_POINT_KEYS if category else ()):
+                    result = metric_stat(reports, key, category)
+                    aggregates.append({
+                        'experiment': exp_id, 'title': exp['title'], 'checkpoint': checkpoint,
+                        'scope': 'class' if category else 'overall', 'class': category,
+                        'metric': key, 'mean': result['mean'] if result else None,
+                        'std': result['std'] if result else None, 'n': result['n'] if result else 0,
+                        'seeds': result['seeds'] if result else [], 'std_ddof': 1,
+                        'units': 'percent', 'area': 'all', 'max_dets': 100,
+                    })
+    return per_seed, aggregates
+
+
+def write_metric_details(out, runs, mx):
+    per_seed, aggregates = detailed_metric_rows(runs, mx)
+    seed_header = ['experiment', 'title', 'seed', 'checkpoint', 'scope', 'class', 'val_boxes',
+                   *METRIC_KEYS, *WORKING_POINT_KEYS, 'units', 'area', 'max_dets']
+    aggregate_header = ['experiment', 'title', 'checkpoint', 'scope', 'class', 'metric', 'mean', 'std', 'n',
+                        'seeds', 'std_ddof', 'units', 'area', 'max_dets']
+    write_csv(out / 'per_seed_metrics.csv', seed_header, [[row.get(k) for k in seed_header] for row in per_seed])
+    write_csv(out / 'aggregate_metrics.csv', aggregate_header,
+              [[','.join(map(str, row[k])) if k == 'seeds' else row.get(k) for k in aggregate_header]
+               for row in aggregates])
+    common.save_json(out / 'metric_details.json', {'protocol': METRIC_PROTOCOL,
+                                                  'per_seed': per_seed, 'aggregates': aggregates})
+    return per_seed, aggregates
+
+
+def append_seed_tables(md, per_seed, aggregates):
+    md += ['', '## 每个种子的总体指标', '',
+           'last 为主报告的最后一轮 EMA；best 为最佳验证权重的参考结果。所有指标单位为 %，缺失用 — 表示。', '',
+           '| 实验 | Seed | 权重 | AP50:95 | AP50 | AR100 | AR50_100 |', '|---|---|---|---|---|---|---|']
+    for row in per_seed:
+        if row['scope'] == 'overall':
+            cells = [row['experiment'], row['seed'], row['checkpoint'],
+                     *[format_point(row[key]) for key in METRIC_KEYS]]
+            md.append('| ' + ' | '.join(map(str, cells)) + ' |')
+    md += ['', '## 每个种子的六类指标', '',
+           '| 实验 | Seed | 权重 | 类别 | 验证集框数 | AP50:95 | AP50 | AR100 | AR50_100 | Recall@P≥0.9 |',
+           '|---|---|---|---|---|---|---|---|---|---|']
+    for row in per_seed:
+        if row['scope'] == 'class':
+            cells = [row['experiment'], row['seed'], row['checkpoint'], row['class'],
+                     row['val_boxes'] if row['val_boxes'] is not None else '—',
+                     *[format_point(row[key]) for key in METRIC_KEYS + ('recall_at_p90',)]]
+            md.append('| ' + ' | '.join(map(str, cells)) + ' |')
+    md += ['', '## 全部配置、权重及类别的跨种子汇总', '',
+           '均值 ± 样本标准差（ddof=1）；n 是该指标实际可用的种子数，单种子标准差未定义。', '',
+           '| 实验 | 权重 | 范围/类别 | 指标 | 均值 ± 样本标准差 (%) | n | Seeds |',
+           '|---|---|---|---|---|---|---|']
+    for row in aggregates:
+        result = {'mean': row['mean'], 'std': row['std'], 'n': row['n']} if row['n'] else None
+        cells = [row['experiment'], row['checkpoint'], row['class'] or 'overall',
+                 METRIC_LABELS[row['metric']], fmt(result), row['n'], ','.join(map(str, row['seeds'])) or '—']
+        md.append('| ' + ' | '.join(map(str, cells)) + ' |')
+
+
+def format_point(value):
+    return '—' if value is None else f'{value:.2f}'
+
+
 def plots(out, table, chosen, profile):
     try:
         import matplotlib
@@ -232,12 +394,12 @@ def plots(out, table, chosen, profile):
                 row = table[chosen[scale]['experiment']]
                 g = gflops.get(chosen[scale]['experiment']) or gflops.get(mx_base_id(chosen[scale]['experiment']))
                 if g:
-                    xs.append(g), ys.append(row['ap50_95']['mean']), es.append(row['ap50_95']['std']), labels.append(scale)
+                    xs.append(g), ys.append(row['ap50_95']['mean']), es.append(row['ap50_95']['std'] or 0.0), labels.append(scale)
         if xs:
             ax.errorbar(xs, ys, yerr=es, marker='o', capsize=3, label=family, color=color)
             for x, y, label in zip(xs, ys, labels):
                 ax.annotate(label.split('-')[-1], (x, y), textcoords='offset points', xytext=(4, 4), fontsize=8)
-    ax.set_xlabel('GFLOPs @1280 (FLOPs = 2×MACs)')
+    ax.set_xlabel('Partial GFLOPs @1280 (FLOPs = 2×MACs)')
     ax.set_ylabel('AP50:95 (val, last-epoch EMA)')
     ax.grid(alpha=0.3)
     ax.legend()
@@ -245,12 +407,12 @@ def plots(out, table, chosen, profile):
     fig.savefig(out / 'ap_vs_gflops.png', dpi=160)
     plt.close(fig)
     fig, ax = plt.subplots(figsize=(8, 4))
-    scales = [s for s in ['RT-DETR-R50', 'RT-DETR-R18', 'YOLO26-l', 'YOLO26-x'] if s in chosen]
+    scales = [s for s in MAIN_SCALES if s in chosen]
     width = 0.8 / max(1, len(scales))
     for i, scale in enumerate(scales):
         row = table[chosen[scale]['experiment']]
-        vals = [row['per_class'][c]['mean'] if row['per_class'][c] else 0 for c in common.CLASSES]
-        errs = [row['per_class'][c]['std'] if row['per_class'][c] else 0 for c in common.CLASSES]
+        vals = [row['per_class'][c]['mean'] if row['per_class'][c] else float('nan') for c in common.CLASSES]
+        errs = [(row['per_class'][c]['std'] or 0.0) if row['per_class'][c] else float('nan') for c in common.CLASSES]
         ax.bar([j + i * width for j in range(len(common.CLASSES))], vals, width, yerr=errs, capsize=2, label=scale)
     ax.set_xticks([j + 0.4 - width / 2 for j in range(len(common.CLASSES))])
     ax.set_xticklabels(common.CLASSES)
@@ -281,33 +443,43 @@ def main():
     chosen = choose_main(table, mx)
     profile = load_json(root / 'profile.json')
     prof = {m['experiment']: m for m in (profile or {}).get('models', [])}
-    md = ['# RT-DETR 与 YOLO26 对比结果（验证集，最后一轮 EMA 权重）', '']
+    md = ['# RT-DETR 与 YOLO26 对比结果（验证集，最后一轮 EMA 权重）', '',
+          'AP/AR 均按 COCO area=all、maxDets=100 统计；每图先以 score≥0.001 保留最多 300 个预测。',
+          'AP50:95 与 AR100 的 IoU 范围为 0.50:0.05:0.95；AP50 与 AR50_100 使用 IoU=0.50。',
+          '总体是有效类别的等权均值。AR 为 COCO 最大召回，不是固定置信度或精确率下的召回。',
+          '各数值单位为 %；跨种子报告均值 ± 样本标准差（ddof=1）。单种子标准差未定义。',
+          '旧评估缺失字段保持为空；只能从旧 metrics[8] 补回总体 AR100。Recall@P≥0.9 单独列出。', '']
+    md += ['GFLOPs 为部分算子统计：仅计卷积、矩阵乘及注意力乘加；不计 grid_sample、softmax、归一化、插值及逐元素运算。完整模型 GFLOPs 未验证。', '']
 
-    md += ['## 表 8 主结果', '', '| 模型 | 增强方案 | 轮数 | Params (M) | GFLOPs | AP50:95 | AP50 | AP_S (1280) | 最差类 AP |',
-           '|---|---|---|---|---|---|---|---|---|']
+    md += ['## 表 8 主结果', '', '| 模型 | 增强方案 | 轮数 | Params (M) | 部分算子 GFLOPs | AP50:95 | AP50 | AR100 | AR50_100 | AP_S (1280) | 最差类 AP |',
+           '|---|---|---|---|---|---|---|---|---|---|---|']
     main_rows = []
     for scale, pick in chosen.items():
         exp = mx['experiments'][pick['experiment']]
         row = table[pick['experiment']]
         pr = prof.get(pick['experiment']) or prof.get(mx_base_id(pick['experiment'])) or {}
-        cells = [scale, recipe_label(exp) + ('' if pick['complete'] else '（候选未齐）'), exp['epochs'],
+        cells = [scale, recipe_label(exp) + ('' if pick['complete'] else '（候选未齐）'),
+                 '/'.join(map(str, row['epochs_planned'])),
                  f"{pr['params_m']:.2f}" if pr else '—', f"{pr['gflops']:.1f}" if pr else '—',
-                 fmt(row['ap50_95']), fmt(row['ap50']), fmt(row['ap_small_1280']),
+                 *[fmt(row[key]) for key in METRIC_KEYS], fmt(row['ap_small_1280']),
                  fmt(row['worst_class_ap']) + f" ({'/'.join(row['worst_class'])})"]
         md.append('| ' + ' | '.join(map(str, cells)) + ' |')
         main_rows.append(cells)
-    write_csv(out / 'main_table.csv', ['model', 'recipe', 'epochs', 'params_m', 'gflops', 'ap50_95', 'ap50', 'ap_s_1280', 'worst_class_ap'], main_rows)
+    write_csv(out / 'main_table.csv', ['model', 'recipe', 'epochs', 'params_m', 'gflops',
+                                     *METRIC_KEYS, 'ap_s_1280', 'worst_class_ap'], main_rows)
 
-    md += ['', '## 表 9 各类别 AP50:95', '']
-    cols = [s for s in ['RT-DETR-R50', 'RT-DETR-R18', 'YOLO26-l', 'YOLO26-x'] if s in chosen]
-    md += ['| 类别 | 验证集框数 | ' + ' | '.join(cols) + ' |', '|---|---|' + '---|' * len(cols)]
+    md += ['', '## 表 9 各类别 AP 与 COCO 召回率', '']
+    cols = [s for s in MAIN_SCALES if s in chosen]
+    md += ['| 类别 | 验证集框数 | 指标 | ' + ' | '.join(cols) + ' |', '|---|---|---|' + '---|' * len(cols)]
     class_rows = []
     for c in common.CLASSES:
         boxes = next((table[chosen[s]['experiment']]['val_boxes'][c] for s in cols), '—')
-        cells = [c, boxes] + [fmt(table[chosen[s]['experiment']]['per_class'][c]) for s in cols]
-        md.append('| ' + ' | '.join(map(str, cells)) + ' |')
-        class_rows.append(cells)
-    write_csv(out / 'per_class.csv', ['class', 'val_boxes'] + cols, class_rows)
+        for key in METRIC_KEYS:
+            cells = [c, boxes if boxes is not None else '—', METRIC_LABELS[key]] + [
+                fmt(table[chosen[s]['experiment']]['per_class_metrics'][c][key]) for s in cols]
+            md.append('| ' + ' | '.join(map(str, cells)) + ' |')
+            class_rows.append(cells)
+    write_csv(out / 'per_class.csv', ['class', 'val_boxes', 'metric'] + cols, class_rows)
 
     md += ['', '## 表 10 受控实验', '', '| 对比 | 设置 1 | 设置 2 | AP50:95 差值（1−2） | 结论 |', '|---|---|---|---|---|']
     ctrl_rows = []
@@ -324,10 +496,14 @@ def main():
     write_csv(out / 'controlled.csv', ['comparison', 'setting1', 'setting2', 'diff_pts', 'verdict'], ctrl_rows)
 
     md += ['', '## 全部配置（含未入选方案，供读者判断选择带来的差异）', '',
-           '| 编号 | 配置 | 种子 | AP50:95 | AP50 | 最佳 checkpoint AP50:95（参考） |', '|---|---|---|---|---|---|']
+           '| 编号 | 配置 | 种子 | AP50:95 | AP50 | AR100 | AR50_100 | 最佳 checkpoint AP50:95（参考） |',
+           '|---|---|---|---|---|---|---|---|']
     for exp_id, row in table.items():
         md.append(f"| {exp_id} | {row['title']} | {','.join(map(str, row['seeds']))} | {fmt(row['ap50_95'])} | "
-                  f"{fmt(row['ap50'])} | {fmt(row['best_ckpt_ap50_95'])} |")
+                  f"{fmt(row['ap50'])} | {fmt(row['ar100'])} | {fmt(row['ar50_100'])} | {fmt(row['best_ckpt_ap50_95'])} |")
+
+    per_seed, aggregates = write_metric_details(out, runs, mx)
+    append_seed_tables(md, per_seed, aggregates)
 
     md += ['', '## 收敛检查（3.3）与取权重检查（3.4）', '', '| 运行 | 轮数 | 末 20 轮极差 | 末 20 轮拟合上升 | 状态 | 最佳−最后 | 备注 |',
            '|---|---|---|---|---|---|---|']
@@ -354,7 +530,10 @@ def main():
     plan = stage2_commands(chosen, mx)
     md += ['## 第 2 轮命令（按上表入选的方案）', '', '```bash', *plan, '```', '']
     (out / 'summary.md').write_text('\n'.join(md), encoding='utf-8')
-    common.save_json(out / 'summary.json', {'per_experiment': table, 'main_table_choice': chosen,
+    common.save_json(out / 'summary.json', {'metric_protocol': METRIC_PROTOCOL,
+                                            'flops_protocol': FLOPS_PROTOCOL,
+                                            'per_experiment': table, 'main_table_choice': chosen,
+                                            'per_seed_metrics': per_seed, 'aggregate_metrics': aggregates,
                                             'runs': {f'{e}_s{s}': r for (e, s), r in runs.items()},
                                             'interpretation': notes, 'stage2_commands': plan})
     print('\n'.join(md))

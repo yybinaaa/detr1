@@ -48,11 +48,38 @@ def label_path(image_path):
 def compare_labels(coco_boxes, yolo_rows):
     if len(coco_boxes) != len(yolo_rows):
         return f'{len(coco_boxes)} COCO boxes vs {len(yolo_rows)} YOLO rows'
-    a = sorted(coco_boxes)
-    b = sorted(yolo_rows)
-    for x, y in zip(a, b):
-        if x[0] != y[0] or any(abs(u - v) > TOLERANCE for u, v in zip(x[1:], y[1:])):
-            return f'box mismatch COCO {x} vs YOLO {y}'
+    # Tiny x-coordinate roundoff can reorder boxes with the same x and different
+    # y. Find a one-to-one tolerance match instead of zipping lexicographic sorts.
+    candidates = [[j for j, row in enumerate(yolo_rows)
+                   if box[0] == row[0] and all(abs(u-v) <= TOLERANCE for u, v in zip(box[1:], row[1:]))]
+                  for box in coco_boxes]
+    owner = {}
+
+    def augment(start):
+        queue = collections.deque([start])
+        parents = {start: None}
+        seen_rows = set()
+        while queue:
+            left = queue.popleft()
+            for right in candidates[left]:
+                if right in seen_rows:
+                    continue
+                seen_rows.add(right)
+                if right not in owner:
+                    while True:
+                        owner[right] = left
+                        if parents[left] is None:
+                            return True
+                        left, right = parents[left]
+                other = owner[right]
+                if other not in parents:
+                    parents[other] = (left, right)
+                    queue.append(other)
+        return False
+
+    for i in sorted(range(len(coco_boxes)), key=lambda n: len(candidates[n])):
+        if not augment(i):
+            return f'COCO box has no unique YOLO match within tolerance {TOLERANCE}: {coco_boxes[i]}'
     return None
 
 
@@ -60,7 +87,7 @@ def inspect_split(split, data, hash_images):
     coco = json.loads(common.annotation_path(split).read_text())
     cats = sorted(coco['categories'], key=lambda c: c['id'])
     images_dir = yolo_split_dir(data, split)
-    yolo_files = sorted(p.name for p in images_dir.iterdir() if p.is_file())
+    yolo_files = sorted(p.relative_to(images_dir).as_posix() for p in images_dir.rglob('*') if p.is_file())
     coco_files = sorted(im['file_name'] for im in coco['images'])
     anns = collections.defaultdict(list)
     for ann in coco['annotations']:
@@ -73,6 +100,7 @@ def inspect_split(split, data, hash_images):
                                       'counts': [len(only_coco), len(only_yolo)]})
     per_class = collections.Counter()
     aspect = collections.defaultdict(list)
+    orientation_counts = collections.Counter()
     images = []
     for im in sorted(coco['images'], key=lambda x: x['id']):
         path = images_dir / im['file_name']
@@ -96,7 +124,10 @@ def inspect_split(split, data, hash_images):
         if size != (im['width'], im['height']):
             problems['size_mismatch'].append({'file': im['file_name'], 'decoded': size,
                                               'coco': (im['width'], im['height'])})
-        if orientation not in (1, None):
+        orientation_counts[str(orientation)] += 1
+        # The existing JPEGs use 0 for an unspecified orientation. PIL and the
+        # server's OpenCV both decode these without any pixel transformation.
+        if orientation not in (0, 1, None):
             problems['exif_rotation'].append({'file': im['file_name'], 'orientation': orientation})
         lp = label_path(path)
         rows = []
@@ -113,9 +144,10 @@ def inspect_split(split, data, hash_images):
         images.append(record)
     names = [c['name'] for c in cats]
     stats = {'images': len(images), 'boxes': sum(per_class.values()),
-             'boxes_per_class': {names[k]: per_class[k] for k in sorted(per_class)},
-             'median_box_aspect_w_over_h': {names[k]: sorted(v)[len(v) // 2] for k, v in sorted(aspect.items())},
+             'boxes_per_class': {c['name']: per_class[c['id']] for c in cats},
+             'median_box_aspect_w_over_h': {c['name']: (sorted(aspect[c['id']])[len(aspect[c['id']]) // 2] if aspect[c['id']] else None) for c in cats},
              'images_without_boxes': sum(1 for r in images if r['boxes'] == 0)}
+    stats['exif_orientation_counts'] = dict(orientation_counts)
     return {'categories': [{'id': c['id'], 'name': c['name']} for c in cats], 'images_dir': str(images_dir),
             'annotation_sha256': common.sha256(common.annotation_path(split)), 'stats': stats,
             'problems': {k: v for k, v in problems.items()}, 'images': images}

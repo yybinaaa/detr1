@@ -2,7 +2,7 @@
 # Entry point on the server: picks the right environment for each step.
 #   bash rtdetr_vs_yolo26/run.sh <command> [args]
 # Commands (see README.md for the full order):
-#   split | selfcheck | profile [--latency] | calib
+#   preflight | checks | split | selfcheck | profile [--latency] | calib
 #   train <EXP> --seed N [--resume ...] | evaluate <EXP> --seed N [--weights last|best]
 #   summarize | plan --stage 1|2
 #   export <EXP> --seed N | engine <EXP> --seed N --precision fp16|int8
@@ -31,6 +31,8 @@ family() { ( cd "$HERE"; "$DETR_PY" common.py family "$1" ); }
 
 cmd="${1:-}"; shift || true
 case "$cmd" in
+  preflight) detr preflight.py "$@" ;;
+  checks)    detr tests/run_checks.py "$@" ;;
   split)     detr freeze_split.py "$@" ;;
   selfcheck)
     detr gt_selfcheck.py --mode coco
@@ -48,15 +50,33 @@ case "$cmd" in
     else yolo train_yolo.py --exp "$exp" "$@"; fi ;;
   evaluate)
     exp="$1"; shift
-    weights=last; args=()
+    weights=last; seed=""; run=""; prediction=""; args=()
     while [ $# -gt 0 ]; do
-      case "$1" in --weights) weights="$2"; args+=("$1" "$2"); shift 2 ;; *) args+=("$1"); shift ;; esac
+      case "$1" in
+        --weights) weights="$2"; args+=("$1" "$2"); shift 2 ;;
+        --seed) seed="$2"; args+=("$1" "$2"); shift 2 ;;
+        --run) run="$2"; args+=("$1" "$2"); shift 2 ;;
+        --output) prediction="$2"; args+=("$1" "$2"); shift 2 ;;
+        *) args+=("$1"); shift ;;
+      esac
     done
+    if [ -n "$run" ]; then
+      run="$(cd "$HERE"; "$DETR_PY" common.py resolve "$run")"
+    elif [ -n "$seed" ]; then
+      run="$(cd "$HERE"; "$DETR_PY" common.py rundir "$exp" "$seed")"
+    else
+      echo 'evaluate needs --seed or --run' >&2; exit 2
+    fi
     if [ "$(family "$exp")" = rtdetr ]; then detr predict_rtdetr.py --exp "$exp" "${args[@]}"
     else yolo predict_yolo.py --exp "$exp" "${args[@]}"; fi
-    seed=$(printf '%s\n' "${args[@]}" | awk 'prev=="--seed"{print; exit} {prev=$0}')
-    run="$( cd "$HERE"; "$DETR_PY" common.py rundir "$exp" "$seed" )"
-    detr unified_eval.py --predictions "$run/eval/${weights}_predictions.json" --output "$run/eval/${weights}_metrics.json" ;;
+    tag="$weights"; [ "$tag" = last ] || [ "$tag" = best ] || tag=custom
+    if [ -n "$prediction" ]; then
+      prediction="$(cd "$HERE"; "$DETR_PY" common.py resolve "$prediction")"
+      metrics="${prediction%.json}_metrics.json"
+    else
+      prediction="$run/eval/${tag}_predictions.json"; metrics="$run/eval/${tag}_metrics.json"
+    fi
+    detr unified_eval.py --predictions "$prediction" --output "$metrics" ;;
   summarize) yolo summarize.py "$@" ;;
   plan)
     if [ "${1:-}" = --stage ] && [ "${2:-}" = 1 ]; then

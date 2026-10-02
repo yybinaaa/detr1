@@ -29,9 +29,14 @@ def main():
     p.add_argument('--batch-size', type=int, default=4)
     p.add_argument('--allow-incomplete', action='store_true', help='evaluate a run that has not finished')
     a = p.parse_args()
+    fingerprint = common.verify_split()
     run = common.resolve(a.run) if a.run else common.run_dir(a.exp, a.seed)
     import rtdetr_lib
     model, post, args, cfg, exp = rtdetr_lib.build_from_run(run)
+    if a.exp is not None and a.exp != exp['id']:
+        raise SystemExit('Requested experiment differs from the run metadata')
+    if a.seed is not None and a.seed != cfg['seed']:
+        raise SystemExit('Requested seed differs from the run metadata')
     ck_path = {'last': run / 'checkpoint.pth', 'best': run / 'best.pth'}.get(a.weights, Path(a.weights))
     ck = torch.load(ck_path, map_location='cpu')
     epoch = int(ck['epoch']) + 1
@@ -54,11 +59,12 @@ def main():
             ids.extend(int(t['image_id']) for t in targets)
             if step % 25 == 0:
                 print('PREDICT', len(ids), len(dataset), flush=True)
-    out = Path(a.output) if a.output else run / 'eval' / f'{a.weights if a.weights in ("last", "best") else "custom"}_predictions.json'
+    out = common.resolve(a.output) if a.output else run / 'eval' / f'{a.weights if a.weights in ("last", "best") else "custom"}_predictions.json'
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps({
         'ids': ids, 'results': results, 'experiment': exp['id'], 'seed': cfg['seed'], 'checkpoint': str(ck_path),
         'checkpoint_epoch': epoch, 'weights': 'EMA', 'resize': exp['resize'], 'device': a.device,
+        'checkpoint_sha256': common.sha256(ck_path), 'split_fingerprint': fingerprint,
         'precision': 'fp32', 'elapsed_seconds': time.time() - started}))
     print('PREDICTIONS', out, len(results), flush=True)
 

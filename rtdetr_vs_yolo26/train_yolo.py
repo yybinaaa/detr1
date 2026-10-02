@@ -19,6 +19,7 @@ import sys
 import yaml
 
 import common
+import resume_guard
 
 YOLO_TRAIN = common.REPO / 'benchmarks/weld_only/yolo_train.py'
 
@@ -42,6 +43,11 @@ def main():
         raise SystemExit('--smoke needs a separate --output')
     fingerprint = common.verify_split(allow_unfrozen=a.allow_unfrozen_split or a.smoke or a.prepare_only)
     out = common.resolve(a.output) if a.output else common.run_dir(a.exp, a.seed)
+    with resume_guard.launcher_lock(out, common.ROOT / 'reports/rtdetr_vs_yolo26/locks'):
+        launch(a, exp, fingerprint, out)
+
+
+def launch(a, exp, fingerprint, out):
     weights, weights_sha = common.checked_weights(exp)
 
     base = yaml.safe_load((common.REPO / 'benchmarks/weld_only/yolo_config.yaml').read_text())
@@ -50,9 +56,14 @@ def main():
     cfg['experiment'].update(model=exp['model'], checkpoint=str(weights), checkpoint_sha256=weights_sha,
                              output=str(out), comparison_experiment=exp['id'])
     cfg['train'].update(seed=int(a.seed), epochs=int(exp['epochs']), data=str(common.DATA_ROOT / 'data.yaml'))
-    if a.batch_size:
+    if a.batch_size is not None:
+        if a.batch_size <= 0 or 6 % a.batch_size:
+            raise ValueError('Physical batch must be a positive divisor of effective batch 6')
         cfg['train']['batch'] = int(a.batch_size)
         cfg['train']['nbs'] = 6
+    resume_guard.preflight(
+        out, exp, a.seed, cfg, fingerprint,
+        resume=out / 'weights/last.pt' if a.resume else None, smoke=a.smoke)
     out.mkdir(parents=True, exist_ok=True)
     config_path = out / 'experiment_config/yolo_config.yaml'
     config_path.parent.mkdir(parents=True, exist_ok=True)
