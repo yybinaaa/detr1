@@ -7,6 +7,7 @@
 #   summarize | plan --stage 1|2
 #   export <EXP> --seed N | engine <EXP> --seed N --precision fp16|int8
 #   quant-eval <EXP> --seed N --backend tensorrt|onnxruntime [--precision fp16|int8] | quant-table <RUN>...
+#   legacy --exp A1|A3 --source <old run dir>   (section 7 dry run with the old weights)
 set -euo pipefail
 HERE="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 REPO="$(cd -- "$HERE/.." && pwd)"
@@ -40,6 +41,7 @@ case "$cmd" in
     detr profile_models.py --exp A2 A1 --merge "$@"
     yolo profile_models.py --exp A3 A4 A5 --merge "$@" ;;
   calib)     detr quant/make_calib_list.py "$@" ;;
+  legacy)    detr quant/adopt_legacy_run.py "$@" ;;
   train)
     exp="$1"; shift
     if [ "$(family "$exp")" = rtdetr ]; then detr train_rtdetr.py --exp "$exp" "$@"
@@ -67,5 +69,5 @@ case "$cmd" in
   engine)     exp="$1"; shift; quant quant/build_engine.py --exp "$exp" "$@" ;;
   quant-eval) exp="$1"; shift; quant quant/evaluate_backend.py --exp "$exp" --eval-python "$DETR_PY" "$@" ;;
   quant-table) detr quant/summarize_quant.py --runs "$@" ;;
-  *) sed -n '2,11p' "$0"; exit 1 ;;
+  *) sed -n '2,12p' "$0"; exit 1 ;;
 esac

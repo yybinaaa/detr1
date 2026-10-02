@@ -76,7 +76,19 @@ bash rtdetr_vs_yolo26/run.sh quant-eval A1 --seed 42 --backend tensorrt --precis
 bash rtdetr_vs_yolo26/run.sh quant-table A1_s42 A2_s42 A5_s42   # 表 13
 ```
 
-两个系列走同一条路径：同一份构建脚本、同一个熵校准器（IInt8EntropyCalibrator2）、同一批校准图像，各自保持训练时的预处理（RT-DETR 拉伸、YOLO letterbox），输出经同一后处理转成 COCO json 再进统一评估。INT8 同时打开 FP16 标志，没有 INT8 实现的层回退到 FP16，回退层数和 grid_sample 层写在 `<run>/quant/int8_build.json`。新权重出来之前，可以先拿旧的 R50 和 YOLO26n 权重把流程跑通（文档 7.1）。
+新权重出来之前，可以先用旧权重把整条流程跑通（文档 7.1），这些数字只用来排查流程，不进结果表：
+
+```bash
+bash rtdetr_vs_yolo26/run.sh legacy --exp A1 --source outputs/weld_only/rtdetr_r50_1280_120ep
+bash rtdetr_vs_yolo26/run.sh legacy --exp A3 --source outputs/weld_only/yolo26n_1280_120ep
+L=outputs/rtdetr_vs_yolo26
+bash rtdetr_vs_yolo26/run.sh export A1 --run $L/legacy_A1
+bash rtdetr_vs_yolo26/run.sh engine A1 --run $L/legacy_A1 --precision int8
+bash rtdetr_vs_yolo26/run.sh quant-eval A1 --run $L/legacy_A1 --backend tensorrt --precision int8
+# A3 同理
+```
+
+两个系列走同一条路径：同一份构建脚本、同一个熵校准器（IInt8EntropyCalibrator2）、同一批校准图像，各自保持训练时的预处理（RT-DETR 拉伸、YOLO letterbox），输出经同一后处理转成 COCO json 再进统一评估。INT8 同时打开 FP16 标志，没有 INT8 实现的层回退到 FP16，回退层数和 grid_sample 层写在 `<run>/quant/int8_build.json`。
 
 ## 文件
 
@@ -92,7 +104,7 @@ bash rtdetr_vs_yolo26/run.sh quant-table A1_s42 A2_s42 A5_s42   # 表 13
 | `gt_selfcheck.py` | 真值当预测的自检 |
 | `profile_models.py`、`flops.py` | 参数量、GFLOPs、权重大小、延迟（3.5、5.2） |
 | `summarize.py` | 结果表、收敛检查、判读提示、第 2 轮命令、图 |
-| `quant/` | 校准清单、ONNX 导出、TensorRT 构建、各后端评估、表 13 |
+| `quant/` | 校准清单、ONNX 导出、TensorRT 构建、各后端评估、表 13、旧权重试跑 |
 | `tests/make_fake_dataset.py` | 合成小数据集，用于离开服务器时的冒烟测试 |
 
 ## 文档没写死、这里取的默认做法
