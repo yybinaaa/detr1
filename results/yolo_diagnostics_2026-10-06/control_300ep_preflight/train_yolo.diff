@@ -1,0 +1,54 @@
+--- train_yolo.py.bak
++++ branch/train_yolo.py
+@@ -3,6 +3,8 @@
+ 
+     python train_yolo.py --exp A4 --seed 42
+     python train_yolo.py --exp A4 --seed 42 --resume
++    python train_yolo.py --exp A4 --seed 42 --batch-size 6 --epochs 300 \
++        --output outputs/rtdetr_vs_yolo26/diagnostics/A4_b6_e300_s42      # longer diagnostic schedule
+ 
+ Writes <run>/experiment_config/yolo_config.yaml from configs/yolo26_{heavy,light}.yaml and the
+ experiment's COCO checkpoint, then runs benchmarks/weld_only/yolo_train.py with it. That trainer
+@@ -31,6 +33,9 @@
+     p.add_argument('--seed', type=int, required=True)
+     p.add_argument('--batch-size', type=int,
+                    help='physical batch; fixed gradient accumulation keeps nominal effective batch 6')
++    p.add_argument('--epochs', type=int,
++                   help='schedule length other than the matrix value (doc 3.3 extension, e.g. 300); '
++                        'needs a separate --output so formal run directories keep the matrix schedule')
+     p.add_argument('--output')
+     p.add_argument('--resume', action='store_true')
+     p.add_argument('--smoke', action='store_true', help='1 epoch on 24/16 images, needs --output')
+@@ -48,6 +53,13 @@
+         raise SystemExit('--smoke-epochs must be positive and requires --smoke')
+     if a.resume and a.smoke_epochs != 1:
+         raise SystemExit('Extended smoke runs need a fresh diagnostic output')
++    if a.epochs is not None:
++        if a.epochs < 1:
++            raise SystemExit('--epochs must be positive')
++        if a.smoke:
++            raise SystemExit('--epochs is for full runs; smoke runs use --smoke-epochs')
++        if a.epochs != exp['epochs'] and not a.output:
++            raise SystemExit(f'--epochs {a.epochs} differs from the matrix ({exp["epochs"]}); give a separate --output')
+     fingerprint = common.verify_split(allow_unfrozen=a.allow_unfrozen_split or a.smoke or a.prepare_only)
+     out = common.resolve(a.output) if a.output else common.run_dir(a.exp, a.seed)
+     with resume_guard.launcher_lock(out, common.ROOT / 'reports/rtdetr_vs_yolo26/locks'):
+@@ -62,7 +74,9 @@
+     cfg = {'experiment': copy.deepcopy(base['experiment']), 'train': recipe['train']}
+     cfg['experiment'].update(model=exp['model'], checkpoint=str(weights), checkpoint_sha256=weights_sha,
+                              output=str(out), comparison_experiment=exp['id'])
+-    cfg['train'].update(seed=int(a.seed), epochs=int(exp['epochs']), data=str(common.DATA_ROOT / 'data.yaml'))
++    epochs = int(exp['epochs'] if a.epochs is None else a.epochs)
++    # Ultralytics stretches the cosine LR schedule over `epochs`; close_mosaic stays the last 20.
++    cfg['train'].update(seed=int(a.seed), epochs=epochs, data=str(common.DATA_ROOT / 'data.yaml'))
+     if a.batch_size is not None:
+         if a.batch_size <= 0 or 6 % a.batch_size:
+             raise ValueError('Physical batch must be a positive divisor of effective batch 6')
+@@ -78,6 +92,7 @@
+     config_path.write_text(yaml.safe_dump(cfg, sort_keys=False, allow_unicode=True))
+     common.save_json(out / 'comparison_run.json', {
+         'experiment': exp, 'seed': a.seed, 'epochs': cfg['train']['epochs'],
++        'matrix_epochs': int(exp['epochs']), 'epochs_override': a.epochs is not None and epochs != int(exp['epochs']),
+         'physical_batch': cfg['train']['batch'], 'nbs': cfg['train']['nbs'],
+         'gradient_accumulation': 6 // cfg['train']['batch'],
+         'batch_policy': 'fixed accumulation from first batch; OOM stops the run',
