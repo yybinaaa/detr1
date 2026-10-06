@@ -10,7 +10,7 @@
 
 - `AGENTS.md`、`CLAUDE.md`：协作者与编程助手的统一规范，含提交信息约定。
 - `CHANGELOG.md`：变更记录。
-- `scripts/autogit.py`：训练前自动提交未提交的代码改动，训练结束后自动把结果归档到 `results/` 并推送，已接入 `run.sh`、`yolo_run.sh` 和训练队列。
+- `scripts/autogit.py`：训练前自动提交未提交的代码改动，训练结束后自动把结果和终端日志归档到 `results/` 并推送，已接入 `run.sh`、`yolo_run.sh` 和训练队列。
 - AGENTS.md「任务交接」与 `.github/ISSUE_TEMPLATE/server_task.md`：Claude 写任务、服务器上的 Codex 先评估再执行并回报的流程。
 - `.gitattributes`：shell 脚本固定使用 LF 换行，避免 Windows 编辑后在服务器上无法运行。
 - 补录服务器上未入库的脚本、配置和说明文档：多种子训练队列与汇总、指标一致性检查、COCO 指标明细、训练与数据集说明等。
