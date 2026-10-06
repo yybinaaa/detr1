@@ -7,12 +7,14 @@ publish ：训练结束后把输出目录中的小体积结果文件复制到 re
 Git 出错只打印警告，不影响训练。设置 AUTOGIT=0 可整体关闭；AUTOGIT_PUSH=0 只提交不推送。
 """
 from pathlib import Path
-import argparse,datetime,json,os,shutil,subprocess,sys,time
+import argparse,collections,datetime,json,os,shutil,subprocess,sys,time
 
 ROOT=Path(__file__).resolve().parents[1]
 SUFFIXES={'.json','.jsonl','.csv','.md','.txt','.yaml','.yml','.log','.png'}
 MAX_BYTES=int(os.environ.get('AUTOGIT_MAX_MB','20'))*1024*1024
 SKIP_NAMES={'validation_predictions.json'}
+LOG_HEAD=int(os.environ.get('AUTOGIT_LOG_HEAD','200'))
+LOG_TAIL=int(os.environ.get('AUTOGIT_LOG_TAIL','5000'))
 
 def warn(*args):print('AUTOGIT_WARN',*args,file=sys.stderr,flush=True)
 def git(*args,check=True):
@@ -36,8 +38,9 @@ def push():
         if subprocess.run(['git','-C',str(ROOT),'push','-q','origin',branch],capture_output=True).returncode==0:return
     warn(f'推送 {branch} 失败，提交已保留在本地，联网后执行 git push')
 def run_name(model,output):
-    if output:return Path(output)
-    return Path('outputs/weld_only')/('yolo26n_1280_120ep' if model=='yolo' else f'{model}_r50_1280_120ep')
+    """训练输出目录的绝对路径；相对路径按仓库根目录解析。"""
+    if output:return ROOT/output
+    return ROOT/'outputs/weld_only'/('yolo26n_1280_120ep' if model=='yolo' else f'{model}_r50_1280_120ep')
 
 def snapshot(a):
     entries=subprocess.run(['git','-C',str(ROOT),'status','--porcelain','-z','--untracked-files=all'],capture_output=True,text=True,check=True).stdout.split('\0')
@@ -55,12 +58,32 @@ def snapshot(a):
             f.write(json.dumps({'commit':git('rev-parse','HEAD'),'branch':git('rev-parse','--abbrev-ref','HEAD'),
                 'label':a.label,'recorded_at':datetime.datetime.now(datetime.timezone.utc).isoformat()},ensure_ascii=False)+'\n')
 
+def copy_log(src,target):
+    """日志去掉进度条的回车刷新，过长时只保留开头和结尾。"""
+    head,tail,total=[],collections.deque(maxlen=LOG_TAIL),0
+    with src.open(errors='replace',newline='\n') as f:
+        for line in f:
+            line=line.rstrip('\n').split('\r')[-1];total+=1
+            if len(head)<LOG_HEAD:head.append(line)
+            else:tail.append(line)
+    omitted=total-len(head)-len(tail)
+    marker=[f'... [autogit 省略中间 {omitted} 行，完整日志见服务器 {src}] ...'] if omitted else []
+    target.write_text('\n'.join(head+marker+list(tail))+'\n')
+
+def copy_file(src,target):
+    target.parent.mkdir(parents=True,exist_ok=True)
+    if src.suffix=='.log':copy_log(src,target)
+    else:shutil.copy2(src,target)
+    if target.stat().st_size>MAX_BYTES:target.unlink();warn(f'跳过超过 {MAX_BYTES>>20} MB 的文件 {src}');return False
+    return True
+
 def collect(src,dest):
     copied=[]
     for f in sorted(src.rglob('*')):
         if not f.is_file() or f.suffix not in SUFFIXES or f.name in SKIP_NAMES or f.name.startswith('.'):continue
-        if f.stat().st_size>MAX_BYTES:warn(f'跳过超过 {MAX_BYTES>>20} MB 的文件 {f}');continue
-        target=dest/f.relative_to(src);target.parent.mkdir(parents=True,exist_ok=True);shutil.copy2(f,target);copied.append(target)
+        if f.suffix!='.log' and f.stat().st_size>MAX_BYTES:warn(f'跳过超过 {MAX_BYTES>>20} MB 的文件 {f}');continue
+        target=dest/f.relative_to(src)
+        if copy_file(f,target):copied.append(target)
     return copied
 
 def publish(a):
@@ -68,7 +91,8 @@ def publish(a):
     for spec in a.source:
         src,_,sub=spec.partition('=');src=(ROOT/src) if not Path(src).is_absolute() else Path(src)
         if src.is_file():
-            target=dest/(sub or src.name);target.parent.mkdir(parents=True,exist_ok=True);shutil.copy2(src,target);copied.append(target)
+            target=dest/(sub or src.name)
+            if copy_file(src,target):copied.append(target)
         elif src.is_dir():copied+=collect(src,dest/sub if sub else dest)
         else:warn(f'结果来源不存在：{src}')
     if not copied:warn('没有可提交的结果文件');return

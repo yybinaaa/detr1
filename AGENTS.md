@@ -105,10 +105,11 @@ config(rtdetr)!: 学习率降为 5e-5
 | 时机 | 动作 | 提交信息 |
 |---|---|---|
 | 训练开始前 | 工作区有未提交改动时全部提交；把当前 commit 追加到输出目录的 `git_commits.jsonl` | `chore(snapshot): 训练 <模型> 前自动提交未提交改动` |
-| 单个模型训练结束 | 把输出目录里的 json/csv/md/yaml/log/png 等小文件复制到 `results/` 并提交 | `exp(<模型>): 归档 <输出目录> 训练结果` |
+| 单个模型训练结束 | 把输出目录里的 json/csv/md/yaml/log/png 等小文件和终端日志 `console.log` 复制到 `results/` 并提交 | `exp(<模型>): 归档 <输出目录> 训练结果` |
 | 队列结束 | 提交 `queue_status.json` | `exp(queue): 训练队列结束，状态 <status>` |
 
 - 单独运行归档到 `results/runs/<输出目录>_<日期>/`，队列归档到 `results/weld_only_queue_<开始日期>/`，每个目录带 `autogit_manifest.json` 记录对应的代码 commit。
+- 终端输出由 `run.sh`、`yolo_run.sh` 同时写入输出目录的 `console.log`；队列还会归档性能测量日志 `performance.log`。日志归档时去掉进度条的回车刷新，超过 5200 行只保留开头 200 行和最后 5000 行（`AUTOGIT_LOG_HEAD`、`AUTOGIT_LOG_TAIL`），完整日志留在服务器。
 - 权重等被 `.gitignore` 排除的文件不会提交；单个文件超过 20 MB（`AUTOGIT_MAX_MB`）跳过；`validation_predictions.json` 不提交。
 - 未提交改动里有超过上限的大文件时不做快照，只打印警告，请先加入 `.gitignore`。
 - `--smoke`、`--max-train-batches`、`--max-val-images` 调试运行只做快照，不归档结果。
@@ -121,7 +122,7 @@ config(rtdetr)!: 学习率降为 5e-5
 GitHub 是中转站：Claude 负责写代码和任务，服务器（RTX 4090）上的 Codex 负责执行，用户只转达任务编号。
 
 1. **派发**：Claude 用“服务器任务”模板开 issue，写明背景、命令、验收标准；需要改代码时先合并对应 PR。
-2. **领取**：用户对 Codex 说“执行 issue #N”。Codex 先 `git pull`，读完 issue 和本文件。
+2. **领取**：用户对 Codex 说“执行 issue #N”。Codex 先 `git pull --rebase`，再 `git push` 把之前推送失败、留在本地的自动提交推上去，然后读完 issue 和本文件。
 3. **评估**：执行前，Codex 先判断任务是否合理，结论写进回报。
    - 只有小问题或可改进之处（参数可以更好、命令有冗余等）：照常执行，在回报里提出建议。
    - 有重大异议时**不执行**，在 issue 下说明原因和建议的改法，等确认。重大异议指：

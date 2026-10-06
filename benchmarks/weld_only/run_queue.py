@@ -62,7 +62,7 @@ try:
   run['performance_status']='success' if code==0 else 'failed';run['performance_log']=str(profile_log);save()
   summary_code=subprocess.call([sys.executable,str(BASE/'perf_training_summary.py')],cwd=ROOT)
   run['summary_exit_code']=summary_code;save()
-  autogit('publish','--dest',ARCHIVE,'--source',f'{out}={out.name}','--source',f'{profile_report}=performance/{name}.json',
+  autogit('publish','--dest',ARCHIVE,'--source',f'{out}={out.name}','--source',f'{profile_log}={out.name}/performance.log','--source',f'{profile_report}=performance/{name}.json',
           *[x for f in ['experiment_metrics_summary.json','experiment_metrics_summary.csv','training_resources_summary.json','training_resources_summary.csv'] for x in ('--source',f'{REPORTS/f}=summary/{f}')],
           '--message',f"exp({name}): 归档 {out.name} 训练结果，best_ap={run['best_ap']}")
   if code:print('PROFILE_FAILED',name,'continuing training; failure retained',flush=True)
