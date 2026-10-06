@@ -222,7 +222,20 @@ def finalize_epoch(checkpoint,cli,ema,post,vloader,args,out,best):
     checkpoint.update(best_ap=best,evaluation_pending=False,evaluation_metrics=metrics,early_stopping=stopping,
                       rng_python=random.getstate(),rng_numpy=np.random.get_state(),rng_torch=torch.get_rng_state(),rng_cuda=torch.cuda.get_rng_state_all())
     atomic_save(checkpoint,out/'checkpoint.pth')
-    if improved:atomic_save(checkpoint,out/'best.pth')
+    if improved:
+        atomic_save(checkpoint,out/'best.pth')
+        best_predictions=out/'best_validation_predictions.json'
+        best_metrics=out/'best_validation_metrics.json'
+        for source,target in [(out/'validation_predictions.json',best_predictions),(out/'validation_metrics.json',best_metrics)]:
+            temporary=target.with_suffix(target.suffix+'.tmp');shutil.copyfile(source,temporary);temporary.replace(target)
+        provenance={'model':cli.model,'seed':checkpoint['config']['seed'],'epoch':epoch+1,
+                    'prediction_source':'training_time_best_epoch_EMA_evaluation',
+                    'checkpoint_sha256':hashlib.sha256((out/'best.pth').read_bytes()).hexdigest(),
+                    'validation_annotation_sha256':checkpoint['config']['annotations_sha256']['instances_val.json'],
+                    'predictions_sha256':hashlib.sha256(best_predictions.read_bytes()).hexdigest(),
+                    'metrics_sha256':hashlib.sha256(best_metrics.read_bytes()).hexdigest()}
+        provenance_path=out/'best_validation_provenance.json';temporary=provenance_path.with_suffix('.tmp')
+        temporary.write_text(json.dumps(provenance,indent=2));temporary.replace(provenance_path)
     if (epoch+1)%10==0:atomic_save(checkpoint,out/('checkpoint_%04d.pth'%(epoch+1)))
     if not duplicate:
         with path.open('a') as f:f.write(json.dumps(row)+'\n')
@@ -253,6 +266,7 @@ def main():
     p.add_argument("--epochs",type=int)
     p.add_argument("--early-stop-patience",type=int)
     p.add_argument("--batch-size",type=int)
+    p.add_argument("--seed",type=int,help="Random seed for an independent COCO-initialized run")
     p.add_argument("--output")
     p.add_argument("--resume")
     p.add_argument("--init",choices=["coco"])
@@ -262,6 +276,8 @@ def main():
     cli=p.parse_args()
     NAMES=dataset_classes()
     cfg=json.loads((HERE/"configs"/(cli.model+".json")).read_text())
+    if cli.seed is not None:cfg["seed"]=cli.seed
+    if not 0<=cfg["seed"]<2**32:raise ValueError("Seed must be in [0, 2**32)")
     if cli.epochs is not None:cfg["epochs"]=cli.epochs
     cfg.setdefault("early_stop_patience",20)
     if cli.early_stop_patience is not None:cfg["early_stop_patience"]=cli.early_stop_patience
@@ -274,6 +290,10 @@ def main():
     accum=cfg["effective_batch_size"]//cfg["batch_size"]
     out=ROOT/(cli.output or ("outputs/weld_only/"+cli.model+"_r50_1280_120ep"))
     resume_ck=preflight_output(out,cli.resume,cli.model,NAMES)
+    if resume_ck is not None:
+        resumed_seed=resume_ck["config"]["seed"]
+        if cli.seed is not None and cli.seed!=resumed_seed:raise ValueError("Resume checkpoint seed mismatch; use a new output and --init coco for a new seed")
+        cfg["seed"]=resumed_seed
     out.mkdir(parents=True,exist_ok=True)
     lock=(out/".run.lock").open("a")
     fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
