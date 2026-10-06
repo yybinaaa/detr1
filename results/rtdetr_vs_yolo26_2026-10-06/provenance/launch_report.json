@@ -1,0 +1,83 @@
+{
+  "queue_pid": 794394,
+  "trainer_pid": 794419,
+  "started_at": "2026-10-02T17:12:31.391969+00:00",
+  "data": "/home/seu/Desktop/detr/data/weld_only",
+  "train_images": 1865,
+  "validation_images": 349,
+  "protocol": {
+    "version": 1,
+    "data": "data/weld_only",
+    "classes": [
+      "overlap",
+      "porosity",
+      "slag",
+      "spatter",
+      "undercut",
+      "weld"
+    ],
+    "input_size": 1280,
+    "effective_batch": 6,
+    "rtdetr_epochs": 120,
+    "yolo_epochs": 200,
+    "early_stop_patience": 0,
+    "primary": "last_epoch_EMA",
+    "stage1_seed": 42,
+    "stage2_seeds": [
+      43,
+      44
+    ],
+    "stage2_scales": [
+      "RT-DETR-R50",
+      "RT-DETR-R18",
+      "YOLO26-l",
+      "YOLO26-x"
+    ],
+    "metric_keys": [
+      "ap50_95",
+      "ap50",
+      "ar100",
+      "ar50_100"
+    ],
+    "formal_validation": "all_frozen_val_images"
+  },
+  "batch_plan": {
+    "A1": 6,
+    "A2": 6,
+    "A3": 6,
+    "A4": 3,
+    "A5": 3,
+    "A6": 6,
+    "B1_l": 3,
+    "B1_x": 3,
+    "B2": 6
+  },
+  "server_module_commit": "677d090b307a6313e2cc7c07aaa789d3967c0fcc",
+  "regression_tests": {
+    "count": 98,
+    "passed": true,
+    "log": "reports/rtdetr_vs_yolo26_setup/launch_regression_v2.log"
+  },
+  "gpu_smoke": "reports/rtdetr_vs_yolo26_setup/launch_smoke",
+  "benchmark_smoke": {
+    "A1": 0,
+    "A5": 0,
+    "formal": false
+  },
+  "full_validation_smoke": {
+    "A1": 0,
+    "A5": 0,
+    "images_each": 349,
+    "formal": false
+  },
+  "queue_log": "/home/seu/Desktop/detr/logs/rtdetr_vs_yolo26/queue.log",
+  "verified_training_progress": {
+    "verified_at": "2026-10-02T17:16:10.414501+00:00",
+    "completed_epoch": 1,
+    "optimizer_updates": 302,
+    "validation_images": 349,
+    "checkpoint_saved": true,
+    "first_epoch_ap50_95": 0.09758297812108296,
+    "first_epoch_ap50": 0.1454043424583043
+  }
+}
