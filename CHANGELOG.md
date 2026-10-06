@@ -13,6 +13,13 @@
 - `scripts/autogit.py`：训练前自动提交未提交的代码改动，训练结束后自动把结果归档到 `results/` 并推送，已接入 `run.sh`、`yolo_run.sh` 和训练队列。
 - AGENTS.md「任务交接」与 `.github/ISSUE_TEMPLATE/server_task.md`：Claude 写任务、服务器上的 Codex 先评估再执行并回报的流程。
 - `.gitattributes`：shell 脚本固定使用 LF 换行，避免 Windows 编辑后在服务器上无法运行。
+- 补录服务器上未入库的脚本、配置和说明文档：多种子训练队列与汇总、指标一致性检查、COCO 指标明细、训练与数据集说明等。
+
+### 变更
+
+- `benchmarks/weld_only/train.py`：新增 `--seed`；断点恢复时核对 seed；最佳轮额外保存验证预测、指标和溯源信息（权重、标注、预测、指标的 SHA256）。
+- `.gitignore`：排除服务器同步暂存区、备份与过程产物、上游图片及幻灯片和待单独处理的嵌套仓库，避免误入库。
+- 2026-10-06 接入验证：13 个 Python 文件语法编译、1 个 shell 脚本 `bash -n` 与 7 个 JSON 解析通过；已核对仅补录批准范围内的文件，未单独做 GPU 回归验证。
 
 ## [0.2.0] - 2026-10-06
 
