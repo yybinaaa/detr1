@@ -272,7 +272,7 @@ class ResumeGuardTests(unittest.TestCase):
                 patch.object(common, 'checked_weights', return_value=(self.root / 'yolo26l.pt', 'yolo_coco_sha')), \
                 patch.object(common, 'repo_path', return_value=recipe), \
                 patch.object(resume_guard, '_load_checkpoint', return_value=ck), \
-                patch.object(train_yolo.os, 'execv') as launch:
+                patch.object(train_yolo.importlib.util, 'spec_from_file_location') as launch:
             with self.assertRaisesRegex(ValueError, 'seed mismatch'):
                 train_yolo.main()
         launch.assert_not_called()
