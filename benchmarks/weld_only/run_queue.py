@@ -7,6 +7,9 @@ p=argparse.ArgumentParser();p.add_argument('--resume',action='store_true');p.add
 lock=(BASE/'.queue.lock').open('w');fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
 state={'pid':os.getpid(),'status':'running','dataset':str(ROOT/'data/weld_only'),'classes':['overlap','porosity','slag','spatter','undercut','weld'],'epochs':120,'models':a.models,'runs':[],'started_at':datetime.datetime.now(datetime.timezone.utc).isoformat()};status=REPORTS/'queue_status.json';active=None
 
+AUTOGIT=[sys.executable,str(ROOT/'scripts/autogit.py')];os.environ['AUTOGIT_MANAGED']='1'
+ARCHIVE='results/weld_only_queue_'+state['started_at'][:10]
+def autogit(*args):subprocess.call(AUTOGIT+list(args),cwd=ROOT)
 def save():
  tmp=status.with_suffix('.tmp');tmp.write_text(json.dumps(state,indent=2));tmp.replace(status)
 def stop(signum,frame):raise KeyboardInterrupt('Training queue stopped by signal')
@@ -28,6 +31,7 @@ try:
   reportpath=out/'run_report.json';old=json.loads(reportpath.read_text()) if reportpath.exists() else {}
   complete=a.resume and old.get('status') in {'success','completed'} and (old.get('training_completed',False) or old.get('early_stopped',False) or int(old.get('last_epoch') or old.get('epochs_completed') or 0)>=120)
   log=ROOT/'logs'/f'weld_only_{name}_1280_120ep.log'
+  autogit('snapshot','--label',name,'--output',str(out))
   command=['bash',str(BASE/('yolo_run.sh' if name=='yolo' else 'run.sh'))]
   if name!='yolo':command.append(name)
   command+=['--output',str(out)]
@@ -58,6 +62,9 @@ try:
   run['performance_status']='success' if code==0 else 'failed';run['performance_log']=str(profile_log);save()
   summary_code=subprocess.call([sys.executable,str(BASE/'perf_training_summary.py')],cwd=ROOT)
   run['summary_exit_code']=summary_code;save()
+  autogit('publish','--dest',ARCHIVE,'--source',f'{out}={out.name}','--source',f'{profile_report}=performance/{name}.json',
+          *[x for f in ['experiment_metrics_summary.json','experiment_metrics_summary.csv','training_resources_summary.json','training_resources_summary.csv'] for x in ('--source',f'{REPORTS/f}=summary/{f}')],
+          '--message',f"exp({name}): 归档 {out.name} 训练结果，best_ap={run['best_ap']}")
   if code:print('PROFILE_FAILED',name,'continuing training; failure retained',flush=True)
  state['status']='success' if all(x['performance_status']=='success' for x in state['runs']) else 'training_complete_with_profile_failures'
 except BaseException as error:
@@ -68,3 +75,4 @@ finally:
   try:active.wait(timeout=20)
   except subprocess.TimeoutExpired:os.killpg(active.pid,signal.SIGKILL);active.wait()
  state['finished_at']=datetime.datetime.now(datetime.timezone.utc).isoformat();save()
+ autogit('publish','--dest',ARCHIVE,'--source',f'{status}=queue_status.json','--message',f"exp(queue): 训练队列结束，状态 {state['status']}")

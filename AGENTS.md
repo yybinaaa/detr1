@@ -62,7 +62,7 @@ mkdir -p reports/weld_only/early_stopping_change_20261001
 | `chore` | 依赖、环境脚本、`.gitignore` 等杂项 |
 | `upstream` | 同步或修补 `repos/`、`rtdetr_pytorch/` 的上游代码 |
 
-**scope**（可选，取最贴近的一个）：`rtdetr`、`detr`、`deformable`、`dab`、`dn`、`dino`、`yolo`、`data`、`eval`、`queue`、`profile`、`env`、`results`。
+**scope**（可选，取最贴近的一个）：模型名 `rtdetr`、`detr`、`deformable_detr`、`dab_detr`、`dn_detr`、`dino`、`yolo`，或模块名 `data`、`eval`、`queue`、`profile`、`env`、`results`、`autogit`。
 
 **规则**
 
@@ -94,7 +94,29 @@ config(rtdetr)!: 学习率降为 5e-5
 - 新条目写在 `## [Unreleased]` 下对应分类；完成一轮实验或打 tag 时，把 Unreleased 改为 `## [版本号] - YYYY-MM-DD`。
 - 条目面向读者描述结果与影响，不照抄 commit 信息；纯重构、格式调整可不记。
 
+## 自动提交
+
+代码改动和训练结果都要进仓库，分两条路径保证：
+
+**编程助手改代码**：每完成一项独立改动，按上面的提交规范立即提交并推送，不把多项改动攒在一起，也不留未提交的改动结束工作。
+
+**训练前后自动提交**（`scripts/autogit.py`，已接入 `run.sh`、`yolo_run.sh`、`run_queue.py`）：
+
+| 时机 | 动作 | 提交信息 |
+|---|---|---|
+| 训练开始前 | 工作区有未提交改动时全部提交；把当前 commit 追加到输出目录的 `git_commits.jsonl` | `chore(snapshot): 训练 <模型> 前自动提交未提交改动` |
+| 单个模型训练结束 | 把输出目录里的 json/csv/md/yaml/log/png 等小文件复制到 `results/` 并提交 | `exp(<模型>): 归档 <输出目录> 训练结果` |
+| 队列结束 | 提交 `queue_status.json` | `exp(queue): 训练队列结束，状态 <status>` |
+
+- 单独运行归档到 `results/runs/<输出目录>_<日期>/`，队列归档到 `results/weld_only_queue_<开始日期>/`，每个目录带 `autogit_manifest.json` 记录对应的代码 commit。
+- 权重等被 `.gitignore` 排除的文件不会提交；单个文件超过 20 MB（`AUTOGIT_MAX_MB`）跳过；`validation_predictions.json` 不提交。
+- 未提交改动里有超过上限的大文件时不做快照，只打印警告，请先加入 `.gitignore`。
+- `--smoke`、`--max-train-batches`、`--max-val-images` 调试运行只做快照，不归档结果。
+- Git 出错（无网络、无权限）只打印 `AUTOGIT_WARN`，不影响训练；推送失败时提交保留在本地，之后手动 `git push`。
+- 关闭：`AUTOGIT=0`；只提交不推送：`AUTOGIT_PUSH=0`。
+- 前提：训练目录（服务器上的 `/home/seu/Desktop/detr`）必须是本仓库的 Git 克隆，并配置好推送凭据（建议用仓库的 Deploy key）。
+
 ## 分支与 PR
 
-- `main` 保持可运行；改动在 `<type>/<简述>` 分支上进行，例如 `fix/eval-retry`。
-- PR 标题沿用提交规范格式；合并时 squash，使最终提交符合规范。
+- 个人仓库，日常提交直接进 `main`，服务器训练目录也在 `main` 上，自动提交推送到当前分支。
+- 较大或想先审阅的改动开 `<type>/<简述>` 分支和 PR，PR 标题沿用提交规范格式，合并时 squash。
