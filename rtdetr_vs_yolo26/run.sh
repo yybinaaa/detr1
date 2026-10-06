@@ -3,6 +3,7 @@
 #   bash rtdetr_vs_yolo26/run.sh <command> [args]
 # Commands (see README.md for the full order):
 #   preflight | checks | split | selfcheck | profile [--latency] | calib
+#   diagnose-bn [--stats-only] [--checkpoints RUN:TAG ...]   (YOLO BN/FP16 anomaly check)
 #   train <EXP> --seed N [--resume ...] | evaluate <EXP> --seed N [--weights last|best]
 #   summarize | plan --stage 1|2
 #   export <EXP> --seed N | engine <EXP> --seed N --precision fp16|int8
@@ -34,6 +35,7 @@ case "$cmd" in
   preflight) detr preflight.py "$@" ;;
   checks)    detr tests/run_checks.py "$@" ;;
   split)     detr freeze_split.py "$@" ;;
+  diagnose-bn) yolo diagnose_yolo_bn.py "$@" ;;
   selfcheck)
     detr gt_selfcheck.py --mode coco
     detr gt_selfcheck.py --mode rtdetr --resize stretch
