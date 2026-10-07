@@ -88,6 +88,8 @@ class TensorRTBackend:
         self.device = str(device)
         if not self.device.startswith('cuda') or not torch.cuda.is_available():
             raise RuntimeError('TensorRT measurements require a CUDA device')
+        if self.device == 'cuda':
+            self.device = 'cuda:0'
         torch.cuda.set_device(torch.device(self.device))
         self.logger = trt.Logger(trt.Logger.WARNING)
         self.runtime = trt.Runtime(self.logger)
@@ -168,6 +170,9 @@ def main():
     a = p.parse_args()
     if a.limit < 0 or a.latency_runs < 1 or a.warmup < 0:
         p.error('limit/warmup must be nonnegative and latency-runs positive')
+    if a.device == 'cuda':
+        # torch.cuda.set_device() (TensorRT backend) rejects a CUDA device without an index (issue #7 v5).
+        a.device = 'cuda:0'
     common.verify_split()
     run = common.resolve(a.run) if a.run else common.run_dir(a.exp, a.seed)
     qdir = run / 'quant'
