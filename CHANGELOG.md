@@ -38,6 +38,11 @@
 - `quant/export_onnx.py`：YOLO 导出关闭 Ultralytics 自动安装（`YOLO_AUTOINSTALL=false`）并不再用 onnxslim 简化，避免导出时往 YOLO 训练环境装包（issue #7 中 NumPy 被升到 2.4.6）。
 - `quant/fp32_verification.py`：ONNX FP32 一致性门槛中，总体 AR100、AR50@100 的容差由 0.001 放宽到 0.002（`--fp32-recall-tolerance`）。召回按框计数，一类约 150 个框时多匹配 1 个框就使六类平均 AR 变化约 0.0011；AP 和单类容差不变。只影响进入 TensorRT 前的核验，不改报告指标。
 
+### 实验
+
+- 2026-10-07 issue #7 v4 七运行复测：为验证 PR #10 修复并恢复部署量化流程，按 best 权重依次执行七个运行，总耗时 1766.12 秒。ORT FP32 核验及延迟 6/7 通过；A2 总体 AP50 差值 -0.0012902613 超过 0.001，保留失败记录并跳过 TensorRT。其余六份 FP16 引擎构建成功，INT8 均在校准图优化时报 Graph::regions 内部断言，故没有 TensorRT 准确率或延迟。部分表 13 已自动归档推送，不能视为完整验收；#7 保持打开。
+- 本轮 YOLO 导出均使用 simplify=False 且未触发装包；结束时 DETR、YOLO、quant 三个环境 freeze 与授权恢复后完全一致，七份最佳权重和原 best_metrics 的 SHA256 未变，冻结划分核验通过，归档 JSON 与输出 SHA256 相符。历史失败产物保留；未提交权重、ONNX、引擎或原始预测。
+
 ## [0.2.0] - 2026-10-06
 
 ### 实验
