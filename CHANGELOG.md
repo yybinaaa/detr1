@@ -30,6 +30,10 @@
 - `scripts/autogit.py`：归档时跳过所有 `*_predictions.json` 原始预测和隐藏目录。
 - 2026-10-06 接入验证：13 个 Python 文件语法编译、1 个 shell 脚本 `bash -n` 与 7 个 JSON 解析通过；已核对仅补录批准范围内的文件，未单独做 GPU 回归验证。
 
+### 修复
+
+- `quant/evaluate_backend.py`：ONNX Runtime 纯执行延迟改用自己分配并持有的输出缓冲。原先重新绑定 `IOBinding.get_outputs()` 的结果，ORT 1.18 中这些缓冲随临时对象释放，导致 issue #7 中 A6 段错误、A4 输出形状校验错误（已在 CPU 上复现并验证修复）。
+
 ## [0.2.0] - 2026-10-06
 
 ### 实验

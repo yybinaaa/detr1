@@ -49,20 +49,25 @@ class OnnxRuntimeBackend:
         return dict(zip(self.outputs, self.session.run(self.outputs, {self.input: x})))
 
     def prepare_input(self, x):
-        self.binding = self.session.io_binding()
+        # Fixed input/output shapes: preload the input and preallocate device outputs once, so pure
+        # execution excludes H2D/D2H. The output OrtValues are created and owned here: the ones from
+        # IOBinding.get_outputs() in ORT 1.18 point into a temporary vector that is freed right away,
+        # and rebinding them corrupted memory (shape verification errors, segfaults).
+        reference = self.session.run(self.outputs, {self.input: x})
         kind = 'cuda' if self.cuda else 'cpu'
+        self.binding = self.session.io_binding()
         self.input_value = self.ort.OrtValue.ortvalue_from_numpy(x, kind, self.device_id)
         self.binding.bind_ortvalue_input(self.input, self.input_value)
-        for name in self.outputs:
-            self.binding.bind_output(name, device_type=kind, device_id=self.device_id)
+        self.output_values = [self.ort.OrtValue.ortvalue_from_shape_and_type(r.shape, r.dtype.type, kind, self.device_id)
+                              for r in reference]
+        for name, value in zip(self.outputs, self.output_values):
+            self.binding.bind_ortvalue_output(name, value)
         self.binding.synchronize_inputs()
         self.session.run_with_iobinding(self.binding)
         self.binding.synchronize_outputs()
-        # Fixed input/output shapes: retain device buffers to exclude repeated H2D/D2H.
-        self.output_values = self.binding.get_outputs()
-        self.binding.clear_binding_outputs()
-        for name, value in zip(self.outputs, self.output_values):
-            self.binding.bind_ortvalue_output(name, value)
+        for name, value, r in zip(self.outputs, self.output_values, reference):
+            if tuple(value.shape()) != r.shape:
+                raise RuntimeError(f'I/O binding output {name} has shape {value.shape()}, session.run gave {r.shape}')
 
     def synchronize(self):
         if self.binding is not None:
