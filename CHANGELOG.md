@@ -20,6 +20,8 @@
 
 ### 变更
 
+- 2026-10-07 issue #8 v3: 独立量化环境仅补装 nvidia-curand-cu12 10.3.2.106 和 nvidia-cufft-cu12 11.0.2.54，修复 ORT CUDA 动态库缺失；pip check、ldd、真实 CUDA 卷积及 TensorRT Builder FP16/INT8 检查通过，cuDNN 8902，DETR/YOLO 训练环境 freeze 与 v2 记录一致；未在此步运行模型量化。
+
 - `benchmarks/weld_only/train.py`：新增 `--seed`；断点恢复时核对 seed；最佳轮额外保存验证预测、指标和溯源信息（权重、标注、预测、指标的 SHA256）。
 - `.gitignore`：排除服务器同步暂存区、备份与过程产物、上游图片及幻灯片和待单独处理的嵌套仓库，避免误入库。
 - `.gitignore` 不再排除 `rtdetr_vs_yolo26/`。
