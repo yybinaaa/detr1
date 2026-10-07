@@ -33,6 +33,7 @@
 ### 修复
 
 - `quant/evaluate_backend.py`：ONNX Runtime 纯执行延迟改用自己分配并持有的输出缓冲。原先重新绑定 `IOBinding.get_outputs()` 的结果，ORT 1.18 中这些缓冲随临时对象释放，导致 issue #7 中 A6 段错误、A4 输出形状校验错误（已在 CPU 上复现并验证修复）。
+- `quant/export_onnx.py`：YOLO 导出关闭 Ultralytics 自动安装（`YOLO_AUTOINSTALL=false`）并不再用 onnxslim 简化，避免导出时往 YOLO 训练环境装包（issue #7 中 NumPy 被升到 2.4.6）。
 
 ## [0.2.0] - 2026-10-06
 
