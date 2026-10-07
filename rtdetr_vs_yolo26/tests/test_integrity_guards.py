@@ -143,6 +143,16 @@ class FP32BindingTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'overall.ap50'):
             verify_fp32(self.run, self.candidate)
 
+    def test_overall_recall_allows_one_box_but_not_more(self):
+        metric = json.loads(self.candidate.read_text())
+        metric['ar50_100'] += .0011  # A2 seed 42: one more matched box in a ~150-box class
+        common.save_json(self.candidate, metric)
+        self.assertEqual(verify_fp32(self.run, self.candidate)['status'], 'passed')
+        metric['ar50_100'] += .0015
+        common.save_json(self.candidate, metric)
+        with self.assertRaisesRegex(ValueError, 'overall.ar50_100'):
+            verify_fp32(self.run, self.candidate)
+
     def test_changed_onnx_invalidates_verified_record(self):
         verify_fp32(self.run, self.candidate)
         self.onnx.write_bytes(b'changed')

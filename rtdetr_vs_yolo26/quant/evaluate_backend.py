@@ -20,8 +20,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import common  # noqa: E402
 from performance_metrics import GpuMemoryMonitor, latency_summary, measure_calls  # noqa: E402
 from quant import pipeline  # noqa: E402
-from quant.fp32_verification import (DEFAULT_CLASS_TOLERANCE, DEFAULT_TOLERANCE,  # noqa: E402
-                                     require_verified_engine, verify_fp32)
+from quant.fp32_verification import (DEFAULT_CLASS_TOLERANCE, DEFAULT_RECALL_TOLERANCE,  # noqa: E402
+                                     DEFAULT_TOLERANCE, require_verified_engine, verify_fp32)
 
 
 class OnnxRuntimeBackend:
@@ -160,6 +160,8 @@ def main():
     p.add_argument('--warmup', type=int, default=50)
     p.add_argument('--fp32-tolerance', type=float, default=DEFAULT_TOLERANCE,
                    help='overall ONNX vs PyTorch metric tolerance, proportion (1e-3 = 0.1 points)')
+    p.add_argument('--fp32-recall-tolerance', type=float, default=DEFAULT_RECALL_TOLERANCE,
+                   help='overall AR100/AR50@100 tolerance, proportion (2e-3 = 0.2 points)')
     p.add_argument('--fp32-class-tolerance', type=float, default=DEFAULT_CLASS_TOLERANCE,
                    help='per-class tolerance, proportion (1e-2 = 1 point)')
     p.add_argument('--eval-python', default=str(common.ROOT / 'benchmarks/.venv/bin/python'))
@@ -221,6 +223,7 @@ def main():
     if a.backend == 'onnxruntime':
         verification = verify_fp32(run, metric_path, engine_path,
                                    full_validation=not bool(a.limit), tolerance=a.fp32_tolerance,
+                                   recall_tolerance=a.fp32_recall_tolerance,
                                    class_tolerance=a.fp32_class_tolerance)
     # Preload once. Pure execution excludes both input and output transfers.
     backend.prepare_input(first_x)
