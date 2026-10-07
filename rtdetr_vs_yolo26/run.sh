@@ -24,8 +24,8 @@ yolo() {  # YOLO environment: torch 2.1, ultralytics 8.4.34; cwd = assets dir as
   ( [ -n "${SKIP_ENV:-}" ] || source "$WELD/yolo_env.sh"; cd "${YOLO_CWD:-$WELD/.venv_yolo/assets}"
     exec "${YOLO_PY:-$YOLO_PYTHON}" -u "$HERE/$1" "${@:2}" )
 }
-quant() {  # TensorRT steps; defaults to the YOLO environment with tensorrt installed
-  ( [ -n "${SKIP_ENV:-}" ] || source "$WELD/yolo_env.sh"; cd "$HERE"
+quant() {  # TensorRT/ONNX Runtime steps: .venv_quant with its own CUDA 12 libraries (quant_env.sh)
+  ( [ -n "${SKIP_ENV:-}" ] || { source "$WELD/yolo_env.sh"; source "$WELD/quant_env.sh"; }; cd "$HERE"
     exec "${QUANT_PYTHON:-${YOLO_PY:-$YOLO_PYTHON}}" -u "$HERE/$1" "${@:2}" )
 }
 family() { ( cd "$HERE"; "$DETR_PY" common.py family "$1" ); }
