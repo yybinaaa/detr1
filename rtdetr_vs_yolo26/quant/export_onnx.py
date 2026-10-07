@@ -17,6 +17,7 @@ Writes <run>/quant/model.onnx and <run>/quant/export.json.
 """
 import argparse
 import json
+import os
 import shutil
 import sys
 from pathlib import Path
@@ -68,18 +69,22 @@ def export_rtdetr(run, weights, out, opset):
 
 
 def export_yolo(run, weights, out, opset):
+    # Ultralytics would pip-install onnxslim/onnxruntime into the training environment on the fly
+    # (issue #7: it upgraded NumPy 1.24.1 -> 2.4.6). Never install; skip onnxslim, TensorRT and
+    # ONNX Runtime do their own graph optimisation.
+    os.environ['YOLO_AUTOINSTALL'] = 'false'
     from ultralytics import YOLO
     path = {'last': run / 'weights/last.pt', 'best': run / 'weights/best.pt'}.get(weights, Path(weights))
     model = YOLO(str(path))
     if [model.names[k] for k in sorted(model.names)] != common.CLASSES:
         raise SystemExit(f'{path} is not a six-class weld model')
     exported = model.export(format='onnx', imgsz=common.INPUT_SIZE, opset=opset, batch=1, dynamic=False,
-                            half=False, int8=False, nms=False, device='cpu')
+                            half=False, int8=False, nms=False, simplify=False, device='cpu')
     shutil.move(exported, out)
     return {'checkpoint': str(path), 'weights': 'EMA (Ultralytics checkpoint)', 'preprocess': 'yolo',
             'inputs': {'images': [1, 3, common.INPUT_SIZE, common.INPUT_SIZE]},
             'end2end_head': bool(getattr(model.model.model[-1], 'end2end', False)),
-            'exporter': 'ultralytics export(format=onnx)'}
+            'exporter': 'ultralytics export(format=onnx, simplify=False)'}
 
 
 def main():
