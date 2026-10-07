@@ -134,7 +134,22 @@ case "$cmd" in
     if [ "$(family "$exp")" = rtdetr ]; then detr quant/export_onnx.py --exp "$exp" --check "$@"
     else yolo quant/export_onnx.py --exp "$exp" --check "$@"; fi ;;
   engine)     exp="$1"; shift; quant quant/build_engine.py --exp "$exp" "$@" ;;
-  quant-eval) exp="$1"; shift; quant quant/evaluate_backend.py --exp "$exp" --eval-python "$DETR_PY" "$@" ;;
-  quant-table) detr quant/summarize_quant.py --runs "$@" ;;
+  quant-eval)
+    exp="$1"; shift
+    quant quant/evaluate_backend.py --exp "$exp" --eval-python "$DETR_PY" "$@"
+    run=""; seed=""; backend=""; precision=fp32; prev=""
+    for arg in "$@"; do
+      case "$prev" in --run) run="$arg" ;; --seed) seed="$arg" ;; --backend) backend="$arg" ;; --precision) precision="$arg" ;; esac
+      prev="$arg"
+    done
+    if [ -n "$run" ]; then run="$(rundir resolve "$run")"; elif [ -n "$seed" ]; then run="$(rundir rundir "$exp" "$seed")"; fi
+    # Export, engine build and backend metrics/latency JSON of the run; engines and predictions stay on the server.
+    [ -n "$run" ] && publish_run "$run" "exp(quant): 归档 $(basename "$run") ${backend} ${precision} 量化评估结果"
+    exit 0 ;;
+  quant-table)
+    detr quant/summarize_quant.py --runs "$@"
+    autogit publish --dest "results/rtdetr_vs_yolo26_quant_$(date +%F)" \
+      --source "$(rundir outputroot)/summary/quant_table.md" --source "$(rundir outputroot)/summary/quant_table.json" \
+      --message "exp(quant): 归档量化汇总表" ;;
   *) sed -n '2,12p' "$0"; exit 1 ;;
 esac

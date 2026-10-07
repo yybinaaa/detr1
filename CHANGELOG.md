@@ -15,7 +15,7 @@
 - `.gitattributes`：shell 脚本固定使用 LF 换行，避免 Windows 编辑后在服务器上无法运行。
 - 补录服务器上未入库的脚本、配置和说明文档：多种子训练队列与汇总、指标一致性检查、COCO 指标明细、训练与数据集说明等。
 - `rtdetr_vs_yolo26/`：RT-DETR 与 YOLO26 对比实验代码并入主仓库（原为服务器上的嵌套 Git 仓库，历史备份在服务器 `.code_sync/`），包括 BN/FP16 诊断脚本 `diagnose_yolo_bn.py` 和 YOLO 训练入口的 `--epochs` 参数。
-- `rtdetr_vs_yolo26/run.sh` 接入自动提交：`train` 前快照、成功后归档运行目录与终端日志，`evaluate` 后追加指标，`summarize` 后归档汇总。
+- `rtdetr_vs_yolo26/run.sh` 接入自动提交：`train` 前快照、成功后归档运行目录与终端日志，`evaluate` 后追加指标，`summarize` 后归档汇总，`quant-eval` 后追加量化指标与延迟，`quant-table` 后归档表 13。
 
 ### 变更
 
