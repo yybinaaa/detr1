@@ -1,0 +1,157 @@
+#!/usr/bin/env python
+"""Build a TensorRT FP16 or INT8 engine from a run's ONNX file. One script for both families (doc 7.2).
+
+    python quant/build_engine.py --exp A1 --seed 42 --precision fp16
+    python quant/build_engine.py --exp A1 --seed 42 --precision int8
+
+INT8 is plain post-training quantisation: INT8 + FP16 flags (layers without an INT8 kernel fall
+back to FP16), IInt8EntropyCalibrator2, batch 1, the committed calibration list from the training
+split (quant/calib_images.txt) preprocessed exactly as in training. No per-layer precision
+overrides (doc 7.5). Writes <run>/quant/<precision>.engine, <precision>_layers.json (engine
+inspector, needs DETAILED profiling verbosity) and <precision>_build.json with the count of layers
+that do not run in INT8.
+"""
+import argparse
+import hashlib
+import json
+import sys
+import time
+from pathlib import Path
+
+import numpy as np
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import common  # noqa: E402
+from quant import pipeline  # noqa: E402
+from quant.fp32_verification import require_verified_fp32  # noqa: E402
+
+import tensorrt as trt  # noqa: E402
+import torch  # noqa: E402  (CUDA buffers; avoids a pycuda dependency)
+
+
+def calibration_images(path):
+    names = [x.strip() for x in Path(path).read_text().splitlines() if x.strip() and not x.startswith('#')]
+    allowed = {im['file_name'] for im in json.loads(common.annotation_path('train').read_text())['images']}
+    if len(names) != len(set(names)) or any(name not in allowed for name in names):
+        raise ValueError('Calibration list must contain unique image names from the frozen training split')
+    root = (common.DATA_ROOT / 'images/train').resolve()
+    paths = [(root / name).resolve() for name in names]
+    if any(not p.is_relative_to(root) or not p.is_file() for p in paths):
+        raise ValueError('Calibration image is missing or outside the training directory')
+    return paths
+
+
+class EntropyCalibrator(trt.IInt8EntropyCalibrator2):
+    def __init__(self, family, images, cache):
+        super().__init__()
+        self.family, self.images, self.cache, self.index = family, images, Path(cache), 0
+        self.buffer = torch.empty((1, 3, pipeline.SIZE, pipeline.SIZE), dtype=torch.float32, device='cuda')
+
+    def get_batch_size(self):
+        return 1
+
+    def get_batch(self, names):
+        if self.index >= len(self.images):
+            return None
+        x, _, _ = pipeline.PREPROCESS[self.family](self.images[self.index])
+        self.buffer.copy_(torch.from_numpy(x))
+        self.index += 1
+        if self.index % 50 == 0:
+            print('CALIBRATION', self.index, len(self.images), flush=True)
+        return [int(self.buffer.data_ptr())]
+
+    def read_calibration_cache(self):
+        return self.cache.read_bytes() if self.cache.exists() else None
+
+    def write_calibration_cache(self, cache):
+        self.cache.write_bytes(bytes(cache))
+
+
+def layer_precisions(engine):
+    """Per-layer formats from the engine inspector. A layer counts as INT8 if any of its inputs or
+    outputs is an Int8 tensor; everything else (FP16/FP32 fallback, shape ops) is 'not INT8'."""
+    inspector = engine.create_engine_inspector()
+    info = json.loads(inspector.get_engine_information(trt.LayerInformationFormat.JSON))
+    layers = []
+    for layer in info.get('Layers', []):
+        if isinstance(layer, str):  # inspector without DETAILED verbosity returns names only
+            layers.append({'name': layer, 'formats': [], 'int8': None, 'type': None})
+            continue
+        formats = [t.get('Format/Datatype', '') for t in layer.get('Inputs', []) + layer.get('Outputs', [])]
+        layers.append({'name': layer.get('Name'), 'type': layer.get('LayerType'), 'formats': formats,
+                       'int8': any('int8' in f.lower() for f in formats)})
+    return layers, info
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument('--exp')
+    p.add_argument('--seed', type=int)
+    p.add_argument('--run')
+    p.add_argument('--precision', choices=['fp16', 'int8'], required=True)
+    p.add_argument('--calib-list', default=str(common.repo_path(common.matrix()['quant']['calibration_list'])))
+    p.add_argument('--workspace-gb', type=float, default=8)
+    a = p.parse_args()
+    fingerprint = common.verify_split()
+    run = common.resolve(a.run) if a.run else common.run_dir(a.exp, a.seed)
+    qdir = run / 'quant'
+    export = json.loads((qdir / 'export.json').read_text())
+    fp32_verification = require_verified_fp32(run, export['onnx'])
+    family = export['family']
+    logger = trt.Logger(trt.Logger.INFO)
+    builder = trt.Builder(logger)
+    major = int(trt.__version__.split('.')[0])
+    flags = 0 if major >= 10 else 1 << int(trt.NetworkDefinitionCreationFlag.EXPLICIT_BATCH)
+    network = builder.create_network(flags)
+    parser = trt.OnnxParser(network, logger)
+    if not parser.parse(Path(export['onnx']).read_bytes()):
+        raise SystemExit('ONNX parse failed:\n' + '\n'.join(str(parser.get_error(i)) for i in range(parser.num_errors)))
+    config = builder.create_builder_config()
+    config.set_memory_pool_limit(trt.MemoryPoolType.WORKSPACE, int(a.workspace_gb * 2 ** 30))
+    config.profiling_verbosity = trt.ProfilingVerbosity.DETAILED
+    config.set_flag(trt.BuilderFlag.FP16)
+    calib = None
+    if a.precision == 'int8':
+        images = calibration_images(a.calib_list)
+        if not images:
+            raise SystemExit(f'Empty calibration list {a.calib_list}; run quant/make_calib_list.py')
+        config.set_flag(trt.BuilderFlag.INT8)
+        cache_identity = {'onnx': export['onnx_sha256'], 'calibration_list': common.sha256(a.calib_list),
+                          'split': fingerprint, 'family': family, 'input_size': pipeline.SIZE}
+        cache_key = hashlib.sha256(json.dumps(cache_identity, sort_keys=True).encode()).hexdigest()
+        calib = EntropyCalibrator(family, images, qdir / f'int8_calibration_{cache_key}.cache')
+        config.int8_calibrator = calib
+    started = time.time()
+    serialized = builder.build_serialized_network(network, config)
+    if serialized is None:
+        raise SystemExit('TensorRT build failed')
+    engine_path = qdir / f'{a.precision}.engine'
+    engine_path.write_bytes(bytes(serialized))
+    engine = trt.Runtime(logger).deserialize_cuda_engine(engine_path.read_bytes())
+    layers, raw = layer_precisions(engine)
+    common.save_json(qdir / f'{a.precision}_layers.json', raw)
+    not_int8 = [l for l in layers if l['int8'] is False]
+    report = {'family': family, 'experiment': export['experiment'], 'precision': a.precision,
+              'engine': str(engine_path), 'engine_mb': engine_path.stat().st_size / 2 ** 20,
+              'engine_sha256': common.sha256(engine_path),
+              'build_seconds': time.time() - started, 'onnx_sha256': export['onnx_sha256'],
+              'tensorrt': trt.__version__, 'builder_flags': ['FP16'] + (['INT8'] if a.precision == 'int8' else []),
+              'calibrator': 'IInt8EntropyCalibrator2' if calib else None,
+              'calibration_list': a.calib_list if calib else None,
+              'calibration_list_sha256': common.sha256(a.calib_list) if calib else None,
+              'calibration_images': len(calib.images) if calib else None,
+              'calibration_cache': str(calib.cache) if calib else None,
+              'layers_total': len(layers),
+              'layers_not_int8': len(not_int8) if a.precision == 'int8' else None,
+              'layers_not_int8_names': [l['name'] for l in not_int8][:500] if a.precision == 'int8' else None,
+              'grid_sample_layers': [l['name'] for l in layers if 'grid' in (l['name'] or '').lower()
+                                     or 'grid' in (l['type'] or '').lower()],
+              'split_fingerprint': fingerprint, 'fp32_verification': fp32_verification,
+              'environment': common.environment_record()}
+    common.save_json(qdir / f'{a.precision}_build.json', report)
+    print('ENGINE_BUILT', json.dumps({k: report[k] for k in ['experiment', 'precision', 'engine_mb', 'layers_total',
+                                                             'layers_not_int8', 'tensorrt']}))
+
+
+if __name__ == '__main__':
+    main()
