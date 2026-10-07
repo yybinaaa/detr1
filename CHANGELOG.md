@@ -37,6 +37,7 @@
 - `quant/evaluate_backend.py`：ONNX Runtime 纯执行延迟改用自己分配并持有的输出缓冲。原先重新绑定 `IOBinding.get_outputs()` 的结果，ORT 1.18 中这些缓冲随临时对象释放，导致 issue #7 中 A6 段错误、A4 输出形状校验错误（已在 CPU 上复现并验证修复）。
 - `quant/export_onnx.py`：YOLO 导出关闭 Ultralytics 自动安装（`YOLO_AUTOINSTALL=false`）并不再用 onnxslim 简化，避免导出时往 YOLO 训练环境装包（issue #7 中 NumPy 被升到 2.4.6）。
 - `quant/fp32_verification.py`：ONNX FP32 一致性门槛中，总体 AR100、AR50@100 的容差由 0.001 放宽到 0.002（`--fp32-recall-tolerance`）。召回按框计数，一类约 150 个框时多匹配 1 个框就使六类平均 AR 变化约 0.0011；AP 和单类容差不变。只影响进入 TensorRT 前的核验，不改报告指标。
+- `quant/build_engine.py`：新增 `--int8-only`（INT8 不叠加 FP16）、`--calibrator minmax`、`--profiling default` 三个诊断选项，用于排查 TensorRT 10.3 INT8 校准时的 `Graph::regions` 内部断言（issue #7）；默认配置不变，构建记录写明实际使用的选项。
 
 ### 实验
 

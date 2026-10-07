@@ -10,6 +10,13 @@ split (quant/calib_images.txt) preprocessed exactly as in training. No per-layer
 overrides (doc 7.5). Writes <run>/quant/<precision>.engine, <precision>_layers.json (engine
 inspector, needs DETAILED profiling verbosity) and <precision>_build.json with the count of layers
 that do not run in INT8.
+
+TensorRT 10.3 aborts the INT8 calibration pass of every model here with an internal assertion
+("region should have been removed from Graph::regions", issue #7). The options below exist to
+narrow that down; the defaults are the design-doc configuration:
+    --int8-only            INT8 without the FP16 flag (fallback layers run in FP32)
+    --calibrator minmax    IInt8MinMaxCalibrator instead of IInt8EntropyCalibrator2
+    --profiling default    builder profiling verbosity left at its default (no per-layer formats)
 """
 import argparse
 import hashlib
@@ -41,30 +48,38 @@ def calibration_images(path):
     return paths
 
 
-class EntropyCalibrator(trt.IInt8EntropyCalibrator2):
-    def __init__(self, family, images, cache):
-        super().__init__()
-        self.family, self.images, self.cache, self.index = family, images, Path(cache), 0
-        self.buffer = torch.empty((1, 3, pipeline.SIZE, pipeline.SIZE), dtype=torch.float32, device='cuda')
+CALIBRATORS = {'entropy2': 'IInt8EntropyCalibrator2', 'minmax': 'IInt8MinMaxCalibrator'}
 
-    def get_batch_size(self):
-        return 1
 
-    def get_batch(self, names):
-        if self.index >= len(self.images):
-            return None
-        x, _, _ = pipeline.PREPROCESS[self.family](self.images[self.index])
-        self.buffer.copy_(torch.from_numpy(x))
-        self.index += 1
-        if self.index % 50 == 0:
-            print('CALIBRATION', self.index, len(self.images), flush=True)
-        return [int(self.buffer.data_ptr())]
+def make_calibrator(kind, family, images, cache):
+    base = getattr(trt, CALIBRATORS[kind])
 
-    def read_calibration_cache(self):
-        return self.cache.read_bytes() if self.cache.exists() else None
+    class Calibrator(base):
+        def __init__(self):
+            base.__init__(self)
+            self.family, self.images, self.cache, self.index = family, images, Path(cache), 0
+            self.buffer = torch.empty((1, 3, pipeline.SIZE, pipeline.SIZE), dtype=torch.float32, device='cuda')
 
-    def write_calibration_cache(self, cache):
-        self.cache.write_bytes(bytes(cache))
+        def get_batch_size(self):
+            return 1
+
+        def get_batch(self, names):
+            if self.index >= len(self.images):
+                return None
+            x, _, _ = pipeline.PREPROCESS[self.family](self.images[self.index])
+            self.buffer.copy_(torch.from_numpy(x))
+            self.index += 1
+            if self.index % 50 == 0:
+                print('CALIBRATION', self.index, len(self.images), flush=True)
+            return [int(self.buffer.data_ptr())]
+
+        def read_calibration_cache(self):
+            return self.cache.read_bytes() if self.cache.exists() else None
+
+        def write_calibration_cache(self, cache):
+            self.cache.write_bytes(bytes(cache))
+
+    return Calibrator()
 
 
 def layer_precisions(engine):
@@ -91,7 +106,12 @@ def main():
     p.add_argument('--precision', choices=['fp16', 'int8'], required=True)
     p.add_argument('--calib-list', default=str(common.repo_path(common.matrix()['quant']['calibration_list'])))
     p.add_argument('--workspace-gb', type=float, default=8)
+    p.add_argument('--int8-only', action='store_true', help='INT8 without the FP16 flag (diagnostic)')
+    p.add_argument('--calibrator', choices=sorted(CALIBRATORS), default='entropy2')
+    p.add_argument('--profiling', choices=['detailed', 'default'], default='detailed')
     a = p.parse_args()
+    if a.precision == 'fp16' and (a.int8_only or a.calibrator != 'entropy2'):
+        p.error('--int8-only/--calibrator apply to --precision int8 only')
     fingerprint = common.verify_split()
     run = common.resolve(a.run) if a.run else common.run_dir(a.exp, a.seed)
     qdir = run / 'quant'
@@ -108,8 +128,11 @@ def main():
         raise SystemExit('ONNX parse failed:\n' + '\n'.join(str(parser.get_error(i)) for i in range(parser.num_errors)))
     config = builder.create_builder_config()
     config.set_memory_pool_limit(trt.MemoryPoolType.WORKSPACE, int(a.workspace_gb * 2 ** 30))
-    config.profiling_verbosity = trt.ProfilingVerbosity.DETAILED
-    config.set_flag(trt.BuilderFlag.FP16)
+    if a.profiling == 'detailed':
+        config.profiling_verbosity = trt.ProfilingVerbosity.DETAILED
+    use_fp16 = not (a.precision == 'int8' and a.int8_only)
+    if use_fp16:
+        config.set_flag(trt.BuilderFlag.FP16)
     calib = None
     if a.precision == 'int8':
         images = calibration_images(a.calib_list)
@@ -117,9 +140,10 @@ def main():
             raise SystemExit(f'Empty calibration list {a.calib_list}; run quant/make_calib_list.py')
         config.set_flag(trt.BuilderFlag.INT8)
         cache_identity = {'onnx': export['onnx_sha256'], 'calibration_list': common.sha256(a.calib_list),
-                          'split': fingerprint, 'family': family, 'input_size': pipeline.SIZE}
+                          'split': fingerprint, 'family': family, 'input_size': pipeline.SIZE,
+                          'calibrator': a.calibrator}
         cache_key = hashlib.sha256(json.dumps(cache_identity, sort_keys=True).encode()).hexdigest()
-        calib = EntropyCalibrator(family, images, qdir / f'int8_calibration_{cache_key}.cache')
+        calib = make_calibrator(a.calibrator, family, images, qdir / f'int8_calibration_{cache_key}.cache')
         config.int8_calibrator = calib
     started = time.time()
     serialized = builder.build_serialized_network(network, config)
@@ -131,19 +155,22 @@ def main():
     layers, raw = layer_precisions(engine)
     common.save_json(qdir / f'{a.precision}_layers.json', raw)
     not_int8 = [l for l in layers if l['int8'] is False]
+    counted = a.precision == 'int8' and a.profiling == 'detailed'  # default verbosity gives names only
     report = {'family': family, 'experiment': export['experiment'], 'precision': a.precision,
               'engine': str(engine_path), 'engine_mb': engine_path.stat().st_size / 2 ** 20,
               'engine_sha256': common.sha256(engine_path),
               'build_seconds': time.time() - started, 'onnx_sha256': export['onnx_sha256'],
-              'tensorrt': trt.__version__, 'builder_flags': ['FP16'] + (['INT8'] if a.precision == 'int8' else []),
-              'calibrator': 'IInt8EntropyCalibrator2' if calib else None,
+              'tensorrt': trt.__version__,
+              'builder_flags': (['FP16'] if use_fp16 else []) + (['INT8'] if a.precision == 'int8' else []),
+              'profiling_verbosity': a.profiling,
+              'calibrator': CALIBRATORS[a.calibrator] if calib else None,
               'calibration_list': a.calib_list if calib else None,
               'calibration_list_sha256': common.sha256(a.calib_list) if calib else None,
               'calibration_images': len(calib.images) if calib else None,
               'calibration_cache': str(calib.cache) if calib else None,
               'layers_total': len(layers),
-              'layers_not_int8': len(not_int8) if a.precision == 'int8' else None,
-              'layers_not_int8_names': [l['name'] for l in not_int8][:500] if a.precision == 'int8' else None,
+              'layers_not_int8': len(not_int8) if counted else None,
+              'layers_not_int8_names': [l['name'] for l in not_int8][:500] if counted else None,
               'grid_sample_layers': [l['name'] for l in layers if 'grid' in (l['name'] or '').lower()
                                      or 'grid' in (l['type'] or '').lower()],
               'split_fingerprint': fingerprint, 'fp32_verification': fp32_verification,
