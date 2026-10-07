@@ -1,0 +1,31 @@
+焊接与螺栓独立数据集、新实验说明
+
+新实验只训练焊接6类：overlap、porosity、slag、spatter、undercut、weld。
+焊接数据：/home/seu/Desktop/detr/data/weld_only
+  images/train、labels/train：1865 张图片及对应YOLO标签
+  images/val、labels/val：349 张图片及对应YOLO标签
+  annotations/instances_train.json、instances_val.json：对应COCO标注
+  data.yaml：YOLO训练的数据入口
+
+螺栓数据：/home/seu/Desktop/detr/data/bolts_only
+  images/train、labels/train：200 张
+  images/val、labels/val：50 张
+  annotations/：COCO标注；data.yaml：YOLO入口；螺栓类别重编号为0
+  本次不训练螺栓模型。
+
+原始7类数据和训练结果保留在原目录；新数据图像复用原图字节，标签和COCO文件独立生成。
+原焊接467张验证图片中118张与训练图片SHA256完全相同，已从活动验证集移出，保留在weld_only/excluded_validation_duplicates，原始文件没有删除。
+活动训练与验证之间不存在完全相同的图片；六类都仍有验证样本。
+训练内部223个重复文件条目仍保留，未擅自修改原标注；其中5组重复图的标注存在变体，已记入审计。
+
+旧7类训练已停止，DINO最后完整检查点为24轮；其余旧结果保留。
+新结果统一放在 /home/seu/Desktop/detr/outputs/weld_only/。
+新入口 /home/seu/Desktop/detr/benchmarks/weld_only/。
+YOLO26n以及RT-DETR、DETR、Deformable DETR、DAB-DETR、DN-DETR、DINO全部从各自COCO检测预训练权重重新开始。
+统一1280×1280、120轮、seed42、有效batch6。Deformable/DINO采用微batch3×累积2，其他DETR物理batch6。
+YOLO按用户确认保留AdamW学习率0.001和余弦调度，nbs6；DETR系列主学习率0.0001、骨干0.00001、第100轮后乘0.1。
+
+每个模型完成后，在GPU空闲时测新best权重的FP32和FP16混合精度：Params、推理峰值allocated/reserved显存、进程显存、前向与端到端延迟、p50/p95、FPS。
+训练期间由资源记录器保存显存和数据worker CPU使用。
+性能结果目录：reports/weld_only/performance/；状态：reports/weld_only/queue_status.json。
+新验证集和类别数发生变化，因此新mAP与旧7类结果不能直接作为同一任务比较。

@@ -28,7 +28,7 @@ bash rtdetr_vs_yolo26/download_weights.sh
 bash rtdetr_vs_yolo26/run.sh plan --stage 1
 ```
 
-本次集成只配置并验证代码；正式训练可使用：
+单次训练与评估可使用：
 
 ```bash
 bash rtdetr_vs_yolo26/run.sh train A1 --seed 42
@@ -57,3 +57,23 @@ bash rtdetr_vs_yolo26/run.sh summarize
 保留新增代码的实验设计：1280 输入、有效 batch 6、完整 COCO 初始化；RT-DETR 120 轮、YOLO 200 轮、关闭早停；主报告采用最后一轮 EMA，best 作为参考。这与既有 120 轮、20 轮无提升早停、最佳权重实验分别记录。
 
 新代码的 GPU 训练、ONNX 和 TensorRT 的实际实测状态请以本次验证报告为准。CPU 自检及测试通过不代表量化引擎已实测。TensorRT/ONNX Runtime 是部署阶段依赖，分别使用 `QUANT_PYTHON` 或现有 YOLO 环境。
+
+## 串行对比实验队列
+
+`run_experiment_queue.py` 顺序执行 9 个 seed 42 配置，然后按 seed 42 的完整验证集 last-EMA AP50:95 选定 RT-DETR-R50/R18、YOLO26-l/x 的方案，增加 seed 43、44，共 17 次。YOLO26-n 仅为单种子规模参照；主表保留第二阶段选定的方案，并标明种子数量。
+
+```bash
+cd /home/seu/Desktop/detr
+source benchmarks/weld_only/env.sh
+benchmarks/.venv/bin/python -u rtdetr_vs_yolo26/run_experiment_queue.py \
+  --batch-plan reports/rtdetr_vs_yolo26/batch_plan.json --check
+# 正式运行省略 --check；继续已保存的队列加 --resume。
+tail -f logs/rtdetr_vs_yolo26/queue.log
+tail -f logs/rtdetr_vs_yolo26/A1_s42_training.log
+```
+
+每次训练完成后，队列检查实际检查点身份、完整轮数和实际批量，随后统一评估 last/best，再用真实 last EMA 权重独立实测 FP32 推理性能，最后更新结果汇总。任何步骤失败都会停止，保留检查点与日志。队列状态写入 `reports/rtdetr_vs_yolo26/queue_status.json`。
+
+YOLO 比较入口固定梯度累积为 `6 / physical_batch`，保留原学习率与动量预热；显存不足时直接停止。YOLO 原生最后一个不足批量的 batch 保留，因此这里的有效 batch 6 是名义目标。实际批量、累积次数及显存写入逐轮资源记录。
+
+真实权重性能报告为 `<run>/performance/last_fp32.json`；独立总表为 `outputs/rtdetr_vs_yolo26/summary/performance_summary.json` 和 `.csv`。固定 batch 1、FP32、20 次预热、100 次测量，关闭 TF32，记录纯模型前向及包含 CPU 预处理、H2D、前向、D2H、原图坐标后处理的管线；管线从内存中的已解码图片开始，不包含读盘和解码。记录 PyTorch allocated/reserved 与 NVML 本进程显存峰值。性能测量要求 GPU 没有其他计算进程。

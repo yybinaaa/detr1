@@ -179,6 +179,7 @@ class MetricReportingTests(unittest.TestCase):
             with patch.object(common, 'matrix', return_value=mx), \
                     patch.object(common, 'resolve', side_effect=lambda p: root / p), \
                     patch.object(summarize, 'plots', return_value=[]), \
+                    patch.object(summarize, 'frozen_stage2_selection', return_value={}), \
                     patch.object(sys, 'argv', ['summarize.py', '--output', str(out)]), \
                     contextlib.redirect_stdout(io.StringIO()):
                 summarize.main()

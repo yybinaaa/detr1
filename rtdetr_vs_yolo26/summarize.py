@@ -10,8 +10,9 @@ Rules implemented from the document:
   * convergence: over the final 20 epochs the validation AP50:95 varies by <= 0.3 points and is not
     still rising (3.3); for YOLO the curve is Ultralytics' native per-epoch mAP, and the 20 epochs
     after mosaic closes must not drop below the epoch-180 value by more than 0.3 points;
-  * main table: each scale takes the recipe with the higher mean AP50:95 over its seeds (4.1), all
-    candidates stay listed in table 10;
+  * main table: the queue freezes its stage-2 recipe from seed-42 last-EMA AP50:95; additional
+    seeds aggregate that recipe without reselecting a single-seed alternative. Without a frozen
+    queue selection, the available candidate means determine the provisional choice;
   * mean +- std over seeds; "different" only if the mean gap exceeds the larger std and every
     shared seed points the same way, otherwise "comparable" (5.3).
 """
@@ -30,6 +31,7 @@ BEST_LAST_GAP = 0.5
 METRIC_KEYS = ('ap50_95', 'ap50', 'ar100', 'ar50_100')
 WORKING_POINT_KEYS = ('recall_at_p90', 'miss_rate_at_fppi1')
 MAIN_SCALES = ('RT-DETR-R50', 'RT-DETR-R18', 'YOLO26-n', 'YOLO26-l', 'YOLO26-x')
+STAGE2_SCALES = ('RT-DETR-R50', 'RT-DETR-R18', 'YOLO26-l', 'YOLO26-x')
 METRIC_LABELS = {'ap50_95': 'AP50:95', 'ap50': 'AP50', 'ar100': 'AR100', 'ar50_100': 'AR50_100',
                  'recall_at_p90': 'Recall@precision≥0.9', 'miss_rate_at_fppi1': 'Miss rate@1 FPPI'}
 METRIC_PROTOCOL = {
@@ -214,14 +216,51 @@ def recipe_label(exp):
     return {'native': '原增强（拉伸）', 'official': '官方增强（拉伸）'}[exp['augment']]
 
 
-def choose_main(table, mx):
+def frozen_stage2_selection(mx):
+    """Read the queue's declared selection, rejecting a different experiment matrix."""
+    path = common.ROOT / 'reports/rtdetr_vs_yolo26/queue_status.json'
+    if not path.is_file():
+        return {}
+    state = json.loads(path.read_text())
+    selection = state.get('selected_stage2', {})
+    if not selection:
+        return {}
+    if not isinstance(selection, dict) or set(selection) != set(STAGE2_SCALES):
+        raise ValueError('Frozen stage-2 selection must contain exactly the four comparison scales')
+    identity = state.get('identity', {})
+    if identity.get('experiments') != mx['experiments'] or identity.get('main_table') != mx['main_table']:
+        raise ValueError('Frozen stage-2 selection belongs to a different experiment matrix')
+    for scale, key in selection.items():
+        if key not in mx['main_table'][scale]:
+            raise ValueError(f'{scale}: frozen stage-2 recipe is outside its declared candidates')
+    return selection
+
+
+def choose_main(table, mx, frozen_selection=None):
+    frozen_selection = frozen_selection or {}
+    for scale, key in frozen_selection.items():
+        if scale not in STAGE2_SCALES or key not in mx['main_table'].get(scale, []):
+            raise ValueError(f'{scale}: invalid frozen stage-2 recipe {key}')
     chosen = {}
     for scale, candidates in mx['main_table'].items():
         have = [c for c in candidates if c in table and table[c]['ap50_95']]
         if not have:
             continue
-        pick = max(have, key=lambda c: table[c]['ap50_95']['mean'])
-        chosen[scale] = {'experiment': pick, 'candidates': have, 'complete': len(have) == len(candidates)}
+        if scale in frozen_selection:
+            pick = frozen_selection[scale]
+            if pick not in have:
+                raise ValueError(f'{scale}: frozen recipe {pick} has no last-EMA result')
+            expected = [42, *mx['stages'][2]['seeds']]
+            source = 'frozen_stage2_seed42_last_EMA'
+        else:
+            pick = max(have, key=lambda c: table[c]['ap50_95']['mean'])
+            expected = [42] if scale == 'YOLO26-n' else None
+            source = 'available_candidate_mean'
+        seeds = sorted(table[pick].get('seeds', table[pick]['ap50_95'].get('seeds', [])))
+        chosen[scale] = {'experiment': pick, 'candidates': have, 'complete': len(have) == len(candidates),
+                         'selection_source': source, 'seeds': seeds, 'seed_count': len(seeds),
+                         'expected_seeds': expected,
+                         'seed_complete': expected is not None and seeds == sorted(expected)}
     return chosen
 
 
@@ -253,7 +292,7 @@ def interpret(table, chosen, prof):
         vx, vl = compare(r50, yx), compare(r50, yl)
         p50, px = res('RT-DETR-R50'), res('YOLO26-x')
         cheaper = bool(p50 and px and p50['params_m'] < px['params_m'] and p50['gflops'] < px['gflops'])
-        if '单种子' in vx['verdict'] or '单种子' in vl['verdict']:
+        if min(r50['ap50_95']['n'], yx['ap50_95']['n'], yl['ap50_95']['n']) < 3:
             notes.append('主表配置还没有 3 个种子，先不按表 6 下结论。')
         elif vx['verdict'] == '前者更优' or (vx['verdict'] == '相当' and cheaper):
             notes.append(f"R50 对 YOLO26-x：{vx['verdict']}（差 {vx['diff_pts']:+.2f}）"
@@ -266,7 +305,8 @@ def interpret(table, chosen, prof):
                          + ' → 表 6 第 2 行：整体相当，需用小目标 AP、类别 AP 或工作点召回率支撑选型。')
     if r50 and r18:
         gap = r50['ap50_95']['mean'] - r18['ap50_95']['mean']
-        within = gap <= max(r50['ap50_95']['std'] or 0.0, r18['ap50_95']['std'] or 0.0) and r50['ap50_95']['n'] > 1
+        within = (gap <= max(r50['ap50_95']['std'] or 0.0, r18['ap50_95']['std'] or 0.0)
+                  and min(r50['ap50_95']['n'], r18['ap50_95']['n']) >= 3)
         notes.append(f"R18 比 R50 低 {gap:.2f} 点" + ('，在一个标准差内 → 表 6 第 4 行：后续改进可改用 R18。' if within else '。'))
     return notes
 
@@ -440,7 +480,8 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
     runs = collect(mx)
     table = per_experiment(runs, mx)
-    chosen = choose_main(table, mx)
+    frozen_selection = frozen_stage2_selection(mx)
+    chosen = choose_main(table, mx, frozen_selection)
     profile = load_json(root / 'profile.json')
     prof = {m['experiment']: m for m in (profile or {}).get('models', [])}
     md = ['# RT-DETR 与 YOLO26 对比结果（验证集，最后一轮 EMA 权重）', '',
@@ -450,27 +491,32 @@ def main():
           '各数值单位为 %；跨种子报告均值 ± 样本标准差（ddof=1）。单种子标准差未定义。',
           '旧评估缺失字段保持为空；只能从旧 metrics[8] 补回总体 AR100。Recall@P≥0.9 单独列出。', '']
     md += ['GFLOPs 为部分算子统计：仅计卷积、矩阵乘及注意力乘加；不计 grid_sample、softmax、归一化、插值及逐元素运算。完整模型 GFLOPs 未验证。', '']
+    if frozen_selection:
+        md += ['主表沿用 seed 42 最后一轮 EMA 指标选定并冻结的方案；seed 43、44 只用于该方案的重复实验，'
+               '不会因新增种子的均值降低而换回单种子方案。未齐三个种子时明确列出已有种子。YOLO26-n 为单种子规模参照。', '']
 
-    md += ['## 表 8 主结果', '', '| 模型 | 增强方案 | 轮数 | Params (M) | 部分算子 GFLOPs | AP50:95 | AP50 | AR100 | AR50_100 | AP_S (1280) | 最差类 AP |',
-           '|---|---|---|---|---|---|---|---|---|---|---|']
+    md += ['## 表 8 主结果', '', '| 模型 | 增强方案 | 种子 | n | 轮数 | Params (M) | 部分算子 GFLOPs | AP50:95 | AP50 | AR100 | AR50_100 | AP_S (1280) | 最差类 AP |',
+           '|---|---|---|---|---|---|---|---|---|---|---|---|---|']
     main_rows = []
     for scale, pick in chosen.items():
         exp = mx['experiments'][pick['experiment']]
         row = table[pick['experiment']]
         pr = prof.get(pick['experiment']) or prof.get(mx_base_id(pick['experiment'])) or {}
         cells = [scale, recipe_label(exp) + ('' if pick['complete'] else '（候选未齐）'),
+                 ','.join(map(str, pick['seeds'])), pick['seed_count'],
                  '/'.join(map(str, row['epochs_planned'])),
                  f"{pr['params_m']:.2f}" if pr else '—', f"{pr['gflops']:.1f}" if pr else '—',
                  *[fmt(row[key]) for key in METRIC_KEYS], fmt(row['ap_small_1280']),
                  fmt(row['worst_class_ap']) + f" ({'/'.join(row['worst_class'])})"]
         md.append('| ' + ' | '.join(map(str, cells)) + ' |')
         main_rows.append(cells)
-    write_csv(out / 'main_table.csv', ['model', 'recipe', 'epochs', 'params_m', 'gflops',
+    write_csv(out / 'main_table.csv', ['model', 'recipe', 'seeds', 'seed_count', 'epochs', 'params_m', 'gflops',
                                      *METRIC_KEYS, 'ap_s_1280', 'worst_class_ap'], main_rows)
 
     md += ['', '## 表 9 各类别 AP 与 COCO 召回率', '']
     cols = [s for s in MAIN_SCALES if s in chosen]
-    md += ['| 类别 | 验证集框数 | 指标 | ' + ' | '.join(cols) + ' |', '|---|---|---|' + '---|' * len(cols)]
+    class_headers = [f"{scale} (n={chosen[scale]['seed_count']})" for scale in cols]
+    md += ['| 类别 | 验证集框数 | 指标 | ' + ' | '.join(class_headers) + ' |', '|---|---|---|' + '---|' * len(cols)]
     class_rows = []
     for c in common.CLASSES:
         boxes = next((table[chosen[s]['experiment']]['val_boxes'][c] for s in cols), '—')
@@ -532,6 +578,7 @@ def main():
     (out / 'summary.md').write_text('\n'.join(md), encoding='utf-8')
     common.save_json(out / 'summary.json', {'metric_protocol': METRIC_PROTOCOL,
                                             'flops_protocol': FLOPS_PROTOCOL,
+                                            'frozen_stage2_selection': frozen_selection,
                                             'per_experiment': table, 'main_table_choice': chosen,
                                             'per_seed_metrics': per_seed, 'aggregate_metrics': aggregates,
                                             'runs': {f'{e}_s{s}': r for (e, s), r in runs.items()},

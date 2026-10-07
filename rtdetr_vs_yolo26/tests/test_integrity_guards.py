@@ -42,15 +42,32 @@ class ImageIntegrityTests(unittest.TestCase):
         with self.assertRaisesRegex(SystemExit, 'images/val'):
             common.verify_split()
 
-    def test_repeated_checks_hash_each_unchanged_image_once(self):
+    def test_each_independent_check_reads_every_image(self):
         common.verify_split()
         with patch.object(common, 'sha256', wraps=common.sha256) as hashed:
             common.verify_split()
-        image_reads = [c for c in hashed.call_args_list if '/images/' in str(c.args[0])]
-        self.assertEqual(image_reads, [])
-        (common.DATA_ROOT / 'images/val/image.jpg').write_bytes(b'xxx')
-        with self.assertRaisesRegex(SystemExit, 'images/val'):
+        images_root = common.DATA_ROOT / 'images'
+        image_reads = [Path(c.args[0]) for c in hashed.call_args_list
+                       if Path(c.args[0]).is_relative_to(images_root)]
+        self.assertCountEqual(image_reads, [images_root / split / 'image.jpg' for split in ('train', 'val')])
+
+    def test_same_size_rewrite_with_unchanged_stat_is_rejected(self):
+        image = common.DATA_ROOT / 'images/val/image.jpg'
+        original_stat = image.stat()
+        real_stat = Path.stat
+
+        def unchanged_image_stat(path, *args, **kwargs):
+            return original_stat if path == image else real_stat(path, *args, **kwargs)
+
+        # Simulate a filesystem whose timestamp resolution leaves the entire stat
+        # signature unchanged after a same-size rewrite. The bytes must still be read.
+        with patch.object(Path, 'stat', unchanged_image_stat):
             common.verify_split()
+            image.write_bytes(b'xxx')
+            self.assertEqual(image.stat(), original_stat)
+            self.assertEqual(image.stat().st_size, len(b'xxx'))
+            with self.assertRaisesRegex(SystemExit, 'images/val'):
+                common.verify_split()
 
     def test_new_image_is_rejected(self):
         (common.DATA_ROOT / 'images/train/extra.jpg').write_bytes(b'extra')

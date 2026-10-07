@@ -80,26 +80,8 @@ def annotation_path(split):
     return DATA_ROOT / 'annotations' / f'instances_{split}.json'
 
 
-_IMAGE_HASHES = {}
-
-
-def _cached_sha256(path):
-    """SHA256 of an image, recomputed whenever the file's stat signature changes.
-
-    One command can verify the split several times (e.g. build_engine checks it directly and
-    again through the FP32 verification record); the cache keeps that to one full read per
-    process. Any rewrite changes mtime/ctime, so a replacement is still re-hashed.
-    """
-    st = path.stat()
-    key = (st.st_dev, st.st_ino, st.st_size, st.st_mtime_ns, st.st_ctime_ns)
-    cached = _IMAGE_HASHES.get(str(path))
-    if cached is None or cached[0] != key:
-        cached = _IMAGE_HASHES[str(path)] = (key, sha256(path))
-    return cached[1]
-
-
 def quick_fingerprint():
-    """Content fingerprint, including every image; a same-name replacement must be detected."""
+    """Read every image's bytes on each check; unchanged stat fields do not prove unchanged content."""
     fp = {f'instances_{s}.json': sha256(annotation_path(s)) for s in ['train', 'val']}
     data_yaml = DATA_ROOT / 'data.yaml'
     if data_yaml.exists():
@@ -111,7 +93,7 @@ def quick_fingerprint():
         digest = hashlib.sha256()
         for path in sorted(p for p in images.rglob('*') if p.is_file()):
             digest.update(path.relative_to(images).as_posix().encode() + b'\0')
-            digest.update(_cached_sha256(path).encode() + b'\0')
+            digest.update(sha256(path).encode() + b'\0')
         fp[f'images/{split}'] = digest.hexdigest()
         labels = DATA_ROOT / 'labels' / split
         if labels.is_dir():
