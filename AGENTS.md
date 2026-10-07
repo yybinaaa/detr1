@@ -16,6 +16,7 @@
 |---|---|---|
 | `benchmarks/weld_only/` | 六类焊接实验的训练、评估、早停、队列、性能测量 | 主要工作区 |
 | `benchmarks/weld_only/configs/` | 各模型训练参数 | 改参数会影响实验可比性，须写进 CHANGELOG |
+| `rtdetr_vs_yolo26/` | RT-DETR 与 YOLO26 对比实验（训练、统一评估、汇总、量化），入口 `bash rtdetr_vs_yolo26/run.sh` | 实验矩阵与配方在 `experiments.yaml`、`configs/`，改动同样影响可比性；`split/`、`quant/calib_images.txt` 只留在服务器 |
 | `benchmarks/` 其余 | 共享环境、权重转换、早期七类实验 | 旧实验，非必要不改 |
 | `repos/` | 五个官方模型的源码快照 | 不直接改；本地修复同步更新 `upstream_patches/` 和 `source_manifest.json` |
 | `rtdetr_pytorch/` | RT-DETR 实现与原生配置 | 同上，属于上游代码 |
@@ -100,7 +101,7 @@ config(rtdetr)!: 学习率降为 5e-5
 
 **编程助手改代码**：每完成一项独立改动，按上面的提交规范立即提交并推送，不把多项改动攒在一起，也不留未提交的改动结束工作。
 
-**训练前后自动提交**（`scripts/autogit.py`，已接入 `run.sh`、`yolo_run.sh`、`run_queue.py`）：
+**训练前后自动提交**（`scripts/autogit.py`，已接入 `benchmarks/weld_only/` 的 `run.sh`、`yolo_run.sh`、`run_queue.py`，以及 `rtdetr_vs_yolo26/run.sh` 的 `train`、`evaluate`、`summarize`）：
 
 | 时机 | 动作 | 提交信息 |
 |---|---|---|
@@ -108,9 +109,9 @@ config(rtdetr)!: 学习率降为 5e-5
 | 单个模型训练结束 | 把输出目录里的 json/csv/md/yaml/log/png 等小文件和终端日志 `console.log` 复制到 `results/` 并提交 | `exp(<模型>): 归档 <输出目录> 训练结果` |
 | 队列结束 | 提交 `queue_status.json` | `exp(queue): 训练队列结束，状态 <status>` |
 
-- 单独运行归档到 `results/runs/<输出目录>_<日期>/`，队列归档到 `results/weld_only_queue_<开始日期>/`，每个目录带 `autogit_manifest.json` 记录对应的代码 commit。
+- 单独运行归档到 `results/runs/<输出目录>_<日期>/`，队列归档到 `results/weld_only_queue_<开始日期>/`；对比实验的单次运行归档到 `results/runs/rtdetr_vs_yolo26/<运行目录名>/`（评估后在同一目录追加指标），汇总归档到 `results/rtdetr_vs_yolo26_summary_<日期>/`；每个目录带 `autogit_manifest.json` 记录对应的代码 commit。
 - 终端输出由 `run.sh`、`yolo_run.sh` 同时写入输出目录的 `console.log`；队列还会归档性能测量日志 `performance.log`。日志归档时去掉进度条的回车刷新，超过 5200 行只保留开头 200 行和最后 5000 行（`AUTOGIT_LOG_HEAD`、`AUTOGIT_LOG_TAIL`），完整日志留在服务器。
-- 权重等被 `.gitignore` 排除的文件不会提交；单个文件超过 20 MB（`AUTOGIT_MAX_MB`）跳过；`validation_predictions.json` 不提交。
+- 权重等被 `.gitignore` 排除的文件不会提交；单个文件超过 20 MB（`AUTOGIT_MAX_MB`）跳过；`validation_predictions.json`、`*_predictions.json` 等原始预测和隐藏目录（如 `.aborted_<n>/`）不提交。对比实验的终端日志写在 `logs/rtdetr_vs_yolo26/<运行目录名>_console.log`，归档时改名为 `console.log`。
 - 未提交改动里有超过上限的大文件时不做快照，只打印警告，请先加入 `.gitignore`。
 - `--smoke`、`--max-train-batches`、`--max-val-images` 调试运行只做快照，不归档结果。
 - Git 出错（无网络、无权限）只打印 `AUTOGIT_WARN`，不影响训练；推送失败时提交保留在本地，之后手动 `git push`。

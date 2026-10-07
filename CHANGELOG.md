@@ -14,11 +14,15 @@
 - AGENTS.md「任务交接」与 `.github/ISSUE_TEMPLATE/server_task.md`：Claude 写任务、服务器上的 Codex 先评估再执行并回报的流程。
 - `.gitattributes`：shell 脚本固定使用 LF 换行，避免 Windows 编辑后在服务器上无法运行。
 - 补录服务器上未入库的脚本、配置和说明文档：多种子训练队列与汇总、指标一致性检查、COCO 指标明细、训练与数据集说明等。
+- `rtdetr_vs_yolo26/`：RT-DETR 与 YOLO26 对比实验代码并入主仓库（原为服务器上的嵌套 Git 仓库，历史备份在服务器 `.code_sync/`），包括 BN/FP16 诊断脚本 `diagnose_yolo_bn.py` 和 YOLO 训练入口的 `--epochs` 参数。
+- `rtdetr_vs_yolo26/run.sh` 接入自动提交：`train` 前快照、成功后归档运行目录与终端日志，`evaluate` 后追加指标，`summarize` 后归档汇总。
 
 ### 变更
 
 - `benchmarks/weld_only/train.py`：新增 `--seed`；断点恢复时核对 seed；最佳轮额外保存验证预测、指标和溯源信息（权重、标注、预测、指标的 SHA256）。
 - `.gitignore`：排除服务器同步暂存区、备份与过程产物、上游图片及幻灯片和待单独处理的嵌套仓库，避免误入库。
+- `.gitignore` 不再排除 `rtdetr_vs_yolo26/`。
+- `scripts/autogit.py`：归档时跳过所有 `*_predictions.json` 原始预测和隐藏目录。
 - 2026-10-06 接入验证：13 个 Python 文件语法编译、1 个 shell 脚本 `bash -n` 与 7 个 JSON 解析通过；已核对仅补录批准范围内的文件，未单独做 GPU 回归验证。
 
 ## [0.2.0] - 2026-10-06

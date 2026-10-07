@@ -215,5 +215,7 @@ if __name__ == '__main__':
         print(run_dir(args[0], int(args[1])))
     elif command == 'resolve':
         print(resolve(args[0]))
+    elif command == 'outputroot':
+        print(resolve(matrix()['output_root']))
     else:
         raise SystemExit(f'unknown command {command}')

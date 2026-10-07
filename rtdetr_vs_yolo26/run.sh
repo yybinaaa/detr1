@@ -29,6 +29,20 @@ quant() {  # TensorRT steps; defaults to the YOLO environment with tensorrt inst
     exec "${QUANT_PYTHON:-${YOLO_PY:-$YOLO_PYTHON}}" -u "$HERE/$1" "${@:2}" )
 }
 family() { ( cd "$HERE"; "$DETR_PY" common.py family "$1" ); }
+rundir() { ( cd "$HERE"; "$DETR_PY" common.py "$@" ); }
+
+# Automatic commits (scripts/autogit.py, see AGENTS.md): train/evaluate/summarize publish their
+# results to results/ after success. AUTOGIT=0 turns it off. The console log is kept outside the
+# run directory because the resume guard rejects run directories with files it did not write.
+LOGS="$ROOT/logs/rtdetr_vs_yolo26"
+autogit() { [ -f "$REPO/scripts/autogit.py" ] || return 0; python3 "$REPO/scripts/autogit.py" "$@" || true; }
+publish_run() {  # <run dir> <commit message>
+  local run="$1" name sources; name="$(basename "$1")"
+  [ -d "$run" ] || return 0
+  sources=(--source "$run")
+  [ -f "$LOGS/${name}_console.log" ] && sources+=(--source "$LOGS/${name}_console.log=console.log")
+  autogit publish --dest "results/runs/rtdetr_vs_yolo26/$name" "${sources[@]}" --message "$2"
+}
 
 cmd="${1:-}"; shift || true
 case "$cmd" in
@@ -48,8 +62,27 @@ case "$cmd" in
   legacy)    detr quant/adopt_legacy_run.py "$@" ;;
   train)
     exp="$1"; shift
-    if [ "$(family "$exp")" = rtdetr ]; then detr train_rtdetr.py --exp "$exp" "$@"
-    else yolo train_yolo.py --exp "$exp" "$@"; fi ;;
+    fam="$(family "$exp")"; seed=""; output=""; publish=1
+    prev=""
+    for arg in "$@"; do
+      case "$prev" in --seed) seed="$arg" ;; --output) output="$arg" ;; esac
+      case "$arg" in --smoke|--prepare-only) publish=0 ;; esac
+      prev="$arg"
+    done
+    if [ -n "$output" ]; then run="$(rundir resolve "$output")"
+    elif [ -n "$seed" ]; then run="$(rundir rundir "$exp" "$seed")"
+    else run=""; publish=0; fi
+    [ "$publish" = 1 ] && autogit snapshot --label "rtdetr_vs_yolo26 $exp"
+    mkdir -p "$LOGS"
+    console="$LOGS/$(basename "${run:-$exp}")_console.log"
+    [ "$publish" = 1 ] || console=/dev/null
+    code=0
+    if [ "$fam" = rtdetr ]; then detr train_rtdetr.py --exp "$exp" "$@" 2>&1 | tee -a "$console" || code=$?
+    else yolo train_yolo.py --exp "$exp" "$@" 2>&1 | tee -a "$console" || code=$?; fi
+    if [ "$code" = 0 ] && [ "$publish" = 1 ]; then
+      publish_run "$run" "exp($fam): 归档 $(basename "$run") 训练结果"
+    fi
+    exit "$code" ;;
   evaluate)
     exp="$1"; shift
     weights=last; seed=""; run=""; prediction=""; args=()
@@ -78,8 +111,20 @@ case "$cmd" in
     else
       prediction="$run/eval/${tag}_predictions.json"; metrics="$run/eval/${tag}_metrics.json"
     fi
-    detr unified_eval.py --predictions "$prediction" --output "$metrics" ;;
-  summarize) yolo summarize.py "$@" ;;
+    detr unified_eval.py --predictions "$prediction" --output "$metrics"
+    # Predictions stay on the server; metrics and run metadata go to results/.
+    publish_run "$run" "exp(eval): 归档 $(basename "$run") ${tag} 权重评估结果" ;;
+  summarize)
+    yolo summarize.py "$@"
+    out=""; prev=""
+    for arg in "$@"; do
+      [ "$prev" = --output ] && out="$arg"
+      [ "$arg" = --plan-stage ] && exit 0   # plan output only, nothing to archive
+      prev="$arg"
+    done
+    if [ -n "$out" ]; then out="$(rundir resolve "$out")"; else out="$(rundir outputroot)/summary"; fi
+    autogit publish --dest "results/rtdetr_vs_yolo26_summary_$(date +%F)" --source "$out" \
+      --message "exp(results): 归档 RT-DETR 与 YOLO26 对比汇总" ;;
   plan)
     if [ "${1:-}" = --stage ] && [ "${2:-}" = 1 ]; then
       for exp in A1 A2 A3 A4 A5 A6 B1_l B1_x B2; do echo "bash rtdetr_vs_yolo26/run.sh train $exp --seed 42"; done
