@@ -20,7 +20,7 @@
 
 ### 变更
 
-- 2026-10-07 issue #7 v3 量化尝试中止：A6/A2 在 ORT I/O binding 延迟阶段段错误，A4 300 轮运行报输出形状错误；YOLO 导出自动安装导致 NumPy 1.24.1 升至 2.4.6 等环境改动，为保护训练环境停止后续四个运行。已保留日志与 freeze 差异，无 TensorRT 指标或延迟结果；DETR/quant 环境未变，未自行回退依赖。
+- 2026-10-07 issue #7 v3 量化尝试中止：A6 在 ORT I/O binding 延迟阶段段错误，A2 AR50@100 差值 0.0011201777 超过 0.001 门槛，A4 300 轮运行报输出形状错误；YOLO 导出自动安装导致 NumPy 1.24.1 升至 2.4.6 等环境改动，为保护训练环境停止后续四个运行。已保留日志与 freeze 差异，无 TensorRT 指标或延迟结果；DETR/quant 环境未变，未自行回退依赖。
 
 - 2026-10-07 issue #8 v3: 独立量化环境仅补装 nvidia-curand-cu12 10.3.2.106 和 nvidia-cufft-cu12 11.0.2.54，修复 ORT CUDA 动态库缺失；pip check、ldd、真实 CUDA 卷积及 TensorRT Builder FP16/INT8 检查通过，cuDNN 8902，DETR/YOLO 训练环境 freeze 与 v2 记录一致；未在此步运行模型量化。
 
