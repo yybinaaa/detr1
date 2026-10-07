@@ -80,9 +80,11 @@ def copy_file(src,target):
 def collect(src,dest):
     copied=[]
     for f in sorted(src.rglob('*')):
-        if not f.is_file() or f.suffix not in SUFFIXES or f.name in SKIP_NAMES or f.name.startswith('.'):continue
+        rel=f.relative_to(src)
+        if not f.is_file() or f.suffix not in SUFFIXES or f.name in SKIP_NAMES or f.name.endswith('_predictions.json'):continue
+        if any(part.startswith('.') for part in rel.parts):continue  # 隐藏文件和 .aborted_<n> 等隐藏目录
         if f.suffix!='.log' and f.stat().st_size>MAX_BYTES:warn(f'跳过超过 {MAX_BYTES>>20} MB 的文件 {f}');continue
-        target=dest/f.relative_to(src)
+        target=dest/rel
         if copy_file(f,target):copied.append(target)
     return copied
 

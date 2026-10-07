@@ -1,0 +1,145 @@
+# Experiment matrix from "RT-DETR 与 YOLO26 对比实验设计" (sections 3, 4 and 7).
+# Paths are relative to the server root /home/seu/Desktop/detr (override with DETR_ROOT).
+# Each run writes to <output_root>/<ID>_s<seed>/.
+
+output_root: outputs/rtdetr_vs_yolo26
+seeds: [42, 43, 44]
+input_size: 1280
+
+experiments:
+  A1:
+    family: rtdetr
+    title: RT-DETR-R50
+    scale: r50
+    train_config: rtdetr_vs_yolo26/configs/rtdetr_r50.json
+    native_config: benchmarks/weld_only/configs/rtdetr_native.yml
+    weights: weights/rtdetr_r50vd_coco.pth
+    weights_sha256: dfaafa5a3d29958a360c35f1fad553a6f287bfae9967e8ee007e65cff21ddf45
+    resize: stretch          # existing behaviour: stretch to 1280x1280
+    augment: native          # colour jitter + horizontal flip
+    epochs: 120
+    lr_drop: 100
+    role: 主角
+  A2:
+    family: rtdetr
+    title: RT-DETR-R18
+    scale: r18
+    train_config: rtdetr_vs_yolo26/configs/rtdetr_r18.json
+    native_config: rtdetr_vs_yolo26/configs/rtdetr_r18_native.yml
+    weights: weights/rtdetr_r18vd_dec3_6x_coco.pth
+    weights_sha256: 3ba8b5c909c9a1c4f21e96d0a7251ab1a485093955ca327d0061fef8d33c66f0
+    resize: stretch
+    augment: native
+    epochs: 120
+    lr_drop: 100
+    role: DETR 系列小规模点
+  A3:
+    family: yolo
+    title: YOLO26-n
+    scale: n
+    model: yolo26n
+    train_config: rtdetr_vs_yolo26/configs/yolo26_heavy.yaml
+    weights: benchmarks/weld_only/.venv_yolo/assets/yolo26n.pt
+    weights_sha256: 9b09cc8bf347f0fc8a5f7657480587f25db09b34bf33b0652110fb03a8ad4fef
+    augment: heavy
+    epochs: 200
+    role: 规模下限参照
+  A4:
+    family: yolo
+    title: YOLO26-l
+    scale: l
+    model: yolo26l
+    train_config: rtdetr_vs_yolo26/configs/yolo26_heavy.yaml
+    weights: benchmarks/weld_only/.venv_yolo/assets/yolo26l.pt
+    weights_sha256: 9fe3c544f2b19bebad7ea41e76d7ad3d88b7c2f10d11d24430c5311f6b32db26
+    augment: heavy
+    epochs: 200
+    role: 规模略小于 R50
+  A5:
+    family: yolo
+    title: YOLO26-x
+    scale: x
+    model: yolo26x
+    train_config: rtdetr_vs_yolo26/configs/yolo26_heavy.yaml
+    weights: benchmarks/weld_only/.venv_yolo/assets/yolo26x.pt
+    weights_sha256: 9fdd44a31c504547ffb81d2c6d9e6dac3493c8eaa8b0398d3f43bae6c7003e92
+    augment: heavy
+    epochs: 200
+    role: 规模略大于 R50
+  A6:
+    family: rtdetr
+    title: RT-DETR-R50 + 官方增强
+    scale: r50
+    train_config: rtdetr_vs_yolo26/configs/rtdetr_r50.json
+    native_config: benchmarks/weld_only/configs/rtdetr_native.yml
+    weights: weights/rtdetr_r50vd_coco.pth
+    weights_sha256: dfaafa5a3d29958a360c35f1fad553a6f287bfae9967e8ee007e65cff21ddf45
+    resize: stretch
+    augment: official        # A1 + RandomZoomOut + RandomIoUCrop(p=0.8)
+    epochs: 120
+    lr_drop: 100
+    role: RT-DETR 增强调参机会
+  B1_l:
+    family: yolo
+    title: YOLO26-l 轻增强
+    scale: l
+    model: yolo26l
+    train_config: rtdetr_vs_yolo26/configs/yolo26_light.yaml
+    weights: benchmarks/weld_only/.venv_yolo/assets/yolo26l.pt
+    weights_sha256: 9fe3c544f2b19bebad7ea41e76d7ad3d88b7c2f10d11d24430c5311f6b32db26
+    augment: light
+    epochs: 200
+    role: 重增强是帮助还是拖累
+  B1_x:
+    family: yolo
+    title: YOLO26-x 轻增强
+    scale: x
+    model: yolo26x
+    train_config: rtdetr_vs_yolo26/configs/yolo26_light.yaml
+    weights: benchmarks/weld_only/.venv_yolo/assets/yolo26x.pt
+    weights_sha256: 9fdd44a31c504547ffb81d2c6d9e6dac3493c8eaa8b0398d3f43bae6c7003e92
+    augment: light
+    epochs: 200
+    role: 重增强是帮助还是拖累
+  B2:
+    family: rtdetr
+    title: RT-DETR-R50 保比例填充
+    scale: r50
+    train_config: rtdetr_vs_yolo26/configs/rtdetr_r50.json
+    native_config: benchmarks/weld_only/configs/rtdetr_native.yml
+    weights: weights/rtdetr_r50vd_coco.pth
+    weights_sha256: dfaafa5a3d29958a360c35f1fad553a6f287bfae9967e8ee007e65cff21ddf45
+    resize: letterbox        # long side to 1280, centred padding (114) to 1280x1280
+    augment: native
+    epochs: 120
+    lr_drop: 100
+    role: 拉伸带来的有效分辨率优势
+
+# Section 4.1: each scale enters the main table with its better recipe (mean AP50:95 over seeds).
+main_table:
+  RT-DETR-R18: [A2]
+  RT-DETR-R50: [A1, A6]
+  YOLO26-n: [A3]
+  YOLO26-l: [A4, B1_l]
+  YOLO26-x: [A5, B1_x]
+
+# Table 10: controlled comparisons (setting 1 vs setting 2).
+controlled:
+  - {name: 增强（YOLO26-l）, a: A4, b: B1_l}
+  - {name: 增强（YOLO26-x）, a: A5, b: B1_x}
+  - {name: 缩放（RT-DETR-R50）, a: A1, b: B2}
+  - {name: 增强（RT-DETR-R50）, a: A1, b: A6}
+
+# Table 5. Stage 2 is resolved from stage-1 results by `run.sh plan --stage 2`.
+stages:
+  1: {experiments: [A1, A2, A3, A4, A5, A6, B1_l, B1_x, B2], seeds: [42]}
+  2: {main_table: true, seeds: [43, 44]}
+  optional: {experiments: [B1_l, B1_x, B2], seeds: [43, 44]}
+
+# Section 7 (export + quantisation). Calibration images come from the training split only.
+quant:
+  calibration_images: 500
+  calibration_list: rtdetr_vs_yolo26/quant/calib_images.txt
+  onnx_opset: 16
+  precisions: [fp16, int8]
+  focus_classes: [porosity, undercut, weld]
