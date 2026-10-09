@@ -15,18 +15,33 @@ MAX_DETECTIONS = 300
 PAD_VALUE = 114
 
 
-def preprocess_rtdetr(path, size=SIZE):
-    with Image.open(path) as src:
-        im = src.convert('RGB')
+def decode_rtdetr(data):
+    """Encoded image bytes -> PIL RGB image (the decode step of preprocess_rtdetr)."""
+    import io
+    with Image.open(io.BytesIO(data)) as src:
+        return src.convert('RGB')
+
+
+def transform_rtdetr(im, size=SIZE):
     w, h = im.size
     im = im.resize((size, size), Image.Resampling.BILINEAR)
     x = np.asarray(im, dtype=np.float32).transpose(2, 0, 1)[None] / 255.0
     return np.ascontiguousarray(x), [size / w, size / h, 0.0, 0.0], (w, h)
 
 
-def preprocess_yolo(path, size=SIZE):
+def preprocess_rtdetr(path, size=SIZE):
+    with open(path, 'rb') as handle:
+        return transform_rtdetr(decode_rtdetr(handle.read()), size)
+
+
+def decode_yolo(data):
+    """Encoded image bytes -> BGR array (the decode step of preprocess_yolo)."""
     import cv2
-    img = cv2.imdecode(np.fromfile(str(path), np.uint8), cv2.IMREAD_COLOR)
+    return cv2.imdecode(np.frombuffer(data, np.uint8), cv2.IMREAD_COLOR)
+
+
+def transform_yolo(img, size=SIZE):
+    import cv2
     h, w = img.shape[:2]
     r = min(size / h, size / w)
     nw, nh = round(w * r), round(h * r)
@@ -40,7 +55,15 @@ def preprocess_yolo(path, size=SIZE):
     return np.ascontiguousarray(x), [nw / w, nh / h, float(left), float(top)], (w, h)
 
 
+def preprocess_yolo(path, size=SIZE):
+    with open(path, 'rb') as handle:
+        return transform_yolo(decode_yolo(handle.read()), size)
+
+
 PREPROCESS = {'rtdetr': preprocess_rtdetr, 'yolo': preprocess_yolo}
+# Split steps for per-stage timing (quant/stage_timing.py); PREPROCESS = TRANSFORM(DECODE(bytes)).
+DECODE = {'rtdetr': decode_rtdetr, 'yolo': decode_yolo}
+TRANSFORM = {'rtdetr': transform_rtdetr, 'yolo': transform_yolo}
 
 
 def canvas_to_original(boxes, meta, w, h):

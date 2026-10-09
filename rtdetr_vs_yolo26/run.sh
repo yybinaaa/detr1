@@ -6,9 +6,12 @@
 #   diagnose-bn [--stats-only] [--checkpoints RUN:TAG ...]   (YOLO BN/FP16 anomaly check)
 #   train <EXP> --seed N [--resume ...] | evaluate <EXP> --seed N [--weights last|best]
 #   summarize | plan --stage 1|2
-#   export <EXP> --seed N | engine <EXP> --seed N --precision fp16|int8
-#   quant-eval <EXP> --seed N --backend tensorrt|onnxruntime [--precision fp16|int8] | quant-table <RUN>...
+#   export <EXP> --seed N | engine <EXP> --seed N --precision fp32|fp16|int8
+#   quant-eval <EXP> --seed N --backend tensorrt|onnxruntime [--precision fp32|fp16|int8] | quant-table <RUN>...
 #   compare-cases --pred NAME=PRED.json --pred NAME=PRED.json [--output DIR]   (side-by-side failure cases)
+#   iou-breakdown --pred GROUP/NAME=PRED.json|EXP:SEED ... [--output DIR]   (per-IoU AP, five-class, weld/undercut)
+#   stage-timing <EXP> --seed N --backend tensorrt|onnxruntime [--precision ...]   (read/decode/pre/infer/post)
+#   fp32-gap <EXP> --seed N [--variants ...]   (ORT FP32 vs PyTorch: TF32, CPU, box-level diff)
 #   legacy --exp A1|A3 --source <old run dir>   (section 7 dry run with the old weights)
 set -euo pipefail
 HERE="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
@@ -153,10 +156,29 @@ case "$cmd" in
     detr compare_cases.py --output "$out" "$@"
     autogit publish --dest "results/rtdetr_vs_yolo26_cases_$(date +%F)" --source "$out" \
       --message "exp(results): 归档 RT-DETR 与 YOLO26 同图预测对比" ;;
+  iou-breakdown)
+    out="$(rundir outputroot)/summary/iou_breakdown"; prev=""
+    for arg in "$@"; do [ "$prev" = --output ] && out="$(rundir resolve "$arg")"; prev="$arg"; done
+    detr iou_breakdown.py --output "$out" "$@"
+    autogit publish --dest "results/rtdetr_vs_yolo26_iou_$(date +%F)" --source "$out" \
+      --message "exp(results): 归档逐 IoU、五类与 weld/undercut 混淆统计" ;;
+  stage-timing|fp32-gap)
+    exp="$1"; shift
+    if [ "$cmd" = stage-timing ]; then quant quant/stage_timing.py --exp "$exp" "$@"
+    else quant quant/diagnose_fp32_gap.py --exp "$exp" --eval-python "$DETR_PY" "$@"; fi
+    run=""; seed=""; prev=""
+    for arg in "$@"; do
+      case "$prev" in --run) run="$arg" ;; --seed) seed="$arg" ;; esac
+      prev="$arg"
+    done
+    if [ -n "$run" ]; then run="$(rundir resolve "$run")"; elif [ -n "$seed" ]; then run="$(rundir rundir "$exp" "$seed")"; fi
+    # JSON/Markdown reports only; prediction files stay on the server.
+    [ -n "$run" ] && publish_run "$run" "exp(quant): 归档 $(basename "$run") ${cmd} 诊断结果"
+    exit 0 ;;
   quant-table)
     detr quant/summarize_quant.py --runs "$@"
     autogit publish --dest "results/rtdetr_vs_yolo26_quant_$(date +%F)" \
       --source "$(rundir outputroot)/summary/quant_table.md" --source "$(rundir outputroot)/summary/quant_table.json" \
       --message "exp(quant): 归档量化汇总表" ;;
-  *) sed -n '2,13p' "$0"; exit 1 ;;
+  *) sed -n '2,15p' "$0"; exit 1 ;;
 esac

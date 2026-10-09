@@ -20,6 +20,12 @@
 
 ### 新增
 
+- 选型汇报审阅后的诊断命令（`rtdetr_vs_yolo26/run.sh`，未在 GPU 上验证）：
+  - `iou-breakdown`：逐 IoU 阈值（0.50–0.95）AP、五类缺陷 AP（不含 weld 合格焊缝）、weld+undercut 合并 AP 和 GT 类别混淆表，多种子给均值 ± 样本标准差，归档到 `results/rtdetr_vs_yolo26_iou_<日期>/`；
+  - `engine`/`quant-eval --precision fp32`：TensorRT FP32 引擎，`quant-table` 据此把“换后端”（ORT FP32→TRT FP32）和“降精度”（TRT FP32→FP16）分开列；
+  - `stage-timing`：端到端时间拆成读文件、解码、预处理、推理（含 H2D/D2H）、后处理五段；
+  - `fp32-gap`：ONNX Runtime 默认 CUDA、关 TF32、CPU 三种设置与 PyTorch 参考逐指标、逐框对比，用于查 R50 seed 43 略超导出一致性门槛的原因，不改原门槛记录。
+  以上都不改训练参数和统一评估口径；预处理拆分前后输出逐像素一致。
 - `rtdetr_vs_yolo26/run.sh compare-cases`：读取两个模型已有的验证集预测，按各自 F1 最优阈值逐图匹配，挑出一方明显更好、双方都差、定位质量差异最大的图片，输出 GT | A | B 并排图和 `cases.md`/`cases.csv`，归档到 `results/rtdetr_vs_yolo26_cases_<日期>/`。只用 CPU，不改任何评估口径。
 
 ### 2026-10-09 — issue #14 BN诊断
