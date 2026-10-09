@@ -9,6 +9,7 @@
 #   export <EXP> --seed N | engine <EXP> --seed N --precision fp16|int8
 #   quant-eval <EXP> --seed N --backend tensorrt|onnxruntime [--precision fp16|int8] | quant-table <RUN>...
 #   compare-cases --pred NAME=PRED.json --pred NAME=PRED.json [--output DIR]   (side-by-side failure cases)
+#   iou-breakdown --pred GROUP/NAME=PRED.json|EXP:SEED ... [--output DIR]   (per-IoU AP, five-class, weld/undercut)
 #   legacy --exp A1|A3 --source <old run dir>   (section 7 dry run with the old weights)
 set -euo pipefail
 HERE="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
@@ -153,6 +154,12 @@ case "$cmd" in
     detr compare_cases.py --output "$out" "$@"
     autogit publish --dest "results/rtdetr_vs_yolo26_cases_$(date +%F)" --source "$out" \
       --message "exp(results): 归档 RT-DETR 与 YOLO26 同图预测对比" ;;
+  iou-breakdown)
+    out="$(rundir outputroot)/summary/iou_breakdown"; prev=""
+    for arg in "$@"; do [ "$prev" = --output ] && out="$(rundir resolve "$arg")"; prev="$arg"; done
+    detr iou_breakdown.py --output "$out" "$@"
+    autogit publish --dest "results/rtdetr_vs_yolo26_iou_$(date +%F)" --source "$out" \
+      --message "exp(results): 归档逐 IoU、五类与 weld/undercut 混淆统计" ;;
   quant-table)
     detr quant/summarize_quant.py --runs "$@"
     autogit publish --dest "results/rtdetr_vs_yolo26_quant_$(date +%F)" \
