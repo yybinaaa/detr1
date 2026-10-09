@@ -25,13 +25,14 @@ from quant.fp32_verification import (DEFAULT_CLASS_TOLERANCE, DEFAULT_RECALL_TOL
 
 
 class OnnxRuntimeBackend:
-    def __init__(self, onnx_path, device):
+    def __init__(self, onnx_path, device, cuda_options=None):
         import onnxruntime as ort
         self.ort = ort
         self.device = str(device)
         self.cuda = self.device.startswith('cuda')
         self.device_id = int(self.device.split(':')[1]) if ':' in self.device else 0
-        providers = [('CUDAExecutionProvider', {'device_id': self.device_id}),
+        # cuda_options: extra CUDA EP options for diagnostics only (quant/diagnose_fp32_gap.py); default unchanged.
+        providers = [('CUDAExecutionProvider', {'device_id': self.device_id, **(cuda_options or {})}),
                      'CPUExecutionProvider'] if self.cuda else ['CPUExecutionProvider']
         if self.cuda and 'CUDAExecutionProvider' not in ort.get_available_providers():
             raise RuntimeError('CUDA ORT requested but CUDAExecutionProvider is unavailable')

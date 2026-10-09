@@ -11,6 +11,7 @@
 #   compare-cases --pred NAME=PRED.json --pred NAME=PRED.json [--output DIR]   (side-by-side failure cases)
 #   iou-breakdown --pred GROUP/NAME=PRED.json|EXP:SEED ... [--output DIR]   (per-IoU AP, five-class, weld/undercut)
 #   stage-timing <EXP> --seed N --backend tensorrt|onnxruntime [--precision ...]   (read/decode/pre/infer/post)
+#   fp32-gap <EXP> --seed N [--variants ...]   (ORT FP32 vs PyTorch: TF32, CPU, box-level diff)
 #   legacy --exp A1|A3 --source <old run dir>   (section 7 dry run with the old weights)
 set -euo pipefail
 HERE="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
@@ -161,9 +162,10 @@ case "$cmd" in
     detr iou_breakdown.py --output "$out" "$@"
     autogit publish --dest "results/rtdetr_vs_yolo26_iou_$(date +%F)" --source "$out" \
       --message "exp(results): 归档逐 IoU、五类与 weld/undercut 混淆统计" ;;
-  stage-timing)
+  stage-timing|fp32-gap)
     exp="$1"; shift
-    quant quant/stage_timing.py --exp "$exp" "$@"
+    if [ "$cmd" = stage-timing ]; then quant quant/stage_timing.py --exp "$exp" "$@"
+    else quant quant/diagnose_fp32_gap.py --exp "$exp" --eval-python "$DETR_PY" "$@"; fi
     run=""; seed=""; prev=""
     for arg in "$@"; do
       case "$prev" in --run) run="$arg" ;; --seed) seed="$arg" ;; esac
@@ -178,5 +180,5 @@ case "$cmd" in
     autogit publish --dest "results/rtdetr_vs_yolo26_quant_$(date +%F)" \
       --source "$(rundir outputroot)/summary/quant_table.md" --source "$(rundir outputroot)/summary/quant_table.json" \
       --message "exp(quant): 归档量化汇总表" ;;
-  *) sed -n '2,14p' "$0"; exit 1 ;;
+  *) sed -n '2,15p' "$0"; exit 1 ;;
 esac
