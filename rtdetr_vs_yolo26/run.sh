@@ -10,6 +10,7 @@
 #   quant-eval <EXP> --seed N --backend tensorrt|onnxruntime [--precision fp32|fp16|int8] | quant-table <RUN>...
 #   compare-cases --pred NAME=PRED.json --pred NAME=PRED.json [--output DIR]   (side-by-side failure cases)
 #   iou-breakdown --pred GROUP/NAME=PRED.json|EXP:SEED ... [--output DIR]   (per-IoU AP, five-class, weld/undercut)
+#   stage-timing <EXP> --seed N --backend tensorrt|onnxruntime [--precision ...]   (read/decode/pre/infer/post)
 #   legacy --exp A1|A3 --source <old run dir>   (section 7 dry run with the old weights)
 set -euo pipefail
 HERE="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
@@ -160,10 +161,22 @@ case "$cmd" in
     detr iou_breakdown.py --output "$out" "$@"
     autogit publish --dest "results/rtdetr_vs_yolo26_iou_$(date +%F)" --source "$out" \
       --message "exp(results): 归档逐 IoU、五类与 weld/undercut 混淆统计" ;;
+  stage-timing)
+    exp="$1"; shift
+    quant quant/stage_timing.py --exp "$exp" "$@"
+    run=""; seed=""; prev=""
+    for arg in "$@"; do
+      case "$prev" in --run) run="$arg" ;; --seed) seed="$arg" ;; esac
+      prev="$arg"
+    done
+    if [ -n "$run" ]; then run="$(rundir resolve "$run")"; elif [ -n "$seed" ]; then run="$(rundir rundir "$exp" "$seed")"; fi
+    # JSON/Markdown reports only; prediction files stay on the server.
+    [ -n "$run" ] && publish_run "$run" "exp(quant): 归档 $(basename "$run") ${cmd} 诊断结果"
+    exit 0 ;;
   quant-table)
     detr quant/summarize_quant.py --runs "$@"
     autogit publish --dest "results/rtdetr_vs_yolo26_quant_$(date +%F)" \
       --source "$(rundir outputroot)/summary/quant_table.md" --source "$(rundir outputroot)/summary/quant_table.json" \
       --message "exp(quant): 归档量化汇总表" ;;
-  *) sed -n '2,13p' "$0"; exit 1 ;;
+  *) sed -n '2,14p' "$0"; exit 1 ;;
 esac
