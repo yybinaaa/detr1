@@ -1,0 +1,898 @@
+{
+  "status": "completed",
+  "pid": 3496146,
+  "started_at": 1791533918.0388315,
+  "cwd": "/tmp/detr1_issue_diag2",
+  "code_commit": "1795b1f13a0e129b1322687368dc0e5a076b6442",
+  "environment_overrides": {
+    "DETR_ROOT": "/home/seu/Desktop/detr",
+    "AUTOGIT": "0",
+    "AUTOGIT_PUSH": "0",
+    "PYTHONUNBUFFERED": "1"
+  },
+  "total_stages": 18,
+  "stages": [
+    {
+      "run": "summary",
+      "stage": "iou-breakdown",
+      "command": [
+        "bash",
+        "rtdetr_vs_yolo26/run.sh",
+        "iou-breakdown",
+        "--pred",
+        "R50/s42=A6:42",
+        "--pred",
+        "R50/s43=A6:43",
+        "--pred",
+        "R50/s44=A6:44",
+        "--pred",
+        "R18/s42=A2:42",
+        "--pred",
+        "R18/s43=A2:43",
+        "--pred",
+        "R18/s44=A2:44",
+        "--pred",
+        "YOLO26-n/s42=outputs/rtdetr_vs_yolo26/diagnostics/A3_b6_e300_s42/eval/last_predictions.json",
+        "--pred",
+        "YOLO26-n/s43=outputs/rtdetr_vs_yolo26/diagnostics/A3_b6_e300_s43/eval/last_predictions.json",
+        "--pred",
+        "YOLO26-n/s44=outputs/rtdetr_vs_yolo26/diagnostics/A3_b6_e300_s44/eval/last_predictions.json",
+        "--pred",
+        "YOLO26-l/s42=outputs/rtdetr_vs_yolo26/diagnostics/A4_b6_e300_s42/eval/last_predictions.json",
+        "--pred",
+        "YOLO26-l/s43=outputs/rtdetr_vs_yolo26/diagnostics/A4_b6_e300_s43/eval/last_predictions.json",
+        "--pred",
+        "YOLO26-l/s44=outputs/rtdetr_vs_yolo26/diagnostics/A4_b6_e300_s44/eval/last_predictions.json",
+        "--output",
+        "outputs/rtdetr_vs_yolo26/summary/iou_breakdown"
+      ],
+      "started_at": 1791533919.3079321,
+      "status": "success",
+      "peak_nvidia_smi_device_mib": 490,
+      "memory_definition": "whole device, approximately 1s samples; lower bound, not PID NVML inference peak",
+      "load_before": [
+        0.5087890625,
+        0.650390625,
+        0.46337890625
+      ],
+      "cpu_snapshot_before": [
+        "    PID    PPID %CPU COMMAND",
+        "3496146       1 86.3 python",
+        "   1967    1751  4.8 gnome-shell",
+        "   4182    3776  3.3 Isolated Web Co",
+        "    848       1  2.1 avahi-daemon",
+        "   3059    1967  1.6 gnome-control-c",
+        "   1345    1291  0.9 Xorg",
+        "    218       2  0.7 kcompactd0",
+        "3496163    1751  0.5 tracker-extract",
+        "   2210    1932  0.4 sunloginclient",
+        "    928     869  0.3 sunloginclient",
+        "   3570    1967  0.3 firefox"
+      ],
+      "log": "/home/seu/Desktop/detr/logs/rtdetr_vs_yolo26/issue21_20261009/summary_iou-breakdown.log",
+      "child_pid": 3496177,
+      "returncode": 0,
+      "ended_at": 1791533945.7112741,
+      "elapsed_seconds": 26.4033420085907,
+      "load_after": [
+        0.88720703125,
+        0.72802734375,
+        0.494140625
+      ]
+    },
+    {
+      "run": "A6_s42",
+      "stage": "engine_fp32",
+      "command": [
+        "bash",
+        "rtdetr_vs_yolo26/run.sh",
+        "engine",
+        "A6",
+        "--run",
+        "outputs/rtdetr_vs_yolo26/A6_s42",
+        "--precision",
+        "fp32"
+      ],
+      "started_at": 1791533946.7936904,
+      "status": "success",
+      "peak_nvidia_smi_device_mib": 1788,
+      "memory_definition": "whole device, approximately 1s samples; lower bound, not PID NVML inference peak",
+      "load_before": [
+        0.88720703125,
+        0.72802734375,
+        0.494140625
+      ],
+      "cpu_snapshot_before": [
+        "    PID    PPID %CPU COMMAND",
+        "3496146       1 12.2 python",
+        "   1967    1751  4.8 gnome-shell",
+        "   4182    3776  3.3 Isolated Web Co",
+        "    848       1  2.1 avahi-daemon",
+        "   3059    1967  1.6 gnome-control-c",
+        "3496385    1751  1.0 tracker-extract",
+        "   1345    1291  0.9 Xorg",
+        "    218       2  0.7 kcompactd0",
+        "   2210    1932  0.4 sunloginclient",
+        "    928     869  0.3 sunloginclient",
+        "   3570    1967  0.3 firefox"
+      ],
+      "log": "/home/seu/Desktop/detr/logs/rtdetr_vs_yolo26/issue21_20261009/A6_s42_engine_fp32.log",
+      "child_pid": 3496398,
+      "returncode": 0,
+      "ended_at": 1791534006.664642,
+      "elapsed_seconds": 59.870951652526855,
+      "load_after": [
+        0.80859375,
+        0.74609375,
+        0.51708984375
+      ]
+    },
+    {
+      "run": "A6_s42",
+      "stage": "trt_fp32",
+      "command": [
+        "bash",
+        "rtdetr_vs_yolo26/run.sh",
+        "quant-eval",
+        "A6",
+        "--run",
+        "outputs/rtdetr_vs_yolo26/A6_s42",
+        "--backend",
+        "tensorrt",
+        "--precision",
+        "fp32"
+      ],
+      "started_at": 1791534007.7206576,
+      "status": "success",
+      "peak_nvidia_smi_device_mib": 1740,
+      "memory_definition": "whole device, approximately 1s samples; lower bound, not PID NVML inference peak",
+      "load_before": [
+        0.82421875,
+        0.75048828125,
+        0.52001953125
+      ],
+      "cpu_snapshot_before": [
+        "    PID    PPID %CPU COMMAND",
+        "3496146       1  5.1 python",
+        "   1967    1751  4.8 gnome-shell",
+        "   4182    3776  3.3 Isolated Web Co",
+        "    848       1  2.1 avahi-daemon",
+        "   3059    1967  1.6 gnome-control-c",
+        "   1345    1291  0.9 Xorg",
+        "    218       2  0.7 kcompactd0",
+        "   2210    1932  0.4 sunloginclient",
+        "    928     869  0.3 sunloginclient",
+        "   3570    1967  0.3 firefox",
+        "3497154    1751  0.3 tracker-extract"
+      ],
+      "log": "/home/seu/Desktop/detr/logs/rtdetr_vs_yolo26/issue21_20261009/A6_s42_trt_fp32.log",
+      "child_pid": 3497183,
+      "returncode": 0,
+      "ended_at": 1791534086.8948274,
+      "elapsed_seconds": 79.17416977882385,
+      "load_after": [
+        1.36474609375,
+        0.9306640625,
+        0.60205078125
+      ]
+    },
+    {
+      "run": "diagnostics/A3_b6_e300_s42",
+      "stage": "engine_fp32",
+      "command": [
+        "bash",
+        "rtdetr_vs_yolo26/run.sh",
+        "engine",
+        "A3",
+        "--run",
+        "outputs/rtdetr_vs_yolo26/diagnostics/A3_b6_e300_s42",
+        "--precision",
+        "fp32"
+      ],
+      "started_at": 1791534087.9705236,
+      "status": "success",
+      "peak_nvidia_smi_device_mib": 1470,
+      "memory_definition": "whole device, approximately 1s samples; lower bound, not PID NVML inference peak",
+      "load_before": [
+        1.33544921875,
+        0.93212890625,
+        0.6044921875
+      ],
+      "cpu_snapshot_before": [
+        "    PID    PPID %CPU COMMAND",
+        "   1967    1751  4.8 gnome-shell",
+        "3496146       1  3.4 python",
+        "   4182    3776  3.3 Isolated Web Co",
+        "    848       1  2.1 avahi-daemon",
+        "   3059    1967  1.6 gnome-control-c",
+        "   1345    1291  0.9 Xorg",
+        "    218       2  0.7 kcompactd0",
+        "   2210    1932  0.4 sunloginclient",
+        "    928     869  0.3 sunloginclient",
+        "   3570    1967  0.3 firefox",
+        "3497697    1751  0.2 tracker-extract"
+      ],
+      "log": "/home/seu/Desktop/detr/logs/rtdetr_vs_yolo26/issue21_20261009/diagnostics_A3_b6_e300_s42_engine_fp32.log",
+      "child_pid": 3497777,
+      "returncode": 0,
+      "ended_at": 1791534158.9906065,
+      "elapsed_seconds": 71.02008295059204,
+      "load_after": [
+        1.029296875,
+        0.9423828125,
+        0.63525390625
+      ]
+    },
+    {
+      "run": "diagnostics/A3_b6_e300_s42",
+      "stage": "trt_fp32",
+      "command": [
+        "bash",
+        "rtdetr_vs_yolo26/run.sh",
+        "quant-eval",
+        "A3",
+        "--run",
+        "outputs/rtdetr_vs_yolo26/diagnostics/A3_b6_e300_s42",
+        "--backend",
+        "tensorrt",
+        "--precision",
+        "fp32"
+      ],
+      "started_at": 1791534160.0679116,
+      "status": "success",
+      "peak_nvidia_smi_device_mib": 1028,
+      "memory_definition": "whole device, approximately 1s samples; lower bound, not PID NVML inference peak",
+      "load_before": [
+        1.029296875,
+        0.9423828125,
+        0.63525390625
+      ],
+      "cpu_snapshot_before": [
+        "    PID    PPID %CPU COMMAND",
+        "   1967    1751  4.8 gnome-shell",
+        "   4182    3776  3.3 Isolated Web Co",
+        "3496146       1  2.8 python",
+        "    848       1  2.1 avahi-daemon",
+        "   3059    1967  1.6 gnome-control-c",
+        "3498303    1751  1.0 tracker-extract",
+        "   1345    1291  0.9 Xorg",
+        "    218       2  0.7 kcompactd0",
+        "   2210    1932  0.4 sunloginclient",
+        "    928     869  0.3 sunloginclient",
+        "   3570    1967  0.3 firefox"
+      ],
+      "log": "/home/seu/Desktop/detr/logs/rtdetr_vs_yolo26/issue21_20261009/diagnostics_A3_b6_e300_s42_trt_fp32.log",
+      "child_pid": 3498329,
+      "returncode": 0,
+      "ended_at": 1791534207.777786,
+      "elapsed_seconds": 47.709874391555786,
+      "load_after": [
+        1.13134765625,
+        0.99609375,
+        0.6708984375
+      ]
+    },
+    {
+      "run": "summary",
+      "stage": "quant-table",
+      "command": [
+        "bash",
+        "rtdetr_vs_yolo26/run.sh",
+        "quant-table",
+        "A6_s42",
+        "diagnostics/A3_b6_e300_s42"
+      ],
+      "started_at": 1791534208.856061,
+      "status": "success",
+      "peak_nvidia_smi_device_mib": 490,
+      "memory_definition": "whole device, approximately 1s samples; lower bound, not PID NVML inference peak",
+      "load_before": [
+        1.13134765625,
+        0.99609375,
+        0.6708984375
+      ],
+      "cpu_snapshot_before": [
+        "    PID    PPID %CPU COMMAND",
+        "   1967    1751  4.8 gnome-shell",
+        "   4182    3776  3.3 Isolated Web Co",
+        "3496146       1  2.7 python",
+        "    848       1  2.1 avahi-daemon",
+        "   3059    1967  1.6 gnome-control-c",
+        "   1345    1291  0.9 Xorg",
+        "    218       2  0.7 kcompactd0",
+        "3498713    1751  0.5 tracker-extract",
+        "   2210    1932  0.4 sunloginclient",
+        "    928     869  0.3 sunloginclient",
+        "   3570    1967  0.3 firefox"
+      ],
+      "log": "/home/seu/Desktop/detr/logs/rtdetr_vs_yolo26/issue21_20261009/summary_quant-table.log",
+      "child_pid": 3498742,
+      "returncode": 0,
+      "ended_at": 1791534209.88073,
+      "elapsed_seconds": 1.0246689319610596,
+      "load_after": [
+        1.13134765625,
+        0.99609375,
+        0.6708984375
+      ]
+    },
+    {
+      "run": "A6_s42",
+      "stage": "timing_trt_fp32",
+      "command": [
+        "bash",
+        "rtdetr_vs_yolo26/run.sh",
+        "stage-timing",
+        "A6",
+        "--run",
+        "outputs/rtdetr_vs_yolo26/A6_s42",
+        "--backend",
+        "tensorrt",
+        "--precision",
+        "fp32"
+      ],
+      "started_at": 1791534210.991571,
+      "status": "success",
+      "peak_nvidia_smi_device_mib": 1740,
+      "memory_definition": "whole device, approximately 1s samples; lower bound, not PID NVML inference peak",
+      "load_before": [
+        1.13134765625,
+        0.99609375,
+        0.6708984375
+      ],
+      "cpu_snapshot_before": [
+        "    PID    PPID %CPU COMMAND",
+        "   1967    1751  4.8 gnome-shell",
+        "   4182    3776  3.3 Isolated Web Co",
+        "3496146       1  3.0 python",
+        "    848       1  2.1 avahi-daemon",
+        "   3059    1967  1.6 gnome-control-c",
+        "   1345    1291  0.9 Xorg",
+        "    218       2  0.7 kcompactd0",
+        "   2210    1932  0.4 sunloginclient",
+        "    928     869  0.3 sunloginclient",
+        "   3570    1967  0.3 firefox",
+        "3498713    1751  0.2 tracker-extract"
+      ],
+      "log": "/home/seu/Desktop/detr/logs/rtdetr_vs_yolo26/issue21_20261009/A6_s42_timing_trt_fp32.log",
+      "child_pid": 3498775,
+      "returncode": 0,
+      "ended_at": 1791534303.3521395,
+      "elapsed_seconds": 92.36056852340698,
+      "load_after": [
+        1.3916015625,
+        1.125,
+        0.75341796875
+      ]
+    },
+    {
+      "run": "A6_s42",
+      "stage": "timing_trt_fp16",
+      "command": [
+        "bash",
+        "rtdetr_vs_yolo26/run.sh",
+        "stage-timing",
+        "A6",
+        "--run",
+        "outputs/rtdetr_vs_yolo26/A6_s42",
+        "--backend",
+        "tensorrt",
+        "--precision",
+        "fp16"
+      ],
+      "started_at": 1791534304.4188962,
+      "status": "success",
+      "peak_nvidia_smi_device_mib": 1312,
+      "memory_definition": "whole device, approximately 1s samples; lower bound, not PID NVML inference peak",
+      "load_before": [
+        1.3916015625,
+        1.125,
+        0.75341796875
+      ],
+      "cpu_snapshot_before": [
+        "    PID    PPID %CPU COMMAND",
+        "   1967    1751  4.8 gnome-shell",
+        "   4182    3776  3.3 Isolated Web Co",
+        "3496146       1  2.6 python",
+        "    848       1  2.1 avahi-daemon",
+        "   3059    1967  1.6 gnome-control-c",
+        "   1345    1291  0.9 Xorg",
+        "    218       2  0.7 kcompactd0",
+        "3499437    1751  0.5 tracker-extract",
+        "   2210    1932  0.4 sunloginclient",
+        "    928     869  0.3 sunloginclient",
+        "   3570    1967  0.3 firefox"
+      ],
+      "log": "/home/seu/Desktop/detr/logs/rtdetr_vs_yolo26/issue21_20261009/A6_s42_timing_trt_fp16.log",
+      "child_pid": 3499463,
+      "returncode": 0,
+      "ended_at": 1791534389.6904082,
+      "elapsed_seconds": 85.27151203155518,
+      "load_after": [
+        1.1337890625,
+        1.10546875,
+        0.78369140625
+      ]
+    },
+    {
+      "run": "A6_s42",
+      "stage": "timing_trt_int8",
+      "command": [
+        "bash",
+        "rtdetr_vs_yolo26/run.sh",
+        "stage-timing",
+        "A6",
+        "--run",
+        "outputs/rtdetr_vs_yolo26/A6_s42",
+        "--backend",
+        "tensorrt",
+        "--precision",
+        "int8"
+      ],
+      "started_at": 1791534390.7595828,
+      "status": "success",
+      "peak_nvidia_smi_device_mib": 1222,
+      "memory_definition": "whole device, approximately 1s samples; lower bound, not PID NVML inference peak",
+      "load_before": [
+        1.1337890625,
+        1.10546875,
+        0.78369140625
+      ],
+      "cpu_snapshot_before": [
+        "    PID    PPID %CPU COMMAND",
+        "   1967    1751  4.8 gnome-shell",
+        "   4182    3776  3.3 Isolated Web Co",
+        "3496146       1  2.3 python",
+        "    848       1  2.1 avahi-daemon",
+        "   3059    1967  1.6 gnome-control-c",
+        "3500070    1751  1.0 tracker-extract",
+        "   1345    1291  0.9 Xorg",
+        "    218       2  0.7 kcompactd0",
+        "   2210    1932  0.4 sunloginclient",
+        "    928     869  0.3 sunloginclient",
+        "   3570    1967  0.3 firefox"
+      ],
+      "log": "/home/seu/Desktop/detr/logs/rtdetr_vs_yolo26/issue21_20261009/A6_s42_timing_trt_int8.log",
+      "child_pid": 3500098,
+      "returncode": 0,
+      "ended_at": 1791534474.0013356,
+      "elapsed_seconds": 83.2417528629303,
+      "load_after": [
+        1.25927734375,
+        1.162109375,
+        0.8359375
+      ]
+    },
+    {
+      "run": "A6_s42",
+      "stage": "timing_ort_fp32",
+      "command": [
+        "bash",
+        "rtdetr_vs_yolo26/run.sh",
+        "stage-timing",
+        "A6",
+        "--run",
+        "outputs/rtdetr_vs_yolo26/A6_s42",
+        "--backend",
+        "onnxruntime"
+      ],
+      "started_at": 1791534475.0659971,
+      "status": "success",
+      "peak_nvidia_smi_device_mib": 18912,
+      "memory_definition": "whole device, approximately 1s samples; lower bound, not PID NVML inference peak",
+      "load_before": [
+        1.25927734375,
+        1.162109375,
+        0.8359375
+      ],
+      "cpu_snapshot_before": [
+        "    PID    PPID %CPU COMMAND",
+        "   1967    1751  4.8 gnome-shell",
+        "   4182    3776  3.3 Isolated Web Co",
+        "3496146       1  2.2 python",
+        "    848       1  2.1 avahi-daemon",
+        "3500691    1751  2.0 tracker-extract",
+        "   3059    1967  1.6 gnome-control-c",
+        "   1345    1291  0.9 Xorg",
+        "    218       2  0.7 kcompactd0",
+        "   2210    1932  0.4 sunloginclient",
+        "    928     869  0.3 sunloginclient",
+        "   3570    1967  0.3 firefox"
+      ],
+      "log": "/home/seu/Desktop/detr/logs/rtdetr_vs_yolo26/issue21_20261009/A6_s42_timing_ort_fp32.log",
+      "child_pid": 3500713,
+      "returncode": 0,
+      "ended_at": 1791534572.8448358,
+      "elapsed_seconds": 97.77883863449097,
+      "load_after": [
+        1.4208984375,
+        1.22900390625,
+        0.89794921875
+      ]
+    },
+    {
+      "run": "diagnostics/A3_b6_e300_s42",
+      "stage": "timing_trt_fp32",
+      "command": [
+        "bash",
+        "rtdetr_vs_yolo26/run.sh",
+        "stage-timing",
+        "A3",
+        "--run",
+        "outputs/rtdetr_vs_yolo26/diagnostics/A3_b6_e300_s42",
+        "--backend",
+        "tensorrt",
+        "--precision",
+        "fp32"
+      ],
+      "started_at": 1791534573.9216628,
+      "status": "success",
+      "peak_nvidia_smi_device_mib": 1028,
+      "memory_definition": "whole device, approximately 1s samples; lower bound, not PID NVML inference peak",
+      "load_before": [
+        1.4208984375,
+        1.22900390625,
+        0.89794921875
+      ],
+      "cpu_snapshot_before": [
+        "    PID    PPID %CPU COMMAND",
+        "   1967    1751  4.8 gnome-shell",
+        "   4182    3776  3.3 Isolated Web Co",
+        "    848       1  2.1 avahi-daemon",
+        "3496146       1  2.0 python",
+        "   3059    1967  1.6 gnome-control-c",
+        "   1345    1291  0.9 Xorg",
+        "    218       2  0.7 kcompactd0",
+        "3501403    1751  0.5 tracker-extract",
+        "   2210    1932  0.4 sunloginclient",
+        "    928     869  0.3 sunloginclient",
+        "   3570    1967  0.3 firefox"
+      ],
+      "log": "/home/seu/Desktop/detr/logs/rtdetr_vs_yolo26/issue21_20261009/diagnostics_A3_b6_e300_s42_timing_trt_fp32.log",
+      "child_pid": 3501428,
+      "returncode": 0,
+      "ended_at": 1791534630.7722442,
+      "elapsed_seconds": 56.850581407547,
+      "load_after": [
+        1.3779296875,
+        1.2509765625,
+        0.92724609375
+      ]
+    },
+    {
+      "run": "diagnostics/A3_b6_e300_s42",
+      "stage": "timing_trt_fp16",
+      "command": [
+        "bash",
+        "rtdetr_vs_yolo26/run.sh",
+        "stage-timing",
+        "A3",
+        "--run",
+        "outputs/rtdetr_vs_yolo26/diagnostics/A3_b6_e300_s42",
+        "--backend",
+        "tensorrt",
+        "--precision",
+        "fp16"
+      ],
+      "started_at": 1791534631.8426933,
+      "status": "success",
+      "peak_nvidia_smi_device_mib": 1040,
+      "memory_definition": "whole device, approximately 1s samples; lower bound, not PID NVML inference peak",
+      "load_before": [
+        1.3779296875,
+        1.2509765625,
+        0.92724609375
+      ],
+      "cpu_snapshot_before": [
+        "    PID    PPID %CPU COMMAND",
+        "   1967    1751  4.8 gnome-shell",
+        "   4182    3776  3.3 Isolated Web Co",
+        "    848       1  2.1 avahi-daemon",
+        "3496146       1  2.0 python",
+        "   3059    1967  1.6 gnome-control-c",
+        "   1345    1291  0.9 Xorg",
+        "    218       2  0.7 kcompactd0",
+        "3501941    1751  0.5 tracker-extract",
+        "   2210    1932  0.4 sunloginclient",
+        "    928     869  0.3 sunloginclient",
+        "   3570    1967  0.3 firefox"
+      ],
+      "log": "/home/seu/Desktop/detr/logs/rtdetr_vs_yolo26/issue21_20261009/diagnostics_A3_b6_e300_s42_timing_trt_fp16.log",
+      "child_pid": 3501968,
+      "returncode": 0,
+      "ended_at": 1791534688.6888254,
+      "elapsed_seconds": 56.846132040023804,
+      "load_after": [
+        2.5322265625,
+        1.60107421875,
+        1.06689453125
+      ]
+    },
+    {
+      "run": "diagnostics/A3_b6_e300_s42",
+      "stage": "timing_trt_int8",
+      "command": [
+        "bash",
+        "rtdetr_vs_yolo26/run.sh",
+        "stage-timing",
+        "A3",
+        "--run",
+        "outputs/rtdetr_vs_yolo26/diagnostics/A3_b6_e300_s42",
+        "--backend",
+        "tensorrt",
+        "--precision",
+        "int8"
+      ],
+      "started_at": 1791534689.7613857,
+      "status": "success",
+      "peak_nvidia_smi_device_mib": 966,
+      "memory_definition": "whole device, approximately 1s samples; lower bound, not PID NVML inference peak",
+      "load_before": [
+        2.5322265625,
+        1.60107421875,
+        1.06689453125
+      ],
+      "cpu_snapshot_before": [
+        "    PID    PPID %CPU COMMAND",
+        "   1967    1751  4.8 gnome-shell",
+        "   4182    3776  3.3 Isolated Web Co",
+        "    848       1  2.1 avahi-daemon",
+        "3496146       1  2.0 python",
+        "   3059    1967  1.6 gnome-control-c",
+        "   1345    1291  0.9 Xorg",
+        "    218       2  0.7 kcompactd0",
+        "3502388    1751  0.5 tracker-extract",
+        "   2210    1932  0.4 sunloginclient",
+        "    928     869  0.3 sunloginclient",
+        "   3570    1967  0.3 firefox"
+      ],
+      "log": "/home/seu/Desktop/detr/logs/rtdetr_vs_yolo26/issue21_20261009/diagnostics_A3_b6_e300_s42_timing_trt_int8.log",
+      "child_pid": 3502416,
+      "returncode": 0,
+      "ended_at": 1791534746.6226194,
+      "elapsed_seconds": 56.861233711242676,
+      "load_after": [
+        1.64501953125,
+        1.51220703125,
+        1.0673828125
+      ]
+    },
+    {
+      "run": "diagnostics/A3_b6_e300_s42",
+      "stage": "timing_ort_fp32",
+      "command": [
+        "bash",
+        "rtdetr_vs_yolo26/run.sh",
+        "stage-timing",
+        "A3",
+        "--run",
+        "outputs/rtdetr_vs_yolo26/diagnostics/A3_b6_e300_s42",
+        "--backend",
+        "onnxruntime"
+      ],
+      "started_at": 1791534747.697856,
+      "status": "success",
+      "peak_nvidia_smi_device_mib": 9836,
+      "memory_definition": "whole device, approximately 1s samples; lower bound, not PID NVML inference peak",
+      "load_before": [
+        1.59326171875,
+        1.50341796875,
+        1.06689453125
+      ],
+      "cpu_snapshot_before": [
+        "    PID    PPID %CPU COMMAND",
+        "   1967    1751  4.8 gnome-shell",
+        "   4182    3776  3.3 Isolated Web Co",
+        "    848       1  2.1 avahi-daemon",
+        "3496146       1  2.0 python",
+        "   3059    1967  1.6 gnome-control-c",
+        "   1345    1291  0.9 Xorg",
+        "    218       2  0.7 kcompactd0",
+        "3502845    1751  0.5 tracker-extract",
+        "   2210    1932  0.4 sunloginclient",
+        "    928     869  0.3 sunloginclient",
+        "   3570    1967  0.3 firefox"
+      ],
+      "log": "/home/seu/Desktop/detr/logs/rtdetr_vs_yolo26/issue21_20261009/diagnostics_A3_b6_e300_s42_timing_ort_fp32.log",
+      "child_pid": 3502872,
+      "returncode": 0,
+      "ended_at": 1791534803.6354294,
+      "elapsed_seconds": 55.93757343292236,
+      "load_after": [
+        1.64013671875,
+        1.5263671875,
+        1.10009765625
+      ]
+    },
+    {
+      "run": "summary",
+      "stage": "cpu-info",
+      "command": [
+        "bash",
+        "-c",
+        "lscpu | head -20 > /home/seu/Desktop/detr/outputs/rtdetr_vs_yolo26/summary/stage_timing_cpu.txt"
+      ],
+      "started_at": 1791534804.683916,
+      "status": "success",
+      "peak_nvidia_smi_device_mib": 490,
+      "memory_definition": "whole device, approximately 1s samples; lower bound, not PID NVML inference peak",
+      "load_before": [
+        1.64013671875,
+        1.5263671875,
+        1.10009765625
+      ],
+      "cpu_snapshot_before": [
+        "    PID    PPID %CPU COMMAND",
+        "   1967    1751  4.8 gnome-shell",
+        "   4182    3776  3.3 Isolated Web Co",
+        "    848       1  2.1 avahi-daemon",
+        "3496146       1  2.0 python",
+        "   3059    1967  1.6 gnome-control-c",
+        "3503326    1751  1.0 tracker-extract",
+        "   1345    1291  0.9 Xorg",
+        "    218       2  0.7 kcompactd0",
+        "   2210    1932  0.4 sunloginclient",
+        "    928     869  0.3 sunloginclient",
+        "   3570    1967  0.3 firefox"
+      ],
+      "log": "/home/seu/Desktop/detr/logs/rtdetr_vs_yolo26/issue21_20261009/summary_cpu-info.log",
+      "child_pid": 3503356,
+      "returncode": 0,
+      "ended_at": 1791534805.7079694,
+      "elapsed_seconds": 1.0240533351898193,
+      "load_after": [
+        1.64013671875,
+        1.5263671875,
+        1.10009765625
+      ]
+    },
+    {
+      "run": "A6_s43",
+      "stage": "fp32-gap",
+      "command": [
+        "bash",
+        "rtdetr_vs_yolo26/run.sh",
+        "fp32-gap",
+        "A6",
+        "--run",
+        "outputs/rtdetr_vs_yolo26/A6_s43"
+      ],
+      "started_at": 1791534806.7584214,
+      "status": "success",
+      "peak_nvidia_smi_device_mib": 18654,
+      "memory_definition": "whole device, approximately 1s samples; lower bound, not PID NVML inference peak",
+      "load_before": [
+        1.64013671875,
+        1.5263671875,
+        1.10009765625
+      ],
+      "cpu_snapshot_before": [
+        "    PID    PPID %CPU COMMAND",
+        "   1967    1751  4.8 gnome-shell",
+        "   4182    3776  3.3 Isolated Web Co",
+        "    848       1  2.1 avahi-daemon",
+        "3496146       1  2.1 python",
+        "   3059    1967  1.6 gnome-control-c",
+        "   1345    1291  0.9 Xorg",
+        "    218       2  0.7 kcompactd0",
+        "3503326    1751  0.5 tracker-extract",
+        "   2210    1932  0.4 sunloginclient",
+        "    928     869  0.3 sunloginclient",
+        "   3570    1967  0.3 firefox"
+      ],
+      "log": "/home/seu/Desktop/detr/logs/rtdetr_vs_yolo26/issue21_20261009/A6_s43_fp32-gap.log",
+      "child_pid": 3503382,
+      "returncode": 0,
+      "ended_at": 1791535302.992742,
+      "elapsed_seconds": 496.23432064056396,
+      "load_after": [
+        15.0966796875,
+        12.04736328125,
+        6.10986328125
+      ]
+    },
+    {
+      "run": "A6_s42",
+      "stage": "fp32-gap",
+      "command": [
+        "bash",
+        "rtdetr_vs_yolo26/run.sh",
+        "fp32-gap",
+        "A6",
+        "--run",
+        "outputs/rtdetr_vs_yolo26/A6_s42",
+        "--variants",
+        "recorded",
+        "cuda_default",
+        "cuda_no_tf32"
+      ],
+      "started_at": 1791535304.0647192,
+      "status": "success",
+      "peak_nvidia_smi_device_mib": 18918,
+      "memory_definition": "whole device, approximately 1s samples; lower bound, not PID NVML inference peak",
+      "load_before": [
+        15.0966796875,
+        12.04736328125,
+        6.10986328125
+      ],
+      "cpu_snapshot_before": [
+        "    PID    PPID %CPU COMMAND",
+        "   1967    1751  4.8 gnome-shell",
+        "   4182    3776  3.3 Isolated Web Co",
+        "    848       1  2.1 avahi-daemon",
+        "   3059    1967  1.6 gnome-control-c",
+        "3496146       1  1.4 python",
+        "   1345    1291  0.9 Xorg",
+        "    218       2  0.7 kcompactd0",
+        "   2210    1932  0.4 sunloginclient",
+        "    928     869  0.3 sunloginclient",
+        "   3570    1967  0.3 firefox",
+        "3506787    1751  0.3 tracker-extract"
+      ],
+      "log": "/home/seu/Desktop/detr/logs/rtdetr_vs_yolo26/issue21_20261009/A6_s42_fp32-gap.log",
+      "child_pid": 3506825,
+      "returncode": 0,
+      "ended_at": 1791535444.435346,
+      "elapsed_seconds": 140.37062668800354,
+      "load_after": [
+        2.49658203125,
+        7.98095703125,
+        5.4169921875
+      ]
+    },
+    {
+      "run": "A6_s44",
+      "stage": "fp32-gap",
+      "command": [
+        "bash",
+        "rtdetr_vs_yolo26/run.sh",
+        "fp32-gap",
+        "A6",
+        "--run",
+        "outputs/rtdetr_vs_yolo26/A6_s44",
+        "--variants",
+        "recorded",
+        "cuda_default",
+        "cuda_no_tf32"
+      ],
+      "started_at": 1791535445.4934275,
+      "status": "success",
+      "peak_nvidia_smi_device_mib": 18910,
+      "memory_definition": "whole device, approximately 1s samples; lower bound, not PID NVML inference peak",
+      "load_before": [
+        2.49658203125,
+        7.98095703125,
+        5.4169921875
+      ],
+      "cpu_snapshot_before": [
+        "    PID    PPID %CPU COMMAND",
+        "   1967    1751  4.8 gnome-shell",
+        "   4182    3776  3.3 Isolated Web Co",
+        "    848       1  2.1 avahi-daemon",
+        "   3059    1967  1.6 gnome-control-c",
+        "3496146       1  1.4 python",
+        "   1345    1291  0.9 Xorg",
+        "    218       2  0.7 kcompactd0",
+        "   2210    1932  0.4 sunloginclient",
+        "    928     869  0.3 sunloginclient",
+        "   3570    1967  0.3 firefox",
+        "3507814    1751  0.3 tracker-extract"
+      ],
+      "log": "/home/seu/Desktop/detr/logs/rtdetr_vs_yolo26/issue21_20261009/A6_s44_fp32-gap.log",
+      "child_pid": 3507855,
+      "returncode": 0,
+      "ended_at": 1791535583.898516,
+      "elapsed_seconds": 138.40508842468262,
+      "load_after": [
+        1.275390625,
+        5.41796875,
+        4.81298828125
+      ]
+    }
+  ],
+  "current": null,
+  "updated_at": 1791535582.8979564,
+  "failed_stages": 0,
+  "ended_at": 1791535584.956842,
+  "elapsed_seconds": 1666.9180104732513
+}

@@ -1,0 +1,174 @@
+{
+  "run": "/home/seu/Desktop/detr/outputs/rtdetr_vs_yolo26/diagnostics/A3_b6_e300_s42",
+  "experiment": "A3",
+  "family": "yolo",
+  "backend": "tensorrt",
+  "precision": "fp32",
+  "device": "cuda:0",
+  "engine": "/home/seu/Desktop/detr/outputs/rtdetr_vs_yolo26/diagnostics/A3_b6_e300_s42/quant/fp32.engine",
+  "engine_sha256": "8fabd9d3826bdd1e3482ebcca8cf389ec3847c9b31b3247fc588a215840db746",
+  "images": 349,
+  "passes": 2,
+  "warmup_calls": 50,
+  "stages_ms": {
+    "read": {
+      "mean": 0.6005728682689903,
+      "median": 0.5620029987767339,
+      "p95": 0.8976404322311274,
+      "min": 0.2961819991469383,
+      "max": 1.259674085304141,
+      "n": 349
+    },
+    "decode": {
+      "mean": 52.88560039505234,
+      "median": 43.67941606324166,
+      "p95": 81.25915038399397,
+      "min": 28.88115798123181,
+      "max": 92.94644498731941,
+      "n": 349
+    },
+    "preprocess": {
+      "mean": 7.814128586307254,
+      "median": 7.261828985065222,
+      "p95": 10.761339450255036,
+      "min": 6.72392500564456,
+      "max": 12.163490988314152,
+      "n": 349
+    },
+    "inference": {
+      "mean": 3.1469516265326125,
+      "median": 3.1411650124937296,
+      "p95": 3.232946223579347,
+      "min": 2.973441034555435,
+      "max": 3.399598994292319,
+      "n": 349
+    },
+    "postprocess": {
+      "mean": 0.1328874627571222,
+      "median": 0.09711901657283306,
+      "p95": 0.2857954241335392,
+      "min": 0.07355399429798126,
+      "max": 0.33463991712778807,
+      "n": 349
+    },
+    "total": {
+      "mean": 64.58014093891832,
+      "median": 56.987866992130876,
+      "p95": 93.62295945174992,
+      "min": 39.54468504525721,
+      "max": 105.09718500543386,
+      "n": 349
+    }
+  },
+  "stage_share_of_mean_total": {
+    "read": 0.009299652486621679,
+    "decode": 0.8189142920123541,
+    "preprocess": 0.12099893980872653,
+    "inference": 0.048729401651648394,
+    "postprocess": 0.0020577140406492895
+  },
+  "first_pass_ms": {
+    "read": {
+      "mean": 0.5994364115566997,
+      "median": 0.5669549573212862,
+      "p95": 0.9029561886563889,
+      "min": 0.2902999985963106,
+      "max": 1.2966820504516363,
+      "n": 349
+    },
+    "decode": {
+      "mean": 52.31309167835274,
+      "median": 43.15033496823162,
+      "p95": 80.80648914910853,
+      "min": 26.719307992607355,
+      "max": 92.16730203479528,
+      "n": 349
+    },
+    "preprocess": {
+      "mean": 7.722751074337152,
+      "median": 7.143957074731588,
+      "p95": 10.687022935599087,
+      "min": 6.489743944257498,
+      "max": 11.475191917270422,
+      "n": 349
+    },
+    "inference": {
+      "mean": 3.1245899634211614,
+      "median": 3.1290430342778563,
+      "p95": 3.2217121683061123,
+      "min": 2.969790017232299,
+      "max": 3.4870640374720097,
+      "n": 349
+    },
+    "postprocess": {
+      "mean": 0.13195884642177888,
+      "median": 0.09650399442762136,
+      "p95": 0.28448856901377434,
+      "min": 0.07331499364227057,
+      "max": 0.3638999769464135,
+      "n": 349
+    },
+    "total": {
+      "mean": 63.89182797408954,
+      "median": 56.030628038570285,
+      "p95": 92.78818485327064,
+      "min": 38.110761903226376,
+      "max": 104.92834297474474,
+      "n": 349
+    }
+  },
+  "definitions": {
+    "read": "open + read of the encoded file (page cache warm after the first pass)",
+    "decode": "PIL (RT-DETR) or OpenCV (YOLO) decode of the bytes, as in quant/pipeline.py",
+    "preprocess": "resize/letterbox, channel order and [0, 1] scaling to the 1280 input",
+    "inference": "host input -> H2D + execution + D2H host outputs, synchronised",
+    "postprocess": "score filter, top-300, canvas-to-original boxes, COCO records"
+  },
+  "note": "Single process, batch 1, sequential stages; not a pipelined throughput measurement.",
+  "cpu_count": 32,
+  "environment": {
+    "python": "3.11.11",
+    "torch": "2.1.2+cu121",
+    "cuda": "12.1",
+    "cudnn": 8902,
+    "gpu": "NVIDIA GeForce RTX 4090",
+    "tensorrt": "10.13.3.9",
+    "onnx": "1.16.2",
+    "onnxruntime": "1.18.0",
+    "nvidia_driver": "570.211.01",
+    "repo_commit": "1795b1f13a0e129b1322687368dc0e5a076b6442",
+    "repo_dirty": true,
+    "code_sha256": "185e7cdd27e9bca3d3220cb604df84681e31322efe63265034b1571caf5a0511",
+    "code_files": 45,
+    "upstream_repository": "https://github.com/yybinaaa/detr1",
+    "upstream_branch": "claude/yolo-detr-comparison-8ug0tc",
+    "upstream_commit": "023c48f897a8fd533ad52b544aad1766555203e9",
+    "integration": {
+      "integration_version": "seu-integrity-metrics-performance-v1",
+      "upstream_commit": "023c48f897a8fd533ad52b544aad1766555203e9",
+      "files_match_current_code": false,
+      "files_differing_from_record": [
+        "README.md",
+        "SERVER_SETUP.md",
+        "common.py",
+        "predict_rtdetr.py",
+        "predict_yolo.py",
+        "profile_models.py",
+        "quant/build_engine.py",
+        "quant/evaluate_backend.py",
+        "quant/export_onnx.py",
+        "quant/fp32_verification.py",
+        "quant/pipeline.py",
+        "quant/summarize_quant.py",
+        "resume_guard.py",
+        "run.sh",
+        "summarize.py",
+        "tests/test_integrity_guards.py",
+        "tests/test_metric_reporting.py",
+        "tests/test_resume_guard.py",
+        "train_rtdetr.py",
+        "train_yolo.py"
+      ]
+    }
+  }
+}
