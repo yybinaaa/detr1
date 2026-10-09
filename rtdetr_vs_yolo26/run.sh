@@ -8,6 +8,7 @@
 #   summarize | plan --stage 1|2
 #   export <EXP> --seed N | engine <EXP> --seed N --precision fp16|int8
 #   quant-eval <EXP> --seed N --backend tensorrt|onnxruntime [--precision fp16|int8] | quant-table <RUN>...
+#   compare-cases --pred NAME=PRED.json --pred NAME=PRED.json [--output DIR]   (side-by-side failure cases)
 #   legacy --exp A1|A3 --source <old run dir>   (section 7 dry run with the old weights)
 set -euo pipefail
 HERE="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
@@ -146,10 +147,16 @@ case "$cmd" in
     # Export, engine build and backend metrics/latency JSON of the run; engines and predictions stay on the server.
     [ -n "$run" ] && publish_run "$run" "exp(quant): 归档 $(basename "$run") ${backend} ${precision} 量化评估结果"
     exit 0 ;;
+  compare-cases)
+    out="$(rundir outputroot)/summary/cases"; prev=""
+    for arg in "$@"; do [ "$prev" = --output ] && out="$(rundir resolve "$arg")"; prev="$arg"; done
+    detr compare_cases.py --output "$out" "$@"
+    autogit publish --dest "results/rtdetr_vs_yolo26_cases_$(date +%F)" --source "$out" \
+      --message "exp(results): 归档 RT-DETR 与 YOLO26 同图预测对比" ;;
   quant-table)
     detr quant/summarize_quant.py --runs "$@"
     autogit publish --dest "results/rtdetr_vs_yolo26_quant_$(date +%F)" \
       --source "$(rundir outputroot)/summary/quant_table.md" --source "$(rundir outputroot)/summary/quant_table.json" \
       --message "exp(quant): 归档量化汇总表" ;;
-  *) sed -n '2,12p' "$0"; exit 1 ;;
+  *) sed -n '2,13p' "$0"; exit 1 ;;
 esac

@@ -6,6 +6,10 @@
 
 ## [Unreleased]
 
+### 新增
+
+- `rtdetr_vs_yolo26/run.sh compare-cases`：读取两个模型已有的验证集预测，按各自 F1 最优阈值逐图匹配，挑出一方明显更好、双方都差、定位质量差异最大的图片，输出 GT | A | B 并排图和 `cases.md`/`cases.csv`，归档到 `results/rtdetr_vs_yolo26_cases_<日期>/`。只用 CPU，不改任何评估口径。
+
 ### 2026-10-09 — issue #14 BN诊断
 
 - 核对并修正交接文档相对链接，使其从results/handoff正确指向本轮归档；诊断与指标字节保持。
