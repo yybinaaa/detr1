@@ -66,7 +66,7 @@
 
 ### 实验
 
-- `results/detr_vs_yolo26_final_report_2026-10-09/`：DETR 系列与 YOLO26 总对比报告（两轮 7 种架构的精度、速度、TensorRT FP16/INT8 量化与训练曲线），附第二轮 seed 42 训练曲线数据 `train_curves.csv`；交互图表只在在线版报告中。
+- `results/detr_vs_yolo26_final_report_2026-10-09/`：DETR 系列与 YOLO26 总对比报告（两轮 7 种架构的精度、速度、TensorRT FP16/INT8 量化与训练曲线），附第二轮 seed 42 训练曲线数据 `train_curves.csv`；交互图表只在在线版报告中。已按审阅意见修订：YOLO 统一用 batch 6、300 轮三种子口径，BN 诊断与“无法区分”等措辞收紧，速度与标准差引用更正。
 - 2026-10-07 issue #7 v4 七运行复测：为验证 PR #10 修复并恢复部署量化流程，按 best 权重依次执行七个运行，总耗时 1766.12 秒。ORT FP32 核验及延迟 6/7 通过；A2 总体 AP50 差值 -0.0012902613 超过 0.001，保留失败记录并跳过 TensorRT。其余六份 FP16 引擎构建成功，INT8 均在校准图优化时报 Graph::regions 内部断言，故没有 TensorRT 准确率或延迟。部分表 13 已自动归档推送，不能视为完整验收；#7 保持打开。
 - 本轮 YOLO 导出均使用 simplify=False 且未触发装包；结束时 DETR、YOLO、quant 三个环境 freeze 与授权恢复后完全一致，七份最佳权重和原 best_metrics 的 SHA256 未变，冻结划分核验通过，归档 JSON 与输出 SHA256 相符。历史失败产物保留；未提交权重、ONNX、引擎或原始预测。
 
