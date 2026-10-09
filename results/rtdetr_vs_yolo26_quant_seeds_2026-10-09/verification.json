@@ -1,0 +1,3633 @@
+{
+  "checked_at": 1791525801.9945,
+  "integrity_passed": true,
+  "issues": [],
+  "missing": [
+    "A6_s43: onnxruntime_fp32 latency missing",
+    "A6_s43: tensorrt_fp16 metrics missing",
+    "A6_s43: tensorrt_int8 metrics missing"
+  ],
+  "all_requested_stages_success": false,
+  "protected_files_checked": 981,
+  "source_hashes_checked": 52,
+  "original_head": "daf048026372dd27d89f7eb9204411ed501c3ba7",
+  "original_status": "",
+  "code_commit": "e8d96320f1aa8eb01937344abfd8833896153148",
+  "split": {
+    "instances_train.json": "9b39f1bca8eed468db25ca88d892775deeb9d09e0eb893e2467018708d5e80f3",
+    "instances_val.json": "d0d14670a74b0e5f8b3e63bc00acc8a37f6275c1ba706734f557c6641e5a11d9",
+    "data.yaml": "fb38aeb71a12ad406d898704c4e89b0bb9c1f25e9042a31e6c1a8aa6423e8c45",
+    "images/train": "c6abaa54e1810944b454ccb97a1d783e85b308afcf0f468c48b2f4358ff9499b",
+    "labels/train": "896ec0f77b84c2ea96fb337bf3938c374185f2f2f20e833ca60cf5e811d3c992",
+    "images/val": "35cb3d517c6864b3b7a9c69c58a6a857931912b81234b44e8e155673a366407b",
+    "labels/val": "19cbb304daad29b225603f68a70954a19e5554f6beb2037b0720edf3e1e573ec"
+  },
+  "calibration": {
+    "path": "/home/seu/Desktop/detr/rtdetr_vs_yolo26/quant/calib_images.txt",
+    "clone_path": "/tmp/detr1_issue_cases_quant/rtdetr_vs_yolo26/quant/calib_images.txt",
+    "sha256": "815b333621611519a157d5ac4e6ec47c00c5c561a878b42247fd52cea0183f39",
+    "images": 500
+  },
+  "protocol": {
+    "input": 1280,
+    "batch": 1,
+    "weights": "best",
+    "calibrator": "IInt8EntropyCalibrator2",
+    "warmup": 50,
+    "runs": 300,
+    "ap_tolerance": 0.001,
+    "ar_tolerance": 0.002,
+    "class_tolerance": 0.01
+  },
+  "gates": [
+    {
+      "run": "A6_s42",
+      "status": "passed",
+      "error": null,
+      "differences": {
+        "overall.ap50_95": {
+          "pytorch": 0.4971357676744816,
+          "onnx_fp32": 0.4970977885428772,
+          "delta": -3.797913160441535e-05,
+          "delta_percentage_points": -0.003797913160441535
+        },
+        "overall.ap50": {
+          "pytorch": 0.711063488853697,
+          "onnx_fp32": 0.7111521528649051,
+          "delta": 8.866401120810607e-05,
+          "delta_percentage_points": 0.008866401120810607
+        },
+        "overall.ar100": {
+          "pytorch": 0.6274895521889708,
+          "onnx_fp32": 0.6273041143357646,
+          "delta": -0.0001854378532062384,
+          "delta_percentage_points": -0.01854378532062384
+        },
+        "overall.ar50_100": {
+          "pytorch": 0.9075297988136602,
+          "onnx_fp32": 0.9076316733042878,
+          "delta": 0.0001018744906275959,
+          "delta_percentage_points": 0.01018744906275959
+        },
+        "overlap.ap50_95": {
+          "pytorch": 0.5122330964185565,
+          "onnx_fp32": 0.5129757842901758,
+          "delta": 0.0007426878716192409,
+          "delta_percentage_points": 0.07426878716192409
+        },
+        "overlap.ap50": {
+          "pytorch": 0.8509220490870029,
+          "onnx_fp32": 0.8509848012794243,
+          "delta": 6.27521924214669e-05,
+          "delta_percentage_points": 0.00627521924214669
+        },
+        "overlap.ar100": {
+          "pytorch": 0.6348214285714285,
+          "onnx_fp32": 0.6357142857142857,
+          "delta": 0.0008928571428571397,
+          "delta_percentage_points": 0.08928571428571397
+        },
+        "overlap.ar50_100": {
+          "pytorch": 0.9642857142857143,
+          "onnx_fp32": 0.9642857142857143,
+          "delta": 0.0,
+          "delta_percentage_points": 0.0
+        },
+        "porosity.ap50_95": {
+          "pytorch": 0.147790195960612,
+          "onnx_fp32": 0.14771577004975547,
+          "delta": -7.442591085651817e-05,
+          "delta_percentage_points": -0.007442591085651817
+        },
+        "porosity.ap50": {
+          "pytorch": 0.46182432473288615,
+          "onnx_fp32": 0.461993869159218,
+          "delta": 0.00016954442633182465,
+          "delta_percentage_points": 0.016954442633182465
+        },
+        "porosity.ar100": {
+          "pytorch": 0.26754278728606357,
+          "onnx_fp32": 0.26729828850855747,
+          "delta": -0.00024449877750609694,
+          "delta_percentage_points": -0.024449877750609694
+        },
+        "porosity.ar50_100": {
+          "pytorch": 0.7011002444987775,
+          "onnx_fp32": 0.7017114914425427,
+          "delta": 0.0006112469437652424,
+          "delta_percentage_points": 0.061124694376524236
+        },
+        "slag.ap50_95": {
+          "pytorch": 0.2831643433505032,
+          "onnx_fp32": 0.2831343205143967,
+          "delta": -3.0022836106535777e-05,
+          "delta_percentage_points": -0.0030022836106535777
+        },
+        "slag.ap50": {
+          "pytorch": 0.6312485717970056,
+          "onnx_fp32": 0.6309850599744905,
+          "delta": -0.0002635118225150501,
+          "delta_percentage_points": -0.026351182251505012
+        },
+        "slag.ar100": {
+          "pytorch": 0.45231788079470203,
+          "onnx_fp32": 0.45298013245033114,
+          "delta": 0.0006622516556291091,
+          "delta_percentage_points": 0.06622516556291091
+        },
+        "slag.ar50_100": {
+          "pytorch": 0.9028697571743929,
+          "onnx_fp32": 0.9028697571743929,
+          "delta": 0.0,
+          "delta_percentage_points": 0.0
+        },
+        "spatter.ap50_95": {
+          "pytorch": 0.1335031611986933,
+          "onnx_fp32": 0.13375060204913095,
+          "delta": 0.0002474408504376524,
+          "delta_percentage_points": 0.02474408504376524
+        },
+        "spatter.ap50": {
+          "pytorch": 0.3225693391737869,
+          "onnx_fp32": 0.32313253844479817,
+          "delta": 0.0005631992710112832,
+          "delta_percentage_points": 0.05631992710112832
+        },
+        "spatter.ar100": {
+          "pytorch": 0.47846153846153844,
+          "onnx_fp32": 0.4776923076923077,
+          "delta": -0.0007692307692307443,
+          "delta_percentage_points": -0.07692307692307443
+        },
+        "spatter.ar50_100": {
+          "pytorch": 0.8769230769230769,
+          "onnx_fp32": 0.8769230769230769,
+          "delta": 0.0,
+          "delta_percentage_points": 0.0
+        },
+        "undercut.ap50_95": {
+          "pytorch": 0.9463443311444487,
+          "onnx_fp32": 0.9450022407070239,
+          "delta": -0.0013420904374248366,
+          "delta_percentage_points": -0.13420904374248366
+        },
+        "undercut.ap50": {
+          "pytorch": 1.0,
+          "onnx_fp32": 1.0,
+          "delta": 0.0,
+          "delta_percentage_points": 0.0
+        },
+        "undercut.ar100": {
+          "pytorch": 0.9610389610389609,
+          "onnx_fp32": 0.9584415584415582,
+          "delta": -0.0025974025974027093,
+          "delta_percentage_points": -0.25974025974027093
+        },
+        "undercut.ar50_100": {
+          "pytorch": 1.0,
+          "onnx_fp32": 1.0,
+          "delta": 0.0,
+          "delta_percentage_points": 0.0
+        },
+        "weld.ap50_95": {
+          "pytorch": 0.9597794779740757,
+          "onnx_fp32": 0.9600080136467802,
+          "delta": 0.0002285356727045329,
+          "delta_percentage_points": 0.02285356727045329
+        },
+        "weld.ap50": {
+          "pytorch": 0.9998166483314999,
+          "onnx_fp32": 0.9998166483314999,
+          "delta": 0.0,
+          "delta_percentage_points": 0.0
+        },
+        "weld.ar100": {
+          "pytorch": 0.970754716981132,
+          "onnx_fp32": 0.9716981132075471,
+          "delta": 0.0009433962264150386,
+          "delta_percentage_points": 0.09433962264150386
+        },
+        "weld.ar50_100": {
+          "pytorch": 1.0,
+          "onnx_fp32": 1.0,
+          "delta": 0.0,
+          "delta_percentage_points": 0.0
+        }
+      }
+    },
+    {
+      "run": "A6_s43",
+      "status": "failed",
+      "error": "FP32 metric mismatch: overall.ap50: delta -0.0014394578 > tolerance 0.001",
+      "differences": {
+        "overall.ap50_95": {
+          "pytorch": 0.5016740134632116,
+          "onnx_fp32": 0.5007696955853621,
+          "delta": -0.0009043178778495031,
+          "delta_percentage_points": -0.09043178778495031
+        },
+        "overall.ap50": {
+          "pytorch": 0.7055903438422239,
+          "onnx_fp32": 0.7041508860505855,
+          "delta": -0.0014394577916383433,
+          "delta_percentage_points": -0.14394577916383433
+        },
+        "overall.ar100": {
+          "pytorch": 0.6272073640278534,
+          "onnx_fp32": 0.6270089135533398,
+          "delta": -0.00019845047451361175,
+          "delta_percentage_points": -0.019845047451361175
+        },
+        "overall.ar50_100": {
+          "pytorch": 0.898234802959418,
+          "onnx_fp32": 0.8980310539781629,
+          "delta": -0.0002037489812551918,
+          "delta_percentage_points": -0.02037489812551918
+        },
+        "overlap.ap50_95": {
+          "pytorch": 0.5379473172909175,
+          "onnx_fp32": 0.5401260149826023,
+          "delta": 0.0021786976916847722,
+          "delta_percentage_points": 0.21786976916847722
+        },
+        "overlap.ap50": {
+          "pytorch": 0.8633840463431934,
+          "onnx_fp32": 0.8631738605293257,
+          "delta": -0.00021018581386778035,
+          "delta_percentage_points": -0.021018581386778035
+        },
+        "overlap.ar100": {
+          "pytorch": 0.6535714285714286,
+          "onnx_fp32": 0.6508928571428572,
+          "delta": -0.002678571428571419,
+          "delta_percentage_points": -0.2678571428571419
+        },
+        "overlap.ar50_100": {
+          "pytorch": 0.9821428571428571,
+          "onnx_fp32": 0.9821428571428571,
+          "delta": 0.0,
+          "delta_percentage_points": 0.0
+        },
+        "porosity.ap50_95": {
+          "pytorch": 0.13560049560842188,
+          "onnx_fp32": 0.13554130436865755,
+          "delta": -5.919123976433349e-05,
+          "delta_percentage_points": -0.005919123976433349
+        },
+        "porosity.ap50": {
+          "pytorch": 0.4259617040506687,
+          "onnx_fp32": 0.4252299045221143,
+          "delta": -0.0007317995285543999,
+          "delta_percentage_points": -0.07317995285543999
+        },
+        "porosity.ar100": {
+          "pytorch": 0.26338630806845964,
+          "onnx_fp32": 0.26320293398533,
+          "delta": -0.00018337408312962822,
+          "delta_percentage_points": -0.018337408312962822
+        },
+        "porosity.ar50_100": {
+          "pytorch": 0.684596577017115,
+          "onnx_fp32": 0.6833740831295844,
+          "delta": -0.0012224938875305957,
+          "delta_percentage_points": -0.12224938875305957
+        },
+        "slag.ap50_95": {
+          "pytorch": 0.28704961916245836,
+          "onnx_fp32": 0.2869441738865013,
+          "delta": -0.00010544527595707232,
+          "delta_percentage_points": -0.010544527595707232
+        },
+        "slag.ap50": {
+          "pytorch": 0.6412912490217884,
+          "onnx_fp32": 0.6411176723880276,
+          "delta": -0.0001735766337607192,
+          "delta_percentage_points": -0.01735766337607192
+        },
+        "slag.ar100": {
+          "pytorch": 0.4589403973509933,
+          "onnx_fp32": 0.4596026490066225,
+          "delta": 0.0006622516556292202,
+          "delta_percentage_points": 0.06622516556292202
+        },
+        "slag.ar50_100": {
+          "pytorch": 0.9072847682119205,
+          "onnx_fp32": 0.9072847682119205,
+          "delta": 0.0,
+          "delta_percentage_points": 0.0
+        },
+        "spatter.ap50_95": {
+          "pytorch": 0.15694218050799646,
+          "onnx_fp32": 0.15689790295310577,
+          "delta": -4.427755489069818e-05,
+          "delta_percentage_points": -0.004427755489069818
+        },
+        "spatter.ap50": {
+          "pytorch": 0.3108474466610418,
+          "onnx_fp32": 0.3107405327262431,
+          "delta": -0.00010691393479872469,
+          "delta_percentage_points": -0.010691393479872469
+        },
+        "spatter.ar100": {
+          "pytorch": 0.4707692307692308,
+          "onnx_fp32": 0.47307692307692306,
+          "delta": 0.0023076923076922884,
+          "delta_percentage_points": 0.23076923076922884
+        },
+        "spatter.ar50_100": {
+          "pytorch": 0.8153846153846154,
+          "onnx_fp32": 0.8153846153846154,
+          "delta": 0.0,
+          "delta_percentage_points": 0.0
+        },
+        "undercut.ap50_95": {
+          "pytorch": 0.9458206754312745,
+          "onnx_fp32": 0.938406723584617,
+          "delta": -0.007413951846657496,
+          "delta_percentage_points": -0.7413951846657496
+        },
+        "undercut.ap50": {
+          "pytorch": 0.9983498349834985,
+          "onnx_fp32": 0.9909355641446497,
+          "delta": -0.007414270838848824,
+          "delta_percentage_points": -0.7414270838848824
+        },
+        "undercut.ar100": {
+          "pytorch": 0.9571428571428571,
+          "onnx_fp32": 0.9558441558441558,
+          "delta": -0.0012987012987012436,
+          "delta_percentage_points": -0.12987012987012436
+        },
+        "undercut.ar50_100": {
+          "pytorch": 1.0,
+          "onnx_fp32": 1.0,
+          "delta": 0.0,
+          "delta_percentage_points": 0.0
+        },
+        "weld.ap50_95": {
+          "pytorch": 0.9466837927782011,
+          "onnx_fp32": 0.9467020537366886,
+          "delta": 1.8260958487448242e-05,
+          "delta_percentage_points": 0.0018260958487448242
+        },
+        "weld.ap50": {
+          "pytorch": 0.9937077819931524,
+          "onnx_fp32": 0.9937077819931524,
+          "delta": 0.0,
+          "delta_percentage_points": 0.0
+        },
+        "weld.ar100": {
+          "pytorch": 0.959433962264151,
+          "onnx_fp32": 0.959433962264151,
+          "delta": 0.0,
+          "delta_percentage_points": 0.0
+        },
+        "weld.ar50_100": {
+          "pytorch": 1.0,
+          "onnx_fp32": 1.0,
+          "delta": 0.0,
+          "delta_percentage_points": 0.0
+        }
+      }
+    },
+    {
+      "run": "A6_s44",
+      "status": "passed",
+      "error": null,
+      "differences": {
+        "overall.ap50_95": {
+          "pytorch": 0.5022035755242228,
+          "onnx_fp32": 0.5023068192929709,
+          "delta": 0.00010324376874815133,
+          "delta_percentage_points": 0.010324376874815133
+        },
+        "overall.ap50": {
+          "pytorch": 0.7016683898535165,
+          "onnx_fp32": 0.701794281209112,
+          "delta": 0.0001258913555954866,
+          "delta_percentage_points": 0.012589135559548659
+        },
+        "overall.ar100": {
+          "pytorch": 0.631232428120993,
+          "onnx_fp32": 0.6313201571249528,
+          "delta": 8.772900395981331e-05,
+          "delta_percentage_points": 0.008772900395981331
+        },
+        "overall.ar50_100": {
+          "pytorch": 0.8990702222200871,
+          "onnx_fp32": 0.8990702222200871,
+          "delta": 0.0,
+          "delta_percentage_points": 0.0
+        },
+        "overlap.ap50_95": {
+          "pytorch": 0.5560888524811926,
+          "onnx_fp32": 0.555890895193496,
+          "delta": -0.00019795728769655963,
+          "delta_percentage_points": -0.019795728769655963
+        },
+        "overlap.ap50": {
+          "pytorch": 0.8780359397901646,
+          "onnx_fp32": 0.877895233508008,
+          "delta": -0.00014070628215656633,
+          "delta_percentage_points": -0.014070628215656633
+        },
+        "overlap.ar100": {
+          "pytorch": 0.6946428571428572,
+          "onnx_fp32": 0.6946428571428572,
+          "delta": 0.0,
+          "delta_percentage_points": 0.0
+        },
+        "overlap.ar50_100": {
+          "pytorch": 0.9821428571428571,
+          "onnx_fp32": 0.9821428571428571,
+          "delta": 0.0,
+          "delta_percentage_points": 0.0
+        },
+        "porosity.ap50_95": {
+          "pytorch": 0.13277351286843,
+          "onnx_fp32": 0.13333557035727087,
+          "delta": 0.0005620574888408614,
+          "delta_percentage_points": 0.05620574888408614
+        },
+        "porosity.ap50": {
+          "pytorch": 0.4050291108631498,
+          "onnx_fp32": 0.40596345618629454,
+          "delta": 0.0009343453231447363,
+          "delta_percentage_points": 0.09343453231447363
+        },
+        "porosity.ar100": {
+          "pytorch": 0.2517114914425428,
+          "onnx_fp32": 0.25201711491442536,
+          "delta": 0.00030562347188256567,
+          "delta_percentage_points": 0.030562347188256567
+        },
+        "porosity.ar50_100": {
+          "pytorch": 0.6534229828850856,
+          "onnx_fp32": 0.6534229828850856,
+          "delta": 0.0,
+          "delta_percentage_points": 0.0
+        },
+        "slag.ap50_95": {
+          "pytorch": 0.2849630453487145,
+          "onnx_fp32": 0.285261584443579,
+          "delta": 0.0002985390948644917,
+          "delta_percentage_points": 0.02985390948644917
+        },
+        "slag.ap50": {
+          "pytorch": 0.6218182295617612,
+          "onnx_fp32": 0.6220801328028271,
+          "delta": 0.00026190324106589724,
+          "delta_percentage_points": 0.026190324106589724
+        },
+        "slag.ar100": {
+          "pytorch": 0.45474613686534215,
+          "onnx_fp32": 0.4549668874172186,
+          "delta": 0.00022075055187642523,
+          "delta_percentage_points": 0.022075055187642523
+        },
+        "slag.ar50_100": {
+          "pytorch": 0.8896247240618101,
+          "onnx_fp32": 0.8896247240618101,
+          "delta": 0.0,
+          "delta_percentage_points": 0.0
+        },
+        "spatter.ap50_95": {
+          "pytorch": 0.1446787875850035,
+          "onnx_fp32": 0.14467772599977058,
+          "delta": -1.0615852329143305e-06,
+          "delta_percentage_points": -0.00010615852329143305
+        },
+        "spatter.ap50": {
+          "pytorch": 0.31053260360103496,
+          "onnx_fp32": 0.31023240945255437,
+          "delta": -0.00030019414848059256,
+          "delta_percentage_points": -0.030019414848059256
+        },
+        "spatter.ar100": {
+          "pytorch": 0.47384615384615386,
+          "onnx_fp32": 0.47384615384615386,
+          "delta": 0.0,
+          "delta_percentage_points": 0.0
+        },
+        "spatter.ar50_100": {
+          "pytorch": 0.8692307692307693,
+          "onnx_fp32": 0.8692307692307693,
+          "delta": 0.0,
+          "delta_percentage_points": 0.0
+        },
+        "undercut.ap50_95": {
+          "pytorch": 0.9484356028919554,
+          "onnx_fp32": 0.948420039868662,
+          "delta": -1.5563023293418965e-05,
+          "delta_percentage_points": -0.0015563023293418965
+        },
+        "undercut.ap50": {
+          "pytorch": 0.9994986840456198,
+          "onnx_fp32": 0.9994986840456198,
+          "delta": 0.0,
+          "delta_percentage_points": 0.0
+        },
+        "undercut.ar100": {
+          "pytorch": 0.9558441558441558,
+          "onnx_fp32": 0.9558441558441558,
+          "delta": 0.0,
+          "delta_percentage_points": 0.0
+        },
+        "undercut.ar50_100": {
+          "pytorch": 1.0,
+          "onnx_fp32": 1.0,
+          "delta": 0.0,
+          "delta_percentage_points": 0.0
+        },
+        "weld.ap50_95": {
+          "pytorch": 0.9462816519700414,
+          "onnx_fp32": 0.9462550998950474,
+          "delta": -2.655207499402401e-05,
+          "delta_percentage_points": -0.002655207499402401
+        },
+        "weld.ap50": {
+          "pytorch": 0.9950957712593688,
+          "onnx_fp32": 0.9950957712593688,
+          "delta": 0.0,
+          "delta_percentage_points": 0.0
+        },
+        "weld.ar100": {
+          "pytorch": 0.9566037735849058,
+          "onnx_fp32": 0.9566037735849058,
+          "delta": 0.0,
+          "delta_percentage_points": 0.0
+        },
+        "weld.ar50_100": {
+          "pytorch": 1.0,
+          "onnx_fp32": 1.0,
+          "delta": 0.0,
+          "delta_percentage_points": 0.0
+        }
+      }
+    },
+    {
+      "run": "diagnostics/A3_b6_e300_s42",
+      "status": "passed",
+      "error": null,
+      "differences": {
+        "overall.ap50_95": {
+          "pytorch": 0.4578818329849622,
+          "onnx_fp32": 0.4576457321290381,
+          "delta": -0.00023610085592412622,
+          "delta_percentage_points": -0.023610085592412622
+        },
+        "overall.ap50": {
+          "pytorch": 0.6978684000396951,
+          "onnx_fp32": 0.697586714331737,
+          "delta": -0.00028168570795805703,
+          "delta_percentage_points": -0.028168570795805703
+        },
+        "overall.ar100": {
+          "pytorch": 0.5899913988482398,
+          "onnx_fp32": 0.5896614050745375,
+          "delta": -0.00032999377370235283,
+          "delta_percentage_points": -0.03299937737023528
+        },
+        "overall.ar50_100": {
+          "pytorch": 0.8814484980819038,
+          "onnx_fp32": 0.8813466235912761,
+          "delta": -0.00010187449062770693,
+          "delta_percentage_points": -0.010187449062770693
+        },
+        "overlap.ap50_95": {
+          "pytorch": 0.523547096876176,
+          "onnx_fp32": 0.5221321527536952,
+          "delta": -0.0014149441224807768,
+          "delta_percentage_points": -0.14149441224807768
+        },
+        "overlap.ap50": {
+          "pytorch": 0.8909477473089671,
+          "onnx_fp32": 0.8899767275225302,
+          "delta": -0.0009710197864368775,
+          "delta_percentage_points": -0.09710197864368775
+        },
+        "overlap.ar100": {
+          "pytorch": 0.6017857142857143,
+          "onnx_fp32": 0.6017857142857143,
+          "delta": 0.0,
+          "delta_percentage_points": 0.0
+        },
+        "overlap.ar50_100": {
+          "pytorch": 0.9464285714285714,
+          "onnx_fp32": 0.9464285714285714,
+          "delta": 0.0,
+          "delta_percentage_points": 0.0
+        },
+        "porosity.ap50_95": {
+          "pytorch": 0.12538522786023343,
+          "onnx_fp32": 0.12542223865351476,
+          "delta": 3.70107932813335e-05,
+          "delta_percentage_points": 0.00370107932813335
+        },
+        "porosity.ap50": {
+          "pytorch": 0.40284751004150965,
+          "onnx_fp32": 0.40267462461557213,
+          "delta": -0.000172885425937519,
+          "delta_percentage_points": -0.0172885425937519
+        },
+        "porosity.ar100": {
+          "pytorch": 0.2783618581907091,
+          "onnx_fp32": 0.278361858190709,
+          "delta": -5.551115123125783e-17,
+          "delta_percentage_points": -5.551115123125783e-15
+        },
+        "porosity.ar50_100": {
+          "pytorch": 0.6943765281173594,
+          "onnx_fp32": 0.6937652811735942,
+          "delta": -0.0006112469437652424,
+          "delta_percentage_points": -0.061124694376524236
+        },
+        "slag.ap50_95": {
+          "pytorch": 0.278479309835482,
+          "onnx_fp32": 0.27849690418479134,
+          "delta": 1.7594349309313362e-05,
+          "delta_percentage_points": 0.0017594349309313362
+        },
+        "slag.ap50": {
+          "pytorch": 0.6210675605527118,
+          "onnx_fp32": 0.6211201281255492,
+          "delta": 5.2567572837336485e-05,
+          "delta_percentage_points": 0.0052567572837336485
+        },
+        "slag.ar100": {
+          "pytorch": 0.46909492273730685,
+          "onnx_fp32": 0.46865342163355417,
+          "delta": -0.0004415011037526839,
+          "delta_percentage_points": -0.04415011037526839
+        },
+        "slag.ar50_100": {
+          "pytorch": 0.8940397350993378,
+          "onnx_fp32": 0.8940397350993378,
+          "delta": 0.0,
+          "delta_percentage_points": 0.0
+        },
+        "spatter.ap50_95": {
+          "pytorch": 0.13839990378098443,
+          "onnx_fp32": 0.13821574572542047,
+          "delta": -0.00018415805556395992,
+          "delta_percentage_points": -0.018415805556395992
+        },
+        "spatter.ap50": {
+          "pytorch": 0.3029154667476487,
+          "onnx_fp32": 0.3020394909902309,
+          "delta": -0.0008759757574177685,
+          "delta_percentage_points": -0.08759757574177685
+        },
+        "spatter.ar100": {
+          "pytorch": 0.4092307692307692,
+          "onnx_fp32": 0.4076923076923077,
+          "delta": -0.0015384615384614886,
+          "delta_percentage_points": -0.15384615384614886
+        },
+        "spatter.ar50_100": {
+          "pytorch": 0.7538461538461538,
+          "onnx_fp32": 0.7538461538461538,
+          "delta": 0.0,
+          "delta_percentage_points": 0.0
+        },
+        "undercut.ap50_95": {
+          "pytorch": 0.8423589204055412,
+          "onnx_fp32": 0.8422463694596004,
+          "delta": -0.0001125509459407592,
+          "delta_percentage_points": -0.01125509459407592
+        },
+        "undercut.ap50": {
+          "pytorch": 0.9875449153401452,
+          "onnx_fp32": 0.9874909478184704,
+          "delta": -5.3967521674858077e-05,
+          "delta_percentage_points": -0.005396752167485808
+        },
+        "undercut.ar100": {
+          "pytorch": 0.8909090909090909,
+          "onnx_fp32": 0.8909090909090909,
+          "delta": 0.0,
+          "delta_percentage_points": 0.0
+        },
+        "undercut.ar50_100": {
+          "pytorch": 1.0,
+          "onnx_fp32": 1.0,
+          "delta": 0.0,
+          "delta_percentage_points": 0.0
+        },
+        "weld.ap50_95": {
+          "pytorch": 0.8391205391513564,
+          "onnx_fp32": 0.8393609819972063,
+          "delta": 0.0002404428458498975,
+          "delta_percentage_points": 0.02404428458498975
+        },
+        "weld.ap50": {
+          "pytorch": 0.9818872002471881,
+          "onnx_fp32": 0.9822183669180693,
+          "delta": 0.0003311666708811778,
+          "delta_percentage_points": 0.03311666708811778
+        },
+        "weld.ar100": {
+          "pytorch": 0.8905660377358491,
+          "onnx_fp32": 0.8905660377358491,
+          "delta": 0.0,
+          "delta_percentage_points": 0.0
+        },
+        "weld.ar50_100": {
+          "pytorch": 1.0,
+          "onnx_fp32": 1.0,
+          "delta": 0.0,
+          "delta_percentage_points": 0.0
+        }
+      }
+    },
+    {
+      "run": "diagnostics/A3_b6_e300_s43",
+      "status": "passed",
+      "error": null,
+      "differences": {
+        "overall.ap50_95": {
+          "pytorch": 0.4518306293053766,
+          "onnx_fp32": 0.4516472943836083,
+          "delta": -0.0001833349217683078,
+          "delta_percentage_points": -0.01833349217683078
+        },
+        "overall.ap50": {
+          "pytorch": 0.6919851398000083,
+          "onnx_fp32": 0.692199240856235,
+          "delta": 0.00021410105622665654,
+          "delta_percentage_points": 0.021410105622665654
+        },
+        "overall.ar100": {
+          "pytorch": 0.5820198245552841,
+          "onnx_fp32": 0.5816486219903731,
+          "delta": -0.00037120256491096626,
+          "delta_percentage_points": -0.037120256491096626
+        },
+        "overall.ar50_100": {
+          "pytorch": 0.881529987497134,
+          "onnx_fp32": 0.8814281130065065,
+          "delta": -0.00010187449062748488,
+          "delta_percentage_points": -0.010187449062748488
+        },
+        "overlap.ap50_95": {
+          "pytorch": 0.4922320451792983,
+          "onnx_fp32": 0.49003185302428065,
+          "delta": -0.002200192155017655,
+          "delta_percentage_points": -0.2200192155017655
+        },
+        "overlap.ap50": {
+          "pytorch": 0.8786327231148259,
+          "onnx_fp32": 0.8791984939776263,
+          "delta": 0.0005657708628004077,
+          "delta_percentage_points": 0.05657708628004077
+        },
+        "overlap.ar100": {
+          "pytorch": 0.5678571428571428,
+          "onnx_fp32": 0.5660714285714287,
+          "delta": -0.0017857142857141683,
+          "delta_percentage_points": -0.17857142857141683
+        },
+        "overlap.ar50_100": {
+          "pytorch": 0.9285714285714286,
+          "onnx_fp32": 0.9285714285714286,
+          "delta": 0.0,
+          "delta_percentage_points": 0.0
+        },
+        "porosity.ap50_95": {
+          "pytorch": 0.12328484261386123,
+          "onnx_fp32": 0.12326115076092223,
+          "delta": -2.3691852939003444e-05,
+          "delta_percentage_points": -0.0023691852939003444
+        },
+        "porosity.ap50": {
+          "pytorch": 0.39826841797278906,
+          "onnx_fp32": 0.397813493995768,
+          "delta": -0.0004549239770210711,
+          "delta_percentage_points": -0.04549239770210711
+        },
+        "porosity.ar100": {
+          "pytorch": 0.2694987775061125,
+          "onnx_fp32": 0.26949877750611245,
+          "delta": -5.551115123125783e-17,
+          "delta_percentage_points": -5.551115123125783e-15
+        },
+        "porosity.ar50_100": {
+          "pytorch": 0.6925427872860636,
+          "onnx_fp32": 0.6919315403422983,
+          "delta": -0.0006112469437652424,
+          "delta_percentage_points": -0.061124694376524236
+        },
+        "slag.ap50_95": {
+          "pytorch": 0.2782527542917958,
+          "onnx_fp32": 0.27822275992417406,
+          "delta": -2.999436762174401e-05,
+          "delta_percentage_points": -0.002999436762174401
+        },
+        "slag.ap50": {
+          "pytorch": 0.619463600391168,
+          "onnx_fp32": 0.6194643512987951,
+          "delta": 7.509076270784121e-07,
+          "delta_percentage_points": 7.509076270784121e-05
+        },
+        "slag.ar100": {
+          "pytorch": 0.4750551876379691,
+          "onnx_fp32": 0.47461368653421643,
+          "delta": -0.0004415011037526839,
+          "delta_percentage_points": -0.04415011037526839
+        },
+        "slag.ar50_100": {
+          "pytorch": 0.8940397350993378,
+          "onnx_fp32": 0.8940397350993378,
+          "delta": 0.0,
+          "delta_percentage_points": 0.0
+        },
+        "spatter.ap50_95": {
+          "pytorch": 0.13789831887437634,
+          "onnx_fp32": 0.13783985677328753,
+          "delta": -5.846210108881311e-05,
+          "delta_percentage_points": -0.005846210108881311
+        },
+        "spatter.ap50": {
+          "pytorch": 0.301715130054713,
+          "onnx_fp32": 0.30165146508464175,
+          "delta": -6.366497007126437e-05,
+          "delta_percentage_points": -0.006366497007126437
+        },
+        "spatter.ar100": {
+          "pytorch": 0.42230769230769233,
+          "onnx_fp32": 0.42230769230769233,
+          "delta": 0.0,
+          "delta_percentage_points": 0.0
+        },
+        "spatter.ar50_100": {
+          "pytorch": 0.8,
+          "onnx_fp32": 0.8,
+          "delta": 0.0,
+          "delta_percentage_points": 0.0
+        },
+        "undercut.ap50_95": {
+          "pytorch": 0.8350363495441052,
+          "onnx_fp32": 0.8358784983169069,
+          "delta": 0.000842148772801643,
+          "delta_percentage_points": 0.0842148772801643
+        },
+        "undercut.ap50": {
+          "pytorch": 0.9629599341303299,
+          "onnx_fp32": 0.9639715851421041,
+          "delta": 0.0010116510117742505,
+          "delta_percentage_points": 0.10116510117742505
+        },
+        "undercut.ar100": {
+          "pytorch": 0.8753246753246753,
+          "onnx_fp32": 0.8753246753246753,
+          "delta": 0.0,
+          "delta_percentage_points": 0.0
+        },
+        "undercut.ar50_100": {
+          "pytorch": 0.974025974025974,
+          "onnx_fp32": 0.974025974025974,
+          "delta": 0.0,
+          "delta_percentage_points": 0.0
+        },
+        "weld.ap50_95": {
+          "pytorch": 0.8442794653288225,
+          "onnx_fp32": 0.8446496475020788,
+          "delta": 0.0003701821732563504,
+          "delta_percentage_points": 0.03701821732563504
+        },
+        "weld.ap50": {
+          "pytorch": 0.9908710331362242,
+          "onnx_fp32": 0.9910960556384742,
+          "delta": 0.00022502250225009401,
+          "delta_percentage_points": 0.0225022502250094
+        },
+        "weld.ar100": {
+          "pytorch": 0.8820754716981132,
+          "onnx_fp32": 0.8820754716981132,
+          "delta": 0.0,
+          "delta_percentage_points": 0.0
+        },
+        "weld.ar50_100": {
+          "pytorch": 1.0,
+          "onnx_fp32": 1.0,
+          "delta": 0.0,
+          "delta_percentage_points": 0.0
+        }
+      }
+    },
+    {
+      "run": "diagnostics/A3_b6_e300_s44",
+      "status": "passed",
+      "error": null,
+      "differences": {
+        "overall.ap50_95": {
+          "pytorch": 0.4445255389088084,
+          "onnx_fp32": 0.44478355974882067,
+          "delta": 0.0002580208400122519,
+          "delta_percentage_points": 0.02580208400122519
+        },
+        "overall.ap50": {
+          "pytorch": 0.6932704781485785,
+          "onnx_fp32": 0.6931744888838306,
+          "delta": -9.59892647478533e-05,
+          "delta_percentage_points": -0.00959892647478533
+        },
+        "overall.ar100": {
+          "pytorch": 0.5811146361177765,
+          "onnx_fp32": 0.5808940073451445,
+          "delta": -0.0002206287726319589,
+          "delta_percentage_points": -0.02206287726319589
+        },
+        "overall.ar50_100": {
+          "pytorch": 0.8871751106851399,
+          "onnx_fp32": 0.8871751106851399,
+          "delta": 0.0,
+          "delta_percentage_points": 0.0
+        },
+        "overlap.ap50_95": {
+          "pytorch": 0.4983838108235146,
+          "onnx_fp32": 0.49980301105594693,
+          "delta": 0.0014192002324323605,
+          "delta_percentage_points": 0.14192002324323605
+        },
+        "overlap.ap50": {
+          "pytorch": 0.9187546056510314,
+          "onnx_fp32": 0.9187546056510314,
+          "delta": 0.0,
+          "delta_percentage_points": 0.0
+        },
+        "overlap.ar100": {
+          "pytorch": 0.5589285714285714,
+          "onnx_fp32": 0.5589285714285714,
+          "delta": 0.0,
+          "delta_percentage_points": 0.0
+        },
+        "overlap.ar50_100": {
+          "pytorch": 0.9464285714285714,
+          "onnx_fp32": 0.9464285714285714,
+          "delta": 0.0,
+          "delta_percentage_points": 0.0
+        },
+        "porosity.ap50_95": {
+          "pytorch": 0.1193208131796594,
+          "onnx_fp32": 0.11929823327513069,
+          "delta": -2.2579904528710615e-05,
+          "delta_percentage_points": -0.0022579904528710615
+        },
+        "porosity.ap50": {
+          "pytorch": 0.39059466185819114,
+          "onnx_fp32": 0.390241853389289,
+          "delta": -0.0003528084689021216,
+          "delta_percentage_points": -0.03528084689021216
+        },
+        "porosity.ar100": {
+          "pytorch": 0.27622249388753056,
+          "onnx_fp32": 0.2762836185819071,
+          "delta": 6.112469437652424e-05,
+          "delta_percentage_points": 0.0061124694376524236
+        },
+        "porosity.ar50_100": {
+          "pytorch": 0.6931540342298288,
+          "onnx_fp32": 0.6931540342298288,
+          "delta": 0.0,
+          "delta_percentage_points": 0.0
+        },
+        "slag.ap50_95": {
+          "pytorch": 0.27513022651009217,
+          "onnx_fp32": 0.27511299089159164,
+          "delta": -1.72356185005329e-05,
+          "delta_percentage_points": -0.00172356185005329
+        },
+        "slag.ap50": {
+          "pytorch": 0.6138963050975635,
+          "onnx_fp32": 0.6138723192331459,
+          "delta": -2.3985864417652714e-05,
+          "delta_percentage_points": -0.0023985864417652714
+        },
+        "slag.ar100": {
+          "pytorch": 0.46556291390728466,
+          "onnx_fp32": 0.465121412803532,
+          "delta": -0.0004415011037526839,
+          "delta_percentage_points": -0.04415011037526839
+        },
+        "slag.ar50_100": {
+          "pytorch": 0.8852097130242825,
+          "onnx_fp32": 0.8852097130242825,
+          "delta": 0.0,
+          "delta_percentage_points": 0.0
+        },
+        "spatter.ap50_95": {
+          "pytorch": 0.10971130258333388,
+          "onnx_fp32": 0.10954287840153674,
+          "delta": -0.00016842418179713325,
+          "delta_percentage_points": -0.016842418179713325
+        },
+        "spatter.ap50": {
+          "pytorch": 0.26391250903866514,
+          "onnx_fp32": 0.2634383402807471,
+          "delta": -0.0004741687579180587,
+          "delta_percentage_points": -0.04741687579180587
+        },
+        "spatter.ar100": {
+          "pytorch": 0.4207692307692308,
+          "onnx_fp32": 0.4207692307692308,
+          "delta": 0.0,
+          "delta_percentage_points": 0.0
+        },
+        "spatter.ar50_100": {
+          "pytorch": 0.8076923076923077,
+          "onnx_fp32": 0.8076923076923077,
+          "delta": 0.0,
+          "delta_percentage_points": 0.0
+        },
+        "undercut.ap50_95": {
+          "pytorch": 0.8521269072238582,
+          "onnx_fp32": 0.8524226028615597,
+          "delta": 0.00029569563770148743,
+          "delta_percentage_points": 0.029569563770148743
+        },
+        "undercut.ap50": {
+          "pytorch": 0.9915336548506886,
+          "onnx_fp32": 0.9918086823534389,
+          "delta": 0.0002750275027503246,
+          "delta_percentage_points": 0.02750275027503246
+        },
+        "undercut.ar100": {
+          "pytorch": 0.8935064935064935,
+          "onnx_fp32": 0.8935064935064935,
+          "delta": 0.0,
+          "delta_percentage_points": 0.0
+        },
+        "undercut.ar50_100": {
+          "pytorch": 1.0,
+          "onnx_fp32": 1.0,
+          "delta": 0.0,
+          "delta_percentage_points": 0.0
+        },
+        "weld.ap50_95": {
+          "pytorch": 0.8124801731323921,
+          "onnx_fp32": 0.8125216420071578,
+          "delta": 4.146887476574879e-05,
+          "delta_percentage_points": 0.004146887476574879
+        },
+        "weld.ap50": {
+          "pytorch": 0.9809311323953315,
+          "onnx_fp32": 0.9809311323953315,
+          "delta": 0.0,
+          "delta_percentage_points": 0.0
+        },
+        "weld.ar100": {
+          "pytorch": 0.8716981132075473,
+          "onnx_fp32": 0.8707547169811323,
+          "delta": -0.0009433962264150386,
+          "delta_percentage_points": -0.09433962264150386
+        },
+        "weld.ar50_100": {
+          "pytorch": 0.9905660377358491,
+          "onnx_fp32": 0.9905660377358491,
+          "delta": 0.0,
+          "delta_percentage_points": 0.0
+        }
+      }
+    }
+  ],
+  "records": [
+    {
+      "run": "A6_s42",
+      "experiment": "A6",
+      "seed": 42,
+      "backend": "onnxruntime",
+      "precision": "fp32",
+      "returncode": 0,
+      "reused_seed42": true,
+      "metrics": {
+        "ap50_95": 0.4970977885428772,
+        "ap50": 0.7111521528649051,
+        "ar100": 0.6273041143357646,
+        "ar50_100": 0.9076316733042878
+      },
+      "per_class": {
+        "overlap": {
+          "category_id": 0,
+          "val_boxes": 112,
+          "ap50_95": 0.5129757842901758,
+          "ap50": 0.8509848012794243,
+          "ar100": 0.6357142857142857,
+          "ar50_100": 0.9642857142857143,
+          "recall_at_p90": 0.75,
+          "miss_rate_at_fppi1": 0.0535714285714286,
+          "score_at_fppi1": 0.038031041622161865
+        },
+        "porosity": {
+          "category_id": 1,
+          "val_boxes": 1636,
+          "ap50_95": 0.14771577004975547,
+          "ap50": 0.461993869159218,
+          "ar100": 0.26729828850855747,
+          "ar50_100": 0.7017114914425427,
+          "recall_at_p90": 0.11,
+          "miss_rate_at_fppi1": 0.6045232273838631,
+          "score_at_fppi1": 0.5634215474128723
+        },
+        "slag": {
+          "category_id": 2,
+          "val_boxes": 453,
+          "ap50_95": 0.2831343205143967,
+          "ap50": 0.6309850599744905,
+          "ar100": 0.45298013245033114,
+          "ar50_100": 0.9028697571743929,
+          "recall_at_p90": 0.3,
+          "miss_rate_at_fppi1": 0.3156732891832229,
+          "score_at_fppi1": 0.43514037132263184
+        },
+        "spatter": {
+          "category_id": 3,
+          "val_boxes": 130,
+          "ap50_95": 0.13375060204913095,
+          "ap50": 0.32313253844479817,
+          "ar100": 0.4776923076923077,
+          "ar50_100": 0.8769230769230769,
+          "recall_at_p90": 0.04,
+          "miss_rate_at_fppi1": 0.3846153846153846,
+          "score_at_fppi1": 0.35383713245391846
+        },
+        "undercut": {
+          "category_id": 4,
+          "val_boxes": 77,
+          "ap50_95": 0.9450022407070239,
+          "ap50": 1.0,
+          "ar100": 0.9584415584415582,
+          "ar50_100": 1.0,
+          "recall_at_p90": 1.0,
+          "miss_rate_at_fppi1": 0.0,
+          "score_at_fppi1": 0.017720162868499756
+        },
+        "weld": {
+          "category_id": 5,
+          "val_boxes": 106,
+          "ap50_95": 0.9600080136467802,
+          "ap50": 0.9998166483314999,
+          "ar100": 0.9716981132075471,
+          "ar50_100": 1.0,
+          "recall_at_p90": 1.0,
+          "miss_rate_at_fppi1": 0.0,
+          "score_at_fppi1": 0.02544236183166504
+        }
+      },
+      "reference_best_fp32": {
+        "ap50_95": 0.4971357676744816,
+        "ap50": 0.711063488853697,
+        "ar100": 0.6274895521889708,
+        "ar50_100": 0.9075297988136602
+      },
+      "delta_vs_best_fp32_pp": -0.003797913160441535,
+      "metrics_sha256": "1659163309fc609e094447a2180514f71215a07204777142189e823cd72951b2",
+      "latency": {
+        "mean_ms": 18.285718742214765,
+        "p95_ms": 18.390779447508976,
+        "fps": 54.687486671846294,
+        "nvml_peak_mib": 1516.0,
+        "nvml_status": "measured",
+        "nvml_sample_count": 1036,
+        "gpu_memory_mb": 1516.0,
+        "scope": "preloaded device I/O -> engine execution and synchronization; excludes H2D/D2H and preprocessing",
+        "engine_mib": 162.79464054107666,
+        "warmup": 50,
+        "runs": 300
+      },
+      "build": null
+    },
+    {
+      "run": "A6_s42",
+      "experiment": "A6",
+      "seed": 42,
+      "backend": "tensorrt",
+      "precision": "fp16",
+      "returncode": 0,
+      "reused_seed42": true,
+      "metrics": {
+        "ap50_95": 0.49401463072941254,
+        "ap50": 0.7080635578326113,
+        "ar100": 0.6237798919699266,
+        "ar50_100": 0.903553583298236
+      },
+      "per_class": {
+        "overlap": {
+          "category_id": 0,
+          "val_boxes": 112,
+          "ap50_95": 0.5063871829906865,
+          "ap50": 0.8490160414300885,
+          "ar100": 0.6321428571428571,
+          "ar50_100": 0.9642857142857143,
+          "recall_at_p90": 0.75,
+          "miss_rate_at_fppi1": 0.0535714285714286,
+          "score_at_fppi1": 0.0379638671875
+        },
+        "porosity": {
+          "category_id": 1,
+          "val_boxes": 1636,
+          "ap50_95": 0.14327600520928205,
+          "ap50": 0.45229595510413184,
+          "ar100": 0.2613691931540342,
+          "ar50_100": 0.6937652811735942,
+          "recall_at_p90": 0.11,
+          "miss_rate_at_fppi1": 0.6161369193154034,
+          "score_at_fppi1": 0.56689453125
+        },
+        "slag": {
+          "category_id": 2,
+          "val_boxes": 453,
+          "ap50_95": 0.2774904902592309,
+          "ap50": 0.6238548066902674,
+          "ar100": 0.44370860927152317,
+          "ar50_100": 0.8940397350993378,
+          "recall_at_p90": 0.29,
+          "miss_rate_at_fppi1": 0.32671081677704195,
+          "score_at_fppi1": 0.435791015625
+        },
+        "spatter": {
+          "category_id": 3,
+          "val_boxes": 130,
+          "ap50_95": 0.13226456689865343,
+          "ap50": 0.3234913010066522,
+          "ar100": 0.47307692307692306,
+          "ar50_100": 0.8692307692307693,
+          "recall_at_p90": 0.04,
+          "miss_rate_at_fppi1": 0.3769230769230769,
+          "score_at_fppi1": 0.3544921875
+        },
+        "undercut": {
+          "category_id": 4,
+          "val_boxes": 77,
+          "ap50_95": 0.9437807522854779,
+          "ap50": 1.0,
+          "ar100": 0.9597402597402596,
+          "ar50_100": 1.0,
+          "recall_at_p90": 1.0,
+          "miss_rate_at_fppi1": 0.0,
+          "score_at_fppi1": 0.0177764892578125
+        },
+        "weld": {
+          "category_id": 5,
+          "val_boxes": 106,
+          "ap50_95": 0.9608887867331442,
+          "ap50": 0.999723242764528,
+          "ar100": 0.9726415094339623,
+          "ar50_100": 1.0,
+          "recall_at_p90": 1.0,
+          "miss_rate_at_fppi1": 0.0,
+          "score_at_fppi1": 0.025665283203125
+        }
+      },
+      "reference_best_fp32": {
+        "ap50_95": 0.4971357676744816,
+        "ap50": 0.711063488853697,
+        "ar100": 0.6274895521889708,
+        "ar50_100": 0.9075297988136602
+      },
+      "delta_vs_best_fp32_pp": -0.31211369450690474,
+      "metrics_sha256": "278f0e6e2dc3287d64c62ca8834a46f1a4a095d70eca3c227c8f9c75f30c3f39",
+      "latency": {
+        "mean_ms": 3.6741474041870483,
+        "p95_ms": 3.72546591097489,
+        "fps": 272.17198712833425,
+        "nvml_peak_mib": 814.0,
+        "nvml_status": "measured",
+        "nvml_sample_count": 208,
+        "gpu_memory_mb": 814.0,
+        "scope": "preloaded device I/O -> engine execution and synchronization; excludes H2D/D2H and preprocessing",
+        "engine_mib": 89.00154495239258,
+        "warmup": 50,
+        "runs": 300
+      },
+      "build": {
+        "engine_mb": 89.00154495239258,
+        "layers_total": 280,
+        "layers_not_int8": null,
+        "engine_sha256": "e4be4d9aec813297bc87e0bc9472b669846f171049b05d5188974d7d9099a8a2",
+        "onnx_sha256": "e8f7b52aa2808fe44f8a9c14d58450a9afc1a939d6aed2e0e8ddf28a3526da3a",
+        "build_seconds": 128.98411774635315,
+        "tensorrt": "10.13.3.9"
+      }
+    },
+    {
+      "run": "A6_s42",
+      "experiment": "A6",
+      "seed": 42,
+      "backend": "tensorrt",
+      "precision": "int8",
+      "returncode": 0,
+      "reused_seed42": true,
+      "metrics": {
+        "ap50_95": 0.4963938291447093,
+        "ap50": 0.7091092417689833,
+        "ar100": 0.627318202197006,
+        "ar50_100": 0.9033752847755666
+      },
+      "per_class": {
+        "overlap": {
+          "category_id": 0,
+          "val_boxes": 112,
+          "ap50_95": 0.5139809803102984,
+          "ap50": 0.8546824380104074,
+          "ar100": 0.6428571428571429,
+          "ar50_100": 0.9642857142857143,
+          "recall_at_p90": 0.75,
+          "miss_rate_at_fppi1": 0.0535714285714286,
+          "score_at_fppi1": 0.0394287109375
+        },
+        "porosity": {
+          "category_id": 1,
+          "val_boxes": 1636,
+          "ap50_95": 0.1442923356272426,
+          "ap50": 0.45349925972890975,
+          "ar100": 0.26399755501222494,
+          "ar50_100": 0.6937652811735942,
+          "recall_at_p90": 0.09,
+          "miss_rate_at_fppi1": 0.617359413202934,
+          "score_at_fppi1": 0.55322265625
+        },
+        "slag": {
+          "category_id": 2,
+          "val_boxes": 453,
+          "ap50_95": 0.28100460208849515,
+          "ap50": 0.6285194852013462,
+          "ar100": 0.4452538631346578,
+          "ar50_100": 0.9006622516556292,
+          "recall_at_p90": 0.28,
+          "miss_rate_at_fppi1": 0.3068432671081678,
+          "score_at_fppi1": 0.44091796875
+        },
+        "spatter": {
+          "category_id": 3,
+          "val_boxes": 130,
+          "ap50_95": 0.1404866300020999,
+          "ap50": 0.31804680029098464,
+          "ar100": 0.4815384615384615,
+          "ar50_100": 0.8615384615384616,
+          "recall_at_p90": 0.0,
+          "miss_rate_at_fppi1": 0.3769230769230769,
+          "score_at_fppi1": 0.353271484375
+        },
+        "undercut": {
+          "category_id": 4,
+          "val_boxes": 77,
+          "ap50_95": 0.9422257151773343,
+          "ap50": 1.0,
+          "ar100": 0.9623376623376622,
+          "ar50_100": 1.0,
+          "recall_at_p90": 1.0,
+          "miss_rate_at_fppi1": 0.0,
+          "score_at_fppi1": 0.0182342529296875
+        },
+        "weld": {
+          "category_id": 5,
+          "val_boxes": 106,
+          "ap50_95": 0.9563727116627857,
+          "ap50": 0.9999074673822522,
+          "ar100": 0.9679245283018869,
+          "ar50_100": 1.0,
+          "recall_at_p90": 1.0,
+          "miss_rate_at_fppi1": 0.0,
+          "score_at_fppi1": 0.0256195068359375
+        }
+      },
+      "reference_best_fp32": {
+        "ap50_95": 0.4971357676744816,
+        "ap50": 0.711063488853697,
+        "ar100": 0.6274895521889708,
+        "ar50_100": 0.9075297988136602
+      },
+      "delta_vs_best_fp32_pp": -0.07419385297722791,
+      "metrics_sha256": "a24bf49ed74a9db88a1d887d16be0a66dbc999d91b51a92662ca96aca10f079b",
+      "latency": {
+        "mean_ms": 2.499381809417779,
+        "p95_ms": 2.506836620159447,
+        "fps": 400.0989349574189,
+        "nvml_peak_mib": 724.0,
+        "nvml_status": "measured",
+        "nvml_sample_count": 143,
+        "gpu_memory_mb": 724.0,
+        "scope": "preloaded device I/O -> engine execution and synchronization; excludes H2D/D2H and preprocessing",
+        "engine_mib": 58.3628044128418,
+        "warmup": 50,
+        "runs": 300
+      },
+      "build": {
+        "engine_mb": 58.3628044128418,
+        "layers_total": 286,
+        "layers_not_int8": 181,
+        "engine_sha256": "08293beec3a45581e8c536dd5fb7177fe9946820f895cc3abcb44e0bf5f50e55",
+        "onnx_sha256": "e8f7b52aa2808fe44f8a9c14d58450a9afc1a939d6aed2e0e8ddf28a3526da3a",
+        "build_seconds": 548.7941062450409,
+        "tensorrt": "10.13.3.9"
+      }
+    },
+    {
+      "run": "A6_s43",
+      "experiment": "A6",
+      "seed": 43,
+      "backend": "onnxruntime",
+      "precision": "fp32",
+      "returncode": 1,
+      "reused_seed42": false,
+      "metrics": {
+        "ap50_95": 0.5007696955853621,
+        "ap50": 0.7041508860505855,
+        "ar100": 0.6270089135533398,
+        "ar50_100": 0.8980310539781629
+      },
+      "per_class": {
+        "overlap": {
+          "category_id": 0,
+          "val_boxes": 112,
+          "ap50_95": 0.5401260149826023,
+          "ap50": 0.8631738605293257,
+          "ar100": 0.6508928571428572,
+          "ar50_100": 0.9821428571428571,
+          "recall_at_p90": 0.75,
+          "miss_rate_at_fppi1": 0.0714285714285714,
+          "score_at_fppi1": 0.04359215497970581
+        },
+        "porosity": {
+          "category_id": 1,
+          "val_boxes": 1636,
+          "ap50_95": 0.13554130436865755,
+          "ap50": 0.4252299045221143,
+          "ar100": 0.26320293398533,
+          "ar50_100": 0.6833740831295844,
+          "recall_at_p90": 0.04,
+          "miss_rate_at_fppi1": 0.6460880195599021,
+          "score_at_fppi1": 0.574888288974762
+        },
+        "slag": {
+          "category_id": 2,
+          "val_boxes": 453,
+          "ap50_95": 0.2869441738865013,
+          "ap50": 0.6411176723880276,
+          "ar100": 0.4596026490066225,
+          "ar50_100": 0.9072847682119205,
+          "recall_at_p90": 0.36,
+          "miss_rate_at_fppi1": 0.3112582781456954,
+          "score_at_fppi1": 0.43624627590179443
+        },
+        "spatter": {
+          "category_id": 3,
+          "val_boxes": 130,
+          "ap50_95": 0.15689790295310577,
+          "ap50": 0.3107405327262431,
+          "ar100": 0.47307692307692306,
+          "ar50_100": 0.8153846153846154,
+          "recall_at_p90": 0.07,
+          "miss_rate_at_fppi1": 0.39230769230769236,
+          "score_at_fppi1": 0.35477495193481445
+        },
+        "undercut": {
+          "category_id": 4,
+          "val_boxes": 77,
+          "ap50_95": 0.938406723584617,
+          "ap50": 0.9909355641446497,
+          "ar100": 0.9558441558441558,
+          "ar50_100": 1.0,
+          "recall_at_p90": 1.0,
+          "miss_rate_at_fppi1": 0.0,
+          "score_at_fppi1": 0.01873302459716797
+        },
+        "weld": {
+          "category_id": 5,
+          "val_boxes": 106,
+          "ap50_95": 0.9467020537366886,
+          "ap50": 0.9937077819931524,
+          "ar100": 0.959433962264151,
+          "ar50_100": 1.0,
+          "recall_at_p90": 1.0,
+          "miss_rate_at_fppi1": 0.0,
+          "score_at_fppi1": 0.02465057373046875
+        }
+      },
+      "reference_best_fp32": {
+        "ap50_95": 0.5016740134632116,
+        "ap50": 0.7055903438422239,
+        "ar100": 0.6272073640278534,
+        "ar50_100": 0.898234802959418
+      },
+      "delta_vs_best_fp32_pp": -0.09043178778495031,
+      "metrics_sha256": "c73ba91a0d5a3ff2e4a787977bb6c3c072303dd981cf52ce67b06deef6a08b5e",
+      "latency": null,
+      "build": null
+    },
+    {
+      "run": "A6_s44",
+      "experiment": "A6",
+      "seed": 44,
+      "backend": "onnxruntime",
+      "precision": "fp32",
+      "returncode": 0,
+      "reused_seed42": false,
+      "metrics": {
+        "ap50_95": 0.5023068192929709,
+        "ap50": 0.701794281209112,
+        "ar100": 0.6313201571249528,
+        "ar50_100": 0.8990702222200871
+      },
+      "per_class": {
+        "overlap": {
+          "category_id": 0,
+          "val_boxes": 112,
+          "ap50_95": 0.555890895193496,
+          "ap50": 0.877895233508008,
+          "ar100": 0.6946428571428572,
+          "ar50_100": 0.9821428571428571,
+          "recall_at_p90": 0.78,
+          "miss_rate_at_fppi1": 0.0357142857142857,
+          "score_at_fppi1": 0.03290659189224243
+        },
+        "porosity": {
+          "category_id": 1,
+          "val_boxes": 1636,
+          "ap50_95": 0.13333557035727087,
+          "ap50": 0.40596345618629454,
+          "ar100": 0.25201711491442536,
+          "ar50_100": 0.6534229828850856,
+          "recall_at_p90": 0.01,
+          "miss_rate_at_fppi1": 0.656479217603912,
+          "score_at_fppi1": 0.5996554493904114
+        },
+        "slag": {
+          "category_id": 2,
+          "val_boxes": 453,
+          "ap50_95": 0.285261584443579,
+          "ap50": 0.6220801328028271,
+          "ar100": 0.4549668874172186,
+          "ar50_100": 0.8896247240618101,
+          "recall_at_p90": 0.14,
+          "miss_rate_at_fppi1": 0.3112582781456954,
+          "score_at_fppi1": 0.41131335496902466
+        },
+        "spatter": {
+          "category_id": 3,
+          "val_boxes": 130,
+          "ap50_95": 0.14467772599977058,
+          "ap50": 0.31023240945255437,
+          "ar100": 0.47384615384615386,
+          "ar50_100": 0.8692307692307693,
+          "recall_at_p90": 0.0,
+          "miss_rate_at_fppi1": 0.39230769230769236,
+          "score_at_fppi1": 0.3164861798286438
+        },
+        "undercut": {
+          "category_id": 4,
+          "val_boxes": 77,
+          "ap50_95": 0.948420039868662,
+          "ap50": 0.9994986840456198,
+          "ar100": 0.9558441558441558,
+          "ar50_100": 1.0,
+          "recall_at_p90": 1.0,
+          "miss_rate_at_fppi1": 0.0,
+          "score_at_fppi1": 0.01465308666229248
+        },
+        "weld": {
+          "category_id": 5,
+          "val_boxes": 106,
+          "ap50_95": 0.9462550998950474,
+          "ap50": 0.9950957712593688,
+          "ar100": 0.9566037735849058,
+          "ar50_100": 1.0,
+          "recall_at_p90": 1.0,
+          "miss_rate_at_fppi1": 0.0,
+          "score_at_fppi1": 0.02213001251220703
+        }
+      },
+      "reference_best_fp32": {
+        "ap50_95": 0.5022035755242228,
+        "ap50": 0.7016683898535165,
+        "ar100": 0.631232428120993,
+        "ar50_100": 0.8990702222200871
+      },
+      "delta_vs_best_fp32_pp": 0.010324376874815133,
+      "metrics_sha256": "02a3cd82e42c41f6b203063e366e2b42c7239dff7e482ef9a9c0c7940886781d",
+      "latency": {
+        "mean_ms": 18.325683004610863,
+        "p95_ms": 18.398762465221807,
+        "fps": 54.568225356096875,
+        "nvml_peak_mib": 1516.0,
+        "nvml_status": "measured",
+        "nvml_sample_count": 1025,
+        "gpu_memory_mb": 1516.0,
+        "scope": "preloaded device I/O -> engine execution and synchronization; excludes H2D/D2H and preprocessing",
+        "engine_mib": 162.79464054107666,
+        "warmup": 50,
+        "runs": 300
+      },
+      "build": null
+    },
+    {
+      "run": "A6_s44",
+      "experiment": "A6",
+      "seed": 44,
+      "backend": "tensorrt",
+      "precision": "fp16",
+      "returncode": 0,
+      "reused_seed42": false,
+      "metrics": {
+        "ap50_95": 0.5000033817873226,
+        "ap50": 0.7028144822495177,
+        "ar100": 0.6296738750757931,
+        "ar50_100": 0.9013710184084137
+      },
+      "per_class": {
+        "overlap": {
+          "category_id": 0,
+          "val_boxes": 112,
+          "ap50_95": 0.5508294606295991,
+          "ap50": 0.8771649304144513,
+          "ar100": 0.6875,
+          "ar50_100": 0.9821428571428571,
+          "recall_at_p90": 0.78,
+          "miss_rate_at_fppi1": 0.0357142857142857,
+          "score_at_fppi1": 0.032958984375
+        },
+        "porosity": {
+          "category_id": 1,
+          "val_boxes": 1636,
+          "ap50_95": 0.13049952443302082,
+          "ap50": 0.40824746762176817,
+          "ar100": 0.2487163814180929,
+          "ar50_100": 0.6595354523227384,
+          "recall_at_p90": 0.0,
+          "miss_rate_at_fppi1": 0.6552567237163814,
+          "score_at_fppi1": 0.59814453125
+        },
+        "slag": {
+          "category_id": 2,
+          "val_boxes": 453,
+          "ap50_95": 0.2810090076901632,
+          "ap50": 0.621442298390771,
+          "ar100": 0.4538631346578367,
+          "ar50_100": 0.8896247240618101,
+          "recall_at_p90": 0.18,
+          "miss_rate_at_fppi1": 0.3156732891832229,
+          "score_at_fppi1": 0.411376953125
+        },
+        "spatter": {
+          "category_id": 3,
+          "val_boxes": 130,
+          "ap50_95": 0.14825448445139527,
+          "ap50": 0.31543774176512784,
+          "ar100": 0.48,
+          "ar50_100": 0.8769230769230769,
+          "recall_at_p90": 0.0,
+          "miss_rate_at_fppi1": 0.3846153846153846,
+          "score_at_fppi1": 0.317626953125
+        },
+        "undercut": {
+          "category_id": 4,
+          "val_boxes": 77,
+          "ap50_95": 0.9445649031961245,
+          "ap50": 0.9994986840456198,
+          "ar100": 0.9532467532467532,
+          "ar50_100": 1.0,
+          "recall_at_p90": 1.0,
+          "miss_rate_at_fppi1": 0.0,
+          "score_at_fppi1": 0.0147247314453125
+        },
+        "weld": {
+          "category_id": 5,
+          "val_boxes": 106,
+          "ap50_95": 0.9448629103236326,
+          "ap50": 0.9950957712593688,
+          "ar100": 0.9547169811320755,
+          "ar50_100": 1.0,
+          "recall_at_p90": 1.0,
+          "miss_rate_at_fppi1": 0.0,
+          "score_at_fppi1": 0.0222930908203125
+        }
+      },
+      "reference_best_fp32": {
+        "ap50_95": 0.5022035755242228,
+        "ap50": 0.7016683898535165,
+        "ar100": 0.631232428120993,
+        "ar50_100": 0.8990702222200871
+      },
+      "delta_vs_best_fp32_pp": -0.2200193736900169,
+      "metrics_sha256": "1f721e61539733c5527f07b8be7b92d2e1ec5daf5179ccfbf833190695d40762",
+      "latency": {
+        "mean_ms": 3.6687374871689826,
+        "p95_ms": 3.7285000376868993,
+        "fps": 272.57333169718277,
+        "nvml_peak_mib": 814.0,
+        "nvml_status": "measured",
+        "nvml_sample_count": 209,
+        "gpu_memory_mb": 814.0,
+        "scope": "preloaded device I/O -> engine execution and synchronization; excludes H2D/D2H and preprocessing",
+        "engine_mib": 89.07489395141602,
+        "warmup": 50,
+        "runs": 300
+      },
+      "build": {
+        "engine_mb": 89.07489395141602,
+        "layers_total": 280,
+        "layers_not_int8": null,
+        "engine_sha256": "1a445d7f84d618325cd3db1c19119855aeac0831670ec75a1384744e872c2f29",
+        "onnx_sha256": "eae970b5a6da251f1459f11e2398f531eab841d25829e9448912153b3a002198",
+        "build_seconds": 126.62367677688599,
+        "tensorrt": "10.13.3.9"
+      }
+    },
+    {
+      "run": "A6_s44",
+      "experiment": "A6",
+      "seed": 44,
+      "backend": "tensorrt",
+      "precision": "int8",
+      "returncode": 0,
+      "reused_seed42": false,
+      "metrics": {
+        "ap50_95": 0.5034571289684371,
+        "ap50": 0.705981318991123,
+        "ar100": 0.6329011033697645,
+        "ar50_100": 0.8966865588206202
+      },
+      "per_class": {
+        "overlap": {
+          "category_id": 0,
+          "val_boxes": 112,
+          "ap50_95": 0.5550984295374035,
+          "ap50": 0.8722638052079562,
+          "ar100": 0.6874999999999999,
+          "ar50_100": 0.9464285714285714,
+          "recall_at_p90": 0.78,
+          "miss_rate_at_fppi1": 0.0535714285714286,
+          "score_at_fppi1": 0.0343017578125
+        },
+        "porosity": {
+          "category_id": 1,
+          "val_boxes": 1636,
+          "ap50_95": 0.13557589492694516,
+          "ap50": 0.41504495338981756,
+          "ar100": 0.2523838630806846,
+          "ar50_100": 0.6583129584352079,
+          "recall_at_p90": 0.04,
+          "miss_rate_at_fppi1": 0.6381418092909535,
+          "score_at_fppi1": 0.5791015625
+        },
+        "slag": {
+          "category_id": 2,
+          "val_boxes": 453,
+          "ap50_95": 0.28832614704660375,
+          "ap50": 0.6383172478042952,
+          "ar100": 0.46490066225165555,
+          "ar50_100": 0.8984547461368654,
+          "recall_at_p90": 0.25,
+          "miss_rate_at_fppi1": 0.30022075055187636,
+          "score_at_fppi1": 0.411376953125
+        },
+        "spatter": {
+          "category_id": 3,
+          "val_boxes": 130,
+          "ap50_95": 0.15038269483172384,
+          "ap50": 0.31557491962193257,
+          "ar100": 0.47923076923076924,
+          "ar50_100": 0.8769230769230769,
+          "recall_at_p90": 0.0,
+          "miss_rate_at_fppi1": 0.3846153846153846,
+          "score_at_fppi1": 0.312255859375
+        },
+        "undercut": {
+          "category_id": 4,
+          "val_boxes": 77,
+          "ap50_95": 0.9459072858923588,
+          "ap50": 0.9994986840456198,
+          "ar100": 0.9558441558441558,
+          "ar50_100": 1.0,
+          "recall_at_p90": 1.0,
+          "miss_rate_at_fppi1": 0.0,
+          "score_at_fppi1": 0.014556884765625
+        },
+        "weld": {
+          "category_id": 5,
+          "val_boxes": 106,
+          "ap50_95": 0.9454523215755871,
+          "ap50": 0.9951883038771164,
+          "ar100": 0.9575471698113207,
+          "ar50_100": 1.0,
+          "recall_at_p90": 1.0,
+          "miss_rate_at_fppi1": 0.0,
+          "score_at_fppi1": 0.0225830078125
+        }
+      },
+      "reference_best_fp32": {
+        "ap50_95": 0.5022035755242228,
+        "ap50": 0.7016683898535165,
+        "ar100": 0.631232428120993,
+        "ar50_100": 0.8990702222200871
+      },
+      "delta_vs_best_fp32_pp": 0.12535534442142948,
+      "metrics_sha256": "eded018a7403750bc1b9b0fed4e1fe8fd8a758c9e5ff633595c5baf0d45bd066",
+      "latency": {
+        "mean_ms": 2.784088534923891,
+        "p95_ms": 3.1800857977941632,
+        "fps": 359.1839797678478,
+        "nvml_peak_mib": 726.0,
+        "nvml_status": "measured",
+        "nvml_sample_count": 155,
+        "gpu_memory_mb": 726.0,
+        "scope": "preloaded device I/O -> engine execution and synchronization; excludes H2D/D2H and preprocessing",
+        "engine_mib": 58.289005279541016,
+        "warmup": 50,
+        "runs": 300
+      },
+      "build": {
+        "engine_mb": 58.289005279541016,
+        "layers_total": 286,
+        "layers_not_int8": 181,
+        "engine_sha256": "4045814b6b4d67d3e6080ec88679e2947fc4699941c343c07d5af70652942aab",
+        "onnx_sha256": "eae970b5a6da251f1459f11e2398f531eab841d25829e9448912153b3a002198",
+        "build_seconds": 550.4637560844421,
+        "tensorrt": "10.13.3.9"
+      }
+    },
+    {
+      "run": "diagnostics/A3_b6_e300_s42",
+      "experiment": "A3",
+      "seed": 42,
+      "backend": "onnxruntime",
+      "precision": "fp32",
+      "returncode": 0,
+      "reused_seed42": true,
+      "metrics": {
+        "ap50_95": 0.4576457321290381,
+        "ap50": 0.697586714331737,
+        "ar100": 0.5896614050745375,
+        "ar50_100": 0.8813466235912761
+      },
+      "per_class": {
+        "overlap": {
+          "category_id": 0,
+          "val_boxes": 112,
+          "ap50_95": 0.5221321527536952,
+          "ap50": 0.8899767275225302,
+          "ar100": 0.6017857142857143,
+          "ar50_100": 0.9464285714285714,
+          "recall_at_p90": 0.8300000000000001,
+          "miss_rate_at_fppi1": 0.0535714285714286,
+          "score_at_fppi1": 0.0010005831718444824
+        },
+        "porosity": {
+          "category_id": 1,
+          "val_boxes": 1636,
+          "ap50_95": 0.12542223865351476,
+          "ap50": 0.40267462461557213,
+          "ar100": 0.278361858190709,
+          "ar50_100": 0.6937652811735942,
+          "recall_at_p90": 0.03,
+          "miss_rate_at_fppi1": 0.6815403422982885,
+          "score_at_fppi1": 0.3408598303794861
+        },
+        "slag": {
+          "category_id": 2,
+          "val_boxes": 453,
+          "ap50_95": 0.27849690418479134,
+          "ap50": 0.6211201281255492,
+          "ar100": 0.46865342163355417,
+          "ar50_100": 0.8940397350993378,
+          "recall_at_p90": 0.22,
+          "miss_rate_at_fppi1": 0.3200883002207505,
+          "score_at_fppi1": 0.09200704097747803
+        },
+        "spatter": {
+          "category_id": 3,
+          "val_boxes": 130,
+          "ap50_95": 0.13821574572542047,
+          "ap50": 0.3020394909902309,
+          "ar100": 0.4076923076923077,
+          "ar50_100": 0.7538461538461538,
+          "recall_at_p90": 0.02,
+          "miss_rate_at_fppi1": 0.4538461538461539,
+          "score_at_fppi1": 0.02683347463607788
+        },
+        "undercut": {
+          "category_id": 4,
+          "val_boxes": 77,
+          "ap50_95": 0.8422463694596004,
+          "ap50": 0.9874909478184704,
+          "ar100": 0.8909090909090909,
+          "ar50_100": 1.0,
+          "recall_at_p90": 0.97,
+          "miss_rate_at_fppi1": 0.0,
+          "score_at_fppi1": 0.0010296106338500977
+        },
+        "weld": {
+          "category_id": 5,
+          "val_boxes": 106,
+          "ap50_95": 0.8393609819972063,
+          "ap50": 0.9822183669180693,
+          "ar100": 0.8905660377358491,
+          "ar50_100": 1.0,
+          "recall_at_p90": 0.98,
+          "miss_rate_at_fppi1": 0.0,
+          "score_at_fppi1": 0.0010036826133728027
+        }
+      },
+      "reference_best_fp32": {
+        "ap50_95": 0.4578818329849622,
+        "ap50": 0.6978684000396951,
+        "ar100": 0.5899913988482398,
+        "ar50_100": 0.8814484980819038
+      },
+      "delta_vs_best_fp32_pp": -0.023610085592412622,
+      "metrics_sha256": "d3ad714a14e14f669997ae9d6e28460a35c0782804979707b34390325d709545",
+      "latency": {
+        "mean_ms": 2.7860529612128935,
+        "p95_ms": 3.010522754630074,
+        "fps": 358.93072167754315,
+        "nvml_peak_mib": 1016.0,
+        "nvml_status": "measured",
+        "nvml_sample_count": 157,
+        "gpu_memory_mb": 1016.0,
+        "scope": "preloaded device I/O -> engine execution and synchronization; excludes H2D/D2H and preprocessing",
+        "engine_mib": 9.790129661560059,
+        "warmup": 50,
+        "runs": 300
+      },
+      "build": null
+    },
+    {
+      "run": "diagnostics/A3_b6_e300_s42",
+      "experiment": "A3",
+      "seed": 42,
+      "backend": "tensorrt",
+      "precision": "fp16",
+      "returncode": 0,
+      "reused_seed42": true,
+      "metrics": {
+        "ap50_95": 0.4568068890257193,
+        "ap50": 0.6976481287944175,
+        "ar100": 0.58833415261236,
+        "ar50_100": 0.8795947802321367
+      },
+      "per_class": {
+        "overlap": {
+          "category_id": 0,
+          "val_boxes": 112,
+          "ap50_95": 0.5228809246327342,
+          "ap50": 0.8912507652127339,
+          "ar100": 0.6017857142857143,
+          "ar50_100": 0.9464285714285714,
+          "recall_at_p90": 0.8300000000000001,
+          "miss_rate_at_fppi1": 0.0535714285714286,
+          "score_at_fppi1": 0.0010166168212890625
+        },
+        "porosity": {
+          "category_id": 1,
+          "val_boxes": 1636,
+          "ap50_95": 0.12379028993910692,
+          "ap50": 0.4031243440143105,
+          "ar100": 0.27610024449877746,
+          "ar50_100": 0.6931540342298288,
+          "recall_at_p90": 0.03,
+          "miss_rate_at_fppi1": 0.6809290953545233,
+          "score_at_fppi1": 0.33984375
+        },
+        "slag": {
+          "category_id": 2,
+          "val_boxes": 453,
+          "ap50_95": 0.277831359341236,
+          "ap50": 0.617457764126924,
+          "ar100": 0.4682119205298013,
+          "ar50_100": 0.891832229580574,
+          "recall_at_p90": 0.26,
+          "miss_rate_at_fppi1": 0.32450331125827814,
+          "score_at_fppi1": 0.09136962890625
+        },
+        "spatter": {
+          "category_id": 3,
+          "val_boxes": 130,
+          "ap50_95": 0.137717316262989,
+          "ap50": 0.30327563243882827,
+          "ar100": 0.40538461538461534,
+          "ar50_100": 0.7461538461538462,
+          "recall_at_p90": 0.02,
+          "miss_rate_at_fppi1": 0.4538461538461539,
+          "score_at_fppi1": 0.02685546875
+        },
+        "undercut": {
+          "category_id": 4,
+          "val_boxes": 77,
+          "ap50_95": 0.8389871216963136,
+          "ap50": 0.9884434720331392,
+          "ar100": 0.8870129870129869,
+          "ar50_100": 1.0,
+          "recall_at_p90": 0.97,
+          "miss_rate_at_fppi1": 0.0,
+          "score_at_fppi1": 0.0010528564453125
+        },
+        "weld": {
+          "category_id": 5,
+          "val_boxes": 106,
+          "ap50_95": 0.8396343222819359,
+          "ap50": 0.9823367949405696,
+          "ar100": 0.8915094339622642,
+          "ar50_100": 1.0,
+          "recall_at_p90": 0.97,
+          "miss_rate_at_fppi1": 0.0,
+          "score_at_fppi1": 0.0011072158813476562
+        }
+      },
+      "reference_best_fp32": {
+        "ap50_95": 0.4578818329849622,
+        "ap50": 0.6978684000396951,
+        "ar100": 0.5899913988482398,
+        "ar50_100": 0.8814484980819038
+      },
+      "delta_vs_best_fp32_pp": -0.10749439592429022,
+      "metrics_sha256": "38fddda8ef4bed4155c4ce5f36fc737dae2d2e49e5fcabdebd7a8be425763557",
+      "latency": {
+        "mean_ms": 0.9665571370472511,
+        "p95_ms": 1.0180390847381204,
+        "fps": 1034.599985526892,
+        "nvml_peak_mib": 542.0,
+        "nvml_status": "measured",
+        "nvml_sample_count": 56,
+        "gpu_memory_mb": 542.0,
+        "scope": "preloaded device I/O -> engine execution and synchronization; excludes H2D/D2H and preprocessing",
+        "engine_mib": 8.910572052001953,
+        "warmup": 50,
+        "runs": 300
+      },
+      "build": {
+        "engine_mb": 8.910572052001953,
+        "layers_total": 221,
+        "layers_not_int8": null,
+        "engine_sha256": "020085c3700e2e03e436fe897b43231bf72fc9084c714e22b96a1cea395985b8",
+        "onnx_sha256": "c06639c1b3fdf23bebbcc40ce3560b89f5602f8307a4c194f5ebb9ccb51ba5bb",
+        "build_seconds": 163.26090168952942,
+        "tensorrt": "10.13.3.9"
+      }
+    },
+    {
+      "run": "diagnostics/A3_b6_e300_s42",
+      "experiment": "A3",
+      "seed": 42,
+      "backend": "tensorrt",
+      "precision": "int8",
+      "returncode": 0,
+      "reused_seed42": true,
+      "metrics": {
+        "ap50_95": 0.40112899049565,
+        "ap50": 0.5911033339364412,
+        "ar100": 0.5457282784415832,
+        "ar50_100": 0.7859563339485295
+      },
+      "per_class": {
+        "overlap": {
+          "category_id": 0,
+          "val_boxes": 112,
+          "ap50_95": 0.5118438394767896,
+          "ap50": 0.8623639517229945,
+          "ar100": 0.6035714285714285,
+          "ar50_100": 0.9285714285714286,
+          "recall_at_p90": 0.6900000000000001,
+          "miss_rate_at_fppi1": 0.0714285714285714,
+          "score_at_fppi1": 0.0013303756713867188
+        },
+        "porosity": {
+          "category_id": 1,
+          "val_boxes": 1636,
+          "ap50_95": 0.034534399028652886,
+          "ap50": 0.11779695314587751,
+          "ar100": 0.10537897310513447,
+          "ar50_100": 0.293398533007335,
+          "recall_at_p90": 0.0,
+          "miss_rate_at_fppi1": 0.8789731051344744,
+          "score_at_fppi1": 0.056854248046875
+        },
+        "slag": {
+          "category_id": 2,
+          "val_boxes": 453,
+          "ap50_95": 0.2364361620956563,
+          "ap50": 0.5373123171179285,
+          "ar100": 0.4370860927152319,
+          "ar50_100": 0.8322295805739515,
+          "recall_at_p90": 0.27,
+          "miss_rate_at_fppi1": 0.41721854304635764,
+          "score_at_fppi1": 0.0548095703125
+        },
+        "spatter": {
+          "category_id": 3,
+          "val_boxes": 130,
+          "ap50_95": 0.08946414841566386,
+          "ap50": 0.20034303898414,
+          "ar100": 0.3623076923076923,
+          "ar50_100": 0.6615384615384615,
+          "recall_at_p90": 0.0,
+          "miss_rate_at_fppi1": 0.5615384615384615,
+          "score_at_fppi1": 0.01422882080078125
+        },
+        "undercut": {
+          "category_id": 4,
+          "val_boxes": 77,
+          "ap50_95": 0.7364580853773914,
+          "ap50": 0.8795646762044783,
+          "ar100": 0.8896103896103895,
+          "ar50_100": 1.0,
+          "recall_at_p90": 0.01,
+          "miss_rate_at_fppi1": 0.0,
+          "score_at_fppi1": 0.0010080337524414062
+        },
+        "weld": {
+          "category_id": 5,
+          "val_boxes": 106,
+          "ap50_95": 0.7980373085797458,
+          "ap50": 0.9492390664432289,
+          "ar100": 0.8764150943396226,
+          "ar50_100": 1.0,
+          "recall_at_p90": 0.84,
+          "miss_rate_at_fppi1": 0.0,
+          "score_at_fppi1": 0.0010166168212890625
+        }
+      },
+      "reference_best_fp32": {
+        "ap50_95": 0.4578818329849622,
+        "ap50": 0.6978684000396951,
+        "ar100": 0.5899913988482398,
+        "ar50_100": 0.8814484980819038
+      },
+      "delta_vs_best_fp32_pp": -5.675284248931223,
+      "metrics_sha256": "d747c1d0b15f10e0a8caaa9a029339cb63581f401e38699324e4784682606abb",
+      "latency": {
+        "mean_ms": 0.8501243707723916,
+        "p95_ms": 0.8780345728155226,
+        "fps": 1176.2984739414505,
+        "nvml_peak_mib": 468.0,
+        "nvml_status": "measured",
+        "nvml_sample_count": 47,
+        "gpu_memory_mb": 468.0,
+        "scope": "preloaded device I/O -> engine execution and synchronization; excludes H2D/D2H and preprocessing",
+        "engine_mib": 8.553821563720703,
+        "warmup": 50,
+        "runs": 300
+      },
+      "build": {
+        "engine_mb": 8.553821563720703,
+        "layers_total": 206,
+        "layers_not_int8": 60,
+        "engine_sha256": "030d929a1c4602a7e57286e8d7aa965f922af85b698aa3a9e60d5acb2361b4b9",
+        "onnx_sha256": "c06639c1b3fdf23bebbcc40ce3560b89f5602f8307a4c194f5ebb9ccb51ba5bb",
+        "build_seconds": 362.98585748672485,
+        "tensorrt": "10.13.3.9"
+      }
+    },
+    {
+      "run": "diagnostics/A3_b6_e300_s43",
+      "experiment": "A3",
+      "seed": 43,
+      "backend": "onnxruntime",
+      "precision": "fp32",
+      "returncode": 0,
+      "reused_seed42": false,
+      "metrics": {
+        "ap50_95": 0.4516472943836083,
+        "ap50": 0.692199240856235,
+        "ar100": 0.5816486219903731,
+        "ar50_100": 0.8814281130065065
+      },
+      "per_class": {
+        "overlap": {
+          "category_id": 0,
+          "val_boxes": 112,
+          "ap50_95": 0.49003185302428065,
+          "ap50": 0.8791984939776263,
+          "ar100": 0.5660714285714287,
+          "ar50_100": 0.9285714285714286,
+          "recall_at_p90": 0.8200000000000001,
+          "miss_rate_at_fppi1": 0.0714285714285714,
+          "score_at_fppi1": 0.001026153564453125
+        },
+        "porosity": {
+          "category_id": 1,
+          "val_boxes": 1636,
+          "ap50_95": 0.12326115076092223,
+          "ap50": 0.397813493995768,
+          "ar100": 0.26949877750611245,
+          "ar50_100": 0.6919315403422983,
+          "recall_at_p90": 0.03,
+          "miss_rate_at_fppi1": 0.6784841075794621,
+          "score_at_fppi1": 0.34098559617996216
+        },
+        "slag": {
+          "category_id": 2,
+          "val_boxes": 453,
+          "ap50_95": 0.27822275992417406,
+          "ap50": 0.6194643512987951,
+          "ar100": 0.47461368653421643,
+          "ar50_100": 0.8940397350993378,
+          "recall_at_p90": 0.28,
+          "miss_rate_at_fppi1": 0.3112582781456954,
+          "score_at_fppi1": 0.10444289445877075
+        },
+        "spatter": {
+          "category_id": 3,
+          "val_boxes": 130,
+          "ap50_95": 0.13783985677328753,
+          "ap50": 0.30165146508464175,
+          "ar100": 0.42230769230769233,
+          "ar50_100": 0.8,
+          "recall_at_p90": 0.03,
+          "miss_rate_at_fppi1": 0.46153846153846156,
+          "score_at_fppi1": 0.030928313732147217
+        },
+        "undercut": {
+          "category_id": 4,
+          "val_boxes": 77,
+          "ap50_95": 0.8358784983169069,
+          "ap50": 0.9639715851421041,
+          "ar100": 0.8753246753246753,
+          "ar50_100": 0.974025974025974,
+          "recall_at_p90": 0.9400000000000001,
+          "miss_rate_at_fppi1": 0.025974025974025983,
+          "score_at_fppi1": 0.001001894474029541
+        },
+        "weld": {
+          "category_id": 5,
+          "val_boxes": 106,
+          "ap50_95": 0.8446496475020788,
+          "ap50": 0.9910960556384742,
+          "ar100": 0.8820754716981132,
+          "ar50_100": 1.0,
+          "recall_at_p90": 0.98,
+          "miss_rate_at_fppi1": 0.0,
+          "score_at_fppi1": 0.0010280609130859375
+        }
+      },
+      "reference_best_fp32": {
+        "ap50_95": 0.4518306293053766,
+        "ap50": 0.6919851398000083,
+        "ar100": 0.5820198245552841,
+        "ar50_100": 0.881529987497134
+      },
+      "delta_vs_best_fp32_pp": -0.01833349217683078,
+      "metrics_sha256": "fcebeb6e565609d22b2b824f7ef40f3cd876f9fc079f1eec2bc8d6815c5ed6b1",
+      "latency": {
+        "mean_ms": 3.058189856043706,
+        "p95_ms": 5.1870923838578165,
+        "fps": 326.9908171409841,
+        "nvml_peak_mib": 1016.0,
+        "nvml_status": "measured",
+        "nvml_sample_count": 174,
+        "gpu_memory_mb": 1016.0,
+        "scope": "preloaded device I/O -> engine execution and synchronization; excludes H2D/D2H and preprocessing",
+        "engine_mib": 9.790129661560059,
+        "warmup": 50,
+        "runs": 300
+      },
+      "build": null
+    },
+    {
+      "run": "diagnostics/A3_b6_e300_s43",
+      "experiment": "A3",
+      "seed": 43,
+      "backend": "tensorrt",
+      "precision": "fp16",
+      "returncode": 0,
+      "reused_seed42": false,
+      "metrics": {
+        "ap50_95": 0.45069645191618574,
+        "ap50": 0.6916430785127924,
+        "ar100": 0.5819191810631811,
+        "ar50_100": 0.8828516191552348
+      },
+      "per_class": {
+        "overlap": {
+          "category_id": 0,
+          "val_boxes": 112,
+          "ap50_95": 0.48908538230948984,
+          "ap50": 0.8781219091440151,
+          "ar100": 0.5678571428571428,
+          "ar50_100": 0.9285714285714286,
+          "recall_at_p90": 0.8,
+          "miss_rate_at_fppi1": 0.0714285714285714,
+          "score_at_fppi1": 0.0010242462158203125
+        },
+        "porosity": {
+          "category_id": 1,
+          "val_boxes": 1636,
+          "ap50_95": 0.12330485264066278,
+          "ap50": 0.3960990986083778,
+          "ar100": 0.2702933985330073,
+          "ar50_100": 0.6949877750611247,
+          "recall_at_p90": 0.03,
+          "miss_rate_at_fppi1": 0.6803178484107579,
+          "score_at_fppi1": 0.341552734375
+        },
+        "slag": {
+          "category_id": 2,
+          "val_boxes": 453,
+          "ap50_95": 0.2756687333073003,
+          "ap50": 0.6189101677711845,
+          "ar100": 0.47152317880794703,
+          "ar50_100": 0.891832229580574,
+          "recall_at_p90": 0.28,
+          "miss_rate_at_fppi1": 0.3112582781456954,
+          "score_at_fppi1": 0.103759765625
+        },
+        "spatter": {
+          "category_id": 3,
+          "val_boxes": 130,
+          "ap50_95": 0.13819737611568575,
+          "ap50": 0.3022603941295844,
+          "ar100": 0.42538461538461536,
+          "ar50_100": 0.8076923076923077,
+          "recall_at_p90": 0.03,
+          "miss_rate_at_fppi1": 0.46153846153846156,
+          "score_at_fppi1": 0.030792236328125
+        },
+        "undercut": {
+          "category_id": 4,
+          "val_boxes": 77,
+          "ap50_95": 0.833918263986675,
+          "ap50": 0.9636879794755264,
+          "ar100": 0.8753246753246753,
+          "ar50_100": 0.974025974025974,
+          "recall_at_p90": 0.9400000000000001,
+          "miss_rate_at_fppi1": 0.025974025974025983,
+          "score_at_fppi1": 0.0010404586791992188
+        },
+        "weld": {
+          "category_id": 5,
+          "val_boxes": 106,
+          "ap50_95": 0.8440041031373007,
+          "ap50": 0.9907789219480662,
+          "ar100": 0.881132075471698,
+          "ar50_100": 1.0,
+          "recall_at_p90": 0.98,
+          "miss_rate_at_fppi1": 0.0,
+          "score_at_fppi1": 0.0010118484497070312
+        }
+      },
+      "reference_best_fp32": {
+        "ap50_95": 0.4518306293053766,
+        "ap50": 0.6919851398000083,
+        "ar100": 0.5820198245552841,
+        "ar50_100": 0.881529987497134
+      },
+      "delta_vs_best_fp32_pp": -0.11341773891908602,
+      "metrics_sha256": "e142aede5e169c51e1a77bf599c998791dfb98272d4cc61f961db9d1af52b9e3",
+      "latency": {
+        "mean_ms": 0.9664601235029598,
+        "p95_ms": 1.013188506476581,
+        "fps": 1034.7038389700695,
+        "nvml_peak_mib": 542.0,
+        "nvml_status": "measured",
+        "nvml_sample_count": 56,
+        "gpu_memory_mb": 542.0,
+        "scope": "preloaded device I/O -> engine execution and synchronization; excludes H2D/D2H and preprocessing",
+        "engine_mib": 8.842823028564453,
+        "warmup": 50,
+        "runs": 300
+      },
+      "build": {
+        "engine_mb": 8.842823028564453,
+        "layers_total": 218,
+        "layers_not_int8": null,
+        "engine_sha256": "c156480c773a6a755a64aec1038945d106fa6147e5477ba6a77d3533f078fad7",
+        "onnx_sha256": "4945adb73e21f775bbca8edce03152fefcd933180d13501798c4d55676432d3f",
+        "build_seconds": 159.63416600227356,
+        "tensorrt": "10.13.3.9"
+      }
+    },
+    {
+      "run": "diagnostics/A3_b6_e300_s43",
+      "experiment": "A3",
+      "seed": 43,
+      "backend": "tensorrt",
+      "precision": "int8",
+      "returncode": 0,
+      "reused_seed42": false,
+      "metrics": {
+        "ap50_95": 0.38367219375307304,
+        "ap50": 0.5821251825866696,
+        "ar100": 0.5390550691503635,
+        "ar50_100": 0.8042919006246213
+      },
+      "per_class": {
+        "overlap": {
+          "category_id": 0,
+          "val_boxes": 112,
+          "ap50_95": 0.4407069565239568,
+          "ap50": 0.8347693502556691,
+          "ar100": 0.5464285714285715,
+          "ar50_100": 0.9107142857142857,
+          "recall_at_p90": 0.73,
+          "miss_rate_at_fppi1": 0.0892857142857143,
+          "score_at_fppi1": 0.0010166168212890625
+        },
+        "porosity": {
+          "category_id": 1,
+          "val_boxes": 1636,
+          "ap50_95": 0.04239852706006259,
+          "ap50": 0.15428843800449665,
+          "ar100": 0.1565403422982885,
+          "ar50_100": 0.44315403422982885,
+          "recall_at_p90": 0.0,
+          "miss_rate_at_fppi1": 0.8600244498777506,
+          "score_at_fppi1": 0.08599853515625
+        },
+        "slag": {
+          "category_id": 2,
+          "val_boxes": 453,
+          "ap50_95": 0.21941078862644292,
+          "ap50": 0.4704763518375879,
+          "ar100": 0.4450331125827815,
+          "ar50_100": 0.8079470198675497,
+          "recall_at_p90": 0.2,
+          "miss_rate_at_fppi1": 0.49227373068432667,
+          "score_at_fppi1": 0.04705810546875
+        },
+        "spatter": {
+          "category_id": 3,
+          "val_boxes": 130,
+          "ap50_95": 0.08201795301330182,
+          "ap50": 0.19197722213199153,
+          "ar100": 0.3638461538461538,
+          "ar50_100": 0.676923076923077,
+          "recall_at_p90": 0.0,
+          "miss_rate_at_fppi1": 0.5692307692307692,
+          "score_at_fppi1": 0.0186920166015625
+        },
+        "undercut": {
+          "category_id": 4,
+          "val_boxes": 77,
+          "ap50_95": 0.7869634512943913,
+          "ap50": 0.9326370343429097,
+          "ar100": 0.864935064935065,
+          "ar50_100": 0.987012987012987,
+          "recall_at_p90": 0.88,
+          "miss_rate_at_fppi1": 0.012987012987012991,
+          "score_at_fppi1": 0.0010004043579101562
+        },
+        "weld": {
+          "category_id": 5,
+          "val_boxes": 106,
+          "ap50_95": 0.7305354860002826,
+          "ap50": 0.9086026989473625,
+          "ar100": 0.8575471698113206,
+          "ar50_100": 1.0,
+          "recall_at_p90": 0.72,
+          "miss_rate_at_fppi1": 0.0,
+          "score_at_fppi1": 0.0010080337524414062
+        }
+      },
+      "reference_best_fp32": {
+        "ap50_95": 0.4518306293053766,
+        "ap50": 0.6919851398000083,
+        "ar100": 0.5820198245552841,
+        "ar50_100": 0.881529987497134
+      },
+      "delta_vs_best_fp32_pp": -6.815843555230355,
+      "metrics_sha256": "611d4a9a0b28e8edfe0ff8ab16baa97e5c2198c0f4a0e1c69cd1a2ba526ec0b8",
+      "latency": {
+        "mean_ms": 0.8199409589481851,
+        "p95_ms": 0.8739654673263431,
+        "fps": 1219.6000078869013,
+        "nvml_peak_mib": 468.0,
+        "nvml_status": "measured",
+        "nvml_sample_count": 48,
+        "gpu_memory_mb": 468.0,
+        "scope": "preloaded device I/O -> engine execution and synchronization; excludes H2D/D2H and preprocessing",
+        "engine_mib": 8.69045639038086,
+        "warmup": 50,
+        "runs": 300
+      },
+      "build": {
+        "engine_mb": 8.69045639038086,
+        "layers_total": 208,
+        "layers_not_int8": 62,
+        "engine_sha256": "23e9d8ea4601e2e017ac0d01c3770ca0efede1583820852f0a626b3e68368b43",
+        "onnx_sha256": "4945adb73e21f775bbca8edce03152fefcd933180d13501798c4d55676432d3f",
+        "build_seconds": 359.7975778579712,
+        "tensorrt": "10.13.3.9"
+      }
+    },
+    {
+      "run": "diagnostics/A3_b6_e300_s44",
+      "experiment": "A3",
+      "seed": 44,
+      "backend": "onnxruntime",
+      "precision": "fp32",
+      "returncode": 0,
+      "reused_seed42": false,
+      "metrics": {
+        "ap50_95": 0.44478355974882067,
+        "ap50": 0.6931744888838306,
+        "ar100": 0.5808940073451445,
+        "ar50_100": 0.8871751106851399
+      },
+      "per_class": {
+        "overlap": {
+          "category_id": 0,
+          "val_boxes": 112,
+          "ap50_95": 0.49980301105594693,
+          "ap50": 0.9187546056510314,
+          "ar100": 0.5589285714285714,
+          "ar50_100": 0.9464285714285714,
+          "recall_at_p90": 0.91,
+          "miss_rate_at_fppi1": 0.0535714285714286,
+          "score_at_fppi1": 0.001008450984954834
+        },
+        "porosity": {
+          "category_id": 1,
+          "val_boxes": 1636,
+          "ap50_95": 0.11929823327513069,
+          "ap50": 0.390241853389289,
+          "ar100": 0.2762836185819071,
+          "ar50_100": 0.6931540342298288,
+          "recall_at_p90": 0.02,
+          "miss_rate_at_fppi1": 0.6937652811735942,
+          "score_at_fppi1": 0.3537379503250122
+        },
+        "slag": {
+          "category_id": 2,
+          "val_boxes": 453,
+          "ap50_95": 0.27511299089159164,
+          "ap50": 0.6138723192331459,
+          "ar100": 0.465121412803532,
+          "ar50_100": 0.8852097130242825,
+          "recall_at_p90": 0.27,
+          "miss_rate_at_fppi1": 0.32450331125827814,
+          "score_at_fppi1": 0.09500479698181152
+        },
+        "spatter": {
+          "category_id": 3,
+          "val_boxes": 130,
+          "ap50_95": 0.10954287840153674,
+          "ap50": 0.2634383402807471,
+          "ar100": 0.4207692307692308,
+          "ar50_100": 0.8076923076923077,
+          "recall_at_p90": 0.02,
+          "miss_rate_at_fppi1": 0.46153846153846156,
+          "score_at_fppi1": 0.022031962871551514
+        },
+        "undercut": {
+          "category_id": 4,
+          "val_boxes": 77,
+          "ap50_95": 0.8524226028615597,
+          "ap50": 0.9918086823534389,
+          "ar100": 0.8935064935064935,
+          "ar50_100": 1.0,
+          "recall_at_p90": 0.98,
+          "miss_rate_at_fppi1": 0.0,
+          "score_at_fppi1": 0.0011160969734191895
+        },
+        "weld": {
+          "category_id": 5,
+          "val_boxes": 106,
+          "ap50_95": 0.8125216420071578,
+          "ap50": 0.9809311323953315,
+          "ar100": 0.8707547169811323,
+          "ar50_100": 0.9905660377358491,
+          "recall_at_p90": 0.96,
+          "miss_rate_at_fppi1": 0.009433962264150941,
+          "score_at_fppi1": 0.0010753273963928223
+        }
+      },
+      "reference_best_fp32": {
+        "ap50_95": 0.4445255389088084,
+        "ap50": 0.6932704781485785,
+        "ar100": 0.5811146361177765,
+        "ar50_100": 0.8871751106851399
+      },
+      "delta_vs_best_fp32_pp": 0.02580208400122519,
+      "metrics_sha256": "691a7f5f8da609064862e24c76fb7c9a00cc5999e4ac8e1cdefe39f2584facf8",
+      "latency": {
+        "mean_ms": 2.825961607353141,
+        "p95_ms": 3.0267968075349927,
+        "fps": 353.86184914827004,
+        "nvml_peak_mib": 1016.0,
+        "nvml_status": "measured",
+        "nvml_sample_count": 160,
+        "gpu_memory_mb": 1016.0,
+        "scope": "preloaded device I/O -> engine execution and synchronization; excludes H2D/D2H and preprocessing",
+        "engine_mib": 9.790129661560059,
+        "warmup": 50,
+        "runs": 300
+      },
+      "build": null
+    },
+    {
+      "run": "diagnostics/A3_b6_e300_s44",
+      "experiment": "A3",
+      "seed": 44,
+      "backend": "tensorrt",
+      "precision": "fp16",
+      "returncode": 0,
+      "reused_seed42": false,
+      "metrics": {
+        "ap50_95": 0.443208880765689,
+        "ap50": 0.6935384216438989,
+        "ar100": 0.5792416120723125,
+        "ar50_100": 0.8860968083843438
+      },
+      "per_class": {
+        "overlap": {
+          "category_id": 0,
+          "val_boxes": 112,
+          "ap50_95": 0.49581282881608807,
+          "ap50": 0.918993991291723,
+          "ar100": 0.5571428571428572,
+          "ar50_100": 0.9464285714285714,
+          "recall_at_p90": 0.91,
+          "miss_rate_at_fppi1": 0.0535714285714286,
+          "score_at_fppi1": 0.0010280609130859375
+        },
+        "porosity": {
+          "category_id": 1,
+          "val_boxes": 1636,
+          "ap50_95": 0.11820088922701226,
+          "ap50": 0.389707500039022,
+          "ar100": 0.27530562347188264,
+          "ar50_100": 0.6943765281173594,
+          "recall_at_p90": 0.02,
+          "miss_rate_at_fppi1": 0.6974327628361858,
+          "score_at_fppi1": 0.35400390625
+        },
+        "slag": {
+          "category_id": 2,
+          "val_boxes": 453,
+          "ap50_95": 0.2742735597771756,
+          "ap50": 0.6138017806806876,
+          "ar100": 0.4660044150110375,
+          "ar50_100": 0.8852097130242825,
+          "recall_at_p90": 0.27,
+          "miss_rate_at_fppi1": 0.32671081677704195,
+          "score_at_fppi1": 0.09503173828125
+        },
+        "spatter": {
+          "category_id": 3,
+          "val_boxes": 130,
+          "ap50_95": 0.1103500908690535,
+          "ap50": 0.26641298575855865,
+          "ar100": 0.4161538461538462,
+          "ar50_100": 0.8,
+          "recall_at_p90": 0.02,
+          "miss_rate_at_fppi1": 0.46923076923076923,
+          "score_at_fppi1": 0.0224609375
+        },
+        "undercut": {
+          "category_id": 4,
+          "val_boxes": 77,
+          "ap50_95": 0.8526333318538842,
+          "ap50": 0.99132224111932,
+          "ar100": 0.8948051948051947,
+          "ar50_100": 1.0,
+          "recall_at_p90": 0.98,
+          "miss_rate_at_fppi1": 0.0,
+          "score_at_fppi1": 0.0011205673217773438
+        },
+        "weld": {
+          "category_id": 5,
+          "val_boxes": 106,
+          "ap50_95": 0.8079825840509202,
+          "ap50": 0.9809920309740819,
+          "ar100": 0.8660377358490565,
+          "ar50_100": 0.9905660377358491,
+          "recall_at_p90": 0.96,
+          "miss_rate_at_fppi1": 0.009433962264150941,
+          "score_at_fppi1": 0.0011205673217773438
+        }
+      },
+      "reference_best_fp32": {
+        "ap50_95": 0.4445255389088084,
+        "ap50": 0.6932704781485785,
+        "ar100": 0.5811146361177765,
+        "ar50_100": 0.8871751106851399
+      },
+      "delta_vs_best_fp32_pp": -0.13166581431194313,
+      "metrics_sha256": "3541ee3f1a7361d2f1becbb5a55a3e2ee4775101ae508d7852c511479d9e8a7f",
+      "latency": {
+        "mean_ms": 1.2489397804408024,
+        "p95_ms": 1.29772120853886,
+        "fps": 800.6791165279872,
+        "nvml_peak_mib": 540.0,
+        "nvml_status": "measured",
+        "nvml_sample_count": 71,
+        "gpu_memory_mb": 540.0,
+        "scope": "preloaded device I/O -> engine execution and synchronization; excludes H2D/D2H and preprocessing",
+        "engine_mib": 8.675411224365234,
+        "warmup": 50,
+        "runs": 300
+      },
+      "build": {
+        "engine_mb": 8.675411224365234,
+        "layers_total": 218,
+        "layers_not_int8": null,
+        "engine_sha256": "b3bc483766aa01d1b4392ca109ab5df69cdac0a187d5cc72354eea9e7a52d1a0",
+        "onnx_sha256": "4656a1db98ef114b3e9a193ba413de838370dd15805119eb7142d170792371d0",
+        "build_seconds": 163.86753630638123,
+        "tensorrt": "10.13.3.9"
+      }
+    },
+    {
+      "run": "diagnostics/A3_b6_e300_s44",
+      "experiment": "A3",
+      "seed": 44,
+      "backend": "tensorrt",
+      "precision": "int8",
+      "returncode": 0,
+      "reused_seed42": false,
+      "metrics": {
+        "ap50_95": 0.3902756469256329,
+        "ap50": 0.6210868333033001,
+        "ar100": 0.5413188409041868,
+        "ar50_100": 0.8299752165635971
+      },
+      "per_class": {
+        "overlap": {
+          "category_id": 0,
+          "val_boxes": 112,
+          "ap50_95": 0.5012325933686456,
+          "ap50": 0.878258742117352,
+          "ar100": 0.5750000000000001,
+          "ar50_100": 0.9285714285714286,
+          "recall_at_p90": 0.8200000000000001,
+          "miss_rate_at_fppi1": 0.0714285714285714,
+          "score_at_fppi1": 0.0010080337524414062
+        },
+        "porosity": {
+          "category_id": 1,
+          "val_boxes": 1636,
+          "ap50_95": 0.04995369804017657,
+          "ap50": 0.18632401194577256,
+          "ar100": 0.18276283618581907,
+          "ar50_100": 0.4993887530562347,
+          "recall_at_p90": 0.0,
+          "miss_rate_at_fppi1": 0.847799511002445,
+          "score_at_fppi1": 0.1380615234375
+        },
+        "slag": {
+          "category_id": 2,
+          "val_boxes": 453,
+          "ap50_95": 0.2290374481972,
+          "ap50": 0.5188040653975012,
+          "ar100": 0.4520971302428256,
+          "ar50_100": 0.847682119205298,
+          "recall_at_p90": 0.07,
+          "miss_rate_at_fppi1": 0.4039735099337748,
+          "score_at_fppi1": 0.07464599609375
+        },
+        "spatter": {
+          "category_id": 3,
+          "val_boxes": 130,
+          "ap50_95": 0.09473849469705904,
+          "ap50": 0.22905297255677895,
+          "ar100": 0.3753846153846153,
+          "ar50_100": 0.7230769230769231,
+          "recall_at_p90": 0.02,
+          "miss_rate_at_fppi1": 0.5,
+          "score_at_fppi1": 0.0206451416015625
+        },
+        "undercut": {
+          "category_id": 4,
+          "val_boxes": 77,
+          "ap50_95": 0.72918061760916,
+          "ap50": 0.9538756435617873,
+          "ar100": 0.8428571428571429,
+          "ar50_100": 1.0,
+          "recall_at_p90": 0.88,
+          "miss_rate_at_fppi1": 0.0,
+          "score_at_fppi1": 0.0010480880737304688
+        },
+        "weld": {
+          "category_id": 5,
+          "val_boxes": 106,
+          "ap50_95": 0.7375110296415562,
+          "ap50": 0.9602055642406084,
+          "ar100": 0.8198113207547172,
+          "ar50_100": 0.9811320754716981,
+          "recall_at_p90": 0.9500000000000001,
+          "miss_rate_at_fppi1": 0.018867924528301883,
+          "score_at_fppi1": 0.0010118484497070312
+        }
+      },
+      "reference_best_fp32": {
+        "ap50_95": 0.4445255389088084,
+        "ap50": 0.6932704781485785,
+        "ar100": 0.5811146361177765,
+        "ar50_100": 0.8871751106851399
+      },
+      "delta_vs_best_fp32_pp": -5.4249891983175536,
+      "metrics_sha256": "0940a0b3ab92dc30a392df0ccd74d6ddd79fb72828176c9f799497bac1e1713d",
+      "latency": {
+        "mean_ms": 0.7977808030166974,
+        "p95_ms": 0.8041199005674571,
+        "fps": 1253.4771408620497,
+        "nvml_peak_mib": 470.0,
+        "nvml_status": "measured",
+        "nvml_sample_count": 46,
+        "gpu_memory_mb": 470.0,
+        "scope": "preloaded device I/O -> engine execution and synchronization; excludes H2D/D2H and preprocessing",
+        "engine_mib": 8.567989349365234,
+        "warmup": 50,
+        "runs": 300
+      },
+      "build": {
+        "engine_mb": 8.567989349365234,
+        "layers_total": 208,
+        "layers_not_int8": 62,
+        "engine_sha256": "b4fa0b929ee2cd25661ee198e01283014ec727b9ae87190f686bd1d0e25cb8a2",
+        "onnx_sha256": "4656a1db98ef114b3e9a193ba413de838370dd15805119eb7142d170792371d0",
+        "build_seconds": 356.1769802570343,
+        "tensorrt": "10.13.3.9"
+      }
+    }
+  ],
+  "three_seed_int8_deltas": [
+    {
+      "experiment": "A6",
+      "seeds": [
+        42,
+        44
+      ],
+      "complete_three_seeds": false,
+      "n": 2,
+      "ddof": 1,
+      "delta_ap50_95_pp": [
+        -0.07419385297722791,
+        0.12535534442142948
+      ],
+      "mean_pp": 0.025580745722100784,
+      "sample_std_pp": 0.14110259066092362
+    },
+    {
+      "experiment": "A3",
+      "seeds": [
+        42,
+        43,
+        44
+      ],
+      "complete_three_seeds": true,
+      "n": 3,
+      "ddof": 1,
+      "delta_ap50_95_pp": [
+        -5.675284248931223,
+        -6.815843555230355,
+        -5.4249891983175536
+      ],
+      "mean_pp": -5.972039000826377,
+      "sample_std_pp": 0.7413949673521507
+    }
+  ],
+  "cases": {
+    "gt": "/home/seu/Desktop/detr/data/weld_only/annotations/instances_val.json",
+    "iou": 0.5,
+    "images": 349,
+    "models": {
+      "R50": {
+        "predictions": "outputs/rtdetr_vs_yolo26/A6_s42/eval/last_predictions.json",
+        "threshold": 0.55,
+        "f1": 0.5732,
+        "tp": 1341,
+        "fp": 824,
+        "fn": 1173
+      },
+      "YOLO26-n": {
+        "predictions": "outputs/rtdetr_vs_yolo26/diagnostics/A3_b6_e300_s42/eval/last_predictions.json",
+        "threshold": 0.2,
+        "f1": 0.5595,
+        "tp": 1396,
+        "fp": 1080,
+        "fn": 1118
+      }
+    },
+    "cases": {
+      "R50_better": 5,
+      "YOLO26-n_better": 5,
+      "both_bad": 5,
+      "localization": 5
+    },
+    "image_counts": {
+      "R50_better": 96,
+      "YOLO26-n_better": 80,
+      "tie": 173
+    }
+  },
+  "stage_records": {
+    "status": "completed",
+    "pid": 3401022,
+    "started_at": 1791521562.8004332,
+    "cwd": "/tmp/detr1_issue_cases_quant",
+    "environment_overrides": {
+      "DETR_ROOT": "/home/seu/Desktop/detr",
+      "AUTOGIT": "0",
+      "AUTOGIT_PUSH": "0",
+      "PYTHONUNBUFFERED": "1"
+    },
+    "total_stages": 26,
+    "stages": [
+      {
+        "run": "cases",
+        "stage": "compare-cases",
+        "command": [
+          "bash",
+          "rtdetr_vs_yolo26/run.sh",
+          "compare-cases",
+          "--pred",
+          "R50=outputs/rtdetr_vs_yolo26/A6_s42/eval/last_predictions.json",
+          "--pred",
+          "YOLO26-n=outputs/rtdetr_vs_yolo26/diagnostics/A3_b6_e300_s42/eval/last_predictions.json",
+          "--output",
+          "outputs/rtdetr_vs_yolo26/summary/cases_A6_vs_A3_s42"
+        ],
+        "started_at": 1791521562.8006024,
+        "status": "success",
+        "peak_nvidia_smi_device_mib": 490,
+        "memory_definition": "whole device, approximately 1s samples; lower bound, not PID NVML inference peak",
+        "log": "/home/seu/Desktop/detr/logs/rtdetr_vs_yolo26/issue18_20261009/cases_compare-cases.log",
+        "child_pid": 3401027,
+        "returncode": 0,
+        "ended_at": 1791521569.8975027,
+        "elapsed_seconds": 7.096900224685669
+      },
+      {
+        "run": "A6_s43",
+        "stage": "export",
+        "command": [
+          "bash",
+          "rtdetr_vs_yolo26/run.sh",
+          "export",
+          "A6",
+          "--run",
+          "outputs/rtdetr_vs_yolo26/A6_s43",
+          "--weights",
+          "best"
+        ],
+        "started_at": 1791521569.8976705,
+        "status": "success",
+        "peak_nvidia_smi_device_mib": 493,
+        "memory_definition": "whole device, approximately 1s samples; lower bound, not PID NVML inference peak",
+        "log": "/home/seu/Desktop/detr/logs/rtdetr_vs_yolo26/issue18_20261009/A6_s43_export.log",
+        "child_pid": 3401100,
+        "returncode": 0,
+        "ended_at": 1791521586.1297069,
+        "elapsed_seconds": 16.232036352157593
+      },
+      {
+        "run": "A6_s43",
+        "stage": "ort_fp32",
+        "command": [
+          "bash",
+          "rtdetr_vs_yolo26/run.sh",
+          "quant-eval",
+          "A6",
+          "--run",
+          "outputs/rtdetr_vs_yolo26/A6_s43",
+          "--backend",
+          "onnxruntime"
+        ],
+        "started_at": 1791521586.1298819,
+        "status": "failed",
+        "peak_nvidia_smi_device_mib": 10420,
+        "memory_definition": "whole device, approximately 1s samples; lower bound, not PID NVML inference peak",
+        "log": "/home/seu/Desktop/detr/logs/rtdetr_vs_yolo26/issue18_20261009/A6_s43_ort_fp32.log",
+        "child_pid": 3401249,
+        "returncode": 1,
+        "ended_at": 1791521665.4117513,
+        "elapsed_seconds": 79.2818694114685,
+        "failure_tail": [
+          "BACKEND_EVAL 50 349",
+          "BACKEND_EVAL 100 349",
+          "BACKEND_EVAL 150 349",
+          "BACKEND_EVAL 200 349",
+          "BACKEND_EVAL 250 349",
+          "BACKEND_EVAL 300 349",
+          "UNIFIED_COCO {\"images\": 349, \"ap50_95\": 0.5007696955853621, \"ap50\": 0.7041508860505855, \"ap75\": 0.48921409903674856, \"ar100\": 0.6270089135533398, \"ar50_100\": 0.8980310539781629}",
+          "Traceback (most recent call last):",
+          "  File \"/tmp/detr1_issue_cases_quant/rtdetr_vs_yolo26/quant/fp32_verification.py\", line 125, in verify_fp32",
+          "    raise ValueError('FP32 metric mismatch: ' + '; '.join(failures))",
+          "ValueError: FP32 metric mismatch: overall.ap50: delta -0.0014394578 > tolerance 0.001",
+          "",
+          "The above exception was the direct cause of the following exception:",
+          "",
+          "Traceback (most recent call last):",
+          "  File \"/tmp/detr1_issue_cases_quant/rtdetr_vs_yolo26/quant/evaluate_backend.py\", line 269, in <module>",
+          "    main()",
+          "  File \"/tmp/detr1_issue_cases_quant/rtdetr_vs_yolo26/quant/evaluate_backend.py\", line 229, in main",
+          "    verification = verify_fp32(run, metric_path, engine_path,",
+          "                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^",
+          "  File \"/tmp/detr1_issue_cases_quant/rtdetr_vs_yolo26/quant/fp32_verification.py\", line 130, in verify_fp32",
+          "    raise ValueError(f'ONNX FP32 verification failed: {error}') from error",
+          "ValueError: ONNX FP32 verification failed: FP32 metric mismatch: overall.ap50: delta -0.0014394578 > tolerance 0.001"
+        ]
+      },
+      {
+        "run": "A6_s43",
+        "stage": "engine_fp16",
+        "command": [
+          "bash",
+          "rtdetr_vs_yolo26/run.sh",
+          "engine",
+          "A6",
+          "--run",
+          "outputs/rtdetr_vs_yolo26/A6_s43",
+          "--precision",
+          "fp16"
+        ],
+        "started_at": 1791521665.4119997,
+        "status": "failed",
+        "peak_nvidia_smi_device_mib": 490,
+        "memory_definition": "whole device, approximately 1s samples; lower bound, not PID NVML inference peak",
+        "log": "/home/seu/Desktop/detr/logs/rtdetr_vs_yolo26/issue18_20261009/A6_s43_engine_fp16.log",
+        "child_pid": 3401866,
+        "returncode": 1,
+        "ended_at": 1791521672.5171943,
+        "elapsed_seconds": 7.105194568634033,
+        "failure_tail": [
+          "Traceback (most recent call last):",
+          "  File \"/tmp/detr1_issue_cases_quant/rtdetr_vs_yolo26/quant/build_engine.py\", line 184, in <module>",
+          "    main()",
+          "  File \"/tmp/detr1_issue_cases_quant/rtdetr_vs_yolo26/quant/build_engine.py\", line 119, in main",
+          "    fp32_verification = require_verified_fp32(run, export['onnx'])",
+          "                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^",
+          "  File \"/tmp/detr1_issue_cases_quant/rtdetr_vs_yolo26/quant/fp32_verification.py\", line 141, in require_verified_fp32",
+          "    raise ValueError('ONNX FP32 verification has not passed for the full validation split')",
+          "ValueError: ONNX FP32 verification has not passed for the full validation split"
+        ]
+      },
+      {
+        "run": "A6_s43",
+        "stage": "engine_int8",
+        "command": [
+          "bash",
+          "rtdetr_vs_yolo26/run.sh",
+          "engine",
+          "A6",
+          "--run",
+          "outputs/rtdetr_vs_yolo26/A6_s43",
+          "--precision",
+          "int8"
+        ],
+        "started_at": 1791521672.5175197,
+        "status": "failed",
+        "peak_nvidia_smi_device_mib": 490,
+        "memory_definition": "whole device, approximately 1s samples; lower bound, not PID NVML inference peak",
+        "log": "/home/seu/Desktop/detr/logs/rtdetr_vs_yolo26/issue18_20261009/A6_s43_engine_int8.log",
+        "child_pid": 3401926,
+        "returncode": 1,
+        "ended_at": 1791521679.6220074,
+        "elapsed_seconds": 7.104487657546997,
+        "failure_tail": [
+          "Traceback (most recent call last):",
+          "  File \"/tmp/detr1_issue_cases_quant/rtdetr_vs_yolo26/quant/build_engine.py\", line 184, in <module>",
+          "    main()",
+          "  File \"/tmp/detr1_issue_cases_quant/rtdetr_vs_yolo26/quant/build_engine.py\", line 119, in main",
+          "    fp32_verification = require_verified_fp32(run, export['onnx'])",
+          "                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^",
+          "  File \"/tmp/detr1_issue_cases_quant/rtdetr_vs_yolo26/quant/fp32_verification.py\", line 141, in require_verified_fp32",
+          "    raise ValueError('ONNX FP32 verification has not passed for the full validation split')",
+          "ValueError: ONNX FP32 verification has not passed for the full validation split"
+        ]
+      },
+      {
+        "run": "A6_s43",
+        "stage": "trt_fp16",
+        "command": [
+          "bash",
+          "rtdetr_vs_yolo26/run.sh",
+          "quant-eval",
+          "A6",
+          "--run",
+          "outputs/rtdetr_vs_yolo26/A6_s43",
+          "--backend",
+          "tensorrt",
+          "--precision",
+          "fp16"
+        ],
+        "started_at": 1791521679.6223717,
+        "status": "failed",
+        "peak_nvidia_smi_device_mib": 490,
+        "memory_definition": "whole device, approximately 1s samples; lower bound, not PID NVML inference peak",
+        "log": "/home/seu/Desktop/detr/logs/rtdetr_vs_yolo26/issue18_20261009/A6_s43_trt_fp16.log",
+        "child_pid": 3401989,
+        "returncode": 1,
+        "ended_at": 1791521685.7196145,
+        "elapsed_seconds": 6.097242832183838,
+        "failure_tail": [
+          "Traceback (most recent call last):",
+          "  File \"/tmp/detr1_issue_cases_quant/rtdetr_vs_yolo26/quant/evaluate_backend.py\", line 269, in <module>",
+          "    main()",
+          "  File \"/tmp/detr1_issue_cases_quant/rtdetr_vs_yolo26/quant/evaluate_backend.py\", line 185, in main",
+          "    verification = require_verified_engine(run, a.precision)",
+          "                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^",
+          "  File \"/tmp/detr1_issue_cases_quant/rtdetr_vs_yolo26/quant/fp32_verification.py\", line 153, in require_verified_engine",
+          "    record = require_verified_fp32(run)",
+          "             ^^^^^^^^^^^^^^^^^^^^^^^^^^",
+          "  File \"/tmp/detr1_issue_cases_quant/rtdetr_vs_yolo26/quant/fp32_verification.py\", line 141, in require_verified_fp32",
+          "    raise ValueError('ONNX FP32 verification has not passed for the full validation split')",
+          "ValueError: ONNX FP32 verification has not passed for the full validation split"
+        ]
+      },
+      {
+        "run": "A6_s43",
+        "stage": "trt_int8",
+        "command": [
+          "bash",
+          "rtdetr_vs_yolo26/run.sh",
+          "quant-eval",
+          "A6",
+          "--run",
+          "outputs/rtdetr_vs_yolo26/A6_s43",
+          "--backend",
+          "tensorrt",
+          "--precision",
+          "int8"
+        ],
+        "started_at": 1791521685.7200081,
+        "status": "failed",
+        "peak_nvidia_smi_device_mib": 490,
+        "memory_definition": "whole device, approximately 1s samples; lower bound, not PID NVML inference peak",
+        "log": "/home/seu/Desktop/detr/logs/rtdetr_vs_yolo26/issue18_20261009/A6_s43_trt_int8.log",
+        "child_pid": 3402045,
+        "returncode": 1,
+        "ended_at": 1791521691.8082097,
+        "elapsed_seconds": 6.088201522827148,
+        "failure_tail": [
+          "Traceback (most recent call last):",
+          "  File \"/tmp/detr1_issue_cases_quant/rtdetr_vs_yolo26/quant/evaluate_backend.py\", line 269, in <module>",
+          "    main()",
+          "  File \"/tmp/detr1_issue_cases_quant/rtdetr_vs_yolo26/quant/evaluate_backend.py\", line 185, in main",
+          "    verification = require_verified_engine(run, a.precision)",
+          "                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^",
+          "  File \"/tmp/detr1_issue_cases_quant/rtdetr_vs_yolo26/quant/fp32_verification.py\", line 153, in require_verified_engine",
+          "    record = require_verified_fp32(run)",
+          "             ^^^^^^^^^^^^^^^^^^^^^^^^^^",
+          "  File \"/tmp/detr1_issue_cases_quant/rtdetr_vs_yolo26/quant/fp32_verification.py\", line 141, in require_verified_fp32",
+          "    raise ValueError('ONNX FP32 verification has not passed for the full validation split')",
+          "ValueError: ONNX FP32 verification has not passed for the full validation split"
+        ]
+      },
+      {
+        "run": "A6_s44",
+        "stage": "export",
+        "command": [
+          "bash",
+          "rtdetr_vs_yolo26/run.sh",
+          "export",
+          "A6",
+          "--run",
+          "outputs/rtdetr_vs_yolo26/A6_s44",
+          "--weights",
+          "best"
+        ],
+        "started_at": 1791521691.8085887,
+        "status": "success",
+        "peak_nvidia_smi_device_mib": 493,
+        "memory_definition": "whole device, approximately 1s samples; lower bound, not PID NVML inference peak",
+        "log": "/home/seu/Desktop/detr/logs/rtdetr_vs_yolo26/issue18_20261009/A6_s44_export.log",
+        "child_pid": 3402099,
+        "returncode": 0,
+        "ended_at": 1791521706.0162926,
+        "elapsed_seconds": 14.207703828811646
+      },
+      {
+        "run": "A6_s44",
+        "stage": "ort_fp32",
+        "command": [
+          "bash",
+          "rtdetr_vs_yolo26/run.sh",
+          "quant-eval",
+          "A6",
+          "--run",
+          "outputs/rtdetr_vs_yolo26/A6_s44",
+          "--backend",
+          "onnxruntime"
+        ],
+        "started_at": 1791521706.0166042,
+        "status": "success",
+        "peak_nvidia_smi_device_mib": 18912,
+        "memory_definition": "whole device, approximately 1s samples; lower bound, not PID NVML inference peak",
+        "log": "/home/seu/Desktop/detr/logs/rtdetr_vs_yolo26/issue18_20261009/A6_s44_ort_fp32.log",
+        "child_pid": 3402221,
+        "returncode": 0,
+        "ended_at": 1791521797.5524817,
+        "elapsed_seconds": 91.53587746620178
+      },
+      {
+        "run": "A6_s44",
+        "stage": "engine_fp16",
+        "command": [
+          "bash",
+          "rtdetr_vs_yolo26/run.sh",
+          "engine",
+          "A6",
+          "--run",
+          "outputs/rtdetr_vs_yolo26/A6_s44",
+          "--precision",
+          "fp16"
+        ],
+        "started_at": 1791521797.5528674,
+        "status": "success",
+        "peak_nvidia_smi_device_mib": 1652,
+        "memory_definition": "whole device, approximately 1s samples; lower bound, not PID NVML inference peak",
+        "log": "/home/seu/Desktop/detr/logs/rtdetr_vs_yolo26/issue18_20261009/A6_s44_engine_fp16.log",
+        "child_pid": 3402915,
+        "returncode": 0,
+        "ended_at": 1791521938.5840294,
+        "elapsed_seconds": 141.0311620235443
+      },
+      {
+        "run": "A6_s44",
+        "stage": "engine_int8",
+        "command": [
+          "bash",
+          "rtdetr_vs_yolo26/run.sh",
+          "engine",
+          "A6",
+          "--run",
+          "outputs/rtdetr_vs_yolo26/A6_s44",
+          "--precision",
+          "int8"
+        ],
+        "started_at": 1791521938.5844216,
+        "status": "success",
+        "peak_nvidia_smi_device_mib": 3680,
+        "memory_definition": "whole device, approximately 1s samples; lower bound, not PID NVML inference peak",
+        "log": "/home/seu/Desktop/detr/logs/rtdetr_vs_yolo26/issue18_20261009/A6_s44_engine_int8.log",
+        "child_pid": 3405410,
+        "returncode": 0,
+        "ended_at": 1791522502.7309644,
+        "elapsed_seconds": 564.1465427875519
+      },
+      {
+        "run": "A6_s44",
+        "stage": "trt_fp16",
+        "command": [
+          "bash",
+          "rtdetr_vs_yolo26/run.sh",
+          "quant-eval",
+          "A6",
+          "--run",
+          "outputs/rtdetr_vs_yolo26/A6_s44",
+          "--backend",
+          "tensorrt",
+          "--precision",
+          "fp16"
+        ],
+        "started_at": 1791522502.7314768,
+        "status": "success",
+        "peak_nvidia_smi_device_mib": 1312,
+        "memory_definition": "whole device, approximately 1s samples; lower bound, not PID NVML inference peak",
+        "log": "/home/seu/Desktop/detr/logs/rtdetr_vs_yolo26/issue18_20261009/A6_s44_trt_fp16.log",
+        "child_pid": 3431162,
+        "returncode": 0,
+        "ended_at": 1791522569.7275183,
+        "elapsed_seconds": 66.99604153633118
+      },
+      {
+        "run": "A6_s44",
+        "stage": "trt_int8",
+        "command": [
+          "bash",
+          "rtdetr_vs_yolo26/run.sh",
+          "quant-eval",
+          "A6",
+          "--run",
+          "outputs/rtdetr_vs_yolo26/A6_s44",
+          "--backend",
+          "tensorrt",
+          "--precision",
+          "int8"
+        ],
+        "started_at": 1791522569.7278,
+        "status": "success",
+        "peak_nvidia_smi_device_mib": 1224,
+        "memory_definition": "whole device, approximately 1s samples; lower bound, not PID NVML inference peak",
+        "log": "/home/seu/Desktop/detr/logs/rtdetr_vs_yolo26/issue18_20261009/A6_s44_trt_int8.log",
+        "child_pid": 3431669,
+        "returncode": 0,
+        "ended_at": 1791522635.727353,
+        "elapsed_seconds": 65.99955320358276
+      },
+      {
+        "run": "diagnostics/A3_b6_e300_s43",
+        "stage": "export",
+        "command": [
+          "bash",
+          "rtdetr_vs_yolo26/run.sh",
+          "export",
+          "A3",
+          "--run",
+          "outputs/rtdetr_vs_yolo26/diagnostics/A3_b6_e300_s43",
+          "--weights",
+          "best"
+        ],
+        "started_at": 1791522635.7277796,
+        "status": "success",
+        "peak_nvidia_smi_device_mib": 490,
+        "memory_definition": "whole device, approximately 1s samples; lower bound, not PID NVML inference peak",
+        "log": "/home/seu/Desktop/detr/logs/rtdetr_vs_yolo26/issue18_20261009/diagnostics_A3_b6_e300_s43_export.log",
+        "child_pid": 3432151,
+        "returncode": 0,
+        "ended_at": 1791522643.850295,
+        "elapsed_seconds": 8.122515439987183
+      },
+      {
+        "run": "diagnostics/A3_b6_e300_s43",
+        "stage": "ort_fp32",
+        "command": [
+          "bash",
+          "rtdetr_vs_yolo26/run.sh",
+          "quant-eval",
+          "A3",
+          "--run",
+          "outputs/rtdetr_vs_yolo26/diagnostics/A3_b6_e300_s43",
+          "--backend",
+          "onnxruntime"
+        ],
+        "started_at": 1791522643.850761,
+        "status": "success",
+        "peak_nvidia_smi_device_mib": 3316,
+        "memory_definition": "whole device, approximately 1s samples; lower bound, not PID NVML inference peak",
+        "log": "/home/seu/Desktop/detr/logs/rtdetr_vs_yolo26/issue18_20261009/diagnostics_A3_b6_e300_s43_ort_fp32.log",
+        "child_pid": 3432271,
+        "returncode": 0,
+        "ended_at": 1791522694.6009047,
+        "elapsed_seconds": 50.7501437664032
+      },
+      {
+        "run": "diagnostics/A3_b6_e300_s43",
+        "stage": "engine_fp16",
+        "command": [
+          "bash",
+          "rtdetr_vs_yolo26/run.sh",
+          "engine",
+          "A3",
+          "--run",
+          "outputs/rtdetr_vs_yolo26/diagnostics/A3_b6_e300_s43",
+          "--precision",
+          "fp16"
+        ],
+        "started_at": 1791522694.6013687,
+        "status": "success",
+        "peak_nvidia_smi_device_mib": 1546,
+        "memory_definition": "whole device, approximately 1s samples; lower bound, not PID NVML inference peak",
+        "log": "/home/seu/Desktop/detr/logs/rtdetr_vs_yolo26/issue18_20261009/diagnostics_A3_b6_e300_s43_engine_fp16.log",
+        "child_pid": 3432725,
+        "returncode": 0,
+        "ended_at": 1791522868.110417,
+        "elapsed_seconds": 173.50904822349548
+      },
+      {
+        "run": "diagnostics/A3_b6_e300_s43",
+        "stage": "engine_int8",
+        "command": [
+          "bash",
+          "rtdetr_vs_yolo26/run.sh",
+          "engine",
+          "A3",
+          "--run",
+          "outputs/rtdetr_vs_yolo26/diagnostics/A3_b6_e300_s43",
+          "--precision",
+          "int8"
+        ],
+        "started_at": 1791522868.1107948,
+        "status": "success",
+        "peak_nvidia_smi_device_mib": 3250,
+        "memory_definition": "whole device, approximately 1s samples; lower bound, not PID NVML inference peak",
+        "log": "/home/seu/Desktop/detr/logs/rtdetr_vs_yolo26/issue18_20261009/diagnostics_A3_b6_e300_s43_engine_int8.log",
+        "child_pid": 3434026,
+        "returncode": 0,
+        "ended_at": 1791523241.485,
+        "elapsed_seconds": 373.3742051124573
+      },
+      {
+        "run": "diagnostics/A3_b6_e300_s43",
+        "stage": "trt_fp16",
+        "command": [
+          "bash",
+          "rtdetr_vs_yolo26/run.sh",
+          "quant-eval",
+          "A3",
+          "--run",
+          "outputs/rtdetr_vs_yolo26/diagnostics/A3_b6_e300_s43",
+          "--backend",
+          "tensorrt",
+          "--precision",
+          "fp16"
+        ],
+        "started_at": 1791523241.4853604,
+        "status": "success",
+        "peak_nvidia_smi_device_mib": 1040,
+        "memory_definition": "whole device, approximately 1s samples; lower bound, not PID NVML inference peak",
+        "log": "/home/seu/Desktop/detr/logs/rtdetr_vs_yolo26/issue18_20261009/diagnostics_A3_b6_e300_s43_trt_fp16.log",
+        "child_pid": 3440429,
+        "returncode": 0,
+        "ended_at": 1791523287.1816506,
+        "elapsed_seconds": 45.696290254592896
+      },
+      {
+        "run": "diagnostics/A3_b6_e300_s43",
+        "stage": "trt_int8",
+        "command": [
+          "bash",
+          "rtdetr_vs_yolo26/run.sh",
+          "quant-eval",
+          "A3",
+          "--run",
+          "outputs/rtdetr_vs_yolo26/diagnostics/A3_b6_e300_s43",
+          "--backend",
+          "tensorrt",
+          "--precision",
+          "int8"
+        ],
+        "started_at": 1791523287.1820154,
+        "status": "success",
+        "peak_nvidia_smi_device_mib": 966,
+        "memory_definition": "whole device, approximately 1s samples; lower bound, not PID NVML inference peak",
+        "log": "/home/seu/Desktop/detr/logs/rtdetr_vs_yolo26/issue18_20261009/diagnostics_A3_b6_e300_s43_trt_int8.log",
+        "child_pid": 3440825,
+        "returncode": 0,
+        "ended_at": 1791523331.879873,
+        "elapsed_seconds": 44.69785761833191
+      },
+      {
+        "run": "diagnostics/A3_b6_e300_s44",
+        "stage": "export",
+        "command": [
+          "bash",
+          "rtdetr_vs_yolo26/run.sh",
+          "export",
+          "A3",
+          "--run",
+          "outputs/rtdetr_vs_yolo26/diagnostics/A3_b6_e300_s44",
+          "--weights",
+          "best"
+        ],
+        "started_at": 1791523331.8802557,
+        "status": "success",
+        "peak_nvidia_smi_device_mib": 490,
+        "memory_definition": "whole device, approximately 1s samples; lower bound, not PID NVML inference peak",
+        "log": "/home/seu/Desktop/detr/logs/rtdetr_vs_yolo26/issue18_20261009/diagnostics_A3_b6_e300_s44_export.log",
+        "child_pid": 3441195,
+        "returncode": 0,
+        "ended_at": 1791523339.9951267,
+        "elapsed_seconds": 8.11487102508545
+      },
+      {
+        "run": "diagnostics/A3_b6_e300_s44",
+        "stage": "ort_fp32",
+        "command": [
+          "bash",
+          "rtdetr_vs_yolo26/run.sh",
+          "quant-eval",
+          "A3",
+          "--run",
+          "outputs/rtdetr_vs_yolo26/diagnostics/A3_b6_e300_s44",
+          "--backend",
+          "onnxruntime"
+        ],
+        "started_at": 1791523339.9956427,
+        "status": "success",
+        "peak_nvidia_smi_device_mib": 7740,
+        "memory_definition": "whole device, approximately 1s samples; lower bound, not PID NVML inference peak",
+        "log": "/home/seu/Desktop/detr/logs/rtdetr_vs_yolo26/issue18_20261009/diagnostics_A3_b6_e300_s44_ort_fp32.log",
+        "child_pid": 3441325,
+        "returncode": 0,
+        "ended_at": 1791523389.9767106,
+        "elapsed_seconds": 49.98106789588928
+      },
+      {
+        "run": "diagnostics/A3_b6_e300_s44",
+        "stage": "engine_fp16",
+        "command": [
+          "bash",
+          "rtdetr_vs_yolo26/run.sh",
+          "engine",
+          "A3",
+          "--run",
+          "outputs/rtdetr_vs_yolo26/diagnostics/A3_b6_e300_s44",
+          "--precision",
+          "fp16"
+        ],
+        "started_at": 1791523389.9772904,
+        "status": "success",
+        "peak_nvidia_smi_device_mib": 1546,
+        "memory_definition": "whole device, approximately 1s samples; lower bound, not PID NVML inference peak",
+        "log": "/home/seu/Desktop/detr/logs/rtdetr_vs_yolo26/issue18_20261009/diagnostics_A3_b6_e300_s44_engine_fp16.log",
+        "child_pid": 3441756,
+        "returncode": 0,
+        "ended_at": 1791523567.5022297,
+        "elapsed_seconds": 177.52493929862976
+      },
+      {
+        "run": "diagnostics/A3_b6_e300_s44",
+        "stage": "engine_int8",
+        "command": [
+          "bash",
+          "rtdetr_vs_yolo26/run.sh",
+          "engine",
+          "A3",
+          "--run",
+          "outputs/rtdetr_vs_yolo26/diagnostics/A3_b6_e300_s44",
+          "--precision",
+          "int8"
+        ],
+        "started_at": 1791523567.5027869,
+        "status": "success",
+        "peak_nvidia_smi_device_mib": 3252,
+        "memory_definition": "whole device, approximately 1s samples; lower bound, not PID NVML inference peak",
+        "log": "/home/seu/Desktop/detr/logs/rtdetr_vs_yolo26/issue18_20261009/diagnostics_A3_b6_e300_s44_engine_int8.log",
+        "child_pid": 3443074,
+        "returncode": 0,
+        "ended_at": 1791523938.8557012,
+        "elapsed_seconds": 371.3529143333435
+      },
+      {
+        "run": "diagnostics/A3_b6_e300_s44",
+        "stage": "trt_fp16",
+        "command": [
+          "bash",
+          "rtdetr_vs_yolo26/run.sh",
+          "quant-eval",
+          "A3",
+          "--run",
+          "outputs/rtdetr_vs_yolo26/diagnostics/A3_b6_e300_s44",
+          "--backend",
+          "tensorrt",
+          "--precision",
+          "fp16"
+        ],
+        "started_at": 1791523938.8563182,
+        "status": "success",
+        "peak_nvidia_smi_device_mib": 1038,
+        "memory_definition": "whole device, approximately 1s samples; lower bound, not PID NVML inference peak",
+        "log": "/home/seu/Desktop/detr/logs/rtdetr_vs_yolo26/issue18_20261009/diagnostics_A3_b6_e300_s44_trt_fp16.log",
+        "child_pid": 3449465,
+        "returncode": 0,
+        "ended_at": 1791523984.545636,
+        "elapsed_seconds": 45.68931770324707
+      },
+      {
+        "run": "diagnostics/A3_b6_e300_s44",
+        "stage": "trt_int8",
+        "command": [
+          "bash",
+          "rtdetr_vs_yolo26/run.sh",
+          "quant-eval",
+          "A3",
+          "--run",
+          "outputs/rtdetr_vs_yolo26/diagnostics/A3_b6_e300_s44",
+          "--backend",
+          "tensorrt",
+          "--precision",
+          "int8"
+        ],
+        "started_at": 1791523984.546053,
+        "status": "success",
+        "peak_nvidia_smi_device_mib": 968,
+        "memory_definition": "whole device, approximately 1s samples; lower bound, not PID NVML inference peak",
+        "log": "/home/seu/Desktop/detr/logs/rtdetr_vs_yolo26/issue18_20261009/diagnostics_A3_b6_e300_s44_trt_int8.log",
+        "child_pid": 3449853,
+        "returncode": 0,
+        "ended_at": 1791524029.222519,
+        "elapsed_seconds": 44.67646598815918
+      },
+      {
+        "run": "summary",
+        "stage": "quant-table",
+        "command": [
+          "bash",
+          "rtdetr_vs_yolo26/run.sh",
+          "quant-table",
+          "A6_s42",
+          "A6_s43",
+          "A6_s44",
+          "diagnostics/A3_b6_e300_s42",
+          "diagnostics/A3_b6_e300_s43",
+          "diagnostics/A3_b6_e300_s44"
+        ],
+        "started_at": 1791524029.2231243,
+        "status": "success",
+        "peak_nvidia_smi_device_mib": 490,
+        "memory_definition": "whole device, approximately 1s samples; lower bound, not PID NVML inference peak",
+        "log": "/home/seu/Desktop/detr/logs/rtdetr_vs_yolo26/issue18_20261009/summary_quant-table.log",
+        "child_pid": 3450225,
+        "returncode": 0,
+        "ended_at": 1791524030.2403145,
+        "elapsed_seconds": 1.0171902179718018
+      }
+    ],
+    "current": null,
+    "updated_at": 1791524029.2396321,
+    "failed_stages": 5,
+    "ended_at": 1791524030.2408986,
+    "elapsed_seconds": 2467.440465450287
+  },
+  "limitations": [
+    "Cases use each model F1-optimal threshold selected on the same validation set, IoU0.5; exploratory selected examples, not representative performance estimates.",
+    "COCO AR100 is IoU0.50:0.05:0.95 and AR50@100 is IoU0.50; candidates conf0.001/maxdet300, metrics maxDets100.",
+    "Best weights were selected on the same validation set; no independent test set.",
+    "NVML5ms PID peaks are sampled lower bounds; runner1s whole-device memory is a separate lower bound including desktop.",
+    "Non-INT8 means no INT8 input/output tensor; includes shape ops and FP16/FP32 fallback, not FLOPs share or kernel coverage.",
+    "RTX4090 pure execution excludes H2D/D2H, decode and preprocessing; no Jetson measurement."
+  ]
+}

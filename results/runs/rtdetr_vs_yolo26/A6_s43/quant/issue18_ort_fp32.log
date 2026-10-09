@@ -1,0 +1,23 @@
+BACKEND_EVAL 50 349
+BACKEND_EVAL 100 349
+BACKEND_EVAL 150 349
+BACKEND_EVAL 200 349
+BACKEND_EVAL 250 349
+BACKEND_EVAL 300 349
+UNIFIED_COCO {"images": 349, "ap50_95": 0.5007696955853621, "ap50": 0.7041508860505855, "ap75": 0.48921409903674856, "ar100": 0.6270089135533398, "ar50_100": 0.8980310539781629}
+Traceback (most recent call last):
+  File "/tmp/detr1_issue_cases_quant/rtdetr_vs_yolo26/quant/fp32_verification.py", line 125, in verify_fp32
+    raise ValueError('FP32 metric mismatch: ' + '; '.join(failures))
+ValueError: FP32 metric mismatch: overall.ap50: delta -0.0014394578 > tolerance 0.001
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/tmp/detr1_issue_cases_quant/rtdetr_vs_yolo26/quant/evaluate_backend.py", line 269, in <module>
+    main()
+  File "/tmp/detr1_issue_cases_quant/rtdetr_vs_yolo26/quant/evaluate_backend.py", line 229, in main
+    verification = verify_fp32(run, metric_path, engine_path,
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/detr1_issue_cases_quant/rtdetr_vs_yolo26/quant/fp32_verification.py", line 130, in verify_fp32
+    raise ValueError(f'ONNX FP32 verification failed: {error}') from error
+ValueError: ONNX FP32 verification failed: FP32 metric mismatch: overall.ap50: delta -0.0014394578 > tolerance 0.001
