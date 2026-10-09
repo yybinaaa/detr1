@@ -106,6 +106,23 @@ bash rtdetr_vs_yolo26/run.sh quant-eval A1 --run $L/legacy_A1 --backend tensorrt
 
 两个系列走同一条路径：同一份构建脚本、同一个熵校准器（IInt8EntropyCalibrator2）、同一批校准图像，各自保持训练时的预处理（RT-DETR 拉伸、YOLO letterbox），输出经同一后处理转成 COCO json 再进统一评估。INT8 同时打开 FP16 标志，没有 INT8 实现的层回退到 FP16，回退层数和 grid_sample 层写在 `<run>/quant/int8_build.json`。
 
+### 诊断（选型汇报审阅后补充）
+
+```bash
+# 逐 IoU 阈值 AP（0.50–0.95）、五类缺陷 AP（不含 weld 合格焊缝）、weld+undercut 合并 AP 与 GT 类别混淆表；只用 CPU
+bash rtdetr_vs_yolo26/run.sh iou-breakdown --pred R50/s42=A6:42 --pred R50/s43=A6:43 \
+    --pred YOLO26-n/s42=outputs/rtdetr_vs_yolo26/diagnostics/A3_b6_e300_s42/eval/last_predictions.json
+# TensorRT FP32 引擎：区分“换后端”和“降精度”，quant-table 自动加一行和两列差值
+bash rtdetr_vs_yolo26/run.sh engine A6 --seed 42 --precision fp32
+bash rtdetr_vs_yolo26/run.sh quant-eval A6 --seed 42 --backend tensorrt --precision fp32
+# 端到端分段计时：读文件、解码、预处理、推理（含 H2D/D2H）、后处理，第一遍只热页缓存
+bash rtdetr_vs_yolo26/run.sh stage-timing A6 --seed 42 --backend tensorrt --precision int8
+# ONNX Runtime FP32 与 PyTorch 差距：默认 CUDA、关 TF32、CPU 三种设置重跑并逐框对比，不改 fp32_verification.json
+bash rtdetr_vs_yolo26/run.sh fp32-gap A6 --seed 43
+```
+
+`--pred` 的名字按 `/` 前的部分分组，组内给均值 ± 样本标准差；值可以是预测文件路径，也可以是 `实验:种子`（取该 run 的 `eval/last_predictions.json`）。`engine --precision fp32 --no-tf32` 可关掉 TensorRT 默认的 TF32。
+
 ## 文件
 
 | 文件 | 作用 |
@@ -117,10 +134,11 @@ bash rtdetr_vs_yolo26/run.sh quant-eval A1 --run $L/legacy_A1 --backend tensorrt
 | `train_yolo.py` | YOLO 训练入口；生成配置后调用现有 `yolo_train.py` |
 | `predict_rtdetr.py`、`predict_yolo.py` | 用最后一轮（或最佳）EMA 权重在验证集上出 COCO 预测，坐标还原到原图 |
 | `unified_eval.py` | 统一评估（3.4、5.1） |
+| `iou_breakdown.py` | 逐 IoU 阈值 AP、五类 AP、weld+undercut 合并 AP、混淆表 |
 | `gt_selfcheck.py` | 真值当预测的自检 |
 | `profile_models.py`、`flops.py` | 参数量、GFLOPs、权重大小、延迟（3.5、5.2） |
 | `summarize.py` | 结果表、收敛检查、判读提示、第 2 轮命令、图 |
-| `quant/` | 校准清单、ONNX 导出、TensorRT 构建、各后端评估、表 13、旧权重试跑 |
+| `quant/` | 校准清单、ONNX 导出、TensorRT 构建、各后端评估、表 13、旧权重试跑、分段计时、FP32 差距诊断 |
 | `tests/make_fake_dataset.py` | 合成小数据集，用于离开服务器时的冒烟测试 |
 
 ## 文档没写死、这里取的默认做法
