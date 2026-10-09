@@ -5,6 +5,11 @@
 分类：`新增`（Added）、`变更`（Changed）、`修复`（Fixed）、`移除`（Removed）、`实验`（实验结果归档），没有内容的分类省略。
 
 ## [Unreleased]
+
+### 修复
+
+- `run.sh iou-breakdown` 的相对输出路径改为相对服务器根目录解析（与 `compare-cases` 一致）；此前会写到 `rtdetr_vs_yolo26/outputs/...` 下，issue #21 时需手动找回。不影响统计结果。
+
 ### 2026-10-09 — Issue #21 选型第二轮诊断
 
 - 新增12运行逐IoU/五类/合并与混淆诊断、两模型TRT FP32（默认TF32）和8配置分段计时、R50三种子ORT FP32差距变体；用于区分类别、后端与精度影响，未训练。

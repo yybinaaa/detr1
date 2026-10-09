@@ -184,7 +184,7 @@ def main():
         groups.setdefault(name.split('/', 1)[0], []).append(name)
         print('IOU_BREAKDOWN', name, json.dumps({k: v for k, v in runs[name]['summary'].items() if k.endswith('ap50_95')}),
               flush=True)
-    out = Path(a.output)
+    out = common.resolve(a.output)  # relative to the server root, as compare_cases.py; run.sh runs from rtdetr_vs_yolo26/
     out.mkdir(parents=True, exist_ok=True)
     rows, md = [], ['# 逐 IoU 阈值 AP、五类 AP 与 weld/undercut 混淆', '',
                     f'验证集 {len(gt.getImgIds())} 张；weld 为合格焊缝，五类 = 去掉 weld 的缺陷类；'
