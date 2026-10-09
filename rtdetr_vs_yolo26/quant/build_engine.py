@@ -103,14 +103,16 @@ def main():
     p.add_argument('--exp')
     p.add_argument('--seed', type=int)
     p.add_argument('--run')
-    p.add_argument('--precision', choices=['fp16', 'int8'], required=True)
+    p.add_argument('--precision', choices=['fp32', 'fp16', 'int8'], required=True,
+                   help='fp32 = TensorRT without reduced-precision flags (backend control for fp16/int8)')
     p.add_argument('--calib-list', default=str(common.repo_path(common.matrix()['quant']['calibration_list'])))
     p.add_argument('--workspace-gb', type=float, default=8)
     p.add_argument('--int8-only', action='store_true', help='INT8 without the FP16 flag (diagnostic)')
     p.add_argument('--calibrator', choices=sorted(CALIBRATORS), default='entropy2')
     p.add_argument('--profiling', choices=['detailed', 'default'], default='detailed')
+    p.add_argument('--no-tf32', action='store_true', help='clear TensorRT\'s default TF32 flag (strict FP32 math, diagnostic)')
     a = p.parse_args()
-    if a.precision == 'fp16' and (a.int8_only or a.calibrator != 'entropy2'):
+    if a.precision != 'int8' and (a.int8_only or a.calibrator != 'entropy2'):
         p.error('--int8-only/--calibrator apply to --precision int8 only')
     fingerprint = common.verify_split()
     run = common.resolve(a.run) if a.run else common.run_dir(a.exp, a.seed)
@@ -130,9 +132,11 @@ def main():
     config.set_memory_pool_limit(trt.MemoryPoolType.WORKSPACE, int(a.workspace_gb * 2 ** 30))
     if a.profiling == 'detailed':
         config.profiling_verbosity = trt.ProfilingVerbosity.DETAILED
-    use_fp16 = not (a.precision == 'int8' and a.int8_only)
+    use_fp16 = a.precision == 'fp16' or (a.precision == 'int8' and not a.int8_only)
     if use_fp16:
         config.set_flag(trt.BuilderFlag.FP16)
+    if a.no_tf32:
+        config.clear_flag(trt.BuilderFlag.TF32)
     calib = None
     if a.precision == 'int8':
         images = calibration_images(a.calib_list)
@@ -162,6 +166,7 @@ def main():
               'build_seconds': time.time() - started, 'onnx_sha256': export['onnx_sha256'],
               'tensorrt': trt.__version__,
               'builder_flags': (['FP16'] if use_fp16 else []) + (['INT8'] if a.precision == 'int8' else []),
+              'tf32': bool(config.get_flag(trt.BuilderFlag.TF32)),
               'profiling_verbosity': a.profiling,
               'calibrator': CALIBRATORS[a.calibrator] if calib else None,
               'calibration_list': a.calib_list if calib else None,

@@ -180,8 +180,7 @@ def main():
     family = export['family']
     verification = None
     if a.backend == 'tensorrt':
-        if a.precision == 'fp32':
-            raise SystemExit('Build fp16/int8 engines; the FP32 reference is the PyTorch evaluation')
+        # TensorRT FP32 separates the backend change from reduced precision; the reference stays PyTorch.
         verification = require_verified_engine(run, a.precision)
         engine_path = qdir / f'{a.precision}.engine'
     else:

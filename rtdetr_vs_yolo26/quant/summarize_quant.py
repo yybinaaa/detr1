@@ -88,6 +88,8 @@ def main():
             ('PyTorch FP32', fp32, None, architecture),
             ('ONNX Runtime FP32', load(q / 'onnxruntime_fp32_metrics.json'), None,
              load(q / 'onnxruntime_fp32_latency.json')),
+            ('TRT FP32', load(q / 'tensorrt_fp32_metrics.json'), load(q / 'fp32_build.json'),
+             load(q / 'tensorrt_fp32_latency.json')),
             ('TRT FP16', load(q / 'tensorrt_fp16_metrics.json'), load(q / 'fp16_build.json'),
              load(q / 'tensorrt_fp16_latency.json')),
             ('TRT INT8', load(q / 'tensorrt_int8_metrics.json'), load(q / 'int8_build.json'),
@@ -95,8 +97,8 @@ def main():
         ]
         data[name] = {'weights_selection': selection, 'fp32_verification': gate}
         for label, metrics, build, latency in stages:
-            if metrics is None and label.startswith('ONNX'):
-                continue
+            if metrics is None and label in ('ONNX Runtime FP32', 'TRT FP32'):
+                continue  # optional stages: absent in runs that never built them
             baseline = pts(fp32)
             delta = None if pts(metrics) is None or baseline is None or label == 'PyTorch FP32' else pts(metrics) - baseline
             row = [title if label == 'PyTorch FP32' else '', label, f(pts(metrics)),
@@ -116,9 +118,15 @@ def main():
         int8 = data[name].get('TRT INT8', {}).get('ap50_95')
         data[name]['export_loss_fp32_to_fp16'] = None if fp16 is None or pts(fp32) is None else pts(fp32) - fp16
         data[name]['quant_loss_fp16_to_int8'] = None if fp16 is None or int8 is None else fp16 - int8
-    md += ['', '| 模型 | 导出损失 FP32→FP16 | 量化损失 FP16→INT8 |', '|---|---|---|']
+        ort = data[name].get('ONNX Runtime FP32', {}).get('ap50_95')
+        trt32 = data[name].get('TRT FP32', {}).get('ap50_95')
+        data[name]['backend_shift_ort_to_trt_fp32'] = None if ort is None or trt32 is None else trt32 - ort
+        data[name]['precision_loss_trt_fp32_to_fp16'] = None if trt32 is None or fp16 is None else trt32 - fp16
+    md += ['', '| 模型 | 导出损失 FP32→FP16 | 量化损失 FP16→INT8 | 后端变化 ORT FP32→TRT FP32 | 精度损失 TRT FP32→FP16 |',
+           '|---|---|---|---|---|']
     for name, result in data.items():
-        md.append(f"| {name} | {f(result['export_loss_fp32_to_fp16'])} | {f(result['quant_loss_fp16_to_int8'])} |")
+        md.append(f"| {name} | {f(result['export_loss_fp32_to_fp16'])} | {f(result['quant_loss_fp16_to_int8'])} | "
+                  f"{f(result['backend_shift_ort_to_trt_fp32'], True)} | {f(result['precision_loss_trt_fp32_to_fp16'])} |")
     md += ['', *perf, '',
            'FPS = batch × 1000 / 平均同步延迟；P95 使用线性分位数。纯执行先把输入和输出缓冲放到设备上；传输计时另含 H2D/D2H。',
            '',

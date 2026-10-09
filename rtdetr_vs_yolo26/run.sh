@@ -6,8 +6,8 @@
 #   diagnose-bn [--stats-only] [--checkpoints RUN:TAG ...]   (YOLO BN/FP16 anomaly check)
 #   train <EXP> --seed N [--resume ...] | evaluate <EXP> --seed N [--weights last|best]
 #   summarize | plan --stage 1|2
-#   export <EXP> --seed N | engine <EXP> --seed N --precision fp16|int8
-#   quant-eval <EXP> --seed N --backend tensorrt|onnxruntime [--precision fp16|int8] | quant-table <RUN>...
+#   export <EXP> --seed N | engine <EXP> --seed N --precision fp32|fp16|int8
+#   quant-eval <EXP> --seed N --backend tensorrt|onnxruntime [--precision fp32|fp16|int8] | quant-table <RUN>...
 #   compare-cases --pred NAME=PRED.json --pred NAME=PRED.json [--output DIR]   (side-by-side failure cases)
 #   iou-breakdown --pred GROUP/NAME=PRED.json|EXP:SEED ... [--output DIR]   (per-IoU AP, five-class, weld/undercut)
 #   legacy --exp A1|A3 --source <old run dir>   (section 7 dry run with the old weights)
