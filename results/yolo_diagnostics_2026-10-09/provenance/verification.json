@@ -1,0 +1,111 @@
+{
+  "checked_at": 1791509887.5174634,
+  "integrity_passed": true,
+  "issues": [],
+  "protected_files_checked": 418,
+  "source_files_checked": 5,
+  "code_commit": "0e23f15bd26b11013ab9352b396ffbc3a58c5adc",
+  "data_counts": {
+    "train": 1865,
+    "val": 349
+  },
+  "split_fingerprint": {
+    "instances_train.json": "9b39f1bca8eed468db25ca88d892775deeb9d09e0eb893e2467018708d5e80f3",
+    "instances_val.json": "d0d14670a74b0e5f8b3e63bc00acc8a37f6275c1ba706734f557c6641e5a11d9",
+    "data.yaml": "fb38aeb71a12ad406d898704c4e89b0bb9c1f25e9042a31e6c1a8aa6423e8c45",
+    "images/train": "c6abaa54e1810944b454ccb97a1d783e85b308afcf0f468c48b2f4358ff9499b",
+    "labels/train": "896ec0f77b84c2ea96fb337bf3938c374185f2f2f20e833ca60cf5e811d3c992",
+    "images/val": "35cb3d517c6864b3b7a9c69c58a6a857931912b81234b44e8e155673a366407b",
+    "labels/val": "19cbb304daad29b225603f68a70954a19e5554f6beb2037b0720edf3e1e573ec"
+  },
+  "calibration": {
+    "images": 200,
+    "batch": 6,
+    "seed": 0,
+    "list_sha256": "fc78c218f3cd37f1780a6d21bda3f2c1138a71c3c983b46e85f2c49785dc89cc"
+  },
+  "environment_freeze_sha256": {
+    "detr": "da1f4742dc074fca3d1d64f2907a31c052fa739a2e2f1991fc5c94a44e278f74",
+    "yolo": "24cca3a633bb5ef4e037e15017a2e990e4b6f3d5274637f80e636baaab99e5c8",
+    "quant": "e901e2c0193e054c72804ac1d4883e72c25d1f897cc132366c6a5ace3ccb30e4"
+  },
+  "environments_unchanged": true,
+  "original_head": "daf048026372dd27d89f7eb9204411ed501c3ba7",
+  "original_status": "",
+  "full_validation_images": 349,
+  "protocol": "1280 letterbox, conf0.001, max_det300 candidates, batch1; COCO AP/AR maxDets100; BN recalibration200 training images seed0 batch6 cumulative mean/variance no augmentation/gradient, FP32 eval; original weights are never saved over",
+  "limitations": [
+    "BN intervention is in-memory only; original last/best and issue13 results stay unchanged.",
+    "Script native metadata for best takes results.csv final row, not the best checkpoint epoch. Ignore that native best column for causal comparison.",
+    "Same validation set used for best checkpoint selection; no independent test set.",
+    "Whole GPU memory sampled every~1s is only a peak lower bound and includes desktop usage."
+  ],
+  "issue": 14,
+  "conclusion": "两类结论中更接近训练所得检查点表现较差：本次BN重估未将seed44恢复到40%以上或seed43健康水平。BN影响需按实测增减如实列出，不能说完全没有BN影响，也不能把整个低分归为已修复的BN统计量问题。具体训练机制未由本任务证明。",
+  "command_status": {
+    "status": "completed",
+    "pid": 3339859,
+    "started_at": 1791509359.5752687,
+    "cwd": "/tmp/detr1_issue14_20261009",
+    "command": [
+      "bash",
+      "rtdetr_vs_yolo26/run.sh",
+      "diagnose-bn",
+      "--checkpoints",
+      "/home/seu/Desktop/detr/outputs/rtdetr_vs_yolo26/diagnostics/A4_b6_e300_s44:last",
+      "/home/seu/Desktop/detr/outputs/rtdetr_vs_yolo26/diagnostics/A4_b6_e300_s44:best",
+      "/home/seu/Desktop/detr/outputs/rtdetr_vs_yolo26/diagnostics/A4_b6_e300_s43:last",
+      "--output",
+      "outputs/rtdetr_vs_yolo26/diagnostics/yolo_bn_issue14"
+    ],
+    "environment_overrides": {
+      "DETR_ROOT": "/home/seu/Desktop/detr",
+      "AUTOGIT": "0",
+      "AUTOGIT_PUSH": "0",
+      "PYTHONUNBUFFERED": "1"
+    },
+    "log": "/home/seu/Desktop/detr/logs/rtdetr_vs_yolo26/issue14_20261009/diagnose_bn.log",
+    "peak_nvidia_smi_used_mib": 6026,
+    "memory_sampling": "whole-device used memory sampled approximately every1s; lower bound, includes display/background usage",
+    "child_pid": 3339863,
+    "updated_at": 1791509855.7727091,
+    "returncode": 0,
+    "ended_at": 1791509856.773104,
+    "elapsed_seconds": 497.1978352069855
+  },
+  "source_hashes": {
+    "diagnose_yolo_bn.py": "008570d3e042f06d49855686b535bdb8c8dd9102ab52d738d0e0cdc38211c71b",
+    "unified_eval.py": "ea3bb28233a45959ea328deb10eccf47ef7d7dc64e412c36e74a2261bbf10a5a",
+    "common.py": "67d0c0572b78f655d74e13ad02f07082152495af04007b2e637380b8e5568f35",
+    "experiments.yaml": "2222bc925e612f6d04f305ab858e752ea834d69bf6cf186c21222014fc263dd0",
+    "run.sh": "3ea6e99552fbdf9402030d80e7e4a954ab29a0135fe0953c46d51912b28b41f0"
+  },
+  "checkpoints": [
+    {
+      "spec": "/home/seu/Desktop/detr/outputs/rtdetr_vs_yolo26/diagnostics/A4_b6_e300_s44:last",
+      "run": "A4_b6_e300_s44",
+      "tag": "last",
+      "path": "/home/seu/Desktop/detr/outputs/rtdetr_vs_yolo26/diagnostics/A4_b6_e300_s44/weights/last.pt",
+      "sha256": "6569c73f12edbe950f17d7884390de7a9dfdc9c50626d04ae9b1a46c990bae4d"
+    },
+    {
+      "spec": "/home/seu/Desktop/detr/outputs/rtdetr_vs_yolo26/diagnostics/A4_b6_e300_s44:best",
+      "run": "A4_b6_e300_s44",
+      "tag": "best",
+      "path": "/home/seu/Desktop/detr/outputs/rtdetr_vs_yolo26/diagnostics/A4_b6_e300_s44/weights/best.pt",
+      "sha256": "cf1a8640a71cbe55c06fd063e597655bea9668d50377d02844a5f268eafc7ad7"
+    },
+    {
+      "spec": "/home/seu/Desktop/detr/outputs/rtdetr_vs_yolo26/diagnostics/A4_b6_e300_s43:last",
+      "run": "A4_b6_e300_s43",
+      "tag": "last",
+      "path": "/home/seu/Desktop/detr/outputs/rtdetr_vs_yolo26/diagnostics/A4_b6_e300_s43/weights/last.pt",
+      "sha256": "a2531620894cb89714a23c96b109bcd40748da25ec0febc443e410534cfcd28b"
+    }
+  ],
+  "calibration_gains_pp": {
+    "last": 2.3609593286534727,
+    "best": 1.8259554794611554
+  },
+  "control_gain_pp": -2.4269555847578452
+}

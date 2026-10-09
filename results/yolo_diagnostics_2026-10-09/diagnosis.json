@@ -1,0 +1,520 @@
+{
+  "created_at": "2026-10-09 09:29:25",
+  "split_fingerprint": {
+    "instances_train.json": "9b39f1bca8eed468db25ca88d892775deeb9d09e0eb893e2467018708d5e80f3",
+    "instances_val.json": "d0d14670a74b0e5f8b3e63bc00acc8a37f6275c1ba706734f557c6641e5a11d9",
+    "data.yaml": "fb38aeb71a12ad406d898704c4e89b0bb9c1f25e9042a31e6c1a8aa6423e8c45",
+    "images/train": "c6abaa54e1810944b454ccb97a1d783e85b308afcf0f468c48b2f4358ff9499b",
+    "labels/train": "896ec0f77b84c2ea96fb337bf3938c374185f2f2f20e833ca60cf5e811d3c992",
+    "images/val": "35cb3d517c6864b3b7a9c69c58a6a857931912b81234b44e8e155673a366407b",
+    "labels/val": "19cbb304daad29b225603f68a70954a19e5554f6beb2037b0720edf3e1e573ec"
+  },
+  "validation_images": 349,
+  "full_validation": true,
+  "variants": [
+    "fp32",
+    "fp16",
+    "bn_recal"
+  ],
+  "calibration": {
+    "images": 200,
+    "batch": 6,
+    "seed": 0,
+    "source": "training split, letterbox 1280, no augmentation"
+  },
+  "environment": {
+    "python": "3.11.11",
+    "torch": "2.1.0+cu118",
+    "cuda": "11.8",
+    "cudnn": 8700,
+    "gpu": "NVIDIA GeForce RTX 4090",
+    "torchvision": "0.16.0+cu118",
+    "ultralytics": "8.4.34",
+    "onnx": "1.16.2",
+    "nvidia_driver": "570.211.01",
+    "repo_commit": "0e23f15bd26b11013ab9352b396ffbc3a58c5adc",
+    "repo_dirty": false,
+    "code_sha256": "a48ee7cc31519d68b9b63eda8df78df37166f185040ade047e49ef3ad579daa1",
+    "code_files": 39,
+    "upstream_repository": "https://github.com/yybinaaa/detr1",
+    "upstream_branch": "claude/yolo-detr-comparison-8ug0tc",
+    "upstream_commit": "023c48f897a8fd533ad52b544aad1766555203e9",
+    "integration": {
+      "integration_version": "seu-integrity-metrics-performance-v1",
+      "upstream_commit": "023c48f897a8fd533ad52b544aad1766555203e9",
+      "files_match_current_code": false,
+      "files_differing_from_record": [
+        "SERVER_SETUP.md",
+        "common.py",
+        "predict_rtdetr.py",
+        "predict_yolo.py",
+        "profile_models.py",
+        "quant/build_engine.py",
+        "quant/evaluate_backend.py",
+        "quant/export_onnx.py",
+        "quant/fp32_verification.py",
+        "resume_guard.py",
+        "run.sh",
+        "summarize.py",
+        "tests/test_integrity_guards.py",
+        "tests/test_metric_reporting.py",
+        "tests/test_resume_guard.py",
+        "train_rtdetr.py",
+        "train_yolo.py"
+      ]
+    }
+  },
+  "checkpoints": [
+    {
+      "spec": "/home/seu/Desktop/detr/outputs/rtdetr_vs_yolo26/diagnostics/A4_b6_e300_s44:last",
+      "path": "/home/seu/Desktop/detr/outputs/rtdetr_vs_yolo26/diagnostics/A4_b6_e300_s44/weights/last.pt",
+      "sha256": "6569c73f12edbe950f17d7884390de7a9dfdc9c50626d04ae9b1a46c990bae4d",
+      "native": {
+        "epoch": 300.0,
+        "native_map50_95": 0.36829,
+        "native_map50": 0.67409,
+        "val_cls_loss": 1.2093,
+        "train_cls_loss": 0.64721
+      },
+      "stats": {
+        "stored_dtypes": [
+          "float16"
+        ],
+        "nonfinite_tensors": 0,
+        "nonfinite_values": 0,
+        "nonfinite_examples": [],
+        "tensors_above_1e4": 0,
+        "tensors_above_1e4_examples": [],
+        "bn_layers": 178,
+        "bn_layers_nonfinite": 0,
+        "bn_max_running_var": 6712.0,
+        "bn_max_abs_running_mean": 3072.0,
+        "bn_layers_var_above_1e4": 0,
+        "bn_top_layers": [
+          {
+            "layer": "model.23.one2one_cv2.1.0.bn",
+            "max_var": 6712.0,
+            "min_var": 657.5,
+            "max_abs_mean": 234.125,
+            "nonfinite": 0
+          },
+          {
+            "layer": "model.20.bn",
+            "max_var": 5612.0,
+            "min_var": 201.75,
+            "max_abs_mean": 206.0,
+            "nonfinite": 0
+          },
+          {
+            "layer": "model.23.cv2.1.0.bn",
+            "max_var": 5448.0,
+            "min_var": 465.75,
+            "max_abs_mean": 159.25,
+            "nonfinite": 0
+          },
+          {
+            "layer": "model.10.m.0.attn.proj.bn",
+            "max_var": 4640.0,
+            "min_var": 141.375,
+            "max_abs_mean": 46.96875,
+            "nonfinite": 0
+          },
+          {
+            "layer": "model.23.one2one_cv2.2.0.bn",
+            "max_var": 3856.0,
+            "min_var": 524.0,
+            "max_abs_mean": 179.375,
+            "nonfinite": 0
+          },
+          {
+            "layer": "model.10.m.0.ffn.1.bn",
+            "max_var": 2772.0,
+            "min_var": 15.3828125,
+            "max_abs_mean": 20.578125,
+            "nonfinite": 0
+          },
+          {
+            "layer": "model.23.one2one_cv3.1.1.1.bn",
+            "max_var": 2424.0,
+            "min_var": 5.5234375,
+            "max_abs_mean": 876.0,
+            "nonfinite": 0
+          },
+          {
+            "layer": "model.23.cv2.2.0.bn",
+            "max_var": 2384.0,
+            "min_var": 306.0,
+            "max_abs_mean": 162.375,
+            "nonfinite": 0
+          },
+          {
+            "layer": "model.23.one2one_cv2.1.1.bn",
+            "max_var": 2182.0,
+            "min_var": 162.875,
+            "max_abs_mean": 67.375,
+            "nonfinite": 0
+          },
+          {
+            "layer": "model.8.m.0.m.1.cv1.bn",
+            "max_var": 2172.0,
+            "min_var": 173.125,
+            "max_abs_mean": 74.0625,
+            "nonfinite": 0
+          }
+        ],
+        "cls_logit_conv_max_abs": 13.0859375,
+        "cls_logit_conv_nonfinite": 0
+      },
+      "variants": {
+        "fp32": {
+          "ap50_95": 0.29125795434193064,
+          "ap50": 0.6229249861937856,
+          "ar100": 0.4343321370782489,
+          "per_class_ap50_95": {
+            "overlap": 0.4166217319529103,
+            "porosity": 0.12237691355001167,
+            "slag": 0.21975197805899824,
+            "spatter": 0.07376620101276901,
+            "undercut": 0.46795379609734544,
+            "weld": 0.44707710537954914
+          },
+          "detections": 12857,
+          "seconds": 47.1
+        },
+        "fp16": {
+          "ap50_95": 0.2910837432208639,
+          "ap50": 0.6230268258393907,
+          "ar100": 0.43447925095940415,
+          "per_class_ap50_95": {
+            "overlap": 0.41745441957032636,
+            "porosity": 0.12243663258526154,
+            "slag": 0.22110819823376915,
+            "spatter": 0.07402248802699586,
+            "undercut": 0.4655133097749276,
+            "weld": 0.4459674111339027
+          },
+          "detections": 12864,
+          "seconds": 44.0
+        },
+        "bn_recal": {
+          "ap50_95": 0.31486754762846536,
+          "ap50": 0.6625134798628894,
+          "ar100": 0.47231166430662863,
+          "per_class_ap50_95": {
+            "overlap": 0.4613048499917558,
+            "porosity": 0.1364297134856171,
+            "slag": 0.2496620389453889,
+            "spatter": 0.08254831574588399,
+            "undercut": 0.5199283548573943,
+            "weld": 0.43933201274475187
+          },
+          "bn_layers_recalibrated": 178,
+          "detections": 19146,
+          "seconds": 71.4
+        }
+      },
+      "verdict": "BN re-estimation recovers +2.36 pts -> running statistics are broken"
+    },
+    {
+      "spec": "/home/seu/Desktop/detr/outputs/rtdetr_vs_yolo26/diagnostics/A4_b6_e300_s44:best",
+      "path": "/home/seu/Desktop/detr/outputs/rtdetr_vs_yolo26/diagnostics/A4_b6_e300_s44/weights/best.pt",
+      "sha256": "cf1a8640a71cbe55c06fd063e597655bea9668d50377d02844a5f268eafc7ad7",
+      "native": {
+        "epoch": 300.0,
+        "native_map50_95": 0.36829,
+        "native_map50": 0.67409,
+        "val_cls_loss": 1.2093,
+        "train_cls_loss": 0.64721
+      },
+      "stats": {
+        "stored_dtypes": [
+          "float16"
+        ],
+        "nonfinite_tensors": 0,
+        "nonfinite_values": 0,
+        "nonfinite_examples": [],
+        "tensors_above_1e4": 0,
+        "tensors_above_1e4_examples": [],
+        "bn_layers": 178,
+        "bn_layers_nonfinite": 0,
+        "bn_max_running_var": 6804.0,
+        "bn_max_abs_running_mean": 2436.0,
+        "bn_layers_var_above_1e4": 0,
+        "bn_top_layers": [
+          {
+            "layer": "model.23.one2one_cv2.1.0.bn",
+            "max_var": 6804.0,
+            "min_var": 731.5,
+            "max_abs_mean": 229.5,
+            "nonfinite": 0
+          },
+          {
+            "layer": "model.23.cv2.1.0.bn",
+            "max_var": 5484.0,
+            "min_var": 515.5,
+            "max_abs_mean": 154.5,
+            "nonfinite": 0
+          },
+          {
+            "layer": "model.20.bn",
+            "max_var": 5196.0,
+            "min_var": 194.25,
+            "max_abs_mean": 205.5,
+            "nonfinite": 0
+          },
+          {
+            "layer": "model.10.m.0.attn.proj.bn",
+            "max_var": 4364.0,
+            "min_var": 177.875,
+            "max_abs_mean": 51.3125,
+            "nonfinite": 0
+          },
+          {
+            "layer": "model.23.one2one_cv2.2.0.bn",
+            "max_var": 3882.0,
+            "min_var": 529.5,
+            "max_abs_mean": 173.125,
+            "nonfinite": 0
+          },
+          {
+            "layer": "model.10.m.0.ffn.1.bn",
+            "max_var": 3018.0,
+            "min_var": 54.15625,
+            "max_abs_mean": 19.734375,
+            "nonfinite": 0
+          },
+          {
+            "layer": "model.23.cv2.2.0.bn",
+            "max_var": 2500.0,
+            "min_var": 320.0,
+            "max_abs_mean": 162.25,
+            "nonfinite": 0
+          },
+          {
+            "layer": "model.8.m.0.m.1.cv1.bn",
+            "max_var": 2192.0,
+            "min_var": 196.375,
+            "max_abs_mean": 72.0,
+            "nonfinite": 0
+          },
+          {
+            "layer": "model.1.bn",
+            "max_var": 2170.0,
+            "min_var": 33.59375,
+            "max_abs_mean": 50.0,
+            "nonfinite": 0
+          },
+          {
+            "layer": "model.23.one2one_cv2.1.1.bn",
+            "max_var": 2112.0,
+            "min_var": 189.375,
+            "max_abs_mean": 67.375,
+            "nonfinite": 0
+          }
+        ],
+        "cls_logit_conv_max_abs": 13.0859375,
+        "cls_logit_conv_nonfinite": 0
+      },
+      "variants": {
+        "fp32": {
+          "ap50_95": 0.2946997899946886,
+          "ap50": 0.6107775813583289,
+          "ar100": 0.43289200071944633,
+          "per_class_ap50_95": {
+            "overlap": 0.4043760057906915,
+            "porosity": 0.12392710357772481,
+            "slag": 0.22188249525383869,
+            "spatter": 0.0863477935148964,
+            "undercut": 0.46204752524215464,
+            "weld": 0.4696178165888259
+          },
+          "detections": 12602,
+          "seconds": 46.7
+        },
+        "fp16": {
+          "ap50_95": 0.2939998219404066,
+          "ap50": 0.610450521527282,
+          "ar100": 0.43254483261291377,
+          "per_class_ap50_95": {
+            "overlap": 0.4059717331096684,
+            "porosity": 0.12201757532856572,
+            "slag": 0.2208682284867826,
+            "spatter": 0.08483370614328238,
+            "undercut": 0.46177897838156656,
+            "weld": 0.4685287101925739
+          },
+          "detections": 12635,
+          "seconds": 44.8
+        },
+        "bn_recal": {
+          "ap50_95": 0.31295934478930015,
+          "ap50": 0.6599293304499416,
+          "ar100": 0.4804929751274345,
+          "per_class_ap50_95": {
+            "overlap": 0.4463639444296886,
+            "porosity": 0.1300636849140197,
+            "slag": 0.2534002518561152,
+            "spatter": 0.08262396240483004,
+            "undercut": 0.509579737808726,
+            "weld": 0.45572448732242143
+          },
+          "bn_layers_recalibrated": 178,
+          "detections": 22910,
+          "seconds": 71.8
+        }
+      },
+      "verdict": "no BN/FP16 effect above 2 pts"
+    },
+    {
+      "spec": "/home/seu/Desktop/detr/outputs/rtdetr_vs_yolo26/diagnostics/A4_b6_e300_s43:last",
+      "path": "/home/seu/Desktop/detr/outputs/rtdetr_vs_yolo26/diagnostics/A4_b6_e300_s43/weights/last.pt",
+      "sha256": "a2531620894cb89714a23c96b109bcd40748da25ec0febc443e410534cfcd28b",
+      "native": {
+        "epoch": 300.0,
+        "native_map50_95": 0.46086,
+        "native_map50": 0.69491,
+        "val_cls_loss": 1.00004,
+        "train_cls_loss": 0.65828
+      },
+      "stats": {
+        "stored_dtypes": [
+          "float16"
+        ],
+        "nonfinite_tensors": 0,
+        "nonfinite_values": 0,
+        "nonfinite_examples": [],
+        "tensors_above_1e4": 0,
+        "tensors_above_1e4_examples": [],
+        "bn_layers": 178,
+        "bn_layers_nonfinite": 0,
+        "bn_max_running_var": 6164.0,
+        "bn_max_abs_running_mean": 2314.0,
+        "bn_layers_var_above_1e4": 0,
+        "bn_top_layers": [
+          {
+            "layer": "model.20.bn",
+            "max_var": 6164.0,
+            "min_var": 265.75,
+            "max_abs_mean": 571.0,
+            "nonfinite": 0
+          },
+          {
+            "layer": "model.23.one2one_cv2.2.0.bn",
+            "max_var": 5084.0,
+            "min_var": 416.25,
+            "max_abs_mean": 206.75,
+            "nonfinite": 0
+          },
+          {
+            "layer": "model.23.cv2.1.0.bn",
+            "max_var": 3226.0,
+            "min_var": 395.5,
+            "max_abs_mean": 147.875,
+            "nonfinite": 0
+          },
+          {
+            "layer": "model.23.one2one_cv2.1.0.bn",
+            "max_var": 3112.0,
+            "min_var": 628.0,
+            "max_abs_mean": 196.5,
+            "nonfinite": 0
+          },
+          {
+            "layer": "model.23.cv2.2.0.bn",
+            "max_var": 2672.0,
+            "min_var": 312.75,
+            "max_abs_mean": 204.625,
+            "nonfinite": 0
+          },
+          {
+            "layer": "model.9.cv2.bn",
+            "max_var": 2596.0,
+            "min_var": 94.4375,
+            "max_abs_mean": 133.125,
+            "nonfinite": 0
+          },
+          {
+            "layer": "model.8.m.0.m.1.cv2.bn",
+            "max_var": 2338.0,
+            "min_var": 73.5625,
+            "max_abs_mean": 59.75,
+            "nonfinite": 0
+          },
+          {
+            "layer": "model.7.bn",
+            "max_var": 2336.0,
+            "min_var": 208.125,
+            "max_abs_mean": 81.625,
+            "nonfinite": 0
+          },
+          {
+            "layer": "model.8.m.0.m.1.cv1.bn",
+            "max_var": 1990.0,
+            "min_var": 164.75,
+            "max_abs_mean": 74.6875,
+            "nonfinite": 0
+          },
+          {
+            "layer": "model.1.bn",
+            "max_var": 1832.0,
+            "min_var": 36.375,
+            "max_abs_mean": 58.53125,
+            "nonfinite": 0
+          }
+        ],
+        "cls_logit_conv_max_abs": 14.796875,
+        "cls_logit_conv_nonfinite": 0
+      },
+      "variants": {
+        "fp32": {
+          "ap50_95": 0.43825800624074374,
+          "ap50": 0.6750408881448805,
+          "ar100": 0.556357753500682,
+          "per_class_ap50_95": {
+            "overlap": 0.4834660866846658,
+            "porosity": 0.13537094704830874,
+            "slag": 0.26359099587125445,
+            "spatter": 0.09206220026727552,
+            "undercut": 0.8287878870195751,
+            "weld": 0.8262699205533828
+          },
+          "detections": 16944,
+          "seconds": 47.4
+        },
+        "fp16": {
+          "ap50_95": 0.43809897662332475,
+          "ap50": 0.6751639111184018,
+          "ar100": 0.5563037801435773,
+          "per_class_ap50_95": {
+            "overlap": 0.4813713166299258,
+            "porosity": 0.13473248060307494,
+            "slag": 0.26505783513069014,
+            "spatter": 0.09160169474803691,
+            "undercut": 0.8284370902726996,
+            "weld": 0.8273934423555208
+          },
+          "detections": 16929,
+          "seconds": 45.3
+        },
+        "bn_recal": {
+          "ap50_95": 0.4139884503931653,
+          "ap50": 0.6824289910531814,
+          "ar100": 0.5423837802330548,
+          "per_class_ap50_95": {
+            "overlap": 0.47972223419856025,
+            "porosity": 0.13534657279256837,
+            "slag": 0.2678485330145705,
+            "spatter": 0.09239581017655393,
+            "undercut": 0.7545793699541298,
+            "weld": 0.7540381822226089
+          },
+          "bn_layers_recalibrated": 178,
+          "detections": 18920,
+          "seconds": 71.8
+        }
+      },
+      "verdict": "no BN/FP16 effect above 2 pts"
+    }
+  ],
+  "missing": []
+}
