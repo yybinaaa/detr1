@@ -60,9 +60,9 @@ bash rtdetr_vs_yolo26/run.sh diagnose-bn --checkpoints /home/seu/Desktop/detr/ou
 
 ## 结果位置
 
-- [原诊断JSON](diagnosis.json)、[原诊断MD](diagnosis.md)：保留脚本输出字节。
+- [原诊断JSON](../yolo_diagnostics_2026-10-09/diagnosis.json)、[原诊断MD](../yolo_diagnostics_2026-10-09/diagnosis.md)：保留脚本输出字节。
 - 每个检查点目录下有fp32/fp16/bn_recal_metrics.json，包含六类完整AP50-95/AP50/AR100/AR50_100。
-- [来源核验](provenance/verification.json)、[9次运行记录](provenance/run_records.json)、[归档文件SHA](provenance/file_sha256.json)。
+- [来源核验](../yolo_diagnostics_2026-10-09/provenance/verification.json)、[9次运行记录](../yolo_diagnostics_2026-10-09/provenance/run_records.json)、[归档文件SHA](../yolo_diagnostics_2026-10-09/provenance/file_sha256.json)。
 - 不上传权重、预测、数据、日志、环境或凭据；完整新日志仅本地交付。
 
 ## 原训练仓库保持
