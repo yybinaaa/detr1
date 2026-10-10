@@ -1,5 +1,5 @@
 #!/usr/bin/env python
-"""Train one RT-DETR experiment (A1, A2, A6, B2) with the existing weld trainer.
+"""Train one RT-DETR experiment (A1, A2, A6, B2, or an improvement such as C1) with the existing weld trainer.
 
     python train_rtdetr.py --exp A1 --seed 42
     python train_rtdetr.py --exp A1 --seed 42 --resume outputs/rtdetr_vs_yolo26/A1_s42/checkpoint.pth

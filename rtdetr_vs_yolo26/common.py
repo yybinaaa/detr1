@@ -26,7 +26,9 @@ def matrix():
 
 
 def experiment(exp_id):
-    exps = matrix()['experiments']
+    """An entry of the selection matrix (`experiments`) or of the later `improvements`."""
+    mx = matrix()
+    exps = {**mx['experiments'], **mx.get('improvements', {})}
     if exp_id not in exps:
         raise SystemExit(f'Unknown experiment {exp_id}; choose from {", ".join(exps)}')
     return {'id': exp_id, **exps[exp_id]}

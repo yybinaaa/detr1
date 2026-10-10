@@ -6,6 +6,10 @@
 
 ## [Unreleased]
 
+### 新增
+
+- RT-DETR 改进实验 C1：在 A6 上只把分类损失从 VFL 换成 DEIM 的 MAL（matchability-aware loss，gamma 1.5），针对 #27 诊断中“框位置对但分数低于阈值”这类最大的漏检来源。输入 1280、增强、轮数、种子和评估与 A6 相同，结果直接和 A6 比较。改进实验放在 `experiments.yaml` 新的 `improvements` 段，选型实验矩阵和已有结果不变。损失公式在 CPU 上核对过，未在 GPU 上训练验证。
+
 ### 2026-10-10 — D-FINE 焊缝实验入口
 
 - 新增 `dfine_weld/`：D-FINE-L（HGNetv2-B4）在六类焊缝数据上的训练与评估入口，`repos/d_fine/` 为官方源码快照。D1 用官方完整损失，D2 只去掉 GO-LSD 自蒸馏（`loss_ddf` 置 0），用来判断自蒸馏是否值得迁移到 RT-DETR。
