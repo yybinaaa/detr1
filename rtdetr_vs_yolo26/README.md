@@ -112,6 +112,9 @@ bash rtdetr_vs_yolo26/run.sh quant-eval A1 --run $L/legacy_A1 --backend tensorrt
 # 逐 IoU 阈值 AP（0.50–0.95）、五类缺陷 AP（不含 weld 合格焊缝）、weld+undercut 合并 AP 与 GT 类别混淆表；只用 CPU
 bash rtdetr_vs_yolo26/run.sh iou-breakdown --pred R50/s42=A6:42 --pred R50/s43=A6:43 \
     --pred YOLO26-n/s42=outputs/rtdetr_vs_yolo26/diagnostics/A3_b6_e300_s42/eval/last_predictions.json
+# 误差分解：每类 GT 去向（检对/分数低于阈值/被大框合并/框不准/错类/完全没框）、误检来源、按大小的召回、
+# 训练/验证集的尺寸统计，以及气孔、飞溅、夹渣漏检框的拼图和清单 missed_boxes.csv；EXP:SEED 默认取 best 预测；只用 CPU
+bash rtdetr_vs_yolo26/run.sh error-breakdown --pred R50/s42=A6:42 --pred R50/s43=A6:43 --pred R50/s44=A6:44
 # TensorRT FP32 引擎：区分“换后端”和“降精度”，quant-table 自动加一行和两列差值
 bash rtdetr_vs_yolo26/run.sh engine A6 --seed 42 --precision fp32
 bash rtdetr_vs_yolo26/run.sh quant-eval A6 --seed 42 --backend tensorrt --precision fp32
@@ -135,6 +138,7 @@ bash rtdetr_vs_yolo26/run.sh fp32-gap A6 --seed 43
 | `predict_rtdetr.py`、`predict_yolo.py` | 用最后一轮（或最佳）EMA 权重在验证集上出 COCO 预测，坐标还原到原图 |
 | `unified_eval.py` | 统一评估（3.4、5.1） |
 | `iou_breakdown.py` | 逐 IoU 阈值 AP、五类 AP、weld+undercut 合并 AP、混淆表 |
+| `error_breakdown.py` | 漏检和误检的原因分解、按目标大小的召回、数据集尺寸统计、漏检框拼图 |
 | `gt_selfcheck.py` | 真值当预测的自检 |
 | `profile_models.py`、`flops.py` | 参数量、GFLOPs、权重大小、延迟（3.5、5.2） |
 | `summarize.py` | 结果表、收敛检查、判读提示、第 2 轮命令、图 |
