@@ -1,0 +1,9 @@
+# D2：与 D1 完全相同，只把 GO-LSD 自蒸馏损失 loss_ddf 的权重设为 0（FDR 分布回归保留）
+# D1 对 D2 的差值即自蒸馏的贡献。
+
+__include__: ['dfine_l_weld.yml']
+
+output_dir: /home/seu/Desktop/detr/outputs/dfine_weld/D2_s42
+
+DFINECriterion:
+  weight_dict: {loss_vfl: 1, loss_bbox: 5, loss_giou: 2, loss_fgl: 0.15, loss_ddf: 0.0}

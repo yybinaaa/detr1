@@ -13,6 +13,7 @@
 | DN-DETR R50 | `IDEA-Research/DN-DETR` |
 | DINO R50 4-scale | `IDEA-Research/DINO` |
 | YOLO26n | `ultralytics==8.4.34` |
+| D-FINE-L（HGNetv2-B4） | `Peterande/D-FINE`，焊缝入口见 `dfine_weld/` |
 
 实验从各模型完整 COCO 检测预训练权重开始；分类头及类别相关嵌入适配为六类。权重来源与校验值见 `benchmarks/weights_manifest.json` 和 YOLO 配置。模型权重需要另行准备。
 
@@ -53,7 +54,8 @@ Deformable DETR 与 DINO 使用物理 batch 3、累积 2 次；其余 DETR 物�
 
 - `benchmarks/weld_only/`：六类训练器、YOLO 入口、早停、评估、性能测量、队列及验证脚本。
 - `benchmarks/weld_only/configs/`：各模型训练参数与 RT-DETR 原生配置。
-- `repos/`：五个官方模型的文本源码快照，包含本地兼容性修复。
+- `repos/`：六个官方模型的文本源码快照，包含本地兼容性修复。
+- `dfine_weld/`：D-FINE-L 焊缝实验（GO-LSD 自蒸馏消融）的配置、训练与统一评估入口，协议对齐 `rtdetr_vs_yolo26` 的 A6，说明见 `dfine_weld/README.md`。
 - `rtdetr_pytorch/`：RT-DETR 模型、损失、后处理与原生配置代码。
 - `benchmarks/`：共享环境、COCO 权重转换、CUDA 算子检查，以及早期七类实验的代码。
 - `scripts/`：数据转换、焊接/螺栓分离、环境准备与资源监控。
