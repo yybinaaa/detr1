@@ -1,0 +1,1462 @@
+{
+  "status": "completed",
+  "pid": 10606,
+  "started_at": 1791611013.172653,
+  "code_commit": "e5e561f8af3407c8d807e96eab23d9d2d1c8f296",
+  "stages": [
+    {
+      "label": "setup_environment_corrected",
+      "command": [
+        "bash",
+        "dfine_weld/run.sh",
+        "setup-env"
+      ],
+      "cwd": "/tmp/detr1_issue_diag3",
+      "environment": {
+        "DETR_ROOT": "/home/seu/Desktop/detr",
+        "AUTOGIT": "0",
+        "AUTOGIT_PUSH": "0",
+        "PYTHONUNBUFFERED": "1",
+        "DFINE_VENV": "/home/seu/Desktop/detr/.code_sync/issue30_20261010/.venv_dfine",
+        "DFINE_PYTHON": "/home/seu/Desktop/detr/.code_sync/issue30_20261010/.venv_dfine/bin/python"
+      },
+      "started_at": 1791611013.605778,
+      "log": "/home/seu/Desktop/detr/logs/dfine_weld/issue30_20261010/setup_environment_corrected.log",
+      "pid": 3832232,
+      "process_group": 3832232,
+      "rc": 0,
+      "finished_at": 1791611033.7498367,
+      "elapsed_seconds": 20.14405918121338,
+      "whole_gpu_peak_mib_lower_bound": 490,
+      "whole_gpu_sampling_interval_seconds": 2,
+      "samples": 10,
+      "timed_out": false,
+      "oom": false,
+      "validation": {
+        "passed": true,
+        "torch": "2.0.1+cu118",
+        "torchvision": "0.15.2+cu118",
+        "numpy": "1.26.4",
+        "cuda": true,
+        "shared_modules": {
+          "torch": "/home/seu/Desktop/detr/.venv/lib/python3.11/site-packages/torch/__init__.py",
+          "torchvision": "/home/seu/Desktop/detr/.venv/lib/python3.11/site-packages/torchvision/__init__.py",
+          "numpy": "/home/seu/Desktop/detr/.venv/lib/python3.11/site-packages/numpy/__init__.py"
+        },
+        "freeze": "absl-py==2.5.1\naccelerate==1.15.0\naddict==2.4.0\nbeautifulsoup4==4.15.0\ncalflops==0.3.2\ncertifi==2022.12.7\ncharset-normalizer==2.1.1\ncloudpickle==3.1.2\ncmake==3.25.0\ncoloredlogs==15.0.1\ncontourpy==1.3.3\ncycler==0.12.1\neinops==0.8.0\nfaster-coco-eval==1.8.0\nfilelock==3.32.3\nflatbuffers==25.12.19\nfonttools==4.66.0\nfsspec==2026.9.0\ngdown==5.2.0\ngrpcio==1.84.0\nhf-xet==1.6.0\nhuggingface_hub==0.36.2\nhumanfriendly==10.0\nidna==3.4\nimportlib_metadata==9.0.1\nJinja2==3.1.6\nkiwisolver==1.5.1\nlit==15.0.7\nloguru==0.7.3\nMarkdown==3.11\nMarkupSafe==3.0.3\nmatplotlib==3.11.2\nmpmath==1.3.0\nnetworkx==3.6.1\nninja==1.11.1.1\nnumpy==1.26.4\nnvidia-ml-py @ file:///home/seu/Desktop/detr/.code_sync/deps/nvidia_ml_py-13.615.71-py3-none-any.whl#sha256=959bf4adf6fe1308e4bd739e722236b0d1ec8392e2cefad33ff70c311380b9b6\nonnx==1.14.0\nonnxruntime==1.15.1\npackaging==26.3\npillow==10.4.0\nplatformdirs==4.12.2\nprotobuf==7.36.2\npsutil==6.1.1\npycocotools==2.0.7\npyparsing==3.3.3\nPySocks==1.7.1\npython-dateutil==2.9.0.post0\nPyYAML==6.0.2\nregex==2026.9.10\nrequests==2.28.1\nsafetensors==0.8.0\nscipy==1.11.4\nsix==1.17.0\nsoupsieve==2.10\nsubmitit==1.5.2\nsympy==1.14.0\ntensorboard==2.21.0\ntensorboard-data-server==0.7.2\ntermcolor==2.4.0\ntimm==0.6.13\ntokenizers==0.19.1\ntomli==2.4.1\ntorch==2.0.1+cu118\ntorchvision==0.15.2+cu118\ntqdm==4.70.1\ntransformers==4.40.2\ntriton==2.0.0\ntyping_extensions==4.16.0\nurllib3==1.26.13\nWerkzeug==3.1.9\nyapf==0.40.1\nzipp==4.1.0\n",
+        "pip_check": "No broken requirements found.\n",
+        "configurations": {
+          "D1": {
+            "task": "detection",
+            "evaluator": {
+              "type": "CocoEvaluator",
+              "iou_types": [
+                "bbox"
+              ]
+            },
+            "num_classes": 6,
+            "remap_mscoco_category": false,
+            "train_dataloader": {
+              "type": "DataLoader",
+              "dataset": {
+                "type": "CocoDetection",
+                "img_folder": "/home/seu/Desktop/detr/data/weld_only/images/train",
+                "ann_file": "/home/seu/Desktop/detr/data/weld_only/annotations/instances_train.json",
+                "return_masks": false,
+                "transforms": {
+                  "type": "Compose",
+                  "ops": [
+                    {
+                      "type": "Resize",
+                      "size": 1279,
+                      "max_size": 1280
+                    },
+                    {
+                      "type": "RandomPhotometricDistort",
+                      "p": 0.5
+                    },
+                    {
+                      "type": "RandomZoomOut",
+                      "fill": 0
+                    },
+                    {
+                      "type": "RandomIoUCrop",
+                      "p": 0.8
+                    },
+                    {
+                      "type": "SanitizeBoundingBoxes",
+                      "min_size": 1
+                    },
+                    {
+                      "type": "RandomHorizontalFlip"
+                    },
+                    {
+                      "type": "Resize",
+                      "size": [
+                        1280,
+                        1280
+                      ]
+                    },
+                    {
+                      "type": "SanitizeBoundingBoxes",
+                      "min_size": 1
+                    },
+                    {
+                      "type": "ConvertPILImage",
+                      "dtype": "float32",
+                      "scale": true
+                    },
+                    {
+                      "type": "ConvertBoxes",
+                      "fmt": "cxcywh",
+                      "normalize": true
+                    }
+                  ],
+                  "policy": {
+                    "name": "stop_epoch",
+                    "epoch": 100000000,
+                    "ops": [
+                      "RandomPhotometricDistort",
+                      "RandomZoomOut",
+                      "RandomIoUCrop"
+                    ]
+                  }
+                }
+              },
+              "shuffle": true,
+              "num_workers": 8,
+              "drop_last": true,
+              "collate_fn": {
+                "type": "BatchImageCollateFunction",
+                "base_size": 1280,
+                "base_size_repeat": null,
+                "stop_epoch": 100000000
+              },
+              "total_batch_size": 6
+            },
+            "val_dataloader": {
+              "type": "DataLoader",
+              "dataset": {
+                "type": "CocoDetection",
+                "img_folder": "/home/seu/Desktop/detr/data/weld_only/images/val",
+                "ann_file": "/home/seu/Desktop/detr/data/weld_only/annotations/instances_val.json",
+                "return_masks": false,
+                "transforms": {
+                  "type": "Compose",
+                  "ops": [
+                    {
+                      "type": "Resize",
+                      "size": [
+                        1280,
+                        1280
+                      ]
+                    },
+                    {
+                      "type": "ConvertPILImage",
+                      "dtype": "float32",
+                      "scale": true
+                    }
+                  ]
+                }
+              },
+              "shuffle": false,
+              "num_workers": 4,
+              "drop_last": false,
+              "collate_fn": {
+                "type": "BatchImageCollateFunction"
+              },
+              "total_batch_size": 4
+            },
+            "print_freq": 100,
+            "output_dir": "/home/seu/Desktop/detr/outputs/dfine_weld/D1_s42",
+            "checkpoint_freq": 1000,
+            "sync_bn": true,
+            "find_unused_parameters": false,
+            "use_amp": true,
+            "scaler": {
+              "type": "GradScaler",
+              "enabled": true
+            },
+            "use_ema": true,
+            "ema": {
+              "type": "ModelEMA",
+              "decay": 0.9999,
+              "warmups": 2000,
+              "start": 0
+            },
+            "use_wandb": false,
+            "project_name": "D-FINE",
+            "exp_name": "baseline",
+            "epochs": 120,
+            "clip_max_norm": 0.1,
+            "optimizer": {
+              "type": "AdamW",
+              "params": [
+                {
+                  "params": "^(?=.*backbone)(?!.*norm).*$",
+                  "lr": 1e-05
+                },
+                {
+                  "params": "^(?=.*(?:encoder|decoder))(?=.*(?:norm|bn|bias)).*$",
+                  "weight_decay": 0.0
+                }
+              ],
+              "lr": 0.0001,
+              "betas": [
+                0.9,
+                0.999
+              ],
+              "weight_decay": 0.0001
+            },
+            "lr_scheduler": {
+              "type": "MultiStepLR",
+              "milestones": [
+                100
+              ],
+              "gamma": 0.1
+            },
+            "lr_warmup_scheduler": {
+              "type": "LinearWarmup",
+              "warmup_duration": 0
+            },
+            "model": "DFINE",
+            "criterion": "DFINECriterion",
+            "postprocessor": "DFINEPostProcessor",
+            "use_focal_loss": true,
+            "eval_spatial_size": [
+              1280,
+              1280
+            ],
+            "DFINE": {
+              "backbone": "HGNetv2",
+              "encoder": "HybridEncoder",
+              "decoder": "DFINETransformer"
+            },
+            "HGNetv2": {
+              "pretrained": false,
+              "local_model_dir": "weight/hgnetv2/",
+              "name": "B4",
+              "return_idx": [
+                1,
+                2,
+                3
+              ],
+              "freeze_stem_only": true,
+              "freeze_at": 0,
+              "freeze_norm": true
+            },
+            "HybridEncoder": {
+              "in_channels": [
+                512,
+                1024,
+                2048
+              ],
+              "feat_strides": [
+                8,
+                16,
+                32
+              ],
+              "hidden_dim": 256,
+              "use_encoder_idx": [
+                2
+              ],
+              "num_encoder_layers": 1,
+              "nhead": 8,
+              "dim_feedforward": 1024,
+              "dropout": 0.0,
+              "enc_act": "gelu",
+              "expansion": 1.0,
+              "depth_mult": 1,
+              "act": "silu"
+            },
+            "DFINETransformer": {
+              "feat_channels": [
+                256,
+                256,
+                256
+              ],
+              "feat_strides": [
+                8,
+                16,
+                32
+              ],
+              "hidden_dim": 256,
+              "num_levels": 3,
+              "num_layers": 6,
+              "eval_idx": -1,
+              "num_queries": 300,
+              "num_denoising": 100,
+              "label_noise_ratio": 0.5,
+              "box_noise_scale": 1.0,
+              "reg_max": 32,
+              "reg_scale": 4,
+              "layer_scale": 1,
+              "num_points": [
+                3,
+                6,
+                3
+              ],
+              "cross_attn_method": "default",
+              "query_select_method": "default"
+            },
+            "DFINEPostProcessor": {
+              "num_top_queries": 300
+            },
+            "DFINECriterion": {
+              "weight_dict": {
+                "loss_vfl": 1,
+                "loss_bbox": 5,
+                "loss_giou": 2,
+                "loss_fgl": 0.15,
+                "loss_ddf": 1.5
+              },
+              "losses": [
+                "vfl",
+                "boxes",
+                "local"
+              ],
+              "alpha": 0.75,
+              "gamma": 2.0,
+              "reg_max": 32,
+              "matcher": {
+                "type": "HungarianMatcher",
+                "weight_dict": {
+                  "cost_class": 2,
+                  "cost_bbox": 5,
+                  "cost_giou": 2
+                },
+                "alpha": 0.25,
+                "gamma": 2.0
+              }
+            },
+            "__include__": [
+              "../../repos/d_fine/configs/dataset/custom_detection.yml",
+              "../../repos/d_fine/configs/runtime.yml",
+              "../../repos/d_fine/configs/dfine/include/dataloader.yml",
+              "../../repos/d_fine/configs/dfine/include/optimizer.yml",
+              "../../repos/d_fine/configs/dfine/include/dfine_hgnetv2.yml"
+            ]
+          },
+          "D2": {
+            "task": "detection",
+            "evaluator": {
+              "type": "CocoEvaluator",
+              "iou_types": [
+                "bbox"
+              ]
+            },
+            "num_classes": 6,
+            "remap_mscoco_category": false,
+            "train_dataloader": {
+              "type": "DataLoader",
+              "dataset": {
+                "type": "CocoDetection",
+                "img_folder": "/home/seu/Desktop/detr/data/weld_only/images/train",
+                "ann_file": "/home/seu/Desktop/detr/data/weld_only/annotations/instances_train.json",
+                "return_masks": false,
+                "transforms": {
+                  "type": "Compose",
+                  "ops": [
+                    {
+                      "type": "Resize",
+                      "size": 1279,
+                      "max_size": 1280
+                    },
+                    {
+                      "type": "RandomPhotometricDistort",
+                      "p": 0.5
+                    },
+                    {
+                      "type": "RandomZoomOut",
+                      "fill": 0
+                    },
+                    {
+                      "type": "RandomIoUCrop",
+                      "p": 0.8
+                    },
+                    {
+                      "type": "SanitizeBoundingBoxes",
+                      "min_size": 1
+                    },
+                    {
+                      "type": "RandomHorizontalFlip"
+                    },
+                    {
+                      "type": "Resize",
+                      "size": [
+                        1280,
+                        1280
+                      ]
+                    },
+                    {
+                      "type": "SanitizeBoundingBoxes",
+                      "min_size": 1
+                    },
+                    {
+                      "type": "ConvertPILImage",
+                      "dtype": "float32",
+                      "scale": true
+                    },
+                    {
+                      "type": "ConvertBoxes",
+                      "fmt": "cxcywh",
+                      "normalize": true
+                    }
+                  ],
+                  "policy": {
+                    "name": "stop_epoch",
+                    "epoch": 100000000,
+                    "ops": [
+                      "RandomPhotometricDistort",
+                      "RandomZoomOut",
+                      "RandomIoUCrop"
+                    ]
+                  }
+                }
+              },
+              "shuffle": true,
+              "num_workers": 8,
+              "drop_last": true,
+              "collate_fn": {
+                "type": "BatchImageCollateFunction",
+                "base_size": 1280,
+                "base_size_repeat": null,
+                "stop_epoch": 100000000
+              },
+              "total_batch_size": 6
+            },
+            "val_dataloader": {
+              "type": "DataLoader",
+              "dataset": {
+                "type": "CocoDetection",
+                "img_folder": "/home/seu/Desktop/detr/data/weld_only/images/val",
+                "ann_file": "/home/seu/Desktop/detr/data/weld_only/annotations/instances_val.json",
+                "return_masks": false,
+                "transforms": {
+                  "type": "Compose",
+                  "ops": [
+                    {
+                      "type": "Resize",
+                      "size": [
+                        1280,
+                        1280
+                      ]
+                    },
+                    {
+                      "type": "ConvertPILImage",
+                      "dtype": "float32",
+                      "scale": true
+                    }
+                  ]
+                }
+              },
+              "shuffle": false,
+              "num_workers": 4,
+              "drop_last": false,
+              "collate_fn": {
+                "type": "BatchImageCollateFunction"
+              },
+              "total_batch_size": 4
+            },
+            "print_freq": 100,
+            "output_dir": "/home/seu/Desktop/detr/outputs/dfine_weld/D2_s42",
+            "checkpoint_freq": 1000,
+            "sync_bn": true,
+            "find_unused_parameters": false,
+            "use_amp": true,
+            "scaler": {
+              "type": "GradScaler",
+              "enabled": true
+            },
+            "use_ema": true,
+            "ema": {
+              "type": "ModelEMA",
+              "decay": 0.9999,
+              "warmups": 2000,
+              "start": 0
+            },
+            "use_wandb": false,
+            "project_name": "D-FINE",
+            "exp_name": "baseline",
+            "epochs": 120,
+            "clip_max_norm": 0.1,
+            "optimizer": {
+              "type": "AdamW",
+              "params": [
+                {
+                  "params": "^(?=.*backbone)(?!.*norm).*$",
+                  "lr": 1e-05
+                },
+                {
+                  "params": "^(?=.*(?:encoder|decoder))(?=.*(?:norm|bn|bias)).*$",
+                  "weight_decay": 0.0
+                }
+              ],
+              "lr": 0.0001,
+              "betas": [
+                0.9,
+                0.999
+              ],
+              "weight_decay": 0.0001
+            },
+            "lr_scheduler": {
+              "type": "MultiStepLR",
+              "milestones": [
+                100
+              ],
+              "gamma": 0.1
+            },
+            "lr_warmup_scheduler": {
+              "type": "LinearWarmup",
+              "warmup_duration": 0
+            },
+            "model": "DFINE",
+            "criterion": "DFINECriterion",
+            "postprocessor": "DFINEPostProcessor",
+            "use_focal_loss": true,
+            "eval_spatial_size": [
+              1280,
+              1280
+            ],
+            "DFINE": {
+              "backbone": "HGNetv2",
+              "encoder": "HybridEncoder",
+              "decoder": "DFINETransformer"
+            },
+            "HGNetv2": {
+              "pretrained": false,
+              "local_model_dir": "weight/hgnetv2/",
+              "name": "B4",
+              "return_idx": [
+                1,
+                2,
+                3
+              ],
+              "freeze_stem_only": true,
+              "freeze_at": 0,
+              "freeze_norm": true
+            },
+            "HybridEncoder": {
+              "in_channels": [
+                512,
+                1024,
+                2048
+              ],
+              "feat_strides": [
+                8,
+                16,
+                32
+              ],
+              "hidden_dim": 256,
+              "use_encoder_idx": [
+                2
+              ],
+              "num_encoder_layers": 1,
+              "nhead": 8,
+              "dim_feedforward": 1024,
+              "dropout": 0.0,
+              "enc_act": "gelu",
+              "expansion": 1.0,
+              "depth_mult": 1,
+              "act": "silu"
+            },
+            "DFINETransformer": {
+              "feat_channels": [
+                256,
+                256,
+                256
+              ],
+              "feat_strides": [
+                8,
+                16,
+                32
+              ],
+              "hidden_dim": 256,
+              "num_levels": 3,
+              "num_layers": 6,
+              "eval_idx": -1,
+              "num_queries": 300,
+              "num_denoising": 100,
+              "label_noise_ratio": 0.5,
+              "box_noise_scale": 1.0,
+              "reg_max": 32,
+              "reg_scale": 4,
+              "layer_scale": 1,
+              "num_points": [
+                3,
+                6,
+                3
+              ],
+              "cross_attn_method": "default",
+              "query_select_method": "default"
+            },
+            "DFINEPostProcessor": {
+              "num_top_queries": 300
+            },
+            "DFINECriterion": {
+              "weight_dict": {
+                "loss_vfl": 1,
+                "loss_bbox": 5,
+                "loss_giou": 2,
+                "loss_fgl": 0.15,
+                "loss_ddf": 0.0
+              },
+              "losses": [
+                "vfl",
+                "boxes",
+                "local"
+              ],
+              "alpha": 0.75,
+              "gamma": 2.0,
+              "reg_max": 32,
+              "matcher": {
+                "type": "HungarianMatcher",
+                "weight_dict": {
+                  "cost_class": 2,
+                  "cost_bbox": 5,
+                  "cost_giou": 2
+                },
+                "alpha": 0.25,
+                "gamma": 2.0
+              }
+            },
+            "__include__": [
+              "dfine_l_weld.yml"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "label": "weights",
+      "command": [
+        "bash",
+        "dfine_weld/run.sh",
+        "weights"
+      ],
+      "cwd": "/tmp/detr1_issue_diag3",
+      "environment": {
+        "DETR_ROOT": "/home/seu/Desktop/detr",
+        "AUTOGIT": "0",
+        "AUTOGIT_PUSH": "0",
+        "PYTHONUNBUFFERED": "1",
+        "DFINE_VENV": "/home/seu/Desktop/detr/.code_sync/issue30_20261010/.venv_dfine",
+        "DFINE_PYTHON": "/home/seu/Desktop/detr/.code_sync/issue30_20261010/.venv_dfine/bin/python"
+      },
+      "started_at": 1791611037.1718261,
+      "log": "/home/seu/Desktop/detr/logs/dfine_weld/issue30_20261010/weights.log",
+      "pid": 3832483,
+      "process_group": 3832483,
+      "rc": 0,
+      "finished_at": 1791611119.7432814,
+      "elapsed_seconds": 82.57145571708679,
+      "whole_gpu_peak_mib_lower_bound": 490,
+      "whole_gpu_sampling_interval_seconds": 2,
+      "samples": 41,
+      "timed_out": false,
+      "oom": false,
+      "validation": {
+        "passed": true,
+        "sha256": "f1d76b20c06610e03fa833ac9524337635e5e74204f22f4f8721174f19303d78"
+      }
+    },
+    {
+      "label": "smoke_train",
+      "command": [
+        "bash",
+        "dfine_weld/run.sh",
+        "train",
+        "D1",
+        "--seed",
+        "1",
+        "--",
+        "-u",
+        "epochs=1"
+      ],
+      "cwd": "/tmp/detr1_issue_diag3",
+      "environment": {
+        "DETR_ROOT": "/home/seu/Desktop/detr",
+        "AUTOGIT": "0",
+        "AUTOGIT_PUSH": "0",
+        "PYTHONUNBUFFERED": "1",
+        "DFINE_VENV": "/home/seu/Desktop/detr/.code_sync/issue30_20261010/.venv_dfine",
+        "DFINE_PYTHON": "/home/seu/Desktop/detr/.code_sync/issue30_20261010/.venv_dfine/bin/python"
+      },
+      "started_at": 1791611120.9948719,
+      "log": "/home/seu/Desktop/detr/logs/dfine_weld/issue30_20261010/smoke_train.log",
+      "pid": 3832849,
+      "process_group": 3832849,
+      "rc": 0,
+      "finished_at": 1791611244.0139077,
+      "elapsed_seconds": 123.0190360546112,
+      "whole_gpu_peak_mib_lower_bound": 19070,
+      "whole_gpu_sampling_interval_seconds": 2,
+      "samples": 61,
+      "timed_out": false,
+      "oom": false,
+      "validation": {
+        "passed": true,
+        "epochs_completed": 1,
+        "best_epoch_one_based": 1,
+        "best_epoch_zero_based": 0,
+        "identities": {
+          "last": {
+            "path": "/home/seu/Desktop/detr/outputs/dfine_weld/D1_s1/last.pth",
+            "sha256": "5e0bc804daf0e6eca29a8b45ed41f91df3db999d5cb71d056922328dd485e1d5",
+            "epoch": 1,
+            "bytes": 500587087
+          },
+          "best": {
+            "path": "/home/seu/Desktop/detr/outputs/dfine_weld/D1_s1/best_stg1.pth",
+            "sha256": "9eee2bfcf4107afe873622930bc547e6be5f19126e05cbf85e23a81f31cb56e9",
+            "epoch": 1,
+            "bytes": 500812270
+          }
+        },
+        "unloaded_state_entries": {
+          "missed": [
+            "decoder.denoising_class_embed.weight"
+          ],
+          "unmatched": [
+            "decoder.anchors",
+            "decoder.valid_mask",
+            "decoder.enc_score_head.weight",
+            "decoder.enc_score_head.bias",
+            "decoder.dec_score_head.0.weight",
+            "decoder.dec_score_head.0.bias",
+            "decoder.dec_score_head.1.weight",
+            "decoder.dec_score_head.1.bias",
+            "decoder.dec_score_head.2.weight",
+            "decoder.dec_score_head.2.bias",
+            "decoder.dec_score_head.3.weight",
+            "decoder.dec_score_head.3.bias",
+            "decoder.dec_score_head.4.weight",
+            "decoder.dec_score_head.4.bias",
+            "decoder.dec_score_head.5.weight",
+            "decoder.dec_score_head.5.bias"
+          ]
+        },
+        "resolution_buffer_checks": {
+          "decoder.anchors": {
+            "registered_buffer": true,
+            "learnable_parameter": false,
+            "shape": [
+              1,
+              33600,
+              4
+            ],
+            "model_matches_regenerated_1280_exactly": true,
+            "ema_max_finite_absolute_difference": 2.384185791015625e-07,
+            "ema_torch_default_allclose": true,
+            "ema_nonfinite_pattern_matches": true
+          },
+          "decoder.valid_mask": {
+            "registered_buffer": true,
+            "learnable_parameter": false,
+            "shape": [
+              1,
+              33600,
+              1
+            ],
+            "model_matches_regenerated_1280_exactly": true,
+            "ema_max_finite_absolute_difference": 0.0,
+            "ema_torch_default_allclose": true,
+            "ema_nonfinite_pattern_matches": true
+          }
+        },
+        "training_time_text": "0:01:59",
+        "logged_max_mem_mib": 15455
+      },
+      "failure_last30": [
+        "Test:  [30/88]  eta: 0:00:07    time: 0.1039  data: 0.0024  max mem: 15455",
+        "Test:  [40/88]  eta: 0:00:05    time: 0.1033  data: 0.0091  max mem: 15455",
+        "Test:  [50/88]  eta: 0:00:04    time: 0.1185  data: 0.0291  max mem: 15455",
+        "Test:  [60/88]  eta: 0:00:03    time: 0.1164  data: 0.0243  max mem: 15455",
+        "Test:  [70/88]  eta: 0:00:02    time: 0.1032  data: 0.0103  max mem: 15455",
+        "Test:  [80/88]  eta: 0:00:00    time: 0.1113  data: 0.0183  max mem: 15455",
+        "Test:  [87/88]  eta: 0:00:00    time: 0.1089  data: 0.0204  max mem: 15455",
+        "Test: Total time: 0:00:10 (0.1185 s / it)",
+        "Metrics: {'f1': 0.06441326530612244, 'precision': 0.16237942122186494, 'recall': 0.04017501988862371, 'iou': 0.027565032351743644, 'TPs': 101, 'FPs': 521, 'FNs': 2413}",
+        "Averaged stats: ",
+        "Accumulating evaluation results...",
+        "COCOeval_opt.accumulate() finished...",
+        "DONE (t=0.01s).",
+        "IoU metric: bbox",
+        " Average Precision  (AP) @[ IoU=0.50:0.95 | area=   all | maxDets=100 ] = 0.100",
+        " Average Precision  (AP) @[ IoU=0.50      | area=   all | maxDets=100 ] = 0.151",
+        " Average Precision  (AP) @[ IoU=0.75      | area=   all | maxDets=100 ] = 0.104",
+        " Average Precision  (AP) @[ IoU=0.50:0.95 | area= small | maxDets=100 ] = 0.000",
+        " Average Precision  (AP) @[ IoU=0.50:0.95 | area=medium | maxDets=100 ] = 0.002",
+        " Average Precision  (AP) @[ IoU=0.50:0.95 | area= large | maxDets=100 ] = 0.101",
+        " Average Recall     (AR) @[ IoU=0.50:0.95 | area=   all | maxDets=  1 ] = 0.238",
+        " Average Recall     (AR) @[ IoU=0.50:0.95 | area=   all | maxDets= 10 ] = 0.314",
+        " Average Recall     (AR) @[ IoU=0.50:0.95 | area=   all | maxDets=100 ] = 0.353",
+        " Average Recall     (AR) @[ IoU=0.50:0.95 | area= small | maxDets=100 ] = 0.000",
+        " Average Recall     (AR) @[ IoU=0.50:0.95 | area=medium | maxDets=100 ] = 0.021",
+        " Average Recall     (AR) @[ IoU=0.50:0.95 | area= large | maxDets=100 ] = 0.365",
+        " Average Recall     (AR) @[ IoU=0.50      | area=   all | maxDets=100 ] = 0.548",
+        " Average Recall     (AR) @[ IoU=0.75      | area=   all | maxDets=100 ] = 0.353",
+        "best_stat: {'epoch': 0, 'coco_eval_bbox': 0.09969509915282607}",
+        "Training time 0:01:59"
+      ],
+      "initial_validation_rejection": {
+        "passed": false,
+        "error": "Validation failed: smoke_train: Traceback (most recent call last):\n  File \"/home/seu/Desktop/detr/.code_sync/issue30_20261010/validate.py\", line 86, in <module>\n    elif mode=='train':v=train(sys.argv[2],int(sys.argv[3]),int(sys.argv[4]),sys.argv[5])\n                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/seu/Desktop/detr/.code_sync/issue30_20261010/validate.py\", line 59, in train\n    assert unloaded and all(any(t in k for t in ['dec_score_head','enc_score_head','denoising_class_embed']) for k in unloaded),str(infos)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: {'missed': ['decoder.denoising_class_embed.weight'], 'unmatched': ['decoder.anchors', 'decoder.valid_mask', 'decoder.enc_score_head.weight', 'decoder.enc_score_head.bias', 'decoder.dec_score_head.0.weight', 'decoder.dec_score_head.0.bias', 'decoder.dec_score_head.1.weight', 'decoder.dec_score_head.1.bias', 'decoder.dec_score_head.2.weight', 'decoder.dec_score_head.2.bias', 'decoder.dec_score_head.3.weight', 'decoder.dec_score_head.3.bias', 'decoder.dec_score_head.4.weight', 'decoder.dec_score_head.4.bias', 'decoder.dec_score_head.5.weight', 'decoder.dec_score_head.5.bias']}\n"
+      }
+    },
+    {
+      "label": "smoke_evaluate",
+      "command": [
+        "bash",
+        "dfine_weld/run.sh",
+        "evaluate",
+        "D1",
+        "--seed",
+        "1",
+        "-u",
+        "epochs=1"
+      ],
+      "cwd": "/tmp/detr1_issue_diag3",
+      "environment": {
+        "DETR_ROOT": "/home/seu/Desktop/detr",
+        "AUTOGIT": "0",
+        "AUTOGIT_PUSH": "0",
+        "PYTHONUNBUFFERED": "1",
+        "DFINE_VENV": "/home/seu/Desktop/detr/.code_sync/issue30_20261010/.venv_dfine",
+        "DFINE_PYTHON": "/home/seu/Desktop/detr/.code_sync/issue30_20261010/.venv_dfine/bin/python"
+      },
+      "started_at": 1791611554.4615788,
+      "log": "/home/seu/Desktop/detr/logs/dfine_weld/issue30_20261010/smoke_evaluate.log",
+      "pid": 3837404,
+      "process_group": 3837404,
+      "rc": 0,
+      "finished_at": 1791611576.6308582,
+      "elapsed_seconds": 22.1692795753479,
+      "whole_gpu_peak_mib_lower_bound": 3626,
+      "whole_gpu_sampling_interval_seconds": 2,
+      "samples": 11,
+      "timed_out": false,
+      "oom": false,
+      "validation": {
+        "passed": true,
+        "metrics_sha256": "88efcbfed580ff99b1a53f54aa1898abe209ee5d48a1657b4fa587f4049cdbd4",
+        "prediction_sha256": "13b74f4f0d6116570f45a65803035aa182f408405cf0939f658e08d93b1cbf0a",
+        "checkpoint_sha256": "5e0bc804daf0e6eca29a8b45ed41f91df3db999d5cb71d056922328dd485e1d5",
+        "checkpoint_epoch": 1,
+        "images": 349,
+        "ap50_95": 0.09974990460288227,
+        "ap50": 0.1514518504033208,
+        "ap75": 0.10448709514916808
+      }
+    },
+    {
+      "label": "D1_train",
+      "command": [
+        "bash",
+        "dfine_weld/run.sh",
+        "train",
+        "D1",
+        "--seed",
+        "42",
+        "--resume"
+      ],
+      "cwd": "/tmp/detr1_issue_diag3",
+      "environment": {
+        "DETR_ROOT": "/home/seu/Desktop/detr",
+        "AUTOGIT": "0",
+        "AUTOGIT_PUSH": "0",
+        "PYTHONUNBUFFERED": "1",
+        "DFINE_VENV": "/home/seu/Desktop/detr/.code_sync/issue30_20261010/.venv_dfine",
+        "DFINE_PYTHON": "/home/seu/Desktop/detr/.code_sync/issue30_20261010/.venv_dfine/bin/python"
+      },
+      "started_at": 1791620952.4302082,
+      "log": "/home/seu/Desktop/detr/logs/dfine_weld/issue30_20261010/D1_train_resume_after_powerloss.log",
+      "pid": 10640,
+      "process_group": 10640,
+      "rc": 0,
+      "finished_at": 1791629485.2893183,
+      "elapsed_seconds": 8532.859110355377,
+      "whole_gpu_peak_mib_lower_bound": 17682,
+      "whole_gpu_sampling_interval_seconds": 2,
+      "samples": 4229,
+      "timed_out": false,
+      "oom": false,
+      "validation": {
+        "passed": true,
+        "epochs_completed": 120,
+        "best_epoch_one_based": 32,
+        "best_epoch_zero_based": 31,
+        "identities": {
+          "last": {
+            "path": "/home/seu/Desktop/detr/outputs/dfine_weld/D1_s42/last.pth",
+            "sha256": "d3daaa5123684ced314d3b9e8a67f0089f6985a5fc53d6606f1ee2e999583217",
+            "epoch": 120,
+            "bytes": 500587087
+          },
+          "best": {
+            "path": "/home/seu/Desktop/detr/outputs/dfine_weld/D1_s42/best_stg1.pth",
+            "sha256": "b33b616a08fe58778eb8da9dffb90d8451882b3a11804f3e6b07b2b95967bfd0",
+            "epoch": 32,
+            "bytes": 500812270
+          }
+        },
+        "unloaded_state_entries": {
+          "missed": [
+            "decoder.denoising_class_embed.weight"
+          ],
+          "unmatched": [
+            "decoder.anchors",
+            "decoder.valid_mask",
+            "decoder.enc_score_head.weight",
+            "decoder.enc_score_head.bias",
+            "decoder.dec_score_head.0.weight",
+            "decoder.dec_score_head.0.bias",
+            "decoder.dec_score_head.1.weight",
+            "decoder.dec_score_head.1.bias",
+            "decoder.dec_score_head.2.weight",
+            "decoder.dec_score_head.2.bias",
+            "decoder.dec_score_head.3.weight",
+            "decoder.dec_score_head.3.bias",
+            "decoder.dec_score_head.4.weight",
+            "decoder.dec_score_head.4.bias",
+            "decoder.dec_score_head.5.weight",
+            "decoder.dec_score_head.5.bias"
+          ]
+        },
+        "resolution_buffer_checks": {
+          "decoder.anchors": {
+            "registered_buffer": true,
+            "learnable_parameter": false,
+            "shape": [
+              1,
+              33600,
+              4
+            ],
+            "model_matches_regenerated_1280_exactly": true,
+            "ema_max_finite_absolute_difference": 0.0002999305725097656,
+            "ema_torch_default_allclose": false,
+            "ema_nonfinite_pattern_matches": true
+          },
+          "decoder.valid_mask": {
+            "registered_buffer": true,
+            "learnable_parameter": false,
+            "shape": [
+              1,
+              33600,
+              1
+            ],
+            "model_matches_regenerated_1280_exactly": true,
+            "ema_max_finite_absolute_difference": 0.0,
+            "ema_torch_default_allclose": true,
+            "ema_nonfinite_pattern_matches": true
+          }
+        },
+        "training_time_text": "2:21:59",
+        "logged_max_mem_mib": 15344,
+        "best_selection_after_resume": {
+          "global_best_epoch_zero_based": 31,
+          "official_resume_best_epoch_zero_based": 52,
+          "restored_pre_powerloss_best": true,
+          "selected_sha256": "b33b616a08fe58778eb8da9dffb90d8451882b3a11804f3e6b07b2b95967bfd0"
+        },
+        "training_time_scope": "Training time line covers resumed segment only; prior interrupted segment has bounded wall time, no native completion line.",
+        "power_loss_resume": true
+      },
+      "interrupted_segment": {
+        "label": "D1_train",
+        "command": [
+          "bash",
+          "dfine_weld/run.sh",
+          "train",
+          "D1",
+          "--seed",
+          "42"
+        ],
+        "cwd": "/tmp/detr1_issue_diag3",
+        "environment": {
+          "DETR_ROOT": "/home/seu/Desktop/detr",
+          "AUTOGIT": "0",
+          "AUTOGIT_PUSH": "0",
+          "PYTHONUNBUFFERED": "1",
+          "DFINE_VENV": "/home/seu/Desktop/detr/.code_sync/issue30_20261010/.venv_dfine",
+          "DFINE_PYTHON": "/home/seu/Desktop/detr/.code_sync/issue30_20261010/.venv_dfine/bin/python"
+        },
+        "started_at": 1791611578.2262623,
+        "log": "/home/seu/Desktop/detr/logs/dfine_weld/issue30_20261010/D1_train.log",
+        "pid": 3837698,
+        "process_group": 3837698,
+        "rc": null,
+        "status": "interrupted_by_user_confirmed_power_loss",
+        "actual_end_time_unknown": true,
+        "elapsed_lower_bound_seconds": 5386.803982019424,
+        "elapsed_upper_bound_seconds": 5725.773737668991,
+        "failure_last30": [
+          "Test:  [40/88]  eta: 0:00:05    time: 0.1044  data: 0.0026  max mem: 15344",
+          "Test:  [50/88]  eta: 0:00:04    time: 0.1199  data: 0.0232  max mem: 15344",
+          "Test:  [60/88]  eta: 0:00:03    time: 0.1192  data: 0.0268  max mem: 15344",
+          "Test:  [70/88]  eta: 0:00:02    time: 0.1096  data: 0.0178  max mem: 15344",
+          "Test:  [80/88]  eta: 0:00:00    time: 0.1146  data: 0.0227  max mem: 15344",
+          "Test:  [87/88]  eta: 0:00:00    time: 0.1160  data: 0.0277  max mem: 15344",
+          "Test: Total time: 0:00:10 (0.1208 s / it)",
+          "Metrics: {'f1': 0.5597104945717731, 'precision': 0.5658536585365853, 'recall': 0.5536992840095465, 'iou': 0.28558028704423866, 'TPs': 1392, 'FPs': 1068, 'FNs': 1122}",
+          "Averaged stats: ",
+          "Accumulating evaluation results...",
+          "COCOeval_opt.accumulate() finished...",
+          "DONE (t=0.01s).",
+          "IoU metric: bbox",
+          " Average Precision  (AP) @[ IoU=0.50:0.95 | area=   all | maxDets=100 ] = 0.491",
+          " Average Precision  (AP) @[ IoU=0.50      | area=   all | maxDets=100 ] = 0.696",
+          " Average Precision  (AP) @[ IoU=0.75      | area=   all | maxDets=100 ] = 0.469",
+          " Average Precision  (AP) @[ IoU=0.50:0.95 | area= small | maxDets=100 ] = 0.085",
+          " Average Precision  (AP) @[ IoU=0.50:0.95 | area=medium | maxDets=100 ] = 0.297",
+          " Average Precision  (AP) @[ IoU=0.50:0.95 | area= large | maxDets=100 ] = 0.540",
+          " Average Recall     (AR) @[ IoU=0.50:0.95 | area=   all | maxDets=  1 ] = 0.383",
+          " Average Recall     (AR) @[ IoU=0.50:0.95 | area=   all | maxDets= 10 ] = 0.540",
+          " Average Recall     (AR) @[ IoU=0.50:0.95 | area=   all | maxDets=100 ] = 0.626",
+          " Average Recall     (AR) @[ IoU=0.50:0.95 | area= small | maxDets=100 ] = 0.213",
+          " Average Recall     (AR) @[ IoU=0.50:0.95 | area=medium | maxDets=100 ] = 0.446",
+          " Average Recall     (AR) @[ IoU=0.50:0.95 | area= large | maxDets=100 ] = 0.661",
+          " Average Recall     (AR) @[ IoU=0.50      | area=   all | maxDets=100 ] = 0.910",
+          " Average Recall     (AR) @[ IoU=0.75      | area=   all | maxDets=100 ] = 0.625",
+          "best_stat: {'epoch': 31, 'coco_eval_bbox': 0.49574609414120707}",
+          "Epoch: [45/120]  [  0/310]  eta: 0:07:55  lr: 0.000010  loss: 21.3364 (21.3364)  loss_vfl: 0.3005 (0.3005)  loss_bbox: 0.0464 (0.0464)  loss_giou: 0.2142 (0.2142)  loss_fgl: 0.9463 (0.9463)  loss_vfl_aux_0: 0.4172 (0.4172)  loss_bbox_aux_0: 0.0582 (0.0582)  loss_giou_aux_0: 0.2421 (0.2421)  loss_fgl_aux_0: 1.0183 (1.0183)  loss_ddf_aux_0: 0.0726 (0.0726)  loss_vfl_aux_1: 0.3560 (0.3560)  loss_bbox_aux_1: 0.0462 (0.0462)  loss_giou_aux_1: 0.2125 (0.2125)  loss_fgl_aux_1: 0.9520 (0.9520)  loss_ddf_aux_1: 0.0150 (0.0150)  loss_vfl_aux_2: 0.3352 (0.3352)  loss_bbox_aux_2: 0.0457 (0.0457)  loss_giou_aux_2: 0.2086 (0.2086)  loss_fgl_aux_2: 0.9480 (0.9480)  loss_ddf_aux_2: 0.0030 (0.0030)  loss_vfl_aux_3: 0.3276 (0.3276)  loss_bbox_aux_3: 0.0463 (0.0463)  loss_giou_aux_3: 0.2134 (0.2134)  loss_fgl_aux_3: 0.9463 (0.9463)  loss_ddf_aux_3: 0.0003 (0.0003)  loss_vfl_aux_4: 0.3032 (0.3032)  loss_bbox_aux_4: 0.0464 (0.0464)  loss_giou_aux_4: 0.2143 (0.2143)  loss_fgl_aux_4: 0.9464 (0.9464)  loss_ddf_aux_4: 0.0000 (0.0000)  loss_vfl_pre: 0.4133 (0.4133)  loss_bbox_pre: 0.0573 (0.0573)  loss_giou_pre: 0.2437 (0.2437)  loss_vfl_enc_0: 0.4368 (0.4368)  loss_bbox_enc_0: 0.1030 (0.1030)  loss_giou_enc_0: 0.3454 (0.3454)  loss_vfl_dn_0: 0.4153 (0.4153)  loss_bbox_dn_0: 0.0903 (0.0903)  loss_giou_dn_0: 0.3020 (0.3020)  loss_fgl_dn_0: 1.1641 (1.1641)  loss_ddf_dn_0: 0.2402 (0.2402)  loss_vfl_dn_1: 0.3086 (0.3086)  loss_bbox_dn_1: 0.0485 (0.0485)  loss_giou_dn_1: 0.2150 (0.2150)  loss_fgl_dn_1: 0.9115 (0.9115)  loss_ddf_dn_1: 0.0179 (0.0179)  loss_vfl_dn_2: 0.2898 (0.2898)  loss_bbox_dn_2: 0.0456 (0.0456)  loss_giou_dn_2: 0.2044 (0.2044)  loss_fgl_dn_2: 0.8878 (0.8878)  loss_ddf_dn_2: 0.0020 (0.0020)  loss_vfl_dn_3: 0.2871 (0.2871)  loss_bbox_dn_3: 0.0464 (0.0464)  loss_giou_dn_3: 0.2050 (0.2050)  loss_fgl_dn_3: 0.8897 (0.8897)  loss_ddf_dn_3: 0.0001 (0.0001)  loss_vfl_dn_4: 0.2864 (0.2864)  loss_bbox_dn_4: 0.0464 (0.0464)  loss_giou_dn_4: 0.2054 (0.2054)  loss_fgl_dn_4: 0.8897 (0.8897)  loss_ddf_dn_4: -0.0000 (-0.0000)  loss_vfl_dn_5: 0.2854 (0.2854)  loss_bbox_dn_5: 0.0464 (0.0464)  loss_giou_dn_5: 0.2054 (0.2054)  loss_fgl_dn_5: 0.8897 (0.8897)  loss_ddf_dn_5: 0.0000 (0.0000)  loss_vfl_dn_pre: 0.4153 (0.4153)  loss_bbox_dn_pre: 0.1086 (0.1086)  loss_giou_dn_pre: 0.3046 (0.3046)  time: 1.5340  data: 1.2109  max mem: 15344",
+          "Epoch: [45/120]  [100/310]  eta: 0:01:13  lr: 0.000010  loss: 30.0469 (30.0254)  loss_vfl: 0.4683 (0.4827)  loss_bbox: 0.0485 (0.0543)  loss_giou: 0.6223 (0.6737)  loss_fgl: 1.0445 (1.0340)  loss_vfl_aux_0: 0.5244 (0.5432)  loss_bbox_aux_0: 0.0505 (0.0604)  loss_giou_aux_0: 0.6550 (0.6938)  loss_fgl_aux_0: 1.0802 (1.0514)  loss_ddf_aux_0: 0.0524 (0.0552)  loss_vfl_aux_1: 0.4937 (0.5088)  loss_bbox_aux_1: 0.0492 (0.0552)  loss_giou_aux_1: 0.6278 (0.6775)  loss_fgl_aux_1: 1.0505 (1.0364)  loss_ddf_aux_1: 0.0111 (0.0112)  loss_vfl_aux_2: 0.4800 (0.4975)  loss_bbox_aux_2: 0.0480 (0.0543)  loss_giou_aux_2: 0.6173 (0.6740)  loss_fgl_aux_2: 1.0432 (1.0341)  loss_ddf_aux_2: 0.0019 (0.0021)  loss_vfl_aux_3: 0.4790 (0.4865)  loss_bbox_aux_3: 0.0482 (0.0543)  loss_giou_aux_3: 0.6218 (0.6736)  loss_fgl_aux_3: 1.0440 (1.0340)  loss_ddf_aux_3: 0.0001 (0.0001)  loss_vfl_aux_4: 0.4717 (0.4816)  loss_bbox_aux_4: 0.0485 (0.0543)  loss_giou_aux_4: 0.6224 (0.6737)  loss_fgl_aux_4: 1.0445 (1.0340)  loss_ddf_aux_4: 0.0000 (0.0001)  loss_vfl_pre: 0.5239 (0.5428)  loss_bbox_pre: 0.0506 (0.0609)  loss_giou_pre: 0.6530 (0.6928)  loss_vfl_enc_0: 0.5625 (0.5656)  loss_bbox_enc_0: 0.0673 (0.0818)  loss_giou_enc_0: 0.7186 (0.7550)  loss_vfl_dn_0: 0.4504 (0.4495)  loss_bbox_dn_0: 0.0612 (0.0666)  loss_giou_dn_0: 0.5986 (0.6169)  loss_fgl_dn_0: 1.1580 (1.1382)  loss_ddf_dn_0: 0.2264 (0.2337)  loss_vfl_dn_1: 0.3931 (0.4005)  loss_bbox_dn_1: 0.0384 (0.0430)  loss_giou_dn_1: 0.4572 (0.5021)  loss_fgl_dn_1: 1.0720 (1.0739)  loss_ddf_dn_1: 0.0231 (0.0243)  loss_vfl_dn_2: 0.3892 (0.3920)  loss_bbox_dn_2: 0.0365 (0.0404)  loss_giou_dn_2: 0.4494 (0.4900)  loss_fgl_dn_2: 1.0709 (1.0689)  loss_ddf_dn_2: 0.0037 (0.0046)  loss_vfl_dn_3: 0.3857 (0.3876)  loss_bbox_dn_3: 0.0355 (0.0400)  loss_giou_dn_3: 0.4457 (0.4870)  loss_fgl_dn_3: 1.0704 (1.0699)  loss_ddf_dn_3: 0.0002 (0.0002)  loss_vfl_dn_4: 0.3835 (0.3867)  loss_bbox_dn_4: 0.0355 (0.0400)  loss_giou_dn_4: 0.4462 (0.4869)  loss_fgl_dn_4: 1.0698 (1.0699)  loss_ddf_dn_4: 0.0000 (0.0000)  loss_vfl_dn_5: 0.3838 (0.3872)  loss_bbox_dn_5: 0.0355 (0.0400)  loss_giou_dn_5: 0.4462 (0.4869)  loss_fgl_dn_5: 1.0698 (1.0699)  loss_ddf_dn_5: 0.0000 (0.0000)  loss_vfl_dn_pre: 0.4509 (0.4497)  loss_bbox_dn_pre: 0.0640 (0.0708)  loss_giou_dn_pre: 0.5941 (0.6172)  time: 0.3335  data: 0.0039  max mem: 15344"
+        ]
+      },
+      "cumulative_training_elapsed_lower_bound_seconds": 13919.663092374802,
+      "cumulative_training_elapsed_upper_bound_seconds": 14258.632848024368,
+      "logical_stage_rc_scope": "rc is the resumed command exit code; pre-powerloss command exit code is unknown, recorded separately."
+    },
+    {
+      "label": "D1_last",
+      "command": [
+        "bash",
+        "dfine_weld/run.sh",
+        "evaluate",
+        "D1",
+        "--seed",
+        "42",
+        "--weights",
+        "last"
+      ],
+      "cwd": "/tmp/detr1_issue_diag3",
+      "environment": {
+        "DETR_ROOT": "/home/seu/Desktop/detr",
+        "AUTOGIT": "0",
+        "AUTOGIT_PUSH": "0",
+        "PYTHONUNBUFFERED": "1",
+        "DFINE_VENV": "/home/seu/Desktop/detr/.code_sync/issue30_20261010/.venv_dfine",
+        "DFINE_PYTHON": "/home/seu/Desktop/detr/.code_sync/issue30_20261010/.venv_dfine/bin/python"
+      },
+      "started_at": 1791629490.6133993,
+      "log": "/home/seu/Desktop/detr/logs/dfine_weld/issue30_20261010/D1_last.log",
+      "pid": 235637,
+      "process_group": 235637,
+      "rc": 0,
+      "finished_at": 1791629516.8160868,
+      "elapsed_seconds": 26.202687740325928,
+      "whole_gpu_peak_mib_lower_bound": 3166,
+      "whole_gpu_sampling_interval_seconds": 2,
+      "samples": 13,
+      "timed_out": false,
+      "oom": false,
+      "validation": {
+        "passed": true,
+        "metrics_sha256": "e0b6256684bdd59e8b1e345a623104ce9f69d3732d13ced1ffd0c24589c83c6f",
+        "prediction_sha256": "df04cc715dc5a884432aa64abfeac0ecaf2feb21ae6b2f2773b727d499610bef",
+        "checkpoint_sha256": "d3daaa5123684ced314d3b9e8a67f0089f6985a5fc53d6606f1ee2e999583217",
+        "checkpoint_epoch": 120,
+        "images": 349,
+        "ap50_95": 0.48064165244698237,
+        "ap50": 0.6753393373623923,
+        "ap75": 0.45750111234172586
+      }
+    },
+    {
+      "label": "D1_best",
+      "command": [
+        "bash",
+        "dfine_weld/run.sh",
+        "evaluate",
+        "D1",
+        "--seed",
+        "42",
+        "--weights",
+        "best"
+      ],
+      "cwd": "/tmp/detr1_issue_diag3",
+      "environment": {
+        "DETR_ROOT": "/home/seu/Desktop/detr",
+        "AUTOGIT": "0",
+        "AUTOGIT_PUSH": "0",
+        "PYTHONUNBUFFERED": "1",
+        "DFINE_VENV": "/home/seu/Desktop/detr/.code_sync/issue30_20261010/.venv_dfine",
+        "DFINE_PYTHON": "/home/seu/Desktop/detr/.code_sync/issue30_20261010/.venv_dfine/bin/python"
+      },
+      "started_at": 1791629518.3097796,
+      "log": "/home/seu/Desktop/detr/logs/dfine_weld/issue30_20261010/D1_best.log",
+      "pid": 235934,
+      "process_group": 235934,
+      "rc": 0,
+      "finished_at": 1791629544.5062814,
+      "elapsed_seconds": 26.196501970291138,
+      "whole_gpu_peak_mib_lower_bound": 3166,
+      "whole_gpu_sampling_interval_seconds": 2,
+      "samples": 13,
+      "timed_out": false,
+      "oom": false,
+      "validation": {
+        "passed": true,
+        "metrics_sha256": "e40215b2a62a20ca893cbc32449638cee0e4f915b22fa48fcf4d0f5d16c35841",
+        "prediction_sha256": "236894465d9a5615400ef18edd0126ca908c916718149042f32646f0145e99d2",
+        "checkpoint_sha256": "b33b616a08fe58778eb8da9dffb90d8451882b3a11804f3e6b07b2b95967bfd0",
+        "checkpoint_epoch": 32,
+        "images": 349,
+        "ap50_95": 0.49574492867828374,
+        "ap50": 0.6962928232815468,
+        "ap75": 0.4810535647427167
+      }
+    },
+    {
+      "label": "D2_train",
+      "command": [
+        "bash",
+        "dfine_weld/run.sh",
+        "train",
+        "D2",
+        "--seed",
+        "42"
+      ],
+      "cwd": "/tmp/detr1_issue_diag3",
+      "environment": {
+        "DETR_ROOT": "/home/seu/Desktop/detr",
+        "AUTOGIT": "0",
+        "AUTOGIT_PUSH": "0",
+        "PYTHONUNBUFFERED": "1",
+        "DFINE_VENV": "/home/seu/Desktop/detr/.code_sync/issue30_20261010/.venv_dfine",
+        "DFINE_PYTHON": "/home/seu/Desktop/detr/.code_sync/issue30_20261010/.venv_dfine/bin/python"
+      },
+      "started_at": 1791629546.033758,
+      "log": "/home/seu/Desktop/detr/logs/dfine_weld/issue30_20261010/D2_train.log",
+      "pid": 236228,
+      "process_group": 236228,
+      "rc": 0,
+      "finished_at": 1791643288.6765501,
+      "elapsed_seconds": 13742.642792701721,
+      "whole_gpu_peak_mib_lower_bound": 18594,
+      "whole_gpu_sampling_interval_seconds": 2,
+      "samples": 6811,
+      "timed_out": false,
+      "oom": false,
+      "validation": {
+        "passed": true,
+        "epochs_completed": 120,
+        "best_epoch_one_based": 40,
+        "best_epoch_zero_based": 39,
+        "identities": {
+          "last": {
+            "path": "/home/seu/Desktop/detr/outputs/dfine_weld/D2_s42/last.pth",
+            "sha256": "b683034493fcd1bb96c39da4470fdb942ebb08a8fad1544f1e7e68a1957e5872",
+            "epoch": 120,
+            "bytes": 500587087
+          },
+          "best": {
+            "path": "/home/seu/Desktop/detr/outputs/dfine_weld/D2_s42/best_stg1.pth",
+            "sha256": "0ced0a42123c2981723b631011a976ab0cbf628e21c387682661b7eb91721df8",
+            "epoch": 40,
+            "bytes": 500812270
+          }
+        },
+        "unloaded_state_entries": {
+          "missed": [
+            "decoder.denoising_class_embed.weight"
+          ],
+          "unmatched": [
+            "decoder.anchors",
+            "decoder.valid_mask",
+            "decoder.enc_score_head.weight",
+            "decoder.enc_score_head.bias",
+            "decoder.dec_score_head.0.weight",
+            "decoder.dec_score_head.0.bias",
+            "decoder.dec_score_head.1.weight",
+            "decoder.dec_score_head.1.bias",
+            "decoder.dec_score_head.2.weight",
+            "decoder.dec_score_head.2.bias",
+            "decoder.dec_score_head.3.weight",
+            "decoder.dec_score_head.3.bias",
+            "decoder.dec_score_head.4.weight",
+            "decoder.dec_score_head.4.bias",
+            "decoder.dec_score_head.5.weight",
+            "decoder.dec_score_head.5.bias"
+          ]
+        },
+        "resolution_buffer_checks": {
+          "decoder.anchors": {
+            "registered_buffer": true,
+            "learnable_parameter": false,
+            "shape": [
+              1,
+              33600,
+              4
+            ],
+            "model_matches_regenerated_1280_exactly": true,
+            "ema_max_finite_absolute_difference": 0.0002999305725097656,
+            "ema_torch_default_allclose": false,
+            "ema_nonfinite_pattern_matches": true
+          },
+          "decoder.valid_mask": {
+            "registered_buffer": true,
+            "learnable_parameter": false,
+            "shape": [
+              1,
+              33600,
+              1
+            ],
+            "model_matches_regenerated_1280_exactly": true,
+            "ema_max_finite_absolute_difference": 0.0,
+            "ema_torch_default_allclose": true,
+            "ema_nonfinite_pattern_matches": true
+          }
+        },
+        "training_time_text": "3:48:58",
+        "logged_max_mem_mib": 15344
+      }
+    },
+    {
+      "label": "D2_last",
+      "command": [
+        "bash",
+        "dfine_weld/run.sh",
+        "evaluate",
+        "D2",
+        "--seed",
+        "42",
+        "--weights",
+        "last"
+      ],
+      "cwd": "/tmp/detr1_issue_diag3",
+      "environment": {
+        "DETR_ROOT": "/home/seu/Desktop/detr",
+        "AUTOGIT": "0",
+        "AUTOGIT_PUSH": "0",
+        "PYTHONUNBUFFERED": "1",
+        "DFINE_VENV": "/home/seu/Desktop/detr/.code_sync/issue30_20261010/.venv_dfine",
+        "DFINE_PYTHON": "/home/seu/Desktop/detr/.code_sync/issue30_20261010/.venv_dfine/bin/python"
+      },
+      "started_at": 1791643292.1304305,
+      "log": "/home/seu/Desktop/detr/logs/dfine_weld/issue30_20261010/D2_last.log",
+      "pid": 591119,
+      "process_group": 591119,
+      "rc": 0,
+      "finished_at": 1791643318.3305187,
+      "elapsed_seconds": 26.20008873939514,
+      "whole_gpu_peak_mib_lower_bound": 3166,
+      "whole_gpu_sampling_interval_seconds": 2,
+      "samples": 13,
+      "timed_out": false,
+      "oom": false,
+      "validation": {
+        "passed": true,
+        "metrics_sha256": "5da9160b840349234dfc642db9571114f6f252004ce80d6b935c5d2bf322939d",
+        "prediction_sha256": "76916e556cc79fc2bb2e0bb4b88d365944681f274e17f5db1e4a2479c63ea7e2",
+        "checkpoint_sha256": "b683034493fcd1bb96c39da4470fdb942ebb08a8fad1544f1e7e68a1957e5872",
+        "checkpoint_epoch": 120,
+        "images": 349,
+        "ap50_95": 0.48655214364857274,
+        "ap50": 0.6896513496394855,
+        "ap75": 0.46809349055534366
+      }
+    },
+    {
+      "label": "D2_best",
+      "command": [
+        "bash",
+        "dfine_weld/run.sh",
+        "evaluate",
+        "D2",
+        "--seed",
+        "42",
+        "--weights",
+        "best"
+      ],
+      "cwd": "/tmp/detr1_issue_diag3",
+      "environment": {
+        "DETR_ROOT": "/home/seu/Desktop/detr",
+        "AUTOGIT": "0",
+        "AUTOGIT_PUSH": "0",
+        "PYTHONUNBUFFERED": "1",
+        "DFINE_VENV": "/home/seu/Desktop/detr/.code_sync/issue30_20261010/.venv_dfine",
+        "DFINE_PYTHON": "/home/seu/Desktop/detr/.code_sync/issue30_20261010/.venv_dfine/bin/python"
+      },
+      "started_at": 1791643319.8640876,
+      "log": "/home/seu/Desktop/detr/logs/dfine_weld/issue30_20261010/D2_best.log",
+      "pid": 591408,
+      "process_group": 591408,
+      "rc": 0,
+      "finished_at": 1791643346.0584745,
+      "elapsed_seconds": 26.194387435913086,
+      "whole_gpu_peak_mib_lower_bound": 3166,
+      "whole_gpu_sampling_interval_seconds": 2,
+      "samples": 13,
+      "timed_out": false,
+      "oom": false,
+      "validation": {
+        "passed": true,
+        "metrics_sha256": "99d9c5659ee4dd7019bfe6485deda775d9e18dd5bf1285352ef7f1ac2f5a1423",
+        "prediction_sha256": "d1a391c16e096511206dbea07e9115ad4aee6e49825ee2f5e0cf29c13316ae95",
+        "checkpoint_sha256": "0ced0a42123c2981723b631011a976ab0cbf628e21c387682661b7eb91721df8",
+        "checkpoint_epoch": 40,
+        "images": 349,
+        "ap50_95": 0.4997653053661686,
+        "ap50": 0.7013883416706722,
+        "ap75": 0.4773329312213151
+      }
+    }
+  ],
+  "environment": {
+    "DETR_ROOT": "/home/seu/Desktop/detr",
+    "AUTOGIT": "0",
+    "AUTOGIT_PUSH": "0",
+    "PYTHONUNBUFFERED": "1",
+    "DFINE_VENV": "/home/seu/Desktop/detr/.code_sync/issue30_20261010/.venv_dfine",
+    "DFINE_PYTHON": "/home/seu/Desktop/detr/.code_sync/issue30_20261010/.venv_dfine/bin/python"
+  },
+  "policy": {
+    "formal_train_timeout_seconds": 28800,
+    "oom_action": "stop_without_batch_change",
+    "automatic_resume": false
+  },
+  "current": null,
+  "finished_at": 1791643346.9761028,
+  "elapsed_seconds": 32333.803450107574,
+  "previous_exception": "smoke_train: Validation failed: smoke_train: Traceback (most recent call last):\n  File \"/home/seu/Desktop/detr/.code_sync/issue30_20261010/validate.py\", line 86, in <module>\n    elif mode=='train':v=train(sys.argv[2],int(sys.argv[3]),int(sys.argv[4]),sys.argv[5])\n                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/seu/Desktop/detr/.code_sync/issue30_20261010/validate.py\", line 59, in train\n    assert unloaded and all(any(t in k for t in ['dec_score_head','enc_score_head','denoising_class_embed']) for k in unloaded),str(infos)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: {'missed': ['decoder.denoising_class_embed.weight'], 'unmatched': ['decoder.anchors', 'decoder.valid_mask', 'decoder.enc_score_head.weight', 'decoder.enc_score_head.bias', 'decoder.dec_score_head.0.weight', 'decoder.dec_score_head.0.bias', 'decoder.dec_score_head.1.weight', 'decoder.dec_score_head.1.bias', 'decoder.dec_score_head.2.weight', 'decoder.dec_score_head.2.bias', 'decoder.dec_score_head.3.weight', 'decoder.dec_score_head.3.bias', 'decoder.dec_score_head.4.weight', 'decoder.dec_score_head.4.bias', 'decoder.dec_score_head.5.weight', 'decoder.dec_score_head.5.bias']}\n",
+  "continued_at": 1791620951.8650727,
+  "interruptions": [
+    {
+      "label": "D1_train",
+      "command": [
+        "bash",
+        "dfine_weld/run.sh",
+        "train",
+        "D1",
+        "--seed",
+        "42"
+      ],
+      "cwd": "/tmp/detr1_issue_diag3",
+      "environment": {
+        "DETR_ROOT": "/home/seu/Desktop/detr",
+        "AUTOGIT": "0",
+        "AUTOGIT_PUSH": "0",
+        "PYTHONUNBUFFERED": "1",
+        "DFINE_VENV": "/home/seu/Desktop/detr/.code_sync/issue30_20261010/.venv_dfine",
+        "DFINE_PYTHON": "/home/seu/Desktop/detr/.code_sync/issue30_20261010/.venv_dfine/bin/python"
+      },
+      "started_at": 1791611578.2262623,
+      "log": "/home/seu/Desktop/detr/logs/dfine_weld/issue30_20261010/D1_train.log",
+      "pid": 3837698,
+      "process_group": 3837698,
+      "rc": null,
+      "status": "interrupted_by_user_confirmed_power_loss",
+      "actual_end_time_unknown": true,
+      "elapsed_lower_bound_seconds": 5386.803982019424,
+      "elapsed_upper_bound_seconds": 5725.773737668991,
+      "failure_last30": [
+        "Test:  [40/88]  eta: 0:00:05    time: 0.1044  data: 0.0026  max mem: 15344",
+        "Test:  [50/88]  eta: 0:00:04    time: 0.1199  data: 0.0232  max mem: 15344",
+        "Test:  [60/88]  eta: 0:00:03    time: 0.1192  data: 0.0268  max mem: 15344",
+        "Test:  [70/88]  eta: 0:00:02    time: 0.1096  data: 0.0178  max mem: 15344",
+        "Test:  [80/88]  eta: 0:00:00    time: 0.1146  data: 0.0227  max mem: 15344",
+        "Test:  [87/88]  eta: 0:00:00    time: 0.1160  data: 0.0277  max mem: 15344",
+        "Test: Total time: 0:00:10 (0.1208 s / it)",
+        "Metrics: {'f1': 0.5597104945717731, 'precision': 0.5658536585365853, 'recall': 0.5536992840095465, 'iou': 0.28558028704423866, 'TPs': 1392, 'FPs': 1068, 'FNs': 1122}",
+        "Averaged stats: ",
+        "Accumulating evaluation results...",
+        "COCOeval_opt.accumulate() finished...",
+        "DONE (t=0.01s).",
+        "IoU metric: bbox",
+        " Average Precision  (AP) @[ IoU=0.50:0.95 | area=   all | maxDets=100 ] = 0.491",
+        " Average Precision  (AP) @[ IoU=0.50      | area=   all | maxDets=100 ] = 0.696",
+        " Average Precision  (AP) @[ IoU=0.75      | area=   all | maxDets=100 ] = 0.469",
+        " Average Precision  (AP) @[ IoU=0.50:0.95 | area= small | maxDets=100 ] = 0.085",
+        " Average Precision  (AP) @[ IoU=0.50:0.95 | area=medium | maxDets=100 ] = 0.297",
+        " Average Precision  (AP) @[ IoU=0.50:0.95 | area= large | maxDets=100 ] = 0.540",
+        " Average Recall     (AR) @[ IoU=0.50:0.95 | area=   all | maxDets=  1 ] = 0.383",
+        " Average Recall     (AR) @[ IoU=0.50:0.95 | area=   all | maxDets= 10 ] = 0.540",
+        " Average Recall     (AR) @[ IoU=0.50:0.95 | area=   all | maxDets=100 ] = 0.626",
+        " Average Recall     (AR) @[ IoU=0.50:0.95 | area= small | maxDets=100 ] = 0.213",
+        " Average Recall     (AR) @[ IoU=0.50:0.95 | area=medium | maxDets=100 ] = 0.446",
+        " Average Recall     (AR) @[ IoU=0.50:0.95 | area= large | maxDets=100 ] = 0.661",
+        " Average Recall     (AR) @[ IoU=0.50      | area=   all | maxDets=100 ] = 0.910",
+        " Average Recall     (AR) @[ IoU=0.75      | area=   all | maxDets=100 ] = 0.625",
+        "best_stat: {'epoch': 31, 'coco_eval_bbox': 0.49574609414120707}",
+        "Epoch: [45/120]  [  0/310]  eta: 0:07:55  lr: 0.000010  loss: 21.3364 (21.3364)  loss_vfl: 0.3005 (0.3005)  loss_bbox: 0.0464 (0.0464)  loss_giou: 0.2142 (0.2142)  loss_fgl: 0.9463 (0.9463)  loss_vfl_aux_0: 0.4172 (0.4172)  loss_bbox_aux_0: 0.0582 (0.0582)  loss_giou_aux_0: 0.2421 (0.2421)  loss_fgl_aux_0: 1.0183 (1.0183)  loss_ddf_aux_0: 0.0726 (0.0726)  loss_vfl_aux_1: 0.3560 (0.3560)  loss_bbox_aux_1: 0.0462 (0.0462)  loss_giou_aux_1: 0.2125 (0.2125)  loss_fgl_aux_1: 0.9520 (0.9520)  loss_ddf_aux_1: 0.0150 (0.0150)  loss_vfl_aux_2: 0.3352 (0.3352)  loss_bbox_aux_2: 0.0457 (0.0457)  loss_giou_aux_2: 0.2086 (0.2086)  loss_fgl_aux_2: 0.9480 (0.9480)  loss_ddf_aux_2: 0.0030 (0.0030)  loss_vfl_aux_3: 0.3276 (0.3276)  loss_bbox_aux_3: 0.0463 (0.0463)  loss_giou_aux_3: 0.2134 (0.2134)  loss_fgl_aux_3: 0.9463 (0.9463)  loss_ddf_aux_3: 0.0003 (0.0003)  loss_vfl_aux_4: 0.3032 (0.3032)  loss_bbox_aux_4: 0.0464 (0.0464)  loss_giou_aux_4: 0.2143 (0.2143)  loss_fgl_aux_4: 0.9464 (0.9464)  loss_ddf_aux_4: 0.0000 (0.0000)  loss_vfl_pre: 0.4133 (0.4133)  loss_bbox_pre: 0.0573 (0.0573)  loss_giou_pre: 0.2437 (0.2437)  loss_vfl_enc_0: 0.4368 (0.4368)  loss_bbox_enc_0: 0.1030 (0.1030)  loss_giou_enc_0: 0.3454 (0.3454)  loss_vfl_dn_0: 0.4153 (0.4153)  loss_bbox_dn_0: 0.0903 (0.0903)  loss_giou_dn_0: 0.3020 (0.3020)  loss_fgl_dn_0: 1.1641 (1.1641)  loss_ddf_dn_0: 0.2402 (0.2402)  loss_vfl_dn_1: 0.3086 (0.3086)  loss_bbox_dn_1: 0.0485 (0.0485)  loss_giou_dn_1: 0.2150 (0.2150)  loss_fgl_dn_1: 0.9115 (0.9115)  loss_ddf_dn_1: 0.0179 (0.0179)  loss_vfl_dn_2: 0.2898 (0.2898)  loss_bbox_dn_2: 0.0456 (0.0456)  loss_giou_dn_2: 0.2044 (0.2044)  loss_fgl_dn_2: 0.8878 (0.8878)  loss_ddf_dn_2: 0.0020 (0.0020)  loss_vfl_dn_3: 0.2871 (0.2871)  loss_bbox_dn_3: 0.0464 (0.0464)  loss_giou_dn_3: 0.2050 (0.2050)  loss_fgl_dn_3: 0.8897 (0.8897)  loss_ddf_dn_3: 0.0001 (0.0001)  loss_vfl_dn_4: 0.2864 (0.2864)  loss_bbox_dn_4: 0.0464 (0.0464)  loss_giou_dn_4: 0.2054 (0.2054)  loss_fgl_dn_4: 0.8897 (0.8897)  loss_ddf_dn_4: -0.0000 (-0.0000)  loss_vfl_dn_5: 0.2854 (0.2854)  loss_bbox_dn_5: 0.0464 (0.0464)  loss_giou_dn_5: 0.2054 (0.2054)  loss_fgl_dn_5: 0.8897 (0.8897)  loss_ddf_dn_5: 0.0000 (0.0000)  loss_vfl_dn_pre: 0.4153 (0.4153)  loss_bbox_dn_pre: 0.1086 (0.1086)  loss_giou_dn_pre: 0.3046 (0.3046)  time: 1.5340  data: 1.2109  max mem: 15344",
+        "Epoch: [45/120]  [100/310]  eta: 0:01:13  lr: 0.000010  loss: 30.0469 (30.0254)  loss_vfl: 0.4683 (0.4827)  loss_bbox: 0.0485 (0.0543)  loss_giou: 0.6223 (0.6737)  loss_fgl: 1.0445 (1.0340)  loss_vfl_aux_0: 0.5244 (0.5432)  loss_bbox_aux_0: 0.0505 (0.0604)  loss_giou_aux_0: 0.6550 (0.6938)  loss_fgl_aux_0: 1.0802 (1.0514)  loss_ddf_aux_0: 0.0524 (0.0552)  loss_vfl_aux_1: 0.4937 (0.5088)  loss_bbox_aux_1: 0.0492 (0.0552)  loss_giou_aux_1: 0.6278 (0.6775)  loss_fgl_aux_1: 1.0505 (1.0364)  loss_ddf_aux_1: 0.0111 (0.0112)  loss_vfl_aux_2: 0.4800 (0.4975)  loss_bbox_aux_2: 0.0480 (0.0543)  loss_giou_aux_2: 0.6173 (0.6740)  loss_fgl_aux_2: 1.0432 (1.0341)  loss_ddf_aux_2: 0.0019 (0.0021)  loss_vfl_aux_3: 0.4790 (0.4865)  loss_bbox_aux_3: 0.0482 (0.0543)  loss_giou_aux_3: 0.6218 (0.6736)  loss_fgl_aux_3: 1.0440 (1.0340)  loss_ddf_aux_3: 0.0001 (0.0001)  loss_vfl_aux_4: 0.4717 (0.4816)  loss_bbox_aux_4: 0.0485 (0.0543)  loss_giou_aux_4: 0.6224 (0.6737)  loss_fgl_aux_4: 1.0445 (1.0340)  loss_ddf_aux_4: 0.0000 (0.0001)  loss_vfl_pre: 0.5239 (0.5428)  loss_bbox_pre: 0.0506 (0.0609)  loss_giou_pre: 0.6530 (0.6928)  loss_vfl_enc_0: 0.5625 (0.5656)  loss_bbox_enc_0: 0.0673 (0.0818)  loss_giou_enc_0: 0.7186 (0.7550)  loss_vfl_dn_0: 0.4504 (0.4495)  loss_bbox_dn_0: 0.0612 (0.0666)  loss_giou_dn_0: 0.5986 (0.6169)  loss_fgl_dn_0: 1.1580 (1.1382)  loss_ddf_dn_0: 0.2264 (0.2337)  loss_vfl_dn_1: 0.3931 (0.4005)  loss_bbox_dn_1: 0.0384 (0.0430)  loss_giou_dn_1: 0.4572 (0.5021)  loss_fgl_dn_1: 1.0720 (1.0739)  loss_ddf_dn_1: 0.0231 (0.0243)  loss_vfl_dn_2: 0.3892 (0.3920)  loss_bbox_dn_2: 0.0365 (0.0404)  loss_giou_dn_2: 0.4494 (0.4900)  loss_fgl_dn_2: 1.0709 (1.0689)  loss_ddf_dn_2: 0.0037 (0.0046)  loss_vfl_dn_3: 0.3857 (0.3876)  loss_bbox_dn_3: 0.0355 (0.0400)  loss_giou_dn_3: 0.4457 (0.4870)  loss_fgl_dn_3: 1.0704 (1.0699)  loss_ddf_dn_3: 0.0002 (0.0002)  loss_vfl_dn_4: 0.3835 (0.3867)  loss_bbox_dn_4: 0.0355 (0.0400)  loss_giou_dn_4: 0.4462 (0.4869)  loss_fgl_dn_4: 1.0698 (1.0699)  loss_ddf_dn_4: 0.0000 (0.0000)  loss_vfl_dn_5: 0.3838 (0.3872)  loss_bbox_dn_5: 0.0355 (0.0400)  loss_giou_dn_5: 0.4462 (0.4869)  loss_fgl_dn_5: 1.0698 (1.0699)  loss_ddf_dn_5: 0.0000 (0.0000)  loss_vfl_dn_pre: 0.4509 (0.4497)  loss_bbox_dn_pre: 0.0640 (0.0708)  loss_giou_dn_pre: 0.5941 (0.6172)  time: 0.3335  data: 0.0039  max mem: 15344"
+      ]
+    }
+  ],
+  "previous_pid": 3837392,
+  "exception": null,
+  "recovery_authorization": "用户明确要求：恢复训练",
+  "recovery_preflight": {
+    "passed": true,
+    "checked_at": "2026-10-10T16:28:12.336589+08:00",
+    "elapsed_seconds": 74.77474975585938,
+    "protected_files": 2966,
+    "source_files": 364,
+    "code_commit": "e5e561f8af3407c8d807e96eab23d9d2d1c8f296",
+    "original_git_unchanged": true,
+    "environment_unchanged": true,
+    "frozen_data_unchanged": true,
+    "queue_and_runner_locks_free": true,
+    "gpu_idle": true,
+    "checkpoints": {
+      "last.pth": {
+        "path": "/home/seu/Desktop/detr/outputs/dfine_weld/D1_s42/last.pth",
+        "sha256": "5d0e1e189cc8b7f5923c14ac12c8fe0ff3f52b44dab5e43b9abc719c58d582a6",
+        "epoch_zero_based": 44,
+        "bytes": 500587087,
+        "state_keys": [
+          "date",
+          "last_epoch",
+          "model",
+          "criterion",
+          "postprocessor",
+          "ema",
+          "scaler",
+          "optimizer",
+          "lr_scheduler",
+          "lr_warmup_scheduler"
+        ]
+      },
+      "best_stg1.pth": {
+        "path": "/home/seu/Desktop/detr/outputs/dfine_weld/D1_s42/best_stg1.pth",
+        "sha256": "b33b616a08fe58778eb8da9dffb90d8451882b3a11804f3e6b07b2b95967bfd0",
+        "epoch_zero_based": 31,
+        "bytes": 500812270,
+        "state_keys": [
+          "date",
+          "last_epoch",
+          "model",
+          "criterion",
+          "postprocessor",
+          "ema",
+          "scaler",
+          "optimizer",
+          "lr_scheduler",
+          "lr_warmup_scheduler"
+        ]
+      }
+    },
+    "completed_epochs": 45,
+    "resume_epoch_one_based": 46,
+    "prior_training_elapsed_lower_bound_seconds": 5386.803982019424,
+    "prior_training_elapsed_upper_bound_seconds": 5725.773737668991,
+    "resume_timeout_seconds": 23074.22626233101,
+    "authorization": "用户在本聊天明确要求：恢复训练",
+    "temporary_clone_reconstructed_after_reboot": true,
+    "temporary_clone_sparse_paths": 365,
+    "rng_state_in_checkpoint": false,
+    "reproducibility_note": "沿用原官方 --resume；checkpoint 未保存随机数状态，不宣称与未中断训练逐位一致。",
+    "best_selection_note": "官方续训重建 best_stat；封存旧 best，最终按所有120轮日志首次最高AP选择，源码和训练过程不变。"
+  }
+}
