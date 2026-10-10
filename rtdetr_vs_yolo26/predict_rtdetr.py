@@ -3,9 +3,16 @@
 
     python predict_rtdetr.py --exp A1 --seed 42                 # last-epoch EMA (main number)
     python predict_rtdetr.py --exp A1 --seed 42 --weights best  # best-validation EMA (reference column)
+    python predict_rtdetr.py --exp A6 --seed 42 --weights best --size 1600  # inference-size probe
 
 The image transform is the run's own (stretch or letterbox) and boxes are mapped back by
 rtdetr_lib.postprocess_batch, the same code the per-epoch validation used.
+
+--size runs the trained weights at another square input size without retraining. The encoder
+position embedding and decoder anchors are then built for the actual feature-map size instead of
+the cached training-size ones (identical values at the training size). With --size the default
+output is <weights>_s<size>_predictions.json, so the reported predictions are never overwritten;
+--size 1280 reproduces them and serves as a check of the dynamic path.
 """
 import argparse
 import json
@@ -27,6 +34,7 @@ def main():
     p.add_argument('--output', help='default: <run>/eval/<weights>_predictions.json')
     p.add_argument('--device', default='cuda' if torch.cuda.is_available() else 'cpu')
     p.add_argument('--batch-size', type=int, default=4)
+    p.add_argument('--size', type=int, help='square input size (multiple of 32); default: the run\'s training size')
     p.add_argument('--allow-incomplete', action='store_true', help='evaluate a run that has not finished')
     a = p.parse_args()
     fingerprint = common.verify_split()
@@ -45,9 +53,17 @@ def main():
     if ck.get('evaluation_pending') and not a.allow_incomplete:
         raise SystemExit(f'{ck_path} was saved before its epoch was validated; resume the run first')
     model.load_state_dict(ck['ema'], strict=True)
+    train_size = int(cfg['size'])
+    size = a.size or train_size
+    if size % 32:
+        raise SystemExit(f'--size {size} is not a multiple of the largest feature stride 32')
+    if a.size:
+        # Cached position embedding / anchors only fit the training size; build them per input.
+        model.encoder.eval_spatial_size = None
+        model.decoder.eval_spatial_size = None
     model = model.to(a.device).eval()
     post = {'bbox': post['bbox'].to(a.device)}
-    dataset = rtdetr_lib.ComparisonDataset('val', int(cfg['size']), training=False, normalize=False)
+    dataset = rtdetr_lib.ComparisonDataset('val', size, training=False, normalize=False)
     loader = DataLoader(dataset, batch_size=a.batch_size, shuffle=False, num_workers=4,
                         collate_fn=rtdetr_lib.weld_train.collate)
     results, ids = [], []
@@ -55,15 +71,19 @@ def main():
     with torch.inference_mode():
         for step, (images, targets) in enumerate(loader):
             outputs = model(images.to(a.device))
-            results.extend(rtdetr_lib.postprocess_batch(post['bbox'], outputs, targets, int(cfg['size']), args.num_classes))
+            results.extend(rtdetr_lib.postprocess_batch(post['bbox'], outputs, targets, size, args.num_classes))
             ids.extend(int(t['image_id']) for t in targets)
             if step % 25 == 0:
                 print('PREDICT', len(ids), len(dataset), flush=True)
-    out = common.resolve(a.output) if a.output else run / 'eval' / f'{a.weights if a.weights in ("last", "best") else "custom"}_predictions.json'
+    tag = a.weights if a.weights in ('last', 'best') else 'custom'
+    if a.size:
+        tag += f'_s{size}'
+    out = common.resolve(a.output) if a.output else run / 'eval' / f'{tag}_predictions.json'
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps({
         'ids': ids, 'results': results, 'experiment': exp['id'], 'seed': cfg['seed'], 'checkpoint': str(ck_path),
         'checkpoint_epoch': epoch, 'weights': 'EMA', 'resize': exp['resize'], 'device': a.device,
+        'input_size': size, 'train_size': train_size,
         'checkpoint_sha256': common.sha256(ck_path), 'split_fingerprint': fingerprint,
         'split_manifest_sha256': common.split_manifest_sha256(),
         'precision': 'fp32', 'elapsed_seconds': time.time() - started}))
