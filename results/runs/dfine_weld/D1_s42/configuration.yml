@@ -1,0 +1,121 @@
+# D1：D-FINE-L 焊缝六类，FDR + GO-LSD 自蒸馏（官方默认损失）
+# 训练协议对齐 rtdetr_vs_yolo26 的 A6（RT-DETR-R50 官方增强）：
+#   1280 拉伸输入、120 轮、第 100 轮后学习率乘 0.1、有效 batch 6、AdamW 1e-4 / 骨干 1e-5、
+#   COCO 检测权重初始化、关闭早停、主报告取最后一轮 EMA。
+# 与 D-FINE 官方 custom 配置的差异见 dfine_weld/README.md。
+
+__include__: [
+  '../../repos/d_fine/configs/dataset/custom_detection.yml',
+  '../../repos/d_fine/configs/runtime.yml',
+  '../../repos/d_fine/configs/dfine/include/dataloader.yml',
+  '../../repos/d_fine/configs/dfine/include/optimizer.yml',
+  '../../repos/d_fine/configs/dfine/include/dfine_hgnetv2.yml',
+]
+
+output_dir: /home/seu/Desktop/detr/outputs/dfine_weld/D1_s42
+
+num_classes: 6
+remap_mscoco_category: False
+eval_spatial_size: [1280, 1280] # h w
+
+# 每轮都写 last.pth；不另存周期检查点
+checkpoint_freq: 1000
+print_freq: 100
+
+DFINE:
+  backbone: HGNetv2
+
+# 不在构建时下载 ImageNet 骨干；全部权重由 -t 的 COCO 检测权重提供
+HGNetv2:
+  name: 'B4'
+  return_idx: [1, 2, 3]
+  freeze_stem_only: True
+  freeze_at: 0
+  freeze_norm: True
+  pretrained: False
+
+DFINECriterion:
+  weight_dict: {loss_vfl: 1, loss_bbox: 5, loss_giou: 2, loss_fgl: 0.15, loss_ddf: 1.5}
+
+epochs: 120
+clip_max_norm: 0.1
+
+optimizer:
+  type: AdamW
+  params:
+    -
+      params: '^(?=.*backbone)(?!.*norm).*$'
+      lr: 0.00001
+    -
+      params: '^(?=.*(?:encoder|decoder))(?=.*(?:norm|bn|bias)).*$'
+      weight_decay: 0.
+  lr: 0.0001
+  betas: [0.9, 0.999]
+  weight_decay: 0.0001
+
+# MultiStepLR 按轮更新：第 100 轮结束后乘 0.1
+lr_scheduler:
+  type: MultiStepLR
+  milestones: [100]
+  gamma: 0.1
+
+# A6 不做学习率预热。官方 500 步预热期间 MultiStepLR 不计步，会把第 100 轮的降学习率推迟；
+# warmup_duration 为 0 时预热器从第一步起即为 finished，学习率与里程碑都和 A6 一致
+lr_warmup_scheduler:
+  type: LinearWarmup
+  warmup_duration: 0
+
+use_amp: True
+use_ema: True
+ema:
+  type: ModelEMA
+  decay: 0.9999
+  warmups: 2000
+  start: 0
+
+train_dataloader:
+  dataset:
+    img_folder: /home/seu/Desktop/detr/data/weld_only/images/train
+    ann_file: /home/seu/Desktop/detr/data/weld_only/annotations/instances_train.json
+    transforms:
+      ops:
+        # 与 A6 一致：先保比例把长边缩到 1280（短边按 1279 计算、长边上限 1280），再做 ZoomOut/IoUCrop。
+        # 直接在 5712x4284 原图上做 4 倍 ZoomOut 单张要数秒、占数 GB 内存，且 IoUCrop 会从原图取到比 A6 更清晰的小缺陷
+        - {type: Resize, size: 1279, max_size: 1280}
+        - {type: RandomPhotometricDistort, p: 0.5}
+        - {type: RandomZoomOut, fill: 0}
+        - {type: RandomIoUCrop, p: 0.8}
+        - {type: SanitizeBoundingBoxes, min_size: 1}
+        - {type: RandomHorizontalFlip}
+        - {type: Resize, size: [1280, 1280], }
+        - {type: SanitizeBoundingBoxes, min_size: 1}
+        - {type: ConvertPILImage, dtype: 'float32', scale: True}
+        - {type: ConvertBoxes, fmt: 'cxcywh', normalize: True}
+      # A6 的官方增强全程开启；官方 D-FINE 在最后几轮关闭强增强，这里不采用，保持与 A6 一致
+      policy:
+        name: stop_epoch
+        epoch: 100000000
+        ops: ['RandomPhotometricDistort', 'RandomZoomOut', 'RandomIoUCrop']
+  collate_fn:
+    type: BatchImageCollateFunction
+    base_size: 1280
+    # 关闭多尺度训练：输入固定 1280，与 A6 一致
+    base_size_repeat: ~
+    # 不进入官方“第二阶段”：官方在 stop_epoch 及之后按验证集回滚到 best_stg1 并调 EMA，
+    # 相当于用验证集选模型，与“最后一轮 EMA”的协议冲突，也会停止写 last.pth
+    stop_epoch: 100000000
+  shuffle: True
+  total_batch_size: 6
+  num_workers: 8
+
+val_dataloader:
+  dataset:
+    img_folder: /home/seu/Desktop/detr/data/weld_only/images/val
+    ann_file: /home/seu/Desktop/detr/data/weld_only/annotations/instances_val.json
+    transforms:
+      ops:
+        - {type: Resize, size: [1280, 1280], }
+        - {type: ConvertPILImage, dtype: 'float32', scale: True}
+  shuffle: False
+  total_batch_size: 4
+  num_workers: 4
