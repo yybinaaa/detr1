@@ -4,7 +4,7 @@
 # Commands (see README.md for the full order):
 #   preflight | checks | split | selfcheck | profile [--latency] | calib
 #   diagnose-bn [--stats-only] [--checkpoints RUN:TAG ...]   (YOLO BN/FP16 anomaly check)
-#   train <EXP> --seed N [--resume ...] | evaluate <EXP> --seed N [--weights last|best]
+#   train <EXP> --seed N [--resume ...] | evaluate <EXP> --seed N [--weights last|best] [--size N (RT-DETR only)]
 #   summarize | plan --stage 1|2
 #   export <EXP> --seed N | engine <EXP> --seed N --precision fp32|fp16|int8
 #   quant-eval <EXP> --seed N --backend tensorrt|onnxruntime [--precision fp32|fp16|int8] | quant-table <RUN>...
@@ -90,10 +90,11 @@ case "$cmd" in
     exit "$code" ;;
   evaluate)
     exp="$1"; shift
-    weights=last; seed=""; run=""; prediction=""; args=()
+    weights=last; seed=""; run=""; prediction=""; size=""; args=()
     while [ $# -gt 0 ]; do
       case "$1" in
         --weights) weights="$2"; args+=("$1" "$2"); shift 2 ;;
+        --size) size="$2"; args+=("$1" "$2"); shift 2 ;;
         --seed) seed="$2"; args+=("$1" "$2"); shift 2 ;;
         --run) run="$2"; args+=("$1" "$2"); shift 2 ;;
         --output) prediction="$2"; args+=("$1" "$2"); shift 2 ;;
@@ -108,8 +109,10 @@ case "$cmd" in
       echo 'evaluate needs --seed or --run' >&2; exit 2
     fi
     if [ "$(family "$exp")" = rtdetr ]; then detr predict_rtdetr.py --exp "$exp" "${args[@]}"
+    elif [ -n "$size" ]; then echo 'evaluate --size is implemented for RT-DETR runs only' >&2; exit 2
     else yolo predict_yolo.py --exp "$exp" "${args[@]}"; fi
     tag="$weights"; [ "$tag" = last ] || [ "$tag" = best ] || tag=custom
+    [ -z "$size" ] || tag="${tag}_s${size}"   # same name predict_rtdetr.py gives an explicit --size
     if [ -n "$prediction" ]; then
       prediction="$(cd "$HERE"; "$DETR_PY" common.py resolve "$prediction")"
       metrics="${prediction%.json}_metrics.json"
