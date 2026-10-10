@@ -6,6 +6,11 @@
 
 ## [Unreleased]
 
+### 新增
+
+- TabPFN 二阶段重打分（`rtdetr_vs_yolo26/rescore/`，`run.sh` 新增 `tabpfn-setup`、`rescore-extract`、`rescore`、`rescore-summary`）：不重训检测器，A6 照常出候选框，TabPFN 根据每个框的分数、类别、图内排名、重叠、几何特征和 decoder query 隐状态，预测它命中同类真值（IoU ≥ 0.5）的概率，作为新分数后用统一评估与 A6 同一权重直接比较。框、类别和候选集合不变，只改排序；针对 #27 的“框对但分数低”。上下文分两种口径：验证集按图片 5 折交叉（主比较）和训练集候选框；另有逻辑回归对照和原分数直通的链路核对。预先声明 AP50:95 配对提升超过 A6 种子标准差 2 倍才算有效。
+- TabPFN 放在新环境 `benchmarks/.venv_tabpfn`（torch 2.5.1+cu121、tabpfn 9.1.0），不改动现有环境；默认 TabPFN-2 权重，无需登录。只在 CPU 合成数据上验证（候选框与原预测逐框一致、直通复现原指标），云端拿不到 TabPFN 权重，真实 TabPFN 推理与 GPU 未验证。
+
 ### 2026-10-11 — Issue #30 D-FINE 消融总结与任务交接
 
 - 归档D1/D2/A6 seed42的last/best统一指标、逐类结果、命令/来源/耗时和完整审计。D1 last/best AP50–95为48.0642/49.5745%，D2为48.6552/49.9765%；本seed的GO-LSD未优于去除GO-LSD。
