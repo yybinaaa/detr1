@@ -10,6 +10,7 @@
 
 - 新增 `dfine_weld/`：D-FINE-L（HGNetv2-B4）在六类焊缝数据上的训练与评估入口，`repos/d_fine/` 为官方源码快照。D1 用官方完整损失，D2 只去掉 GO-LSD 自蒸馏（`loss_ddf` 置 0），用来判断自蒸馏是否值得迁移到 RT-DETR。
 - 协议对齐 A6（1280 拉伸、120 轮、第 100 轮降学习率、batch 6、AdamW 1e-4/1e-5、EMA、官方增强全程开启、报告最后一轮 EMA），指标由 `unified_eval.py` 计算，可与 A6 直接比较；为此关闭了 D-FINE 官方按验证集回滚的第二阶段、多尺度训练、末轮关增强和学习率预热，差异与原因见 `dfine_weld/README.md`。
+- D-FINE 训练增强改为先保比例把长边缩到 1280 再做 ZoomOut/IoUCrop，与 A6 一致。原配置直接在原图上做，CPU 上 5712×4284 的图单张约 2.5 秒、峰值内存 3.4 GB，改后约 0.3 秒、1 GB；同时避免 IoUCrop 从原图取到比 A6 更清晰的小缺陷而使 D1 与 A6 不可比。未在服务器 torchvision 0.15 和 GPU 上验证。
 - D-FINE 运行在新环境 `benchmarks/.venv_dfine`，共享 DETR 环境的 torch 2.0.1，不改动现有环境。只在 CPU 合成数据上验证，未在 GPU 上验证。
 
 ### 2026-10-10 — Issue #27 真实数据误差诊断

@@ -79,6 +79,9 @@ train_dataloader:
     ann_file: /home/seu/Desktop/detr/data/weld_only/annotations/instances_train.json
     transforms:
       ops:
+        # 与 A6 一致：先保比例把长边缩到 1280（短边按 1279 计算、长边上限 1280），再做 ZoomOut/IoUCrop。
+        # 直接在 5712x4284 原图上做 4 倍 ZoomOut 单张要数秒、占数 GB 内存，且 IoUCrop 会从原图取到比 A6 更清晰的小缺陷
+        - {type: Resize, size: 1279, max_size: 1280}
         - {type: RandomPhotometricDistort, p: 0.5}
         - {type: RandomZoomOut, fill: 0}
         - {type: RandomIoUCrop, p: 0.8}
