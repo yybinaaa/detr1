@@ -26,6 +26,19 @@ _base_preflight_output = weld_train.preflight_output
 
 weld_train.ROOT = common.ROOT
 weld_train.DATA_ROOT = common.DATA_ROOT
+_base_build = weld_train.build
+
+
+def build_with_extra_losses(name):
+    """train.build, after registering criteria that live in this folder (C1's MALSetCriterion) with
+    the rtdetr_pytorch config system; native configs that keep SetCriterion are unaffected."""
+    if name == 'rtdetr':
+        sys.path.insert(0, str(weld_train.ROOT / 'rtdetr_pytorch'))
+        import mal_criterion  # noqa: F401  (registers MALSetCriterion once)
+    return _base_build(name)
+
+
+weld_train.build = build_with_extra_losses
 SCORE_THRESHOLD = 0.001
 MAX_DETECTIONS = 300
 PAD_VALUE = 114

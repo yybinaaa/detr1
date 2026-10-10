@@ -33,6 +33,19 @@ bash rtdetr_vs_yolo26/run.sh checks
 
 全部定义在 `experiments.yaml`，包括主表的候选方案、表 10 的对比对、第 1/2 轮安排和权重的 SHA256。
 
+### 改进实验（选型之后）
+
+在 A6 上每次只改一处，输入 1280、配方、轮数、种子 42/43/44 和评估都与 A6 相同，结果直接和 A6 比，按每个种子的 best 报三种子均值 ± 标准差。定义在 `experiments.yaml` 的 `improvements` 段，不进选型矩阵（`experiments`），选型的汇总、队列和冻结选择不受影响。
+
+| 编号 | 相对 A6 的改动 | 针对的问题 |
+|---|---|---|
+| C1 | 分类损失 VFL 换成 DEIM 的 MAL（`mal_criterion.py`，gamma 1.5）；模型配置 `configs/rtdetr_native_mal.yml` 只有损失一段与 A6 不同 | #27 诊断中最大的漏检来源：同类框位置对（IoU ≥ 0.5）但分数低于阈值 |
+
+```bash
+bash rtdetr_vs_yolo26/run.sh train C1 --seed 42        # 训练、评估、归档命令与 A6 相同
+bash rtdetr_vs_yolo26/run.sh evaluate C1 --seed 42 --weights best
+```
+
 ## 在服务器上的执行顺序（对应文档第 9 节执行清单）
 
 所有命令在仓库根目录 `/home/seu/Desktop/detr` 执行，`run.sh` 会为每一步切换到对应的虚拟环境（DETR：`benchmarks/.venv`；YOLO：`benchmarks/weld_only/.venv_yolo`）。
@@ -137,6 +150,7 @@ bash rtdetr_vs_yolo26/run.sh fp32-gap A6 --seed 43
 | `configs/` | R50/R18 训练参数（json）、R18 模型配置、YOLO 重/轻增强配方 |
 | `freeze_split.py` | 冻结划分并核对两种格式（3.1） |
 | `train_rtdetr.py`、`rtdetr_lib.py` | RT-DETR 训练入口；在现有训练器上替换数据变换、权重、评估 |
+| `mal_criterion.py` | C1 用的 MAL 分类损失（DEIM），注册为 `MALSetCriterion` |
 | `train_yolo.py` | YOLO 训练入口；生成配置后调用现有 `yolo_train.py` |
 | `predict_rtdetr.py`、`predict_yolo.py` | 用最后一轮（或最佳）EMA 权重在验证集上出 COCO 预测，坐标还原到原图 |
 | `unified_eval.py` | 统一评估（3.4、5.1） |
