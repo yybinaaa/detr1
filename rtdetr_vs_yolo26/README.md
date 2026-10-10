@@ -46,6 +46,45 @@ bash rtdetr_vs_yolo26/run.sh train C1 --seed 42        # 训练、评估、归�
 bash rtdetr_vs_yolo26/run.sh evaluate C1 --seed 42 --weights best
 ```
 
+### TabPFN 重打分（检测之后的第二阶段，不重训）
+
+同样针对 #27 的“框对但分数低”，但不改检测器：A6 照常出候选框，再由 TabPFN（表格基础模型，靠上下文里的带标签例子直接预测，不训练参数）给每个候选框重新打分，新分数是“这个框命中同类真值（IoU ≥ 0.5）”的概率。框、类别和候选集合都与 A6 相同，只有分数的排序变了，所以统一评估的图片、检测数上限和口径都不变，结果直接和 A6 的同一权重比。代码在 `rescore/`。
+
+1. `rescore-extract`（DETR 环境，GPU）：用 run 的 EMA 权重在验证集和训练集上推理，预处理与 `predict_rtdetr.py` 相同。统一评估会看到的每个框（分数 ≥ 0.001、每图前 300）都记下框、类别、分数，以及它来自的 decoder query：最后一层隐状态（256 维）和该 query 的六类分数。每个 batch 都断言与 `rtdetr_lib.postprocess_batch` 逐框一致；验证集另与已有的 `eval/<weights>_predictions.json` 比对，结果写在候选文件的 `.json` 里。
+2. `rescore`（TabPFN 环境）：特征为 33 维人工特征（分数、类别、query 的六类分数、图内排名、与更高分框的重叠、相对图像的位置和 1280 口径尺寸，见 `rescore/features.py`），加 query 隐状态在上下文行上拟合的 32 维 PCA；标签按检测器分数贪心匹配，同类 IoU ≥ 0.5 即为正，与 COCO 同口径，重复框为负。分数 ≥ `--min-score`（默认 0.01）的框得到新分数 `0.01 + 0.99·p`，其余框保留原分数、仍排在后面。随后自动用 `unified_eval.py` 写 `metrics.json`。
+3. `rescore-summary`：三种子汇总，每个方案与检测器原分数逐种子配对相减。
+
+TabPFN 参照的“上下文”有两种口径，两种都要跑：
+
+| 口径 | 例子来自 | 说明 |
+|---|---|---|
+| `val-cv`（主比较） | 验证集按图片分 5 折（固定种子），每折用其他 4 折的候选框 | 每张图都由没见过它标签的模型打分。用到验证集标签（检测器从未用过），含义是“手里有约 280 张带标注图片作参照时”的效果 |
+| `train` | 训练集的候选框，超过 `--max-context`（默认 1 万行）时均匀抽样 | 严格留出，但检测器在这些图片上训练过，训练集上的分数比新图片更自信，分布有偏 |
+
+两个对照：`--classifier logreg` 用同样的特征和上下文做逻辑回归，判断提升是否来自 TabPFN 本身；`--classifier identity` 把原分数原样写出，指标必须与 `eval/<weights>_metrics.json` 完全相同，用来核对抽取到评估的整条链路。
+
+```bash
+bash rtdetr_vs_yolo26/run.sh tabpfn-setup        # 一次：.venv_tabpfn + TabPFN-2 权重（weights/tabpfn）
+for s in 42 43 44; do
+  bash rtdetr_vs_yolo26/run.sh rescore-extract A6 --seed $s --split val     # 默认 best 权重
+  bash rtdetr_vs_yolo26/run.sh rescore-extract A6 --seed $s --split train
+  bash rtdetr_vs_yolo26/run.sh rescore A6 --seed $s --classifier identity
+  for ctx in val-cv train; do
+    bash rtdetr_vs_yolo26/run.sh rescore A6 --seed $s --context $ctx --classifier tabpfn
+    bash rtdetr_vs_yolo26/run.sh rescore A6 --seed $s --context $ctx --classifier logreg
+  done
+done
+bash rtdetr_vs_yolo26/run.sh rescore-summary --exp A6 --seeds 42 43 44 \
+  --variants identity valcv_tabpfn-v2 train_tabpfn-v2 valcv_logreg train_logreg
+```
+
+输出在 `<run>/rescore/`：`<weights>_<split>_candidates.npz/.json`（候选框，训练集每个种子约 300 MB，不进 git），`<weights>_<方案>/` 下的 `rescored_predictions.json`（留在服务器）、`report.json`（设置、各折行数、各类重打分前后的排序 AUC、版本和权重 SHA256）和 `metrics.json`；后两个归档到 `results/runs/rtdetr_vs_yolo26/<run>/rescore/<方案>/`，汇总归档到 `results/rtdetr_vs_yolo26_rescore_<日期>/`。
+
+- **判定规则（预先声明）**：主比较是 `valcv_tabpfn-v2`。三种子 AP50:95 的配对提升超过 A6 种子标准差的 2 倍（A6 best 为 50.03 ± 0.28，即约 0.56 点）才算有效，与 C1 相同；其余方案只作辅助说明。
+- **TabPFN 版本**：默认 TabPFN-2，权重用 Prior Labs License（Apache 2.0 加署名），不需要登录，上下文上限 1 万行。`--tabpfn-version v2.5|v2.6|v3|v3.5|v3.5-fast` 需要先在 ux.priorlabs.ai 接受非商用许可并设置 `TABPFN_TOKEN`，可配合更大的 `--max-context`。
+- **环境**：`benchmarks/.venv_tabpfn`（Python 3.11、torch 2.5.1+cu121、tabpfn 9.1.0，版本见 `rescore/requirements-tabpfn.txt`）。tabpfn 9.1 需要 torch ≥ 2.5，所以不放进 DETR 环境，两个阶段之间只交换 `.npz/.json`。连不上 huggingface.co 时设 `HF_ENDPOINT`（如 `https://hf-mirror.com`），或把权重手动放进 `weights/tabpfn/`（`--model-path` 也可直接指定文件）。
+- **限制**：只支持 RT-DETR 的 run；TabPFN 需要 GPU（CPU 上 TabPFN-2 只允许 1000 行）；`val-cv` 与 best 权重的选择用的是同一个验证集；验证集里若有近似重复的图片，`val-cv` 会偏乐观。
+
 ## 在服务器上的执行顺序（对应文档第 9 节执行清单）
 
 所有命令在仓库根目录 `/home/seu/Desktop/detr` 执行，`run.sh` 会为每一步切换到对应的虚拟环境（DETR：`benchmarks/.venv`；YOLO：`benchmarks/weld_only/.venv_yolo`）。
@@ -160,6 +199,7 @@ bash rtdetr_vs_yolo26/run.sh fp32-gap A6 --seed 43
 | `profile_models.py`、`flops.py` | 参数量、GFLOPs、权重大小、延迟（3.5、5.2） |
 | `summarize.py` | 结果表、收敛检查、判读提示、第 2 轮命令、图 |
 | `quant/` | 校准清单、ONNX 导出、TensorRT 构建、各后端评估、表 13、旧权重试跑、分段计时、FP32 差距诊断 |
+| `rescore/` | TabPFN 重打分：候选框抽取（`extract_candidates.py`，DETR 环境）、标签与特征（`features.py`）、重打分（`rescore.py`）、汇总、`.venv_tabpfn` 环境脚本与自检 |
 | `tests/make_fake_dataset.py` | 合成小数据集，用于离开服务器时的冒烟测试 |
 
 ## 文档没写死、这里取的默认做法
@@ -183,8 +223,9 @@ bash rtdetr_vs_yolo26/run.sh fp32-gap A6 --seed 43
 - 实测规模（1280 输入）：RT-DETR-R18 20.09M / 239 GFLOPs，R50 42.74M / 537，YOLO26-n 2.51M / 25，l 26.19M / 375，x 58.82M / 838；l 和 x 在参数量和 GFLOPs 上都夹住 R50。
 - ONNX Runtime FP32 与 PyTorch 预测逐框一致（RT-DETR 最大差 0.005 像素，YOLO 0.001 像素），说明导出和预处理复刻正确。
 - 汇总脚本用模拟结果跑通，生成全部表格和两张图。
+- TabPFN 重打分（torch 2.0.1 / 2.5.1 两个 CPU 环境、合成数据）：随机初始化的 RT-DETR 在验证集和训练集上抽取候选框，每个 batch 与 `postprocess_batch` 逐框一致，验证集与 `predict_rtdetr.py` 的预测文件完全相同；`identity` 的统一评估与原指标逐位相同；在 query 特征含正例信号的合成候选上，`val-cv`/`train` 两种口径、逻辑回归和 TabPFN 调用链都提高了 AP，汇总表正确。云端下载不到 TabPFN 权重，TabPFN 调用链用接口相同的替身跑通，真实 TabPFN 只核对了构造参数。
 
-没有验证的：GPU 上的实际训练（现有训练器要求 CUDA）、TensorRT 引擎构建与 INT8 校准（云端没有 TensorRT 和 GPU）、真实数据上的划分核对结果。建议先跑 `split`、`selfcheck` 和一个冒烟训练：
+没有验证的：GPU 上的实际训练（现有训练器要求 CUDA）、TensorRT 引擎构建与 INT8 校准（云端没有 TensorRT 和 GPU）、真实数据上的划分核对结果、真实 TabPFN 权重的推理和 `.venv_tabpfn` 的安装。建议先跑 `split`、`selfcheck` 和一个冒烟训练：
 
 ```bash
 bash rtdetr_vs_yolo26/run.sh train B2 --seed 42 --output outputs/rtdetr_vs_yolo26/smoke_B2 --max-train-batches 4 --max-val-images 16

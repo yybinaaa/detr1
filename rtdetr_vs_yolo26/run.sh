@@ -14,6 +14,10 @@
 #   stage-timing <EXP> --seed N --backend tensorrt|onnxruntime [--precision ...]   (read/decode/pre/infer/post)
 #   fp32-gap <EXP> --seed N [--variants ...]   (ORT FP32 vs PyTorch: TF32, CPU, box-level diff)
 #   legacy --exp A1|A3 --source <old run dir>   (section 7 dry run with the old weights)
+#   tabpfn-setup [--versions v2 ...]   (.venv_tabpfn and TabPFN checkpoints under weights/tabpfn)
+#   rescore-extract <EXP> --seed N --split train|val [--weights best|last]   (RT-DETR candidates + decoder query features)
+#   rescore <EXP> --seed N [--weights best] [--context val-cv|train] [--classifier tabpfn|logreg|identity] [...]
+#   rescore-summary --exp EXP --seeds 42 43 44 --variants V ... [--weights best] [--output DIR]
 set -euo pipefail
 HERE="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 REPO="$(cd -- "$HERE/.." && pwd)"
@@ -32,6 +36,13 @@ yolo() {  # YOLO environment: torch 2.1, ultralytics 8.4.34; cwd = assets dir as
 quant() {  # TensorRT/ONNX Runtime steps: .venv_quant with its own CUDA 12 libraries (quant_env.sh)
   ( [ -n "${SKIP_ENV:-}" ] || { source "$WELD/yolo_env.sh"; source "$WELD/quant_env.sh"; }; cd "$HERE"
     exec "${QUANT_PYTHON:-${YOLO_PY:-$YOLO_PYTHON}}" -u "$HERE/$1" "${@:2}" )
+}
+tabpfn() {  # TabPFN rescoring: .venv_tabpfn (torch 2.5 + CUDA 12 wheels, tabpfn); not env.sh's CUDA 11.8 libraries
+  ( if [ -z "${SKIP_ENV:-}" ]; then
+      unset LD_LIBRARY_PATH
+      export TABPFN_MODEL_CACHE_DIR="${TABPFN_MODEL_CACHE_DIR:-$ROOT/weights/tabpfn}" TABPFN_NO_BROWSER=1
+    fi
+    cd "$HERE"; exec "${TABPFN_PYTHON:-$ROOT/benchmarks/.venv_tabpfn/bin/python}" -u "$HERE/$1" "${@:2}" )
 }
 family() { ( cd "$HERE"; "$DETR_PY" common.py family "$1" ); }
 rundir() { ( cd "$HERE"; "$DETR_PY" common.py "$@" ); }
@@ -190,5 +201,34 @@ case "$cmd" in
     autogit publish --dest "results/rtdetr_vs_yolo26_quant_$(date +%F)" \
       --source "$(rundir outputroot)/summary/quant_table.md" --source "$(rundir outputroot)/summary/quant_table.json" \
       --message "exp(quant): 归档量化汇总表" ;;
-  *) sed -n '2,16p' "$0"; exit 1 ;;
+  tabpfn-setup) bash "$HERE/rescore/setup_env.sh" "$@" ;;
+  rescore-extract)
+    exp="$1"; shift
+    [ "$(family "$exp")" = rtdetr ] || { echo 'rescore-extract is implemented for RT-DETR runs only' >&2; exit 2; }
+    detr rescore/extract_candidates.py --exp "$exp" "$@" ;;
+  rescore)
+    exp="$1"; shift
+    seed=""; run=""; prev=""
+    for arg in "$@"; do
+      case "$prev" in --seed) seed="$arg" ;; --run) run="$arg" ;; esac
+      prev="$arg"
+    done
+    log="$(mktemp)"
+    tabpfn rescore/rescore.py --exp "$exp" "$@" | tee "$log"
+    pred="$(sed -n 's/^RESCORED \([^ ]*\) .*/\1/p' "$log" | tail -n 1)"; rm -f "$log"
+    [ -n "$pred" ] || { echo 'rescore.py did not report its predictions file' >&2; exit 1; }
+    dir="$(dirname "$pred")"
+    detr unified_eval.py --predictions "$pred" --output "$dir/metrics.json"
+    if [ -n "$run" ]; then run="$(rundir resolve "$run")"; elif [ -n "$seed" ]; then run="$(rundir rundir "$exp" "$seed")"; fi
+    # report.json and metrics.json; the rescored predictions stay on the server.
+    [ -n "$run" ] && autogit publish --dest "results/runs/rtdetr_vs_yolo26/$(basename "$run")/rescore/$(basename "$dir")" \
+      --source "$dir" --message "exp(rtdetr): 归档 $(basename "$run") $(basename "$dir") TabPFN 重打分评估结果"
+    exit 0 ;;
+  rescore-summary)
+    out="$(rundir outputroot)/summary/rescore"; prev=""
+    for arg in "$@"; do [ "$prev" = --output ] && out="$(rundir resolve "$arg")"; prev="$arg"; done
+    detr rescore/summarize_rescore.py --output "$out" "$@"
+    autogit publish --dest "results/rtdetr_vs_yolo26_rescore_$(date +%F)" --source "$out" \
+      --message "exp(results): 归档 TabPFN 重打分汇总" ;;
+  *) sed -n '2,20p' "$0"; exit 1 ;;
 esac
