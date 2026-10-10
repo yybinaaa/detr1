@@ -23,7 +23,7 @@
 | 调度 | 第 100 轮结束乘 0.1，无学习率预热 |
 | batch | 6（单卡，无梯度累积），验证 batch 4 |
 | 其他 | AMP；梯度裁剪 0.1；EMA 0.9999，前 2000 步预热；seed 42 |
-| 增强 | RandomPhotometricDistort(0.5)、RandomZoomOut、RandomIoUCrop(0.8)、水平翻转，全程开启 |
+| 增强 | 先保比例把长边缩到 1280，再做 RandomPhotometricDistort(0.5)、RandomZoomOut、RandomIoUCrop(0.8)、水平翻转，全程开启 |
 | 初始化 | D-FINE-L 的 COCO 检测权重 `dfine_l_coco.pth`（SHA256 `f1d76b20…3d78`），分类头和去噪类别嵌入重新初始化为六类 |
 | 主报告 | 最后一轮 EMA 权重（`last.pth`）；验证集最优的 `best_stg1.pth` 只作参考 |
 
@@ -33,6 +33,7 @@
 - **关闭多尺度训练**（`base_size_repeat: ~`），输入固定 1280，与 A6 一致。
 - **最后几轮不关强增强**（policy epoch 设为极大值）。官方在最后几轮关掉 ZoomOut/IoUCrop/颜色扰动，A6 没有这一步。
 - **无学习率预热**（`warmup_duration: 0`）。官方预热 500 步，预热期间 MultiStepLR 不计步，会把降学习率推迟到第 100 轮之后。
+- **增强前先把长边缩到 1280**（`Resize size 1279 max_size 1280`，保持比例）。A6 也是先缩小再做 ZoomOut/IoUCrop（`rtdetr_vs_yolo26/rtdetr_lib.py`）。官方直接在原图上做：5712×4284 原图 4 倍 ZoomOut 后约 3.9 亿像素，CPU 上单张数秒、占数 GB 内存；而且 IoUCrop 从原图裁剪，小缺陷比 A6 训练时更清晰，D1 与 A6 的差距就混进了增强的差异。
 - 学习率、batch、轮次、EMA 预热改为 A6 的值（官方 COCO 配方是 lr 2.5e-4、batch 32、72 轮）。
 - 骨干 `pretrained: False`：不在构建时下载 ImageNet 权重，全部权重来自 COCO 检测权重。
 
