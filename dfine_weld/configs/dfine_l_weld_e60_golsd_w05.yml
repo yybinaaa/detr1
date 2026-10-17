@@ -1,0 +1,9 @@
+# G3：同 G1，只把 GO-LSD 自蒸馏权重 loss_ddf 从 1.5 降到 0.5。
+# 与 D3（0）、G1（1.5）、G2（3.0）一起看蒸馏权重的剂量趋势。
+
+__include__: ['dfine_l_weld_no_golsd_e60.yml']
+
+output_dir: /home/seu/Desktop/detr/outputs/dfine_weld/G3_s42
+
+DFINECriterion:
+  weight_dict: {loss_vfl: 1, loss_bbox: 5, loss_giou: 2, loss_fgl: 0.15, loss_ddf: 0.5}

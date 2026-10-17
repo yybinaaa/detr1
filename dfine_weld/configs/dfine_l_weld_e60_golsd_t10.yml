@@ -1,0 +1,9 @@
+# G5：同 G1（loss_ddf 1.5），只把 GO-LSD 蒸馏温度从 5 加到 10，老师分布更平滑。
+# 温度原本写死在 dfine_criterion.py 的 loss_local(T=5)，补丁 upstream_patches/d_fine.patch 把它改成可配置。
+
+__include__: ['dfine_l_weld_e60_golsd.yml']
+
+output_dir: /home/seu/Desktop/detr/outputs/dfine_weld/G5_s42
+
+DFINECriterion:
+  distill_temperature: 10

@@ -6,6 +6,12 @@
 
 ## [Unreleased]
 
+### 2026-10-17 — D-FINE 第二轮调参：G3、G4、G5
+
+- 第一轮（D3、G1、G2）三组都没有超过 A6，GO-LSD 权重 0、1.5、3.0 之间的差值在同种子重复运行的波动（约 0.5）以内。第二轮补齐 GO-LSD 的剂量和温度扫描：G3 把 `loss_ddf` 降到 0.5，G4、G5 在 G1 上把蒸馏温度从 5 改为 2、10。
+- 蒸馏温度原本写死在 D-FINE 源码里，现在可以用 `DFINECriterion.distill_temperature` 配置，默认仍是 5，已有实验的结果不受影响。
+- 可比性：三组与 D3、G1、G2 共用 60 轮训练长度，与 A6 不同；按台账规则以 best 为主与 A6 seed 42 比较。只在 CPU 上检查了配置和损失计算，未在 GPU 上验证。
+
 ### 2026-10-17 — 核对 G2_s42 归档并完成交接
 
 - 原纸面归档核对脚本 inspect 状态为complete、errors/warnings为空；更新全局catalog，提交正式比较CSV、完整性审计、源码/权重来源与issue #46交接。
