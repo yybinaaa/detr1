@@ -23,6 +23,7 @@
 | `rtdetr_pytorch/` | RT-DETR 实现与原生配置 | 同上，属于上游代码 |
 | `scripts/` | 数据转换、环境准备、资源监控 | |
 | `results/<实验名>_<YYYY-MM-DD>/` | 已完成实验的汇总 | 归档后只追加，不改写历史结果 |
+| `results/improvements/` | 在 A6 上做的优化实验台账 `ledger.yaml` 与生成的对比看板 | 台账只追加条目；`README.md`、`*.svg`、`board.html`、`summary.json` 由 `scripts/improvement_board.py` 生成，不手改 |
 
 ## 修改前后检查
 
@@ -89,6 +90,16 @@ config(rtdetr)!: 学习率降为 5e-5
 
 新结果与此前 RT-DETR 实验不可直接对比，旧结果保留在 results/。
 ```
+
+## 改进实验台账
+
+在基线 A6 上做的每个优化实验（换损失、换结构、改推理设置等），结果归档后都要登记到 `results/improvements/ledger.yaml`：
+
+1. 在 `entries` 末尾追加一个条目：编号、改动、issue、结果说明路径，`runs` 指向各种子已归档的 `eval/best_metrics.json`、`eval/last_metrics.json` 和逐轮曲线。台账里不抄数字。
+2. 运行 `python3 scripts/improvement_board.py`，与台账一起提交（`docs(results): 登记 <编号> 到改进实验台账`）。
+3. 差值按同种子与 A6 配对；结论按台账里的 `rules` 自动给出：先跑一个种子，平均差 ≥ 0.6 再补种子确认，≤ 0.3 判为无提升；三个种子时以 2 倍 A6 种子标准差为有效提升线。
+
+`rtdetr_vs_yolo26/tests/test_improvement_board.py` 会检查台账指向的文件都已归档、生成的看板是最新的。
 
 ## CHANGELOG 维护
 
