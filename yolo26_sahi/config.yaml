@@ -1,0 +1,51 @@
+# YOLO26 + SAHI + adaptive re-slicing + V4E dual-scale re-check.
+# Values are the historical preliminary-round settings; sahi_v4e.py documents each stage.
+# Changing anything below changes comparability with earlier runs of this pipeline (write it in CHANGELOG).
+
+model:
+  name: yolo26n            # COCO checkpoint from rtdetr_vs_yolo26/experiments.yaml (A3 = yolo26n, A4 = yolo26l, A5 = yolo26x)
+  imgsz: 1024              # every view (1024 tile, whole image, 640/1280 re-check crop) is resized to this input
+  end2end: true            # YOLO26 one-to-one head (NMS-free); view NMS below is applied on top
+  batch: 4                 # inference batch
+  half: false              # FP32, same as predict_yolo.py
+
+inference:
+  tile: {size: 1024, overlap: 0.20, full_image: true}             # step 819, last tile shifted back to the edge
+  first_round: {conf: 0.05, view_nms_iou: 0.70, max_det: 1000}
+  reslice:
+    enabled: true
+    low_score: [0.08, 0.25]        # 0.08 <= score < 0.25
+    border_score: [0.10, 0.50]     # 0.10 <= score < 0.50 and within border_px of an inner tile edge
+    border_px: 96
+    border_priority: 2.0           # priority = 2 + score
+    low_priority: 1.0              # priority = 1 + score
+    dedupe_px: 192                 # crops whose starts are within 192 px on both axes: keep the higher priority
+    max_per_image: 4
+    size: 1024
+  v3e: {conf: 0.18, nms_iou: 0.50}
+  weak:
+    enabled: true
+    score: [0.05, 0.18]
+    covered_iou: 0.30              # drop weak candidates with same-class IoU >= 0.30 to a V3E box
+    cluster_iou: 0.25
+    cluster_iom: 0.55              # IoM = intersection / smaller box area
+    support_bonus: 0.025           # priority = max score + 0.025 * min(3, views - 1)
+    support_cap: 3
+    merge_px: 192                  # region centres within 192 px are merged
+    max_regions: 2
+  recheck: {sizes: [640, 1280], conf: 0.05, confirm_conf: 0.10, match_iou: 0.10, match_iom: 0.50}
+  final: {confirmed_nms_iou: 0.50, append_iou: 0.50}
+
+slice_dataset:
+  size: 1024
+  overlap: 0.20
+  full_image: true          # add every training image once, whole, next to its tiles
+  min_area_ratio: 0.10      # keep a clipped box when at least 10% of its area is inside the tile (SAHI default)
+  min_side_px: 2            # and both clipped sides are at least 2 px
+  jpeg_quality: 95
+
+train:
+  recipe: rtdetr_vs_yolo26/configs/yolo26_heavy.yaml   # A3 recipe; overrides below
+  imgsz: 1024
+  epochs: 200
+  save_period: 10           # keeps weights/epoch170.pt (the historical scheme used the epoch-170 weights)
