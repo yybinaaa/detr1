@@ -1,6 +1,6 @@
 # D-FINE 焊缝实验
 
-在六类焊缝数据上训练 D-FINE-L，并单独检验它的 GO-LSD 自蒸馏是否有用。源码快照在 `repos/d_fine/`（上游 `Peterande/D-FINE` commit `956d170`，未改动），本目录只放焊缝配置和入口。
+在六类焊缝数据上训练 D-FINE-L，并单独检验它的 GO-LSD 自蒸馏是否有用。源码快照在 `repos/d_fine/`（上游 `Peterande/D-FINE` commit `956d170`），本目录只放焊缝配置和入口。快照只有一处本地补丁 `upstream_patches/d_fine.patch`：把 GO-LSD 写死的蒸馏温度 `T=5` 改成 `DFINECriterion.distill_temperature` 配置项，默认仍是 5，D1–D3、G1–G3 的行为不变。
 
 ## 实验矩阵
 
@@ -11,6 +11,9 @@
 | D3 | `configs/dfine_l_weld_no_golsd_e60.yml` | 同 D2，按 D-FINE 自己的收敛速度缩短训练：60 轮、第 40 轮后学习率乘 0.1、最后 6 轮关闭三种强增强。**训练长度不再与 A6 一致** |
 | G1 | `configs/dfine_l_weld_e60_golsd.yml` | D3 的训练长度 + 打开 GO-LSD（`loss_ddf` 1.5）；与 D3 只差自蒸馏 |
 | G2 | `configs/dfine_l_weld_e60_golsd_w3.yml` | 同 G1，`loss_ddf` 加到 3.0；与 G1 只差蒸馏权重 |
+| G3 | `configs/dfine_l_weld_e60_golsd_w05.yml` | 同 G1，`loss_ddf` 降到 0.5；与 D3、G1、G2 一起看蒸馏权重的趋势 |
+| G4 | `configs/dfine_l_weld_e60_golsd_t2.yml` | 同 G1，蒸馏温度从 5 降到 2（老师分布更尖锐） |
+| G5 | `configs/dfine_l_weld_e60_golsd_t10.yml` | 同 G1，蒸馏温度从 5 加到 10（老师分布更平滑） |
 
 对照基线是 `rtdetr_vs_yolo26` 的 A6（RT-DETR-R50 + 官方增强）。A6 seed 42 统一评估：last 0.4872、best 0.4971 mAP50-95；三种子 last 均值 49.36±0.63（`results/detr_vs_yolo26_final_report_2026-10-09/REPORT.md`）。
 
