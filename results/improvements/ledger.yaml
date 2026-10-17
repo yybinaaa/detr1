@@ -131,6 +131,51 @@ entries:
         last: results/runs/rtdetr_vs_yolo26/C1_s43/eval/last_metrics.json
         curve: results/runs/rtdetr_vs_yolo26/C1_s43/metrics.jsonl
 
+  - id: D3
+    title: D-FINE-L 去 GO-LSD，训练缩短到 60 轮
+    category: 训练策略
+    change: 同 D2，训练改为 60 轮、第 40 轮后学习率乘 0.1、最后 6 轮关闭颜色扰动、ZoomOut、IoUCrop；训练长度与 A6 不同
+    retrain: true
+    issue: 44
+    date: 2026-10-17
+    report: results/handoff/issue-44.md
+    note: 前 40 轮配置与 D2 完全相同，两次运行的逐轮 AP 差异是同种子重复运行的噪声（D-FINE 未开确定性训练）；best 按 D-FINE 自带的逐轮验证选择
+    runs:
+      42:
+        best: results/runs/dfine_weld/D3_s42/eval/best_metrics.json
+        last: results/runs/dfine_weld/D3_s42/eval/last_metrics.json
+        curve: results/runs/dfine_weld/D3_s42/log.txt
+
+  - id: G1
+    title: D3 训练长度上打开 GO-LSD（loss_ddf 1.5）
+    category: 损失函数
+    change: 同 D3，只打开 GO-LSD 自蒸馏，loss_ddf 1.5（官方默认）
+    retrain: true
+    issue: 45
+    date: 2026-10-17
+    report: results/handoff/issue-45.md
+    note: best 按 D-FINE 自带的逐轮验证选择
+    runs:
+      42:
+        best: results/runs/dfine_weld/G1_s42/eval/best_metrics.json
+        last: results/runs/dfine_weld/G1_s42/eval/last_metrics.json
+        curve: results/runs/dfine_weld/G1_s42/log.txt
+
+  - id: G2
+    title: D3 训练长度上打开 GO-LSD（loss_ddf 3.0）
+    category: 损失函数
+    change: 同 G1，loss_ddf 从 1.5 加到 3.0
+    retrain: true
+    issue: 46
+    date: 2026-10-17
+    report: results/handoff/issue-46.md
+    note: best 按 D-FINE 自带的逐轮验证选择
+    runs:
+      42:
+        best: results/runs/dfine_weld/G2_s42/eval/best_metrics.json
+        last: results/runs/dfine_weld/G2_s42/eval/last_metrics.json
+        curve: results/runs/dfine_weld/G2_s42/log.txt
+
 # 还没跑、讨论过的候选方向（跑完后移到 entries）
 planned:
   - title: 1600 输入重新训练

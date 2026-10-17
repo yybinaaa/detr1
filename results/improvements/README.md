@@ -16,6 +16,9 @@
 | [D1](../../results/dfine_weld_2026-10-11/README.md) | 换成 D-FINE-L（含 GO-LSD 自蒸馏） | 模型结构 | 是 | 42 | 49.57 | -0.14（-0.14） | 48.06 | -0.98 | +1.18 | -1.33 | **无提升** | [#30](https://github.com/yybinaaa/detr1/issues/30) |
 | [D2](../../results/dfine_weld_2026-10-11/README.md) | 换成 D-FINE-L（去掉 GO-LSD） | 模型结构 | 是 | 42 | 49.98 | +0.26（+0.26） | 48.66 | -0.47 | +1.87 | -1.13 | **无提升** | [#30](https://github.com/yybinaaa/detr1/issues/30) |
 | [C1](../../results/rtdetr_vs_yolo26_c1_mal_2026-10-17_seeds42_43/README.md) | 分类损失换成 MAL | 损失函数 | 是 | 42/43 | 50.19 ± 0.31 | +0.25（+0.69、-0.19） | 49.29 | -0.25 | -0.13 | +0.54 | **无提升** | [#34](https://github.com/yybinaaa/detr1/issues/34) |
+| [D3](../../results/handoff/issue-44.md) | D-FINE-L 去 GO-LSD，训练缩短到 60 轮 | 训练策略 | 是 | 42 | 49.41 | -0.30（-0.30） | 48.67 | -0.40 | +1.27 | -2.83 | **无提升** | [#44](https://github.com/yybinaaa/detr1/issues/44) |
+| [G1](../../results/handoff/issue-45.md) | D3 训练长度上打开 GO-LSD（loss_ddf 1.5） | 损失函数 | 是 | 42 | 48.92 | -0.80（-0.80） | 48.23 | -0.99 | +0.17 | -2.98 | **无提升** | [#45](https://github.com/yybinaaa/detr1/issues/45) |
+| [G2](../../results/handoff/issue-46.md) | D3 训练长度上打开 GO-LSD（loss_ddf 3.0） | 损失函数 | 是 | 42 | 49.71 | +0.00（+0.00） | 48.88 | -0.64 | +0.46 | -1.52 | **无提升** | [#46](https://github.com/yybinaaa/detr1/issues/46) |
 
 气孔、夹渣、飞溅三列是该类 AP50:95 与 A6 的同种子平均差。
 
@@ -39,6 +42,9 @@
 - **D1 换成 D-FINE-L（含 GO-LSD 自蒸馏）**（2026-10-11）：骨干 HGNetv2-B4，框回归改为逐层细化的边界分布（FDR），加 GO-LSD 自蒸馏；训练协议同 A6。第 46 轮断电后续训；best 按 D-FINE 自带的逐轮验证选择。[结果说明](../../results/dfine_weld_2026-10-11/README.md)
 - **D2 换成 D-FINE-L（去掉 GO-LSD）**（2026-10-11）：同 D1，只把自蒸馏损失 loss_ddf 置 0。best 按 D-FINE 自带的逐轮验证选择。[结果说明](../../results/dfine_weld_2026-10-11/README.md)
 - **C1 分类损失换成 MAL**（2026-10-17）：分类损失从 VFL 换成 DEIM 的 MAL（gamma 1.5），其余与 A6 相同。seed 42 第 5 轮中断后从断点续训；seed 44 未跑。[结果说明](../../results/rtdetr_vs_yolo26_c1_mal_2026-10-17_seeds42_43/README.md)
+- **D3 D-FINE-L 去 GO-LSD，训练缩短到 60 轮**（2026-10-17）：同 D2，训练改为 60 轮、第 40 轮后学习率乘 0.1、最后 6 轮关闭颜色扰动、ZoomOut、IoUCrop；训练长度与 A6 不同。前 40 轮配置与 D2 完全相同，两次运行的逐轮 AP 差异是同种子重复运行的噪声（D-FINE 未开确定性训练）；best 按 D-FINE 自带的逐轮验证选择。[结果说明](../../results/handoff/issue-44.md)
+- **G1 D3 训练长度上打开 GO-LSD（loss_ddf 1.5）**（2026-10-17）：同 D3，只打开 GO-LSD 自蒸馏，loss_ddf 1.5（官方默认）。best 按 D-FINE 自带的逐轮验证选择。[结果说明](../../results/handoff/issue-45.md)
+- **G2 D3 训练长度上打开 GO-LSD（loss_ddf 3.0）**（2026-10-17）：同 G1，loss_ddf 从 1.5 加到 3.0。best 按 D-FINE 自带的逐轮验证选择。[结果说明](../../results/handoff/issue-46.md)
 
 ## 候选方向（未跑）
 
