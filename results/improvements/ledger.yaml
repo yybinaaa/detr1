@@ -14,7 +14,7 @@
 #   issue      执行的服务器 issue 编号
 #   date       结果归档日期
 #   report     结果说明的仓库路径
-#   runs       每个种子：best（必填）、last（可选）指标文件，curve（可选）逐轮验证曲线
+#   runs       每个种子（新实验只有 42）：best（必填）、last（可选）指标文件，curve（可选）逐轮验证曲线
 #              （metrics.jsonl 取 coco_metrics[0]；D-FINE 的 log.txt 取 test_coco_eval_bbox[0]）
 #   note       口径上的特殊情况（中断续训、best 的选法等）
 #   verdict    可选：人工结论，覆盖脚本按 rules 自动给出的结论
@@ -22,11 +22,15 @@
 baseline: A6
 
 # 结论规则（AP50:95，百分点；差值都按同种子配对：实验 seed s 减 A6 seed s）
+# 2026-10-17 起每个新实验只跑 seed 42，不再补种子。
+# 单次运行的配对差自带约 √2 × 0.28 ≈ 0.4 的种子噪声，有效提升线取它的 2 倍约 0.8。
+# 例：C1 的 seed 42 是 +0.69，seed 43 却是 −0.19。
 rules:
-  confirm_seeds: 3      # 种子数达到这个数才按“2 倍 A6 种子标准差”判定
-  confirm_k: 2          # 有效提升线 = confirm_k × A6 三种子 best 的样本标准差
-  screen_promote: 0.6   # 种子不足时：平均差 ≥ 0.6 → 需补种子确认
-  screen_drop: 0.3      # 种子不足时：平均差 ≤ 0.3 → 无提升（≤ −0.6 记为变差）
+  seeds: [42]           # 新实验跑的种子
+  single_promote: 0.8   # 种子少于 confirm_seeds 时：差值 ≥ 0.8 → 有效提升；≤ −0.8 → 变差
+  single_drop: 0.3      # 差值 ≤ 0.3 → 无提升；0.3 与 0.8 之间 → 待定（看逐类 AP 和错误分解，不补种子）
+  confirm_seeds: 3      # 已有三个种子的条目（A6、S1600、S1920）按平均差与 2 倍 A6 种子标准差判定
+  confirm_k: 2          # 三种子有效提升线 = confirm_k × A6 三种子 best 的样本标准差
 
 entries:
   - id: A6

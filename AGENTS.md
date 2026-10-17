@@ -24,6 +24,8 @@
 | `scripts/` | 数据转换、环境准备、资源监控 | |
 | `results/<实验名>_<YYYY-MM-DD>/` | 已完成实验的汇总 | 归档后只追加，不改写历史结果 |
 | `results/improvements/` | 在 A6 上做的优化实验台账 `ledger.yaml` 与生成的对比看板 | 台账只追加条目；`README.md`、`*.svg`、`board.html`、`summary.json` 由 `scripts/improvement_board.py` 生成，不手改 |
+| `.claude/skills/`、`.agents/skills/` | Claude 的实验分析 skill（paper-experiment-analyst）与 Codex 的归档核对 skill（paper-experiment-recorder） | 规则须与本文件和台账 `rules` 一致 |
+| `research_reviews/`、`research_index/` | 分析 skill 生成的证据与分析稿、归档 skill 生成的实验索引 | 派生文件，可重新生成；要留给后续对话读的分析稿随 PR 提交 |
 
 ## 修改前后检查
 
@@ -35,6 +37,8 @@ bash -n <改动的 .sh 文件>
 # 改动早停逻辑时（CPU 即可）
 mkdir -p reports/weld_only/early_stopping_change_20261001
 (cd benchmarks/weld_only && python test_early_stopping.py)
+# 改动台账、看板或两个实验 skill 时
+python3 -m unittest rtdetr_vs_yolo26.tests.test_improvement_board tests.test_dual_skills
 ```
 
 需要 GPU、数据或权重的验证（`smoke_test.sh`、`benchmarks/weld_only/smoke_models.py` 等）无法在本地运行时，在提交说明或 PR 中写明“未在 GPU 上验证”。
@@ -95,9 +99,9 @@ config(rtdetr)!: 学习率降为 5e-5
 
 在基线 A6 上做的每个优化实验（换损失、换结构、改推理设置等），结果归档后都要登记到 `results/improvements/ledger.yaml`：
 
-1. 在 `entries` 末尾追加一个条目：编号、改动、issue、结果说明路径，`runs` 指向各种子已归档的 `eval/best_metrics.json`、`eval/last_metrics.json` 和逐轮曲线。台账里不抄数字。
+1. 在 `entries` 末尾追加一个条目：编号、改动、issue、结果说明路径，`runs` 指向 seed 42 已归档的 `eval/best_metrics.json`、`eval/last_metrics.json` 和逐轮曲线。台账里不抄数字。
 2. 运行 `python3 scripts/improvement_board.py`，与台账一起提交（`docs(results): 登记 <编号> 到改进实验台账`）。
-3. 差值按同种子与 A6 配对；结论按台账里的 `rules` 自动给出：先跑一个种子，平均差 ≥ 0.6 再补种子确认，≤ 0.3 判为无提升；三个种子时以 2 倍 A6 种子标准差为有效提升线。
+3. 新实验只跑 seed 42，不补种子。差值按同种子与 A6 配对，结论按台账里的 `rules` 自动给出：差值 ≥ 0.8 为有效提升，≤ 0.3 为无提升，中间为待定（看逐类 AP 和错误分解）；已有三个种子的条目以 2 倍 A6 种子标准差为有效提升线。
 
 `rtdetr_vs_yolo26/tests/test_improvement_board.py` 会检查台账指向的文件都已归档、生成的看板是最新的。
 
