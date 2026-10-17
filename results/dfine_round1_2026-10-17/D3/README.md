@@ -90,7 +90,7 @@ AssertionError: Environment changed since prior baseline: yolo
 - best在同一验证集选优，正式重载评估仍使用该验证集
 - 正式eval值与训练期最佳AP均保留，不覆盖原值
 - best 与 last 为两个独立正式评估；历史 D1/D2/A6 只读复用，不重跑或改写。
-- 归档核对使用原 paper-experiment-recorder inspect/catalog；真实status及提交在 issue 回报和 provenance.json 中列出。
+- 归档核对使用原 paper-experiment-recorder inspect/catalog；真实status及提交在 issue 回报和 source_provenance.json 中列出。
 - 改进实验台账的后续科研登记交给分析方，本任务不更改历史数字。
 
 原目录以下三个既有提交未纳入本次推送，且保留全部历史：
@@ -107,7 +107,7 @@ AssertionError: Environment changed since prior baseline: yolo
 - 临时克隆首次归档准备因未设提交身份退出，未暂存任何文件；随后复用已发布802aad提交的作者/noreply信息，并与现有GitHub账号匹配，仅配置新临时克隆身份，原仓库和remote未改。
 
 ```bash
-python3 scripts/autogit.py publish --dest results/runs/dfine_weld/D3_s42 --source /home/seu/Desktop/detr/outputs/dfine_weld/D3_s42 --source /home/seu/Desktop/detr/logs/dfine_weld/D3_s42_console.log=console.log --message exp(dfine): 归档 D3_s42 训练与评估结果
+AUTOGIT=1 AUTOGIT_PUSH=0 python3 scripts/autogit.py publish --dest results/runs/dfine_weld/D3_s42 --source /home/seu/Desktop/detr/outputs/dfine_weld/D3_s42 --source /home/seu/Desktop/detr/logs/dfine_weld/D3_s42_console.log=console.log --message 'exp(dfine): 归档 D3_s42 训练与评估结果'
 python3 .agents/skills/paper-experiment-recorder/scripts/record_experiment.py inspect results/runs/dfine_weld/D3_s42 --repo-root . --out research_index/records/D3_s42.json
 python3 .agents/skills/paper-experiment-recorder/scripts/record_experiment.py catalog --repo-root . --out research_index/experiment_catalog.json
 ```
