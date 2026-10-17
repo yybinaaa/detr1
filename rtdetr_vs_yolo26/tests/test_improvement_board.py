@@ -11,7 +11,7 @@ spec = importlib.util.spec_from_file_location('improvement_board', REPO / 'scrip
 board = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(board)
 LEDGER = REPO / 'results/improvements/ledger.yaml'
-RULES = {'confirm_seeds': 3, 'confirm_k': 2, 'screen_promote': 0.6, 'screen_drop': 0.3}
+RULES = {'seeds': [42], 'confirm_seeds': 3, 'confirm_k': 2, 'single_promote': 0.8, 'single_drop': 0.3}
 
 
 class LedgerTests(unittest.TestCase):
@@ -30,10 +30,11 @@ class LedgerTests(unittest.TestCase):
         self.assertEqual(v(0.60, 3, 0.56, RULES), '有效提升')
         self.assertEqual(v(0.50, 3, 0.56, RULES), '无提升')
         self.assertEqual(v(-0.60, 3, 0.56, RULES), '变差')
-        self.assertEqual(v(0.70, 1, 0.56, RULES), '需补种子')
-        self.assertEqual(v(0.45, 2, 0.56, RULES), '待定')
+        self.assertEqual(v(0.80, 1, 0.56, RULES), '有效提升')
+        self.assertEqual(v(0.69, 1, 0.56, RULES), '待定')
         self.assertEqual(v(0.25, 2, 0.56, RULES), '无提升')
-        self.assertEqual(v(-0.70, 1, 0.56, RULES), '变差')
+        self.assertEqual(v(-0.80, 1, 0.56, RULES), '变差')
+        self.assertEqual(v(-0.50, 1, 0.56, RULES), '无提升')
 
     def test_differences_are_paired_by_seed(self):
         data = board.build(yaml.safe_load(LEDGER.read_text()))

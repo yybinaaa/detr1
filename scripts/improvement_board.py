@@ -30,7 +30,7 @@ REPO_URL = 'https://github.com/yybinaaa/detr1'
 CLASSES = ['overlap', 'porosity', 'slag', 'spatter', 'undercut', 'weld']
 CLASS_LABEL = {'overlap': 'overlap', 'porosity': '气孔', 'slag': '夹渣', 'spatter': '飞溅',
                'undercut': '咬边', 'weld': '合格焊缝'}
-VERDICT_CLASS = {'基线': 'base', '有效提升': 'good', '需补种子': 'pending', '待定': 'pending',
+VERDICT_CLASS = {'基线': 'base', '有效提升': 'good', '待定': 'pending',
                  '无提升': 'flat', '变差': 'bad'}
 
 
@@ -77,11 +77,11 @@ def verdict(diff, n, threshold, rules):
         return '待定'
     if n >= rules['confirm_seeds']:
         return '有效提升' if diff >= threshold else '变差' if diff <= -threshold else '无提升'
-    if diff >= rules['screen_promote']:
-        return '需补种子'
-    if diff <= -rules['screen_promote']:
+    if diff >= rules['single_promote']:
+        return '有效提升'
+    if diff <= -rules['single_promote']:
         return '变差'
-    return '无提升' if diff <= rules['screen_drop'] else '待定'
+    return '无提升' if diff <= rules['single_drop'] else '待定'
 
 
 def build(ledger):
@@ -291,9 +291,9 @@ def readme(data, out_dir, svgs):
          f'- 基线 A6：best AP50:95 **{f(data["base_best_mean"])} ± {f(data["base_best_sd"])}**（seed {seeds_text(base)}），'
          f'last {f(base["last_mean"])}。',
          f'- 差值一律按同种子配对（实验 seed s − A6 seed s），用 best 权重。',
-         f'- 结论规则：三个种子时，平均差 ≥ {f(data["threshold"])}（{data["rules"]["confirm_k"]} 倍 A6 种子标准差）为**有效提升**，'
-         f'≤ −{f(data["threshold"])} 为**变差**，其余为**无提升**；种子不足时，平均差 ≥ {data["rules"]["screen_promote"]} 为**需补种子**，'
-         f'≤ {data["rules"]["screen_drop"]} 为**无提升**（≤ −{data["rules"]["screen_promote"]} 为变差），中间为**待定**。', '',
+         f'- 结论规则：新实验只跑 seed {", ".join(map(str, data["rules"]["seeds"]))}，与 A6 同种子的差值 ≥ {data["rules"]["single_promote"]} 为**有效提升**，'
+         f'≤ {data["rules"]["single_drop"]} 为**无提升**（≤ −{data["rules"]["single_promote"]} 为**变差**），中间为**待定**（看逐类 AP 和错误分解，不补种子）。'
+         f'已有三个种子的条目按平均差与 {f(data["threshold"])}（{data["rules"]["confirm_k"]} 倍 A6 种子标准差）比较。', '',
          '## 总表', '',
          '| 编号 | 改动 | 类别 | 重训 | 种子 | best AP50:95 | 与 A6 差（同种子） | last AP50:95 | 气孔 | 夹渣 | 飞溅 | 结论 | issue |',
          '|---|---|---|---|---|---|---|---|---|---|---|---|---|']
@@ -319,7 +319,7 @@ def readme(data, out_dir, svgs):
         L += ['', '## 候选方向（未跑）', '']
         L += [f'- **{p["title"]}**：{p["reason"]}' for p in data['planned']]
     L += ['', '## 追加新实验', '',
-          '1. 结果归档后，在 `ledger.yaml` 的 `entries` 末尾追加一个条目，`runs` 指向各种子的 `eval/best_metrics.json`、'
+          '1. 结果归档后，在 `ledger.yaml` 的 `entries` 末尾追加一个条目，`runs` 指向 seed 42 的 `eval/best_metrics.json`、'
           '`eval/last_metrics.json` 和逐轮曲线。', '2. 运行 `python3 scripts/improvement_board.py`，把台账和生成的文件一起提交。', '']
     return '\n'.join(L)
 
@@ -393,10 +393,10 @@ def page(data, svgs):
          '<p class="muted">焊缝缺陷检测 · RT-DETR-R50 基线 · 六类焊缝数据（1865 训练 / 349 验证）</p>',
          '<h1>A6 优化实验台账</h1>',
          '<p>在基线 A6 上做过的每一个优化实验，都和 A6 按同一个种子配对比较 best 权重的 AP50:95。'
-         f'灰色区间是 A6 自身的种子波动（±{f(data["threshold"])}），落在区间里的差值不算提升。</p>',
+         f'灰色区间是 A6 自身的种子波动（±{f(data["threshold"])}）。新实验只跑 seed 42，差值 ≥ {data["rules"]["single_promote"]} 才算有效提升。</p>',
          '<div class="kpis">',
          f'<div class="kpi"><b>{f(data["base_best_mean"])}<span class="muted" style="font-size:14px"> ± {f(data["base_best_sd"])}</span></b><span>A6 best AP50:95（{len(base["seeds"])} 个种子）</span></div>',
-         f'<div class="kpi"><b>±{f(data["threshold"])}</b><span>有效提升线（2 倍种子标准差）</span></div>',
+         f'<div class="kpi"><b>+{data["rules"]["single_promote"]}</b><span>有效提升线（单种子）</span></div>',
          f'<div class="kpi"><b>{len(exps)}</b><span>已完成的优化实验</span></div>',
          f'<div class="kpi"><b>{counts.get("有效提升", 0)}</b><span>有效提升</span></div>']
     if best_gain is not None:
