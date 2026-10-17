@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/detr1-analysis-evidence-v1",
+  "title": "detr1 paired-seed scientific evidence v1",
+  "type": "object",
+  "required": ["schema_version", "baseline", "candidate", "weight_selection", "expected_seeds", "paired_seeds", "missing_seeds", "status", "per_seed", "summary", "limitations"],
+  "properties": {
+    "schema_version": {"const": "detr1-analysis-evidence/v1"},
+    "baseline": {"type": "string"},
+    "candidate": {"type": "string"},
+    "weight_selection": {"enum": ["best", "last"]},
+    "expected_seeds": {"type": "array", "items": {"type": "integer"}},
+    "paired_seeds": {"type": "array", "items": {"type": "integer"}},
+    "missing_seeds": {"type": "array", "items": {"type": "integer"}},
+    "status": {"enum": ["ready_for_scientific_review", "partial_missing_or_ambiguous_runs", "blocked_protocol_mismatch", "needs_training_control_review", "needs_provenance_review"]},
+    "per_seed": {"type": "array", "items": {"type": "object"}},
+    "summary": {"type": "object"},
+    "limitations": {"type": "array", "items": {"type": "string"}}
+  },
+  "additionalProperties": true
+}
