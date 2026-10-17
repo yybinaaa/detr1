@@ -1,0 +1,135 @@
+# 在 A6 基线上做的优化实验台账（只追加）。
+#
+# 每完成一次对比，在 entries 末尾追加一个条目，然后重新生成看板：
+#   python3 scripts/improvement_board.py
+# 生成的 README.md、*.svg、board.html、summary.json 都由脚本覆盖写出，不要手改。
+# 指标一律从已归档的统一评估文件读取（rtdetr_vs_yolo26/unified_eval.py 的 *_metrics.json），台账里不抄数字。
+#
+# 条目字段：
+#   id         简短编号（与 experiments.yaml / issue 一致）
+#   title      一句话名称
+#   category   推理设置 / 模型结构 / 损失函数 / 数据增强 / 训练策略 等
+#   change     相对 A6 改了什么（只写差异）
+#   retrain    是否重新训练（false 表示只用 A6 权重换推理设置）
+#   issue      执行的服务器 issue 编号
+#   date       结果归档日期
+#   report     结果说明的仓库路径
+#   runs       每个种子：best（必填）、last（可选）指标文件，curve（可选）逐轮验证曲线
+#              （metrics.jsonl 取 coco_metrics[0]；D-FINE 的 log.txt 取 test_coco_eval_bbox[0]）
+#   note       口径上的特殊情况（中断续训、best 的选法等）
+#   verdict    可选：人工结论，覆盖脚本按 rules 自动给出的结论
+
+baseline: A6
+
+# 结论规则（AP50:95，百分点；差值都按同种子配对：实验 seed s 减 A6 seed s）
+rules:
+  confirm_seeds: 3      # 种子数达到这个数才按“2 倍 A6 种子标准差”判定
+  confirm_k: 2          # 有效提升线 = confirm_k × A6 三种子 best 的样本标准差
+  screen_promote: 0.6   # 种子不足时：平均差 ≥ 0.6 → 需补种子确认
+  screen_drop: 0.3      # 种子不足时：平均差 ≤ 0.3 → 无提升（≤ −0.6 记为变差）
+
+entries:
+  - id: A6
+    title: RT-DETR-R50 + 官方增强（基线）
+    category: 基线
+    change: 1280 拉伸输入；颜色扰动、水平翻转、RandomZoomOut、RandomIoUCrop；120 轮，第 100 轮降学习率；batch 6；COCO 预训练
+    retrain: true
+    date: 2026-10-06
+    report: results/rtdetr_vs_yolo26_selection_report_2026-10-09/REPORT.md
+    runs:
+      42:
+        best: results/rtdetr_vs_yolo26_2026-10-06/runs/A6_s42/eval/best_metrics.json
+        last: results/rtdetr_vs_yolo26_2026-10-06/runs/A6_s42/eval/last_metrics.json
+        curve: results/rtdetr_vs_yolo26_2026-10-06/runs/A6_s42/metrics.jsonl
+      43:
+        best: results/rtdetr_vs_yolo26_2026-10-06/runs/A6_s43/eval/best_metrics.json
+        last: results/rtdetr_vs_yolo26_2026-10-06/runs/A6_s43/eval/last_metrics.json
+        curve: results/rtdetr_vs_yolo26_2026-10-06/runs/A6_s43/metrics.jsonl
+      44:
+        best: results/rtdetr_vs_yolo26_2026-10-06/runs/A6_s44/eval/best_metrics.json
+        last: results/rtdetr_vs_yolo26_2026-10-06/runs/A6_s44/eval/last_metrics.json
+        curve: results/rtdetr_vs_yolo26_2026-10-06/runs/A6_s44/metrics.jsonl
+
+  - id: S1600
+    title: 推理输入放大到 1600（不重训）
+    category: 推理设置
+    change: 用 A6 的 best 权重，推理输入从 1280 改为 1600
+    retrain: false
+    issue: 32
+    date: 2026-10-10
+    report: results/rtdetr_vs_yolo26_size_probe_2026-10-10/README.md
+    note: 训练仍是 1280，只换推理尺寸；不能代表 1600 重训的效果
+    runs:
+      42: {best: results/rtdetr_vs_yolo26_size_probe_2026-10-10/A6_s42/best_s1600_metrics.json}
+      43: {best: results/rtdetr_vs_yolo26_size_probe_2026-10-10/A6_s43/best_s1600_metrics.json}
+      44: {best: results/rtdetr_vs_yolo26_size_probe_2026-10-10/A6_s44/best_s1600_metrics.json}
+
+  - id: S1920
+    title: 推理输入放大到 1920（不重训）
+    category: 推理设置
+    change: 用 A6 的 best 权重，推理输入从 1280 改为 1920
+    retrain: false
+    issue: 32
+    date: 2026-10-10
+    report: results/rtdetr_vs_yolo26_size_probe_2026-10-10/README.md
+    note: 训练仍是 1280，只换推理尺寸；不能代表 1920 重训的效果
+    runs:
+      42: {best: results/rtdetr_vs_yolo26_size_probe_2026-10-10/A6_s42/best_s1920_metrics.json}
+      43: {best: results/rtdetr_vs_yolo26_size_probe_2026-10-10/A6_s43/best_s1920_metrics.json}
+      44: {best: results/rtdetr_vs_yolo26_size_probe_2026-10-10/A6_s44/best_s1920_metrics.json}
+
+  - id: D1
+    title: 换成 D-FINE-L（含 GO-LSD 自蒸馏）
+    category: 模型结构
+    change: 骨干 HGNetv2-B4，框回归改为逐层细化的边界分布（FDR），加 GO-LSD 自蒸馏；训练协议同 A6
+    retrain: true
+    issue: 30
+    date: 2026-10-11
+    report: results/dfine_weld_2026-10-11/README.md
+    note: 第 46 轮断电后续训；best 按 D-FINE 自带的逐轮验证选择
+    runs:
+      42:
+        best: results/runs/dfine_weld/D1_s42/eval/best_metrics.json
+        last: results/runs/dfine_weld/D1_s42/eval/last_metrics.json
+        curve: results/runs/dfine_weld/D1_s42/log.txt
+
+  - id: D2
+    title: 换成 D-FINE-L（去掉 GO-LSD）
+    category: 模型结构
+    change: 同 D1，只把自蒸馏损失 loss_ddf 置 0
+    retrain: true
+    issue: 30
+    date: 2026-10-11
+    report: results/dfine_weld_2026-10-11/README.md
+    note: best 按 D-FINE 自带的逐轮验证选择
+    runs:
+      42:
+        best: results/runs/dfine_weld/D2_s42/eval/best_metrics.json
+        last: results/runs/dfine_weld/D2_s42/eval/last_metrics.json
+        curve: results/runs/dfine_weld/D2_s42/log.txt
+
+  - id: C1
+    title: 分类损失换成 MAL
+    category: 损失函数
+    change: 分类损失从 VFL 换成 DEIM 的 MAL（gamma 1.5），其余与 A6 相同
+    retrain: true
+    issue: 34
+    date: 2026-10-17
+    report: results/rtdetr_vs_yolo26_c1_mal_2026-10-17_seeds42_43/README.md
+    note: seed 42 第 5 轮中断后从断点续训；seed 44 未跑
+    runs:
+      42:
+        best: results/runs/rtdetr_vs_yolo26/C1_s42/eval/best_metrics.json
+        last: results/runs/rtdetr_vs_yolo26/C1_s42/eval/last_metrics.json
+        curve: results/runs/rtdetr_vs_yolo26/C1_s42/metrics.jsonl
+      43:
+        best: results/runs/rtdetr_vs_yolo26/C1_s43/eval/best_metrics.json
+        last: results/runs/rtdetr_vs_yolo26/C1_s43/eval/last_metrics.json
+        curve: results/runs/rtdetr_vs_yolo26/C1_s43/metrics.jsonl
+
+# 还没跑、讨论过的候选方向（跑完后移到 entries）
+planned:
+  - title: 1600 输入重新训练
+    reason: S1600 显示小于 8 px 的气孔召回从 27% 升到 35%，但 16–32 px 的气孔下降；重训能否两头兼顾还不知道
+  - title: D-FINE-X（约 62M 参数）
+    reason: 检验 D-FINE 打平 A6 是否因为参数量；D-FINE-L 训练后期过拟合，预期收益不大
