@@ -42,6 +42,7 @@ class DFINECriterion(nn.Module):
         reg_max=32,
         boxes_weight_format=None,
         share_matched_indices=False,
+        distill_temperature=5,
     ):
         """Create the criterion.
         Parameters:
@@ -51,6 +52,7 @@ class DFINECriterion(nn.Module):
             num_classes: number of object categories, omitting the special no-object category.
             reg_max (int): Max number of the discrete bins in D-FINE.
             boxes_weight_format: format for boxes weight (iou, ).
+            distill_temperature: softmax temperature of the DDF (GO-LSD) loss.
         """
         super().__init__()
         self.num_classes = num_classes
@@ -65,6 +67,7 @@ class DFINECriterion(nn.Module):
         self.own_targets, self.own_targets_dn = None, None
         self.reg_max = reg_max
         self.num_pos, self.num_neg = None, None
+        self.distill_temperature = distill_temperature
 
     def loss_labels_focal(self, outputs, targets, indices, num_boxes):
         assert "pred_logits" in outputs
@@ -136,9 +139,11 @@ class DFINECriterion(nn.Module):
 
         return losses
 
-    def loss_local(self, outputs, targets, indices, num_boxes, T=5):
+    def loss_local(self, outputs, targets, indices, num_boxes, T=None):
         """Compute Fine-Grained Localization (FGL) Loss
         and Decoupled Distillation Focal (DDF) Loss."""
+        if T is None:
+            T = self.distill_temperature
 
         losses = {}
         if "pred_corners" in outputs:
