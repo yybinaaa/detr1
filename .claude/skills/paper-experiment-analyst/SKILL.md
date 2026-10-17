@@ -37,6 +37,10 @@ python3 .claude/skills/paper-experiment-analyst/scripts/analyze_experiments.py \
 - `evidence.json`：逐种子原始指标准确比例、正式评估路径、代码 commit、训练控制差异、数据/评估协议警告、成对变化和样本标准差。
 - `evidence.md`：可读表格与“待 Claude 审核”位置；这是机器事实层，**不是自动科研结论**。
 
+脚本会先读 Codex 的核对记录 `research_index/records/<run_id>.json`（`evidence.json` 的 `codex_records`）：
+- 记录缺失、不是 `complete`，或记录核对的评估文件与当前归档不一致：状态为 `needs_provenance_review`。在 issue 里请 Codex 运行 recorder 的 `inspect` 并提交记录，不要替 Codex 生成新运行的记录。
+- 记录为 `invalid`：状态为 `blocked_protocol_mismatch`，先解决记录里的 `errors`，不做分析。
+
 有效与否以改进实验台账为准：登记到 `results/improvements/ledger.yaml` 后由 `scripts/improvement_board.py` 按台账 `rules` 给出（单种子：与 A6 seed 42 的差值 ≥ 0.8 有效提升，≤ 0.3 无提升，中间待定）。`evidence.json` 的 `predefined_threshold` 在单种子时为 `not_assessed`，不要据此另下结论。
 
 若 GitHub 有多份同一 seed 的归档：正式 eval 文件完全同 SHA 时只算一个种子；若有冲突，脚本不自动挑最大值。使用 `--source-map research_reviews/source_map.json` 显式选择来源并写明选择依据。该 JSON 示例：
