@@ -8,12 +8,15 @@
 |---|---|---|
 | D1 | `configs/dfine_l_weld.yml` | D-FINE-L 官方损失：VFL + L1 + GIoU + FGL（0.15）+ DDF（1.5，GO-LSD 自蒸馏） |
 | D2 | `configs/dfine_l_weld_no_golsd.yml` | 同 D1，只把 `loss_ddf` 置 0，即去掉 GO-LSD；FDR 分布回归保留 |
+| D3 | `configs/dfine_l_weld_no_golsd_e60.yml` | 同 D2，按 D-FINE 自己的收敛速度缩短训练：60 轮、第 40 轮后学习率乘 0.1、最后 6 轮关闭三种强增强。**训练长度不再与 A6 一致** |
+| G1 | `configs/dfine_l_weld_e60_golsd.yml` | D3 的训练长度 + 打开 GO-LSD（`loss_ddf` 1.5）；与 D3 只差自蒸馏 |
+| G2 | `configs/dfine_l_weld_e60_golsd_w3.yml` | 同 G1，`loss_ddf` 加到 3.0；与 G1 只差蒸馏权重 |
 
 对照基线是 `rtdetr_vs_yolo26` 的 A6（RT-DETR-R50 + 官方增强）。A6 seed 42 统一评估：last 0.4872、best 0.4971 mAP50-95；三种子 last 均值 49.36±0.63（`results/detr_vs_yolo26_final_report_2026-10-09/REPORT.md`）。
 
 ## 训练协议
 
-除模型本身外，其余设置对齐 A6，结果可以和 A6 直接比较：
+D1、D2 除模型本身外，其余设置对齐 A6，结果可以和 A6 直接比较（D3 的差别见上表）：
 
 | 设置 | 值 |
 |---|---|
