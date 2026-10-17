@@ -6,6 +6,12 @@
 
 ## [Unreleased]
 
+### 2026-10-17 — Codex 与 Claude 的结果交接改用核对记录
+
+- Codex 每次训练或评估归档后运行核对脚本，把 `research_index/records/<运行名>.json` 随结果提交；服务器任务模板增加「归档核对」一节。
+- Claude 的分析脚本先读这份记录：记录缺失或与归档不一致时只提示补核对，记录为 invalid 时停止分析。
+- 核对脚本支持 D-FINE 的归档目录；已登记实验（A6、C1、D1、D2）的记录已补齐，全部为 complete。
+
 ### 2026-10-17 — 实验分析与归档核对 skill
 
 - 新增 Claude 用的实验分析 skill（`.claude/skills/paper-experiment-analyst/`）和 Codex 用的归档核对 skill（`.agents/skills/paper-experiment-recorder/`），先用脚本算出逐种子配对差、核对评估口径和来源，再做解释。

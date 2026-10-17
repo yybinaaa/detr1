@@ -22,9 +22,22 @@ labels: server-task
 
 ```
 
+## 归档核对
+
+<!-- 训练或评估类任务必填；纯环境任务删掉本节。按 .agents/skills/paper-experiment-recorder/SKILL.md 执行 -->
+
+```bash
+python3 .agents/skills/paper-experiment-recorder/scripts/record_experiment.py inspect \
+  results/runs/<目录>/<EXP>_s42 --repo-root . --out research_index/records/<EXP>_s42.json
+python3 .agents/skills/paper-experiment-recorder/scripts/record_experiment.py catalog \
+  --repo-root . --out research_index/experiment_catalog.json
+git add research_index && git commit -m "docs(results): 核对 <EXP>_s42 归档" && git push
+```
+
 ## 验收标准
 
 - [ ]
+- [ ] `research_index/records/<EXP>_s42.json` 已提交，`status` 为 `complete`（不是时在回报里说明原因）
 
 ## 预期
 

@@ -148,16 +148,17 @@ GitHub 是中转站：Claude 负责写代码和任务，服务器（RTX 4090）�
      - 命令明显有误（路径、模型名、参数不存在），或与仓库代码对不上；
      - GPU 正被其他训练占用（先看 `nvidia-smi` 和 `benchmarks/weld_only/.queue.lock`）；
      - 预计耗时或磁盘占用远超 issue 的预期。
-4. **执行**：按 issue 的命令运行，必要的小修正要写进回报。代码改动按提交规范提交；训练结果由自动提交归档。
+4. **执行**：按 issue 的命令运行，必要的小修正要写进回报。代码改动按提交规范提交；训练结果由自动提交归档。训练或评估结果归档后，按 issue 的「归档核对」一节运行 `paper-experiment-recorder` 的 `inspect`，把 `research_index/records/<run_id>.json` 和索引提交推送。
 5. **回报**：完成或中止后在 issue 下回复（需要 `gh` 已登录），包括：
    - 评估结论：直接执行 / 有建议但已执行 / 有异议未执行；
    - 实际执行的命令；
    - 结果摘要：关键指标、耗时、显存，失败时附报错最后几十行；
    - 相关 commit 和 `results/` 路径；
+   - 核对记录路径和 `status`（`invalid` 时附 `errors`）；
    - 异常和建议。
 
    没有 `gh` 时，把同样内容写到 `results/handoff/issue-<N>.md`，提交为 `docs(handoff): 回报 issue #N` 并推送。
-6. **跟进**：用户告诉 Claude“#N 完成”，Claude 从 GitHub 读取回报和结果，再决定下一步。
+6. **跟进**：用户告诉 Claude“#N 完成”，Claude 从 GitHub 读取回报和结果，用 `paper-experiment-analyst` 的分析脚本核对记录并比较，登记台账后再决定下一步。
 
 ## 分支与 PR
 
