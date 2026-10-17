@@ -6,6 +6,11 @@
 
 ## [Unreleased]
 
+### 2026-10-17 — 核对 D3_s42 归档并完成交接
+
+- 原纸面归档核对脚本 inspect 状态为complete、errors/warnings为空；更新全局catalog，提交正式比较CSV、完整性审计、源码/权重来源与issue #44交接。
+- best/last独立口径、最佳轮次及第40/54/60轮数值均由真实文件读取；保存训练期best与正式重载评估差值，未修改历史原始归档。
+
 ### 2026-10-17 — 归档 D3 seed42 训练与正式评估
 
 - 按 issue #44 从完整COCO权重独立训练60轮并完成best/last正式评估；best AP50:95为49.413117%，last为48.665915%，best在第40轮。与A6同seed42 best相差-0.300460pp，未达到issue的+0.8pp门槛；训练长度与A6不同。
