@@ -6,6 +6,11 @@
 
 ## [Unreleased]
 
+### 2026-10-17 — 实验分析与归档核对 skill
+
+- 新增 Claude 用的实验分析 skill（`.claude/skills/paper-experiment-analyst/`）和 Codex 用的归档核对 skill（`.agents/skills/paper-experiment-recorder/`），先用脚本算出逐种子配对差、核对评估口径和来源，再做解释。
+- 两个 skill 与改进实验台账统一：新实验只跑 seed 42，所有实验以 best 为主、last 对照，结论以台账看板为准。分析脚本也能读 D-FINE 的归档。
+
 ### 2026-10-17 — 改进实验改为只跑一个种子
 
 - 之后在 A6 上的优化实验只跑 seed 42，不再补种子。台账判定改为：与 A6 seed 42 的差值 ≥ 0.8 为有效提升，≤ 0.3 为无提升，中间为待定（看逐类 AP 和错误分解）。

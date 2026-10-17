@@ -24,6 +24,8 @@
 | `scripts/` | 数据转换、环境准备、资源监控 | |
 | `results/<实验名>_<YYYY-MM-DD>/` | 已完成实验的汇总 | 归档后只追加，不改写历史结果 |
 | `results/improvements/` | 在 A6 上做的优化实验台账 `ledger.yaml` 与生成的对比看板 | 台账只追加条目；`README.md`、`*.svg`、`board.html`、`summary.json` 由 `scripts/improvement_board.py` 生成，不手改 |
+| `.claude/skills/`、`.agents/skills/` | Claude 的实验分析 skill（paper-experiment-analyst）与 Codex 的归档核对 skill（paper-experiment-recorder） | 规则须与本文件和台账 `rules` 一致 |
+| `research_reviews/`、`research_index/` | 分析 skill 生成的证据与分析稿、归档 skill 生成的实验索引 | 派生文件，可重新生成；要留给后续对话读的分析稿随 PR 提交 |
 
 ## 修改前后检查
 
@@ -35,6 +37,8 @@ bash -n <改动的 .sh 文件>
 # 改动早停逻辑时（CPU 即可）
 mkdir -p reports/weld_only/early_stopping_change_20261001
 (cd benchmarks/weld_only && python test_early_stopping.py)
+# 改动台账、看板或两个实验 skill 时
+python3 -m unittest rtdetr_vs_yolo26.tests.test_improvement_board tests.test_dual_skills
 ```
 
 需要 GPU、数据或权重的验证（`smoke_test.sh`、`benchmarks/weld_only/smoke_models.py` 等）无法在本地运行时，在提交说明或 PR 中写明“未在 GPU 上验证”。
