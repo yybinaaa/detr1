@@ -90,6 +90,32 @@ def epoch_history(file_path: Path, errors: list[str], warnings: list[str]):
     return values
 
 
+def dfine_history(file_path: Path, errors: list[str], warnings: list[str]):
+    """D-FINE log.txt: one JSON line per epoch, 0-based epoch, AP in test_coco_eval_bbox[0]."""
+    values = []
+    try:
+        with file_path.open(encoding="utf-8") as fp:
+            for line_no, line in enumerate(fp, 1):
+                if not line.strip():
+                    continue
+                try:
+                    x = json.loads(line)
+                except json.JSONDecodeError as e:
+                    errors.append(f"log.txt 第 {line_no} 行无法解析: {e}")
+                    continue
+                if isinstance(x, dict) and isinstance(x.get("epoch"), int):
+                    values.append({"epoch": x["epoch"] + 1, "coco_metrics": x.get("test_coco_eval_bbox")})
+    except UnicodeError as e:
+        errors.append(f"读取训练曲线失败: {e}")
+    if not values:
+        warnings.append("log.txt 没有可用的 epoch 记录")
+    counts = Counter(x["epoch"] for x in values)
+    dupe = sorted(k for k, n in counts.items() if n > 1)
+    if dupe:
+        warnings.append(f"重复轮次 {dupe[:15]}，可能包含续训叠写；需检查日志")
+    return values
+
+
 def eval_summary(run_dir: Path, weight: str, errors: list[str], warnings: list[str]):
     path = run_dir / "eval" / f"{weight}_metrics.json"
     obj = read_json(path, errors)
@@ -176,11 +202,23 @@ def inspect(run_dir: Path, repo_root: Path, *, verify_manifest: bool = True):
     exp_name = match.group("experiment")
     seed = int(match.group("seed"))
 
-    comparison = read_json(run_dir / "comparison_run.json", errors)
-    config = read_json(run_dir / "config.json", errors)
+    # D-FINE (results/runs/dfine_weld/) archives log.txt, execution.json and training_validation.json
+    # instead of metrics.jsonl, comparison_run.json and config.json.
+    dfine = (run_dir / "log.txt").is_file() and not (run_dir / "metrics.jsonl").is_file()
     auto = read_json(run_dir / "autogit_manifest.json", errors)
-    best_prov = read_json(run_dir / "best_validation_provenance.json", errors)
-    hist = epoch_history(run_dir / "metrics.jsonl", errors, warnings)
+    execution = train_val = None
+    if dfine:
+        comparison = config = best_prov = None
+        execution = read_json(run_dir / "execution.json", errors, required=True)
+        train_val = read_json(run_dir / "training_validation.json", errors, required=True)
+        hist = dfine_history(run_dir / "log.txt", errors, warnings)
+        if train_val and not train_val.get("passed"):
+            errors.append("training_validation.passed 不是 true")
+    else:
+        comparison = read_json(run_dir / "comparison_run.json", errors)
+        config = read_json(run_dir / "config.json", errors)
+        best_prov = read_json(run_dir / "best_validation_provenance.json", errors)
+        hist = epoch_history(run_dir / "metrics.jsonl", errors, warnings)
     evals = {weight: eval_summary(run_dir, weight, errors, warnings) for weight in ("best", "last")}
 
     comp_exp = ((comparison or {}).get("experiment") or {})
@@ -193,7 +231,7 @@ def inspect(run_dir: Path, repo_root: Path, *, verify_manifest: bool = True):
         errors.append(f"config.seed={config_seed} 与运行目录种子 {seed} 不符")
     if comp_exp.get("id") and comp_exp["id"] != exp_name:
         warnings.append(f"矩阵实验 {comp_exp['id']} 与运行目录 {exp_name} 不同，可能为衍生控制实验")
-    if not comparison or not config:
+    if not dfine and (not comparison or not config):
         warnings.append("缺失 comparison_run.json 或 config.json，训练设置不完整")
 
     last_epoch = max((x["epoch"] for x in hist), default=None)
@@ -203,6 +241,8 @@ def inspect(run_dir: Path, repo_root: Path, *, verify_manifest: bool = True):
         if gaps:
             warnings.append(f"逐轮指标缺失 {len(gaps)} 个 epoch（前20个: {gaps[:20]}）")
     planned = (config or {}).get("epochs") or (comparison or {}).get("epochs") or comp_exp.get("epochs")
+    if dfine and planned is None:
+        planned = (train_val or {}).get("epochs_completed")
     if planned is not None and (not isinstance(planned, int) or planned <= 0):
         errors.append(f"epochs 不是正整数: {planned}")
         planned = None
@@ -217,7 +257,7 @@ def inspect(run_dir: Path, repo_root: Path, *, verify_manifest: bool = True):
     training_best = None
     if epoch_ap:
         first_best, training_best = max(epoch_ap, key=lambda pair: pair[1])
-    best_epoch = (best_prov or {}).get("epoch")
+    best_epoch = (best_prov or {}).get("epoch") or (train_val or {}).get("best_epoch_one_based")
     if best_epoch is None and hist:
         best_epoch = (hist[-1].get("early_stopping") or {}).get("best_epoch")
     if best_epoch is None:
@@ -243,12 +283,15 @@ def inspect(run_dir: Path, repo_root: Path, *, verify_manifest: bool = True):
         warnings.append("检测到 smoke/截断运行，不可当作正式论文指标")
 
     env = (comparison or {}).get("environment") or {}
-    execution_commit = (auto or {}).get("execution_code_commit") or env.get("repo_commit")
+    execution_commit = ((auto or {}).get("execution_code_commit") or env.get("repo_commit")
+                        or (execution or {}).get("execution_code_commit"))
     if (auto or {}).get("execution_code_commit") and env.get("repo_commit") and execution_commit != env["repo_commit"]:
         errors.append("执行 commit 来源冲突")
     if execution_commit is None:
         warnings.append("无法从当前档案确定训练时的代码 commit")
     split = (comparison or {}).get("split_fingerprint") or (config or {}).get("annotations_sha256") or {}
+    if dfine and not split and evals["best"]:
+        split = evals["best"]["split_fingerprint"]
     if evals["best"] and split and isinstance(split, dict):
         for k in ("instances_val.json",):
             if k in split and evals["best"].get("annotations_sha256") != split[k]:
@@ -256,8 +299,9 @@ def inspect(run_dir: Path, repo_root: Path, *, verify_manifest: bool = True):
     if not split:
         warnings.append("缺失训练/验证数据版本完整指纹")
     manifest_stats = verify_archive_manifest(run_dir, auto, errors, warnings) if verify_manifest else {"skipped": True}
+    has_setup = bool(execution) and bool(train_val) if dfine else bool(comparison) and bool(config)
     complete = (bool(evals["best"]) and bool(evals["last"]) and bool(hist) and
-                planned is not None and last_epoch == planned and not gaps and bool(comparison) and bool(config) and
+                planned is not None and last_epoch == planned and not gaps and has_setup and
                 not (config or {}).get("max_train_batches") and not (config or {}).get("max_val_images") and
                 not (comparison or {}).get("smoke"))
     status = "invalid" if errors else ("complete" if complete else "partial")
@@ -266,7 +310,8 @@ def inspect(run_dir: Path, repo_root: Path, *, verify_manifest: bool = True):
 
     files = {}
     for rel in ("comparison_run.json", "config.json", "eval/best_metrics.json", "eval/last_metrics.json",
-                "metrics.jsonl", "best_validation_provenance.json", "autogit_manifest.json"):
+                "metrics.jsonl", "best_validation_provenance.json", "autogit_manifest.json",
+                "log.txt", "execution.json", "training_validation.json"):
         p = run_dir / rel
         if p.is_file():
             files[rel] = {"sha256": digest(p), "bytes": p.stat().st_size}
@@ -278,6 +323,7 @@ def inspect(run_dir: Path, repo_root: Path, *, verify_manifest: bool = True):
         "seed": seed,
         "status": status,
         "source_directory": in_root(repo_root, run_dir),
+        "archive_layout": "dfine_weld" if dfine else "rtdetr_vs_yolo26",
         "model": {"family": comp_exp.get("family") or (config or {}).get("model"),
                   "scale": comp_exp.get("scale"), "title": comp_exp.get("title")},
         "hypothesis_context": {"base_experiment": comp_exp.get("base"), "change": comp_exp.get("change"),
@@ -291,7 +337,8 @@ def inspect(run_dir: Path, repo_root: Path, *, verify_manifest: bool = True):
                         k: env.get(k) for k in ("python", "torch", "cuda", "gpu", "nvidia_driver")},
                        "dataset_fingerprint": split,
                        "initial_weights_sha256": comp_exp.get("weights_sha256"),
-                       "checkpoint_best_sha256": (best_prov or {}).get("checkpoint_sha256")},
+                       "checkpoint_best_sha256": ((best_prov or {}).get("checkpoint_sha256")
+                                                  or (((train_val or {}).get("identities") or {}).get("best") or {}).get("sha256"))},
         "evaluation": evals,
         "archive_manifest_validation": manifest_stats,
         "source_files": files,

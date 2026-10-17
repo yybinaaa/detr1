@@ -18,6 +18,7 @@ from collections import defaultdict
 from pathlib import Path
 
 SCHEMA = "detr1-analysis-evidence/v1"
+RECORDS_DIR = "research_index/records"  # written by Codex: record_experiment.py inspect <run> --out <dir>/<run_id>.json
 CORE = ("ap50_95", "ap50", "ap75", "ar100", "ar50_100")
 CLASSES = ("overlap", "porosity", "slag", "spatter", "undercut", "weld")
 METRICS_KEYS = CORE + ("ap_s_1280",)
@@ -98,7 +99,13 @@ def load_run(path: Path, weight: str, repo_root: Path):
     comp = read_json(path / "comparison_run.json") if (path / "comparison_run.json").is_file() else {}
     config = read_json(path / "config.json") if (path / "config.json").is_file() else {}
     exp = comp.get("experiment") or {}
+    # D-FINE archives (results/runs/dfine_weld/) carry execution.json + training_validation.json instead.
+    dfine = (path / "execution.json").is_file() and not (path / "comparison_run.json").is_file()
+    execution = read_json(path / "execution.json") if dfine else {}
+    train_val = read_json(path / "training_validation.json") if dfine and (path / "training_validation.json").is_file() else {}
     epoch = None
+    if dfine:
+        epoch = train_val.get("best_epoch_one_based") if weight == "best" else train_val.get("epochs_completed")
     best_prov = path / "best_validation_provenance.json"
     if weight == "best" and best_prov.is_file():
         epoch = read_json(best_prov).get("epoch")
@@ -127,9 +134,9 @@ def load_run(path: Path, weight: str, repo_root: Path):
                             "title": exp.get("title"), "augment": exp.get("augment"),
                             "resize": exp.get("resize"), "weights_sha256": exp.get("weights_sha256")},
         "training": {k: config.get(k) for k in TRAIN_CONTROLS},
-        "training_code_commit": (comp.get("environment") or {}).get("repo_commit"),
+        "training_code_commit": (comp.get("environment") or {}).get("repo_commit") or execution.get("execution_code_commit"),
         "epoch": epoch,
-        "warnings": [f"缺失 {p.name}" for p in (path / "comparison_run.json", path / "config.json") if not p.is_file()],
+        "warnings": [] if dfine else [f"缺失 {p.name}" for p in (path / "comparison_run.json", path / "config.json") if not p.is_file()],
     }
 
 
@@ -217,8 +224,34 @@ def fmt_pp(v):
     return "—" if v is None else f"{v * 100:+.3f}"
 
 
+def check_records(root: Path, records_dir: str, selected: dict, weight: str):
+    """Match each selected run against the Codex record for it; a record counts only if it read the same eval file."""
+    blockers, gaps, records = [], [], {}
+    for label, runs in selected.items():
+        for seed, run in sorted(runs.items()):
+            rid = f"{label}_s{seed}"
+            path = root / records_dir / f"{rid}.json"
+            info = {"path": (Path(records_dir) / f"{rid}.json").as_posix(), "found": path.is_file()}
+            records[rid] = info
+            if not path.is_file():
+                gaps.append(f"{rid} 没有 Codex 核对记录 {info['path']}")
+                continue
+            rec = read_json(path)
+            want = ((rec.get("source_files") or {}).get(f"eval/{weight}_metrics.json") or {}).get("sha256")
+            info.update(status=rec.get("status"), source_directory=rec.get("source_directory"),
+                        matches_archive=want == run["metric_sha256"])
+            if not info["matches_archive"]:
+                gaps.append(f"{rid} 的 Codex 核对记录与当前归档的 {weight} 评估文件不一致，需重新 inspect")
+            elif rec.get("status") == "invalid":
+                blockers.append(f"{rid} 的 Codex 核对结果为 invalid：{'；'.join((rec.get('errors') or [])[:3])}")
+            elif rec.get("status") != "complete":
+                gaps.append(f"{rid} 的 Codex 核对结果为 {rec.get('status')}")
+    return blockers, gaps, records
+
+
 def generate_evidence(root: Path, candidate: str, baseline: str, seeds: list[int], weight: str,
-                      source_map: dict, threshold_pp: float | None, threshold_sd_multiple: float | None = None):
+                      source_map: dict, threshold_pp: float | None, threshold_sd_multiple: float | None = None,
+                      records_dir: str | None = RECORDS_DIR):
     selected = {baseline: {}, candidate: {}}
     issues = []
     for label in (baseline, candidate):
@@ -272,6 +305,12 @@ def generate_evidence(root: Path, candidate: str, baseline: str, seeds: list[int
         class_stats[label] = {k: agg([r["per_class"][label][k] for r in seed_rows
                                      if r["per_class"][label][k] is not None])
                               for k in ("baseline", "candidate", "delta")}
+    record_checks = {}
+    if records_dir:
+        rec_blockers, rec_gaps, record_checks = check_records(
+            root, records_dir, {label: {s: selected[label][s] for s in paired} for label in (baseline, candidate)}, weight)
+        protocol_blockers.extend(rec_blockers)
+        evidence_gaps.extend(rec_gaps)
     missing = sorted(set(seeds) - set(paired))
     complete = not missing and not issues
     baseline_all = agg([selected[baseline][seed]["metrics"]["ap50_95"] for seed in sorted(selected[baseline])])
@@ -306,6 +345,7 @@ def generate_evidence(root: Path, candidate: str, baseline: str, seeds: list[int
         "evaluation_protocol_blockers": sorted(set(protocol_blockers)),
         "training_control_differences": controlled_differences,
         "evidence_gaps": sorted(set(evidence_gaps)),
+        "codex_records": record_checks,
         "warnings": sorted(set(warnings)), "per_seed": seed_rows,
         "summary": stats, "per_class_summary": class_stats,
         "predefined_threshold": decision,
@@ -343,7 +383,7 @@ def render_md(payload):
     if payload["source_problems"]:
         lines += ["### 缺失或歧义"] + [f"- {x['run']}: {x['issue']}" for x in payload["source_problems"]]
     if payload["evaluation_protocol_blockers"]:
-        lines += ["### 正式评估协议冲突"] + [f"- {x}" for x in payload["evaluation_protocol_blockers"]]
+        lines += ["### 正式评估协议冲突或 Codex 核对无效"] + [f"- {x}" for x in payload["evaluation_protocol_blockers"]]
     if payload["training_control_differences"]:
         lines += ["### 训练控制变量差异（必须核对是否为预先设计的改动）"] + [
             f"- seed {x['seed']} {x['field']}: {x['baseline']} → {x['candidate']}" for x in payload["training_control_differences"]]
@@ -353,6 +393,11 @@ def render_md(payload):
         lines += ["### 警告"] + [f"- {x}" for x in payload["warnings"]]
     if not (payload["warnings"] or payload["source_problems"] or payload["evaluation_protocol_blockers"] or payload["training_control_differences"]):
         lines += ["- 未发现自动校验风险。仍需人工检查设计、模型实现和可解释性。"]
+    if payload.get("codex_records"):
+        lines += ["", "### Codex 核对记录", ""] + [
+            f"- {rid}: " + (f"`{r['status']}`" + ("" if r["matches_archive"] else "（与当前归档不一致）")
+                            if r["found"] else "缺失") + f"，`{r['path']}`"
+            for rid, r in payload["codex_records"].items()]
     decision = payload["predefined_threshold"]
     lines += ["", "## 预定义判断规则", "",
               f"- 阈值：{decision['threshold_pp'] if decision['threshold_pp'] is not None else '无法计算/未提供'} pp",
@@ -386,6 +431,7 @@ def main(argv=None):
     threshold = p.add_mutually_exclusive_group()
     threshold.add_argument("--threshold-pp", type=float, help="可选：Issue 中事先规定的提升阈值，单位百分点")
     threshold.add_argument("--threshold-sd-multiple", type=float, help="可选：从全部 baseline seed 的样本标准差推导阈值，例如 Issue #34 为 2")
+    p.add_argument("--records-dir", default=RECORDS_DIR, help="Codex 核对记录目录（record_experiment.py inspect 的输出）")
     p.add_argument("--out-dir", help="输出目录（默认只打印摘要，不保存）")
     a = p.parse_args(argv)
     if a.baseline == a.candidate:
@@ -407,7 +453,8 @@ def main(argv=None):
         mapping = read_json(mp)
         if not isinstance(mapping, dict):
             p.error("source-map 必须是 JSON 对象")
-    evidence = generate_evidence(root, a.candidate, a.baseline, sorted(a.seeds), a.weights, mapping, a.threshold_pp, a.threshold_sd_multiple)
+    evidence = generate_evidence(root, a.candidate, a.baseline, sorted(a.seeds), a.weights, mapping, a.threshold_pp, a.threshold_sd_multiple,
+                                 a.records_dir)
     summary = {"status": evidence["status"], "paired_seeds": evidence["paired_seeds"],
                "missing_seeds": evidence["missing_seeds"], "source_problems": evidence["source_problems"],
                "primary_delta_pp": to_pp(evidence["summary"]["ap50_95"]["paired_delta"]["mean"])}

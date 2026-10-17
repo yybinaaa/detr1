@@ -33,7 +33,7 @@ def dump(path, obj):
     path.write_text(json.dumps(obj, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
 
 
-def make_run(root, exp='A6', seed=42, ap=0.49, *, base=None, full=True, dated=False):
+def make_run(root, exp='A6', seed=42, ap=0.49, *, base=None, full=True, dated=False, record=True):
     if dated:
         p = root / 'results/rtdetr_vs_yolo26_2026-10-06/runs' / f'{exp}_s{seed}'
     else:
@@ -78,6 +78,31 @@ def make_run(root, exp='A6', seed=42, ap=0.49, *, base=None, full=True, dated=Fa
         if f.is_file():
             files.append({'path': rel, 'sha256': hashlib.sha256(f.read_bytes()).hexdigest(), 'bytes': f.stat().st_size})
     dump(p / 'autogit_manifest.json', {'execution_code_commit': 'abc123', 'files': files})
+    if record:
+        write_record(root, p)
+    return p
+
+
+def write_record(root, run_dir):
+    """What Codex does after archiving: inspect the run and save the record where the analyzer looks."""
+    dump(root / ana.RECORDS_DIR / f'{run_dir.name}.json', rec.inspect(run_dir, root))
+
+
+def make_dfine_run(root, exp='D2', seed=42, ap=0.4998, epochs=3, best=2):
+    """D-FINE archive layout: log.txt with 0-based epochs, execution.json, training_validation.json."""
+    src = make_run(root, exp='X', seed=seed, ap=ap, record=False)
+    p = root / 'results/runs/dfine_weld' / f'{exp}_s{seed}'
+    (p / 'eval').mkdir(parents=True)
+    for w in ('best', 'last'):
+        shutil.copy(src / 'eval' / f'{w}_metrics.json', p / 'eval' / f'{w}_metrics.json')
+    shutil.rmtree(src)
+    lines = [{'epoch': i, 'train_loss': 40 - i, 'test_coco_eval_bbox': [ap if i == best - 1 else ap - 0.01] + [0.0] * 11}
+             for i in range(epochs)]
+    (p / 'log.txt').write_text('\n'.join(json.dumps(x) for x in lines) + '\n', encoding='utf-8')
+    dump(p / 'execution.json', {'execution_code_commit': 'def456', 'configuration_source': 'dfine_weld/configs/x.yml'})
+    dump(p / 'training_validation.json', {'passed': True, 'epochs_completed': epochs, 'best_epoch_one_based': best,
+                                          'identities': {'best': {'sha256': 'ckpt', 'epoch': best}}})
+    dump(p / 'autogit_manifest.json', {'code_commit': 'def456', 'files': ['eval/best_metrics.json', 'eval/last_metrics.json', 'log.txt']})
     return p
 
 
@@ -201,6 +226,52 @@ class ExperimentSkillsTests(unittest.TestCase):
         r = rec.inspect(p, self.root)
         self.assertEqual(r['status'], 'invalid')
         self.assertTrue(any('0–1' in e for e in r['errors']))
+
+    def test_recorder_reads_dfine_layout(self):
+        p = make_dfine_run(self.root)
+        r = rec.inspect(p, self.root)
+        self.assertEqual(r['status'], 'complete', (r['errors'], r['warnings']))
+        self.assertEqual(r['archive_layout'], 'dfine_weld')
+        self.assertEqual((r['training']['best_epoch'], r['training']['last_epoch_seen']), (2, 3))
+        self.assertEqual(r['provenance']['execution_code_commit'], 'def456')
+
+    def test_recorder_dfine_best_epoch_mismatch_is_invalid(self):
+        p = make_dfine_run(self.root)
+        dump(p / 'training_validation.json', {'passed': True, 'epochs_completed': 3, 'best_epoch_one_based': 3})
+        self.assertEqual(rec.inspect(p, self.root)['status'], 'invalid')
+
+    def test_analyzer_reads_dfine_single_seed(self):
+        make_run(self.root, exp='A6', seed=42, ap=0.4971, dated=True)
+        write_record(self.root, make_dfine_run(self.root))
+        result = ana.generate_evidence(self.root, 'D2', 'A6', [42], 'best', {}, None)
+        self.assertEqual(result['status'], 'ready_for_scientific_review', result['evidence_gaps'])
+        self.assertAlmostEqual(result['summary']['ap50_95']['paired_delta']['mean'], 0.0027)
+
+    def test_analyzer_requires_codex_record(self):
+        make_run(self.root, exp='A6', seed=42, ap=0.49)
+        make_run(self.root, exp='C1', seed=42, ap=0.50, base='A6', record=False)
+        result = ana.generate_evidence(self.root, 'C1', 'A6', [42], 'best', {}, None)
+        self.assertEqual(result['status'], 'needs_provenance_review')
+        self.assertFalse(result['codex_records']['C1_s42']['found'])
+
+    def test_analyzer_stops_on_invalid_codex_record(self):
+        make_run(self.root, exp='A6', seed=42, ap=0.49)
+        cand = make_run(self.root, exp='C1', seed=42, ap=0.50, base='A6')
+        dump(cand / 'best_validation_provenance.json', {'epoch': 1, 'seed': 42})
+        write_record(self.root, cand)
+        result = ana.generate_evidence(self.root, 'C1', 'A6', [42], 'best', {}, None)
+        self.assertEqual(result['status'], 'blocked_protocol_mismatch')
+        self.assertEqual(result['codex_records']['C1_s42']['status'], 'invalid')
+
+    def test_analyzer_flags_stale_codex_record(self):
+        make_run(self.root, exp='A6', seed=42, ap=0.49)
+        cand = make_run(self.root, exp='C1', seed=42, ap=0.50, base='A6')
+        j = json.loads((cand / 'eval/best_metrics.json').read_text())
+        j['ap75'] = 0.4
+        dump(cand / 'eval/best_metrics.json', j)
+        result = ana.generate_evidence(self.root, 'C1', 'A6', [42], 'best', {}, None)
+        self.assertEqual(result['status'], 'needs_provenance_review')
+        self.assertFalse(result['codex_records']['C1_s42']['matches_archive'])
 
 
 if __name__ == '__main__':
