@@ -1,0 +1,130 @@
+
+$ date -Is
+2026-10-17T10:22:19+08:00
+
+[returncode=0]
+
+$ uptime
+ 10:22:19 up 4 days, 20:53,  2 users,  load average: 0.04, 0.11, 1.06
+
+[returncode=0]
+
+$ uname -r
+6.8.0-138-generic
+
+[returncode=0]
+
+$ lscpu
+Architecture:                            x86_64
+CPU op-mode(s):                          32-bit, 64-bit
+Address sizes:                           39 bits physical, 48 bits virtual
+Byte Order:                              Little Endian
+CPU(s):                                  32
+On-line CPU(s) list:                     0-31
+Vendor ID:                               GenuineIntel
+Model name:                              Intel(R) Core(TM) i9-14900KF
+CPU family:                              6
+Model:                                   183
+Thread(s) per core:                      2
+Core(s) per socket:                      24
+Socket(s):                               1
+Stepping:                                1
+CPU max MHz:                             6000.0000
+CPU min MHz:                             800.0000
+BogoMIPS:                                6374.40
+Flags:                                   fpu vme de pse tsc msr pae mce cx8 apic sep mtrr pge mca cmov pat pse36 clflush dts acpi mmx fxsr sse sse2 ss ht tm pbe syscall nx pdpe1gb rdtscp lm constant_tsc art arch_perfmon pebs bts rep_good nopl xtopology nonstop_tsc cpuid aperfmperf tsc_known_freq pni pclmulqdq dtes64 monitor ds_cpl vmx est tm2 ssse3 sdbg fma cx16 xtpr pdcm pcid sse4_1 sse4_2 x2apic movbe popcnt tsc_deadline_timer aes xsave avx f16c rdrand lahf_lm abm 3dnowprefetch cpuid_fault epb ssbd ibrs ibpb stibp ibrs_enhanced tpr_shadow flexpriority ept vpid ept_ad fsgsbase tsc_adjust bmi1 avx2 smep bmi2 erms invpcid rdseed adx smap clflushopt clwb intel_pt sha_ni xsaveopt xsavec xgetbv1 xsaves split_lock_detect user_shstk avx_vnni dtherm ida arat pln pts hwp hwp_notify hwp_act_window hwp_epp hwp_pkg_req hfi vnmi umip pku ospke waitpkg gfni vaes vpclmulqdq rdpid movdiri movdir64b fsrm md_clear serialize arch_lbr ibt flush_l1d arch_capabilities ibpb_exit_to_user
+Virtualization:                          VT-x
+L1d cache:                               896 KiB (24 instances)
+L1i cache:                               1.3 MiB (24 instances)
+L2 cache:                                32 MiB (12 instances)
+L3 cache:                                36 MiB (1 instance)
+NUMA node(s):                            1
+NUMA node0 CPU(s):                       0-31
+Vulnerability Gather data sampling:      Not affected
+Vulnerability Indirect target selection: Not affected
+Vulnerability Itlb multihit:             Not affected
+Vulnerability L1tf:                      Not affected
+Vulnerability Mds:                       Not affected
+Vulnerability Meltdown:                  Not affected
+Vulnerability Mmio stale data:           Not affected
+Vulnerability Reg file data sampling:    Mitigation; Clear Register File
+Vulnerability Retbleed:                  Not affected
+Vulnerability Spec rstack overflow:      Not affected
+Vulnerability Spec store bypass:         Mitigation; Speculative Store Bypass disabled via prctl
+Vulnerability Spectre v1:                Mitigation; usercopy/swapgs barriers and __user pointer sanitization
+Vulnerability Spectre v2:                Mitigation; Enhanced / Automatic IBRS; IBPB conditional; PBRSB-eIBRS SW sequence; BHI BHI_DIS_S
+Vulnerability Srbds:                     Not affected
+Vulnerability Tsa:                       Not affected
+Vulnerability Tsx async abort:           Not affected
+Vulnerability Vmscape:                   Mitigation; IBPB before exit to userspace
+
+[returncode=0]
+
+$ free -h
+               total        used        free      shared  buff/cache   available
+Mem:            62Gi       2.4Gi        12Gi        10Mi        47Gi        59Gi
+Swap:          2.0Gi       4.0Mi       2.0Gi
+
+[returncode=0]
+
+$ nvidia-smi --query-gpu=name,driver_version,power.limit,power.max_limit,temperature.gpu --format=csv
+name, driver_version, power.limit [W], power.max_limit [W], temperature.gpu
+NVIDIA GeForce RTX 4090, 570.211.01, 450.00 W, 500.00 W, 44
+
+[returncode=0]
+
+$ cat /sys/devices/system/cpu/cpu0/cpufreq/scaling_governor
+powersave
+
+[returncode=0]
+
+PERSISTENT_JOURNAL=True
+
+## BOOTS last 15
+-5 [MACHINE_OR_BOOT_ID] Mon 2026-10-05 03:56:05 CST—Sat 2026-10-10 15:23:05 CST
+-4 [MACHINE_OR_BOOT_ID] Sat 2026-10-10 15:28:27 CST—Sun 2026-10-11 11:05:54 CST
+-3 [MACHINE_OR_BOOT_ID] Sun 2026-10-11 11:07:15 CST—Sun 2026-10-11 11:27:17 CST
+-2 [MACHINE_OR_BOOT_ID] Mon 2026-10-12 10:06:24 CST—Mon 2026-10-12 13:06:07 CST
+-1 [MACHINE_OR_BOOT_ID] Mon 2026-10-12 13:06:26 CST—Mon 2026-10-12 13:28:52 CST
+ 0 [MACHINE_OR_BOOT_ID] Mon 2026-10-12 13:29:11 CST—Sat 2026-10-17 10:22:19 CST
+[returncode=0]
+
+$ last -x reboot shutdown -n 30
+reboot   system boot  6.8.0-138-generi Mon Oct 12 13:29   still running
+shutdown system down  6.8.0-138-generi Mon Oct 12 13:28 - 13:29  (00:00)
+reboot   system boot  6.8.0-138-generi Mon Oct 12 13:06 - 13:28  (00:22)
+shutdown system down  6.8.0-138-generi Mon Oct 12 13:06 - 13:06  (00:00)
+reboot   system boot  6.8.0-138-generi Mon Oct 12 10:06 - 13:06  (02:59)
+reboot   system boot  6.8.0-138-generi Sun Oct 11 11:07 - 13:06 (1+01:58)
+reboot   system boot  6.8.0-138-generi Sat Oct 10 15:28 - 13:06 (1+21:37)
+reboot   system boot  6.8.0-111-generi Mon Sep 28 22:31 - 13:06 (13+14:34)
+shutdown system down  6.8.0-111-generi Wed May 20 21:10 - 22:31 (131+01:21)
+reboot   system boot  6.8.0-111-generi Wed May 20 17:49 - 21:10  (03:21)
+reboot   system boot  6.8.0-111-generi Wed May  6 18:47 - 21:10 (14+02:23)
+reboot   system boot  6.8.0-106-generi Tue Mar 24 09:55 - 21:10 (57+11:15)
+reboot   system boot  6.8.0-101-generi Thu Mar  5 20:15 - 21:10 (76+00:55)
+reboot   system boot  6.8.0-94-generic Thu Feb 12 14:25 - 21:10 (97+06:45)
+reboot   system boot  6.8.0-90-generic Wed Feb  4 14:27 - 21:10 (105+06:42)
+shutdown system down  6.8.0-90-generic Wed Feb  4 14:27 - 14:27  (00:00)
+reboot   system boot  6.8.0-90-generic Fri Jan 23 16:13 - 14:27 (11+22:13)
+reboot   system boot  6.8.0-90-generic Fri Jan 16 15:26 - 14:27 (18+23:00)
+shutdown system down  6.8.0-90-generic Fri Jan 16 15:26 - 15:26  (00:00)
+reboot   system boot  6.8.0-90-generic Sat Jan 10 20:47 - 15:26 (5+18:38)
+reboot   system boot  6.8.0-90-generic Tue Dec 30 19:21 - 15:26 (16+20:04)
+reboot   system boot  6.8.0-90-generic Sun Dec 21 20:15 - 15:26 (25+19:10)
+reboot   system boot  6.8.0-90-generic Wed Dec 17 09:58 - 15:26 (30+05:27)
+shutdown system down  6.8.0-87-generic Wed Dec 17 09:58 - 09:58  (00:00)
+reboot   system boot  6.8.0-87-generic Tue Dec  2 21:22 - 09:58 (14+12:35)
+reboot   system boot  6.8.0-85-generic Mon Oct 13 10:55 - 09:58 (64+23:03)
+reboot   system boot  6.8.0-83-generic Tue Sep 23 14:40 - 09:58 (84+19:18)
+shutdown system down  6.8.0-83-generic Tue Sep 23 14:39 - 14:40  (00:00)
+reboot   system boot  6.8.0-83-generic Tue Sep 23 12:43 - 14:39  (01:56)
+shutdown system down  6.8.0-83-generic Tue Sep 23 12:43 - 12:43  (00:00)
+
+wtmp begins Sat Mar  8 20:33:48 2025
+
+[returncode=0]
+
+## EDAC
+NO_EDAC_EXPOSED
+NO_RASDAEMON
