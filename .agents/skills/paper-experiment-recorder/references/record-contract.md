@@ -6,7 +6,7 @@
 - 新运行：`results/runs/rtdetr_vs_yolo26/C1_s42/`、`C1_s43/`。
 - 历史完整 A6：`results/rtdetr_vs_yolo26_2026-10-06/runs/A6_s42`、`A6_s43`、`A6_s44`。
 - 某些 A6 同一 seed 还有 `results/runs/rtdetr_vs_yolo26/A6_s42` 重复归档；文件 SHA/指标一致时只是相同结果的多个备份，不要计入两个独立种子。
-- 默认比较使用 42/43/44 成对种子，并按任务的 primary checkpoint 选择权重；C1 Issue #34 主报告 best，D-FINE 另按任务 last。
+- 2026-10-17 起新实验只跑 seed 42；A6 与已有多种子实验保留 42/43/44。所有实验以 best 为主报告口径、last 对照（含 D-FINE）。
 
 ## 事实来源与字段口径
 
@@ -28,4 +28,4 @@
 3. 只有完整权重口径、`metrics.jsonl` 轮次、配置和 hash 时才能按本合同标记 complete。缺失参数要报 `partial`；哈希冲突、错误种子、变更数据划分要报 `invalid`。
 4. 允许由不同根目录冻结的路径字符串不同，但实际内容哈希（如 `instances_val.json`、完整 split_fingerprint）必须记录和核对。
 5. 新归档追加，既有原始结果禁止覆盖；派生目录 `research_index/` 可重建。
-6. 保存 Issue #34 的暂停中期 C1_s42/s43 时不能把 C1_44 或三种子整体状态写作完成。
+6. C1 只跑了 seed 42/43，seed 44 不再补跑；不能把 C1 写作三种子完成。

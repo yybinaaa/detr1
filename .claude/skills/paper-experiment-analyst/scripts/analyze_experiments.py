@@ -3,7 +3,7 @@
 
 Does not run training, change original results, or post issues. Python >=3.9 stdlib only.
 Usage: python .../analyze_experiments.py --repo-root . --baseline A6 --candidate C1 \
-  --seeds 42 43 44 --weights best --out-dir research_reviews/drafts/C1_vs_A6_best
+  --seeds 42 --weights best --out-dir research_reviews/drafts/C1_vs_A6_best
 """
 from __future__ import annotations
 
@@ -56,9 +56,10 @@ def candidates(repo_root: Path, exp: str, seed: int):
     result_root = repo_root / "results"
     if not result_root.is_dir():
         return []
-    # Historical A6 lives under a dated results/.../runs/, C1 under results/runs/rtdetr_vs_yolo26/.
+    # Historical A6 lives under a dated results/.../runs/, C1 under results/runs/rtdetr_vs_yolo26/,
+    # D-FINE under results/runs/dfine_weld/ (same unified eval JSON, no comparison_run.json/config.json).
     paths = [p for p in result_root.rglob(f"{exp}_s{seed}") if p.is_dir() and p.name == f"{exp}_s{seed}" and
-             p.parent.name in ("runs", "rtdetr_vs_yolo26")]
+             p.parent.name in ("runs", "rtdetr_vs_yolo26", "dfine_weld")]
     return sorted(set(paths))
 
 
@@ -379,7 +380,7 @@ def main(argv=None):
     p.add_argument("--repo-root", default=".")
     p.add_argument("--baseline", required=True, help="基线实验ID，例如 A6")
     p.add_argument("--candidate", required=True, help="改进实验ID，例如 C1")
-    p.add_argument("--seeds", nargs="+", type=int, required=True, help="预期完整种子，如 42 43 44")
+    p.add_argument("--seeds", nargs="+", type=int, required=True, help="预期种子；新实验只跑 42")
     p.add_argument("--weights", choices=["best", "last"], required=True, help="必须显式选定报告权重口径")
     p.add_argument("--source-map", help="可选的实验目录 JSON 映射，用于消解同一实验/种子的多份冲突归档")
     threshold = p.add_mutually_exclusive_group()

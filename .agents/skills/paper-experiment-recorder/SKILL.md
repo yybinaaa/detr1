@@ -57,13 +57,13 @@ python3 .agents/skills/paper-experiment-recorder/scripts/record_experiment.py ca
 
 遵循 `AGENTS.md` 的 GitHub Issue 回复协议，提供：实际执行命令、实验 ID/seed、训练状态、best/last 指标和 epoch、消耗（仅来自真实测量）、归档路径、运行时代码 commit、验证结果和阻塞项。更新 `results/handoff/issue-<N>.md` 作为 `gh` 不可用时的备用方式。
 
-如已获任务授权，使用**当前 Issue 指定的提交方式**发布派生索引；不要修改历史归档及 `AGENTS.md`。完成后只把 `research_index/experiment_catalog.json` 和相关路径发给 Claude 作为下一阶段输入。**不自动创建新实验 Issue，不自行作“有效提升”结论。**
+如已获任务授权，使用**当前 Issue 指定的提交方式**发布派生索引；不要修改历史归档及 `AGENTS.md`。完成后只把 `research_index/experiment_catalog.json` 和相关路径发给 Claude 作为下一阶段输入。**不自动创建新实验 Issue，不自行作“有效提升”结论**；改进实验台账 `results/improvements/ledger.yaml` 由 Claude 登记。
 
 ## 特别注意
 
 - 六类：`overlap`, `porosity`, `slag`, `spatter`, `undercut`, `weld`；其中 `weld` 是**合格焊缝**，不能称为缺陷类别；`undercut` 是咬边。
 - 正式 AP 值统一使用 `eval/best_metrics.json` 或 `eval/last_metrics.json` 中的 0–1 比例；训练时的 `metrics.jsonl` 仅用于最佳轮次和曲线核对。两者存在小幅偏差时保留两项来源，不覆盖任何一项。
-- `results/dfine_weld_*` 采用不同结构与 last 主报告口径；当前脚本 v1 主要支持 `rtdetr_vs_yolo26` 类的分 seed 归档。遇到不兼容的 D-FINE 目录不得强行转换，先输出不支持的字段清单再扩展解析器。
+- 所有实验（含 D-FINE）以 best 为主报告口径、last 对照；新实验只跑 seed 42。`results/dfine_weld_*` 采用不同目录结构；当前脚本 v1 主要支持 `rtdetr_vs_yolo26` 类的分 seed 归档。遇到不兼容的 D-FINE 目录不得强行转换，先输出不支持的字段清单再扩展解析器。
 - 同一评估集选 best 的报告不能伪装为独立测试集；无明确 FLOPs、FPS、推理延迟实测时请写“未测”。
 
 ## 使用示例
