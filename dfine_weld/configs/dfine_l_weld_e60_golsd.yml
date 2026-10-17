@@ -1,0 +1,9 @@
+# G1：D3 的训练长度（60 轮、第 40 轮降学习率、最后 6 轮关闭强增强）+ 打开 GO-LSD 自蒸馏（loss_ddf 1.5，官方默认）。
+# 与 D3 只差 loss_ddf 一项；G1 对 D3 的差值即训练长度改好之后自蒸馏的贡献。
+
+__include__: ['dfine_l_weld_no_golsd_e60.yml']
+
+output_dir: /home/seu/Desktop/detr/outputs/dfine_weld/G1_s42
+
+DFINECriterion:
+  weight_dict: {loss_vfl: 1, loss_bbox: 5, loss_giou: 2, loss_fgl: 0.15, loss_ddf: 1.5}

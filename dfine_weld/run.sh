@@ -2,10 +2,11 @@
 # D-FINE 焊缝实验入口（服务器）：
 #   bash dfine_weld/run.sh setup-env                                  建 benchmarks/.venv_dfine
 #   bash dfine_weld/run.sh weights                                    下载并校验 COCO 预训练权重
-#   bash dfine_weld/run.sh train D1|D2|D3 --seed N [--resume] [-- <train.py 额外参数>]
-#   bash dfine_weld/run.sh evaluate D1|D2|D3 --seed N [--weights last|best] [<predict_dfine.py 额外参数>]
+#   bash dfine_weld/run.sh train D1|D2|D3|G1|G2 --seed N [--resume] [-- <train.py 额外参数>]
+#   bash dfine_weld/run.sh evaluate D1|D2|D3|G1|G2 --seed N [--weights last|best] [<predict_dfine.py 额外参数>]
 # D1 = D-FINE-L 官方损失（FDR + GO-LSD 自蒸馏），D2 = 去掉 GO-LSD（loss_ddf 置 0），
 # D3 = D2 + 60 轮、第 40 轮降学习率、最后 6 轮关闭强增强。
+# G1 = D3 + GO-LSD（loss_ddf 1.5），G2 = D3 + GO-LSD（loss_ddf 3.0）。
 # 输出目录 outputs/dfine_weld/<EXP>_s<seed>；结果由 scripts/autogit.py 归档到 results/runs/dfine_weld/。
 set -euo pipefail
 HERE="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
@@ -42,7 +43,9 @@ config_of() {
     D1) echo "$HERE/configs/dfine_l_weld.yml" ;;
     D2) echo "$HERE/configs/dfine_l_weld_no_golsd.yml" ;;
     D3) echo "$HERE/configs/dfine_l_weld_no_golsd_e60.yml" ;;
-    *) echo "未知实验 $1（可选 D1、D2、D3）" >&2; return 2 ;;
+    G1) echo "$HERE/configs/dfine_l_weld_e60_golsd.yml" ;;
+    G2) echo "$HERE/configs/dfine_l_weld_e60_golsd_w3.yml" ;;
+    *) echo "未知实验 $1（可选 D1、D2、D3、G1、G2）" >&2; return 2 ;;
   esac
 }
 check_weights() {
@@ -116,5 +119,5 @@ case "$cmd" in
     [ ${#extra[@]} -eq 0 ] || exit 0
     publish_run "$run" "exp(eval): 归档 $name ${weights} 权重评估结果" ;;
   *)
-    sed -n '2,9p' "$0"; exit 2 ;;
+    sed -n '2,10p' "$0"; exit 2 ;;
 esac
