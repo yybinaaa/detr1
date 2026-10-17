@@ -6,6 +6,11 @@
 
 ## [Unreleased]
 
+### 2026-10-17 — D-FINE 新增 D3：缩短训练
+
+- 新增 `dfine_weld/configs/dfine_l_weld_no_golsd_e60.yml`（`run.sh` 实验名 D3）：在 D2（去掉 GO-LSD）基础上训练 60 轮、第 40 轮降学习率、最后 6 轮关闭强增强。原因是 issue #30 中 D2 第 40 轮到峰值 50.0 后持续下降，last 只有 48.66。
+- 可比性：D3 的训练长度和末段增强与 A6 不同，结果需同时与 A6 的 last、best 比较；D1、D2 的配置不变。只在 CPU 上检查了配置加载和第 54 轮起停用强增强，未在 GPU 上验证。
+
 ### 2026-10-17 — Codex 与 Claude 的结果交接改用核对记录
 
 - Codex 每次训练或评估归档后运行核对脚本，把 `research_index/records/<运行名>.json` 随结果提交；服务器任务模板增加「归档核对」一节。
