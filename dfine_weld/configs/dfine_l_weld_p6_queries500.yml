@@ -1,0 +1,12 @@
+# P6：同 D1（120 轮，含 GO-LSD），只改一处：查询数 num_queries 300 → 500。20 轮早停，与 D1 按 best 比较。
+# 气孔密集，300 个候选可能覆盖不全。后处理仍取前 300 个框，与评估口径一致。显存可能上升，OOM 时停下回报。
+# 方案：research_reviews/drafts/dfine_param_plan_2026-10-18/plan.md
+
+__include__: ['dfine_l_weld.yml']
+
+output_dir: /home/seu/Desktop/detr/outputs/dfine_weld/P6_s42
+
+early_stop_patience: 20
+
+DFINETransformer:
+  num_queries: 500

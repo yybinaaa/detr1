@@ -5,6 +5,7 @@
 - 把 GO-LSD 写死的蒸馏温度 `T=5` 改成 `DFINECriterion.distill_temperature` 配置项，默认仍是 5。
 - 可选早停 `early_stop_patience`，默认关闭，见下方“早停（可选）”。
 - 全局最优匹配开关 `DFINECriterion.use_go_indices`，默认 True 与上游一致。D-FINE 默认把所有解码层（以及 pre_outputs、编码器辅助输出）的匈牙利匹配取并集，每层的 L1、GIoU、FGL、DDF 都在这个并集上算；设为 False 时各层改用自己的匹配，VFL 本来就用各层自己的匹配，不受影响。
+- 加载 COCO 预训练权重时，`decoder.up`、`decoder.reg_scale` 这两个冻结参数保留配置里的值，不被预训练值覆盖。两者相同时（P8 以外的所有实验）行为不变。
 
 ## 实验矩阵
 
@@ -20,6 +21,16 @@
 | G5 | `configs/dfine_l_weld_e60_golsd_t10.yml` | 同 G1，蒸馏温度从 5 加到 10（老师分布更平滑） |
 | M1 | `configs/dfine_l_weld_no_go_no_golsd.yml` | 同 D2，关掉全局最优匹配（`use_go_indices: False`），20 轮早停；M1 对 D2 即全局匹配的贡献 |
 | M2 | `configs/dfine_l_weld_no_go.yml` | 同 D1，关掉全局最优匹配，20 轮早停；与 D1、D2、M1 组成“全局匹配 × 自蒸馏”的 2×2 消融 |
+| P1 | `configs/dfine_l_weld_p1_lr_half.yml` | 同 D1，学习率减半：1e-4 → 5e-5，骨干 1e-5 → 5e-6，20 轮早停 |
+| P2 | `configs/dfine_l_weld_p2_wd5e-4.yml` | 同 D1，权重衰减 1e-4 → 5e-4，20 轮早停 |
+| P3 | `configs/dfine_l_weld_p3_enc_dropout.yml` | 同 D1，编码器 dropout 0 → 0.1，20 轮早停 |
+| P4 | `configs/dfine_l_weld_p4_vfl2.yml` | 同 D1，`loss_vfl` 1 → 2，20 轮早停 |
+| P5 | `configs/dfine_l_weld_p5_cost_class4.yml` | 同 D1，匹配的分类代价 `cost_class` 2 → 4，20 轮早停 |
+| P6 | `configs/dfine_l_weld_p6_queries500.yml` | 同 D1，`num_queries` 300 → 500，20 轮早停 |
+| P7 | `configs/dfine_l_weld_p7_denoising200.yml` | 同 D1，`num_denoising` 100 → 200，20 轮早停 |
+| P8 | `configs/dfine_l_weld_p8_reg_scale8.yml` | 同 D1，`reg_scale` 4 → 8，20 轮早停 |
+| P9 | `configs/dfine_l_weld_p9_fgl03.yml` | 同 D1，`loss_fgl` 0.15 → 0.3，20 轮早停 |
+| P10 | `configs/dfine_l_weld_p10_no_zoomout.yml` | 同 D1，去掉 RandomZoomOut，20 轮早停 |
 
 对照基线是 `rtdetr_vs_yolo26` 的 A6（RT-DETR-R50 + 官方增强）。A6 seed 42 统一评估：last 0.4872、best 0.4971 mAP50-95；三种子 last 均值 49.36±0.63（`results/detr_vs_yolo26_final_report_2026-10-09/REPORT.md`）。
 

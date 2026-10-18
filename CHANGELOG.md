@@ -6,6 +6,11 @@
 
 ## [Unreleased]
 
+### 2026-10-18 — D-FINE 第三轮：P1–P10 单变量参数实验
+
+- 新增十组实验，都以 D1（含 GO-LSD）为基线，只改一个参数，120 轮加 20 轮早停，seed 42，按 best 与 D1、A6 比较。P1–P3 针对第 35 轮后的过拟合（学习率减半、权重衰减 5e-4、编码器 dropout 0.1）；P4、P5 针对“有框但分数低”的漏检（`loss_vfl` 2、匹配分类代价 4）；P6、P7、P10 针对密集小目标（500 个查询、200 个去噪样本、去掉 RandomZoomOut）；P8、P9 调 FDR 定位（`reg_scale` 8、`loss_fgl` 0.3）。方案见 `research_reviews/drafts/dfine_param_plan_2026-10-18/plan.md`。
+- 修正：加载 COCO 预训练权重时，冻结参数 `reg_scale` 会被预训练值 4 覆盖，配置里改 `reg_scale` 原本不生效。现在保留配置值；其余实验的配置值与预训练值相同，不受影响。
+
 ### 2026-10-18 — D-FINE 全局最优匹配消融：M1、M2
 
 - D-FINE 的两个设计里，GO-LSD 自蒸馏已经有 D1 对 D2 的对照，全局最优匹配（各层损失共用所有层匹配的并集）还没有单独检验过。新增开关 `DFINECriterion.use_go_indices`（默认 True，行为与上游相同），并新增两组实验：M1 = D2 关掉全局匹配，M2 = D1 关掉全局匹配。D1、D2、M1、M2 组成“全局匹配 × 自蒸馏”的 2×2 消融。
