@@ -1,0 +1,74 @@
+{
+  "passed": true,
+  "code_commit": "45f39fdc5d0f8053743622d1fe6e6eced969982f",
+  "protected_files": 4616,
+  "published_files": 1157,
+  "execution_source_files": 376,
+  "criterion_runtime": {
+    "G3": {
+      "class": "DFINECriterion",
+      "loss_ddf": 0.5,
+      "distill_temperature": 5,
+      "weight_dict": {
+        "loss_vfl": 1,
+        "loss_bbox": 5,
+        "loss_giou": 2,
+        "loss_fgl": 0.15,
+        "loss_ddf": 0.5
+      },
+      "file": "/tmp/detr1_issue_diag3/repos/d_fine/src/zoo/dfine/dfine_criterion.py",
+      "sha256": "b15a2914efc97a8e3195634618b234ad874ba5d11ad21e0914a6d80a54713fcf"
+    },
+    "G4": {
+      "class": "DFINECriterion",
+      "loss_ddf": 1.5,
+      "distill_temperature": 2,
+      "weight_dict": {
+        "loss_vfl": 1,
+        "loss_bbox": 5,
+        "loss_giou": 2,
+        "loss_fgl": 0.15,
+        "loss_ddf": 1.5
+      },
+      "file": "/tmp/detr1_issue_diag3/repos/d_fine/src/zoo/dfine/dfine_criterion.py",
+      "sha256": "b15a2914efc97a8e3195634618b234ad874ba5d11ad21e0914a6d80a54713fcf"
+    },
+    "G5": {
+      "class": "DFINECriterion",
+      "loss_ddf": 1.5,
+      "distill_temperature": 10,
+      "weight_dict": {
+        "loss_vfl": 1,
+        "loss_bbox": 5,
+        "loss_giou": 2,
+        "loss_fgl": 0.15,
+        "loss_ddf": 1.5
+      },
+      "file": "/tmp/detr1_issue_diag3/repos/d_fine/src/zoo/dfine/dfine_criterion.py",
+      "sha256": "b15a2914efc97a8e3195634618b234ad874ba5d11ad21e0914a6d80a54713fcf"
+    }
+  },
+  "default_temperature_regression": {
+    "passed": true,
+    "method": "AST equivalence to PR43 after reverting only the new temperature parameter/storage/fallback; docstrings excluded",
+    "default_temperature": 5,
+    "formula_unchanged": true,
+    "previous_source_commit": "61bfce6aa25fdf56729fc4baae449a8144ff7b88"
+  },
+  "four_environments_unchanged": true,
+  "frozen_train_images": 1865,
+  "frozen_val_images": 349,
+  "elapsed_seconds": 219.4794692993164,
+  "auxiliary_check_correction": {
+    "original_logs": [
+      "preflight.log",
+      "preflight_attempt2.log"
+    ],
+    "original_scripts": [
+      "preflight_attempt1.py",
+      "preflight_attempt2.py"
+    ],
+    "reason": "YAMLConfig shared registry retains an explicitly constructed temperature in both criterion and resolved YAML; parse each configuration in a fresh interpreter, matching independent training processes",
+    "experiment_source_or_recipe_changed": false
+  }
+}
