@@ -1,0 +1,22 @@
+# P1：同 D1（120 轮，含 GO-LSD），只改一处：学习率减半（1e-4 → 5e-5，骨干 1e-5 → 5e-6）。20 轮早停，与 D1 按 best 比较。
+# 官方 2.5e-4 @ batch 32 线性缩放到 batch 6 约为 4.7e-5；D-FINE 在第 32–42 轮见顶后过拟合。
+# 方案：research_reviews/drafts/dfine_param_plan_2026-10-18/plan.md
+
+__include__: ['dfine_l_weld.yml']
+
+output_dir: /home/seu/Desktop/detr/outputs/dfine_weld/P1_s42
+
+early_stop_patience: 20
+
+optimizer:
+  type: AdamW
+  params:
+    -
+      params: '^(?=.*backbone)(?!.*norm).*$'
+      lr: 0.000005
+    -
+      params: '^(?=.*(?:encoder|decoder))(?=.*(?:norm|bn|bias)).*$'
+      weight_decay: 0.
+  lr: 0.00005
+  betas: [0.9, 0.999]
+  weight_decay: 0.0001

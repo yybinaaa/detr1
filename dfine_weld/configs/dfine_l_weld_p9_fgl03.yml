@@ -1,0 +1,12 @@
+# P9：同 D1（120 轮，含 GO-LSD），只改一处：FGL 损失 loss_fgl 0.15 → 0.3。20 轮早停，与 D1 按 best 比较。
+# 加强细粒度定位监督。
+# 方案：research_reviews/drafts/dfine_param_plan_2026-10-18/plan.md
+
+__include__: ['dfine_l_weld.yml']
+
+output_dir: /home/seu/Desktop/detr/outputs/dfine_weld/P9_s42
+
+early_stop_patience: 20
+
+DFINECriterion:
+  weight_dict: {loss_vfl: 1, loss_bbox: 5, loss_giou: 2, loss_fgl: 0.3, loss_ddf: 1.5}

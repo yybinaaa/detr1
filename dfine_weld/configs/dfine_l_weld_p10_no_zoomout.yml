@@ -1,0 +1,28 @@
+# P10：同 D1（120 轮，含 GO-LSD），只改一处：去掉 RandomZoomOut。20 轮早停，与 D1 按 best 比较。
+# ZoomOut 把本来就小于 8 px 的气孔缩得更小；D-FINE 对这档气孔召回 21%，A6 约 27%。
+# 方案：research_reviews/drafts/dfine_param_plan_2026-10-18/plan.md
+
+__include__: ['dfine_l_weld.yml']
+
+output_dir: /home/seu/Desktop/detr/outputs/dfine_weld/P10_s42
+
+early_stop_patience: 20
+
+train_dataloader:
+  dataset:
+    transforms:
+      ops:
+        # 与 D1 相同，只删去 RandomZoomOut
+        - {type: Resize, size: 1279, max_size: 1280}
+        - {type: RandomPhotometricDistort, p: 0.5}
+        - {type: RandomIoUCrop, p: 0.8}
+        - {type: SanitizeBoundingBoxes, min_size: 1}
+        - {type: RandomHorizontalFlip}
+        - {type: Resize, size: [1280, 1280], }
+        - {type: SanitizeBoundingBoxes, min_size: 1}
+        - {type: ConvertPILImage, dtype: 'float32', scale: True}
+        - {type: ConvertBoxes, fmt: 'cxcywh', normalize: True}
+      policy:
+        name: stop_epoch
+        epoch: 100000000
+        ops: ['RandomPhotometricDistort', 'RandomIoUCrop']

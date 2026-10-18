@@ -6,6 +6,11 @@
 
 ## [Unreleased]
 
+### 2026-10-18 — D-FINE 第三轮：P1–P10 单变量参数实验
+
+- 新增十组实验，都以 D1（含 GO-LSD）为基线，只改一个参数，120 轮加 20 轮早停，seed 42，按 best 与 D1、A6 比较。P1–P3 针对第 35 轮后的过拟合（学习率减半、权重衰减 5e-4、编码器 dropout 0.1）；P4、P5 针对“有框但分数低”的漏检（`loss_vfl` 2、匹配分类代价 4）；P6、P7、P10 针对密集小目标（500 个查询、200 个去噪样本、去掉 RandomZoomOut）；P8、P9 调 FDR 定位（`reg_scale` 8、`loss_fgl` 0.3）。方案见 `research_reviews/drafts/dfine_param_plan_2026-10-18/plan.md`。
+- 修正：加载 COCO 预训练权重时，冻结参数 `reg_scale` 会被预训练值 4 覆盖，配置里改 `reg_scale` 原本不生效。现在保留配置值；其余实验的配置值与预训练值相同，不受影响。
+
 ### 2026-10-18 — D-FINE 新增 G6：120 轮配方上加大 GO-LSD
 
 - 新增 G6：与 D1 完全相同（120 轮，训练协议对齐 A6），只把 `loss_ddf` 从 1.5 加到 3.0。G2（60 轮、`loss_ddf` 3.0）的 last 比 D1 高 0.82，但 best 只高 0.14；G6 检验这一差异是否来自蒸馏权重。

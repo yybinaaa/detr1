@@ -1,0 +1,12 @@
+# P8：同 D1（120 轮，含 GO-LSD），只改一处：FDR 尺度 reg_scale 4 → 8。20 轮早停，与 D1 按 best 比较。
+# 官方 D-FINE-X 用 8；边界分布在框边附近分得更细。
+# 方案：research_reviews/drafts/dfine_param_plan_2026-10-18/plan.md
+
+__include__: ['dfine_l_weld.yml']
+
+output_dir: /home/seu/Desktop/detr/outputs/dfine_weld/P8_s42
+
+early_stop_patience: 20
+
+DFINETransformer:
+  reg_scale: 8
