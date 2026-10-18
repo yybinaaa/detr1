@@ -18,6 +18,7 @@
 | G3 | `configs/dfine_l_weld_e60_golsd_w05.yml` | 同 G1，`loss_ddf` 降到 0.5；与 D3、G1、G2 一起看蒸馏权重的趋势 |
 | G4 | `configs/dfine_l_weld_e60_golsd_t2.yml` | 同 G1，蒸馏温度从 5 降到 2（老师分布更尖锐） |
 | G5 | `configs/dfine_l_weld_e60_golsd_t10.yml` | 同 G1，蒸馏温度从 5 加到 10（老师分布更平滑） |
+| G6 | `configs/dfine_l_weld_golsd_w3.yml` | 同 D1（120 轮，协议对齐 A6），`loss_ddf` 加到 3.0，20 轮早停；与 D1 只差蒸馏权重，按 best 比较 |
 | M1 | `configs/dfine_l_weld_no_go_no_golsd.yml` | 同 D2，关掉全局最优匹配（`use_go_indices: False`），20 轮早停；M1 对 D2 即全局匹配的贡献 |
 | M2 | `configs/dfine_l_weld_no_go.yml` | 同 D1，关掉全局最优匹配，20 轮早停；与 D1、D2、M1 组成“全局匹配 × 自蒸馏”的 2×2 消融 |
 

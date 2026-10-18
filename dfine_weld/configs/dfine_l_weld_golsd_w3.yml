@@ -1,0 +1,12 @@
+# G6：与 D1 完全相同（120 轮，训练协议对齐 A6），只把 GO-LSD 自蒸馏权重 loss_ddf 从 1.5 加到 3.0。
+# 检验加大蒸馏权重在 120 轮配方上是否有用。开 20 轮早停（需要 early_stop_patience 补丁，见 upstream_patches/d_fine.patch），
+# 所以与 D1 按 best 配对；last 是停止那一轮的权重，不能再用来检验 G2 相对 D1 的 last 优势。
+
+__include__: ['dfine_l_weld.yml']
+
+output_dir: /home/seu/Desktop/detr/outputs/dfine_weld/G6_s42
+
+DFINECriterion:
+  weight_dict: {loss_vfl: 1, loss_bbox: 5, loss_giou: 2, loss_fgl: 0.15, loss_ddf: 3.0}
+
+early_stop_patience: 20
