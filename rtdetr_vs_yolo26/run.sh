@@ -11,6 +11,7 @@
 #   compare-cases --pred NAME=PRED.json --pred NAME=PRED.json [--output DIR]   (side-by-side failure cases)
 #   iou-breakdown --pred GROUP/NAME=PRED.json|EXP:SEED ... [--output DIR]   (per-IoU AP, five-class, weld/undercut)
 #   error-breakdown --pred GROUP/NAME=PRED.json|EXP:SEED ... [--weights best|last] [--output DIR]   (miss/false-alarm causes, missed-box tiles)
+#   score-ranking --pred GROUP/NAME=PRED.json|EXP:SEED ... [--weights best|last] [--classes ...] [--output DIR]   (TP vs FP score ranking, AP50 per FP kind)
 #   stage-timing <EXP> --seed N --backend tensorrt|onnxruntime [--precision ...]   (read/decode/pre/infer/post)
 #   fp32-gap <EXP> --seed N [--variants ...]   (ORT FP32 vs PyTorch: TF32, CPU, box-level diff)
 #   legacy --exp A1|A3 --source <old run dir>   (section 7 dry run with the old weights)
@@ -172,6 +173,12 @@ case "$cmd" in
     detr error_breakdown.py --output "$out" "$@"
     autogit publish --dest "results/rtdetr_vs_yolo26_errors_$(date +%F)" --source "$out" \
       --message "exp(results): 归档误差分解、数据统计与漏检拼图" ;;
+  score-ranking)
+    out="$(rundir outputroot)/summary/score_ranking"; prev=""
+    for arg in "$@"; do [ "$prev" = --output ] && out="$(rundir resolve "$arg")"; prev="$arg"; done
+    detr score_ranking.py --output "$out" "$@"
+    autogit publish --dest "results/rtdetr_vs_yolo26_ranking_$(date +%F)" --source "$out" \
+      --message "exp(results): 归档检对框与误检的分数排序" ;;
   stage-timing|fp32-gap)
     exp="$1"; shift
     if [ "$cmd" = stage-timing ]; then quant quant/stage_timing.py --exp "$exp" "$@"
