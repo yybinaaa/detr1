@@ -6,6 +6,11 @@
 
 ## [Unreleased]
 
+### 2026-10-18 — 新增分数排序诊断 `score-ranking`
+
+- `bash rtdetr_vs_yolo26/run.sh score-ranking` 不设阈值，用与 AP50 相同的 COCO 匹配比较每类检对框与误检的分数排序：TP–FP AUC（与分数标定无关）、召回 0.2–0.8 处的精确率、各类误检排在检对框前面的个数和去掉后的 AP50，并逐 GT 写出排名 `gt_ranks.csv`，便于两个模型在同一批框上配对比较。
+- 用于回答 #57 留下的问题：D-FINE 飞溅 AP50 比 A6 低，是不是因为位置对的框分数排在误检后面。只读已有预测，只用 CPU，不影响任何已有指标。
+
 ### 2026-10-18 — 核对 G5_s42 归档并完成交接
 
 - 原纸面归档核对脚本 inspect 状态为complete、errors/warnings为空；更新全局catalog，提交正式比较CSV、完整性审计、源码/权重来源与issue #51交接。

@@ -128,6 +128,9 @@ bash rtdetr_vs_yolo26/run.sh iou-breakdown --pred R50/s42=A6:42 --pred R50/s43=A
 # 误差分解：每类 GT 去向（检对/分数低于阈值/被大框合并/框不准/错类/完全没框）、误检来源、按大小的召回、
 # 训练/验证集的尺寸统计，以及气孔、飞溅、夹渣漏检框的拼图和清单 missed_boxes.csv；EXP:SEED 默认取 best 预测；只用 CPU
 bash rtdetr_vs_yolo26/run.sh error-breakdown --pred R50/s42=A6:42 --pred R50/s43=A6:43 --pred R50/s44=A6:44
+# 分数排序：不设阈值，按 AP50 的 COCO 匹配比较每类检对框与误检的排序（TP–FP AUC、各召回下的精确率、
+# 去掉每类误检后的 AP50），并逐 GT 写出排名，供不同模型在同一批框上配对比较；EXP:SEED 默认取 best 预测；只用 CPU
+bash rtdetr_vs_yolo26/run.sh score-ranking --pred R50/s42=A6:42 --pred R50/s43=A6:43 --pred R50/s44=A6:44
 # 推理分辨率探测（只限 RT-DETR）：已训练权重直接在其他方形输入尺寸下推理并统一评估，不重训；
 # 输出 eval/<weights>_s<size>_predictions.json 与 _metrics.json，不覆盖训练尺寸的结果；--size 1280 用于核对，应与原结果一致
 bash rtdetr_vs_yolo26/run.sh evaluate A6 --seed 42 --weights best --size 1600
