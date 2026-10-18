@@ -1,0 +1,13 @@
+# M2：同 D1（120 轮、GO-LSD loss_ddf 1.5），只关掉全局最优匹配（GO matching）：各层的 L1、GIoU、FGL、DDF
+# 损失改用本层自己的匈牙利匹配。与 D1、D2、M1 组成“全局匹配 × 自蒸馏”的 2×2 消融。
+# 开关 use_go_indices 由 upstream_patches/d_fine.patch 加入，默认 True 与上游一致。
+# 早停 20 轮：best 不受影响，可以与 D1 的 best 配对比较；last 是停止那一轮的权重。
+
+__include__: ['dfine_l_weld.yml']
+
+output_dir: /home/seu/Desktop/detr/outputs/dfine_weld/M2_s42
+
+DFINECriterion:
+  use_go_indices: False
+
+early_stop_patience: 20
