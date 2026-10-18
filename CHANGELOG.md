@@ -6,6 +6,11 @@
 
 ## [Unreleased]
 
+### 2026-10-18 — 归档 G3_s42 训练与评估结果
+
+- 按 issue #49 完成60轮、独立COCO初始化及best/last正式评估，三阶段RC0且验收通过；完整性审计通过。
+- 定向归档允许的小型结果与截断console；未纳入权重、原始预测、数据、环境或旧任务提交。实际执行版本与实验源码版本见execution.json。
+
 ### 2026-10-18 — D-FINE 第三轮：P1–P10 单变量参数实验
 
 - 新增十组实验，都以 D1（含 GO-LSD）为基线，只改一个参数，120 轮加 20 轮早停，seed 42，按 best 与 D1、A6 比较。P1–P3 针对第 35 轮后的过拟合（学习率减半、权重衰减 5e-4、编码器 dropout 0.1）；P4、P5 针对“有框但分数低”的漏检（`loss_vfl` 2、匹配分类代价 4）；P6、P7、P10 针对密集小目标（500 个查询、200 个去噪样本、去掉 RandomZoomOut）；P8、P9 调 FDR 定位（`reg_scale` 8、`loss_fgl` 0.3）。方案见 `research_reviews/drafts/dfine_param_plan_2026-10-18/plan.md`。
