@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""从 #57 归档派生 review.md 用到的表：逐 IoU AP 对 A6 三种子、同阈值下的 GT 去向、候选覆盖率、低分漏检的分数分布。
+"""从 #57 归档派生 review.md 用到的表：逐 IoU AP 对 A6 三种子、同阈值下的 GT 去向、候选覆盖率、低分漏检的分数分布、飞溅漏检的逐 GT 配对。
 
 只读 results/dfine_weld_errors_2026-10-18/，不改归档：
   python3 research_reviews/drafts/dfine_errors_57/derive.py
@@ -73,7 +73,39 @@ def low_score_scores():
             print(f'| {g} | {c} | {len(s)} | {st.median(s):.3f} | {100 * sum(v >= 0.3 for v in s) / len(s):.1f}% |')
 
 
+def spatter_pairing():
+    """missed_boxes.csv 只含每组第一个运行，飞溅只能在 D2/s42（阈值 0.55）与 R50/s42（0.50）之间逐 GT 配对。"""
+    rows = [r for r in csv.DictReader(open(BASE / 'error_breakdown/missed_boxes.csv')) if r['class'] == 'spatter']
+    miss = {}
+    for r in rows:
+        miss.setdefault((r['image_id'], r['bbox']), {})[r['run']] = r
+    d2, a6 = 'D2/s42', 'R50/s42'
+    sets = [('D2 漏、A6 s42 检对', d2, [g for g in miss if d2 in miss[g] and a6 not in miss[g]]),
+            ('A6 s42 漏、D2 检对', a6, [g for g in miss if a6 in miss[g] and d2 not in miss[g]]),
+            ('两者都漏（D2 视角）', d2, [g for g in miss if d2 in miss[g] and a6 in miss[g]])]
+    print('\n## 飞溅漏检逐 GT 配对（D2/s42 对 R50/s42）')
+    print('| 集合 | GT 数 | 漏检类型 | 最高同类分数中位数 | 分数在 0.50–0.55 | 1280 下大小中位数 |')
+    print('|---|---|---|---|---|---|')
+    for label, run, gts in sets:
+        kinds = {}
+        for g in gts:
+            kinds[miss[g][run]['kind']] = kinds.get(miss[g][run]['kind'], 0) + 1
+        sc = [float(miss[g][run]['best_same_class_score']) for g in gts if miss[g][run]['best_same_class_score']]
+        sz = [float(miss[g][run]['size_1280']) for g in gts]
+        print(f'| {label} | {len(gts)} | {", ".join(f"{k} {v}" for k, v in sorted(kinds.items()))} | '
+              f'{st.median(sc):.2f} | {sum(0.50 <= v < 0.55 for v in sc)} | {st.median(sz):.1f} |')
+    runs = json.load(open(BASE / 'error_breakdown/error_breakdown.json'))['runs']
+    print('\n## 飞溅“被大框合并”计数（同类预测框覆盖 GT ≥ 70% 且面积 ≥ 2 倍 GT；预测侧为覆盖两个以上 GT 的框）')
+    print('| 运行 | 阈值 | GT grouped | 预测 grouped |')
+    print('|---|---|---|---|')
+    for name, r in runs.items():
+        gt = sum(v.get('grouped', 0) for v in r['counts']['gt']['spatter'].values())
+        det = sum(v.get('grouped', 0) for v in r['counts']['det']['spatter'].values())
+        print(f'| {name} | {r["threshold"]:.2f} | {gt} | {det} |')
+
+
 if __name__ == '__main__':
     per_iou()
     outcomes()
     low_score_scores()
+    spatter_pairing()
