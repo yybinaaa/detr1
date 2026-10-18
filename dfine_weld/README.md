@@ -14,7 +14,7 @@
 | G3 | `configs/dfine_l_weld_e60_golsd_w05.yml` | 同 G1，`loss_ddf` 降到 0.5；与 D3、G1、G2 一起看蒸馏权重的趋势 |
 | G4 | `configs/dfine_l_weld_e60_golsd_t2.yml` | 同 G1，蒸馏温度从 5 降到 2（老师分布更尖锐） |
 | G5 | `configs/dfine_l_weld_e60_golsd_t10.yml` | 同 G1，蒸馏温度从 5 加到 10（老师分布更平滑） |
-| G6 | `configs/dfine_l_weld_golsd_w3.yml` | 同 D1（120 轮，协议对齐 A6），`loss_ddf` 加到 3.0；与 D1 只差蒸馏权重 |
+| G6 | `configs/dfine_l_weld_golsd_w3.yml` | 同 D1（120 轮，协议对齐 A6），`loss_ddf` 加到 3.0，20 轮早停；与 D1 只差蒸馏权重，按 best 比较 |
 
 对照基线是 `rtdetr_vs_yolo26` 的 A6（RT-DETR-R50 + 官方增强）。A6 seed 42 统一评估：last 0.4872、best 0.4971 mAP50-95；三种子 last 均值 49.36±0.63（`results/detr_vs_yolo26_final_report_2026-10-09/REPORT.md`）。
 
