@@ -6,6 +6,11 @@
 
 ## [Unreleased]
 
+### 2026-10-18 — 归档 G4_s42 训练与评估结果
+
+- 按 issue #50 完成60轮、独立COCO初始化及best/last正式评估，三阶段RC0且验收通过；完整性审计通过。
+- 定向归档允许的小型结果与截断console；未纳入权重、原始预测、数据、环境或旧任务提交。实际执行版本与实验源码版本见execution.json。
+
 ### 2026-10-18 — 核对 G3_s42 归档并完成交接
 
 - 原纸面归档核对脚本 inspect 状态为complete、errors/warnings为空；更新全局catalog，提交正式比较CSV、完整性审计、源码/权重来源与issue #49交接。
