@@ -66,7 +66,9 @@ def main():
     ck_path = {'last': run / 'last.pth', 'best': run / 'best_stg1.pth'}.get(a.weights, Path(a.weights))
     ck = torch.load(ck_path, map_location='cpu', weights_only=False)
     epoch = int(ck['last_epoch']) + 1
-    if a.weights == 'last' and epoch != int(cfg.epochs) and not a.allow_incomplete:
+    stopped = run / 'early_stop.json'
+    stopped_epoch = json.loads(stopped.read_text())['stopped_epoch'] if stopped.is_file() else None
+    if a.weights == 'last' and epoch not in (int(cfg.epochs), stopped_epoch) and not a.allow_incomplete:
         raise SystemExit(f'{ck_path} is epoch {epoch}, run planned {cfg.epochs} epochs')
     if 'ema' not in ck:
         raise SystemExit(f'{ck_path} has no EMA state')

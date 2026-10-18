@@ -1,32 +1,91 @@
+diff --git a/src/solver/det_solver.py b/src/solver/det_solver.py
+index 96b9376..28e246c 100644
+--- a/src/solver/det_solver.py
++++ b/src/solver/det_solver.py
+@@ -59,6 +59,20 @@ class DetSolver(BaseSolver):
+                 print(f"best_stat: {best_stat}")
+ 
+         best_stat_print = best_stat.copy()
++
++        # Optional early stopping: stop after `early_stop_patience` epochs without a new best
++        # validation AP50:95 (ties do not count as improvement). 0 or unset keeps the full schedule.
++        early_stop_patience = int(args.yaml_cfg.get("early_stop_patience") or 0)
++        es_best, es_best_epoch = float("-inf"), -1
++        log_path = self.output_dir / "log.txt" if self.output_dir else None
++        if early_stop_patience and log_path is not None and log_path.is_file():
++            # resumed run: recover the best epoch from the epochs logged before the interruption
++            for line in log_path.read_text().splitlines():
++                if line.strip():
++                    row = json.loads(line)
++                    if row["test_coco_eval_bbox"][0] > es_best:
++                        es_best, es_best_epoch = row["test_coco_eval_bbox"][0], row["epoch"]
++
+         start_time = time.time()
+         start_epoch = self.last_epoch + 1
+         for epoch in range(start_epoch, args.epochs):
+@@ -201,6 +215,29 @@ class DetSolver(BaseSolver):
+                                 self.output_dir / "eval" / name,
+                             )
+ 
++            if early_stop_patience:
++                ap = test_stats["coco_eval_bbox"][0]
++                if ap > es_best:
++                    es_best, es_best_epoch = ap, epoch
++                elif epoch - es_best_epoch >= early_stop_patience:
++                    print(
++                        f"Early stopping at epoch {epoch}: no new best AP for "
++                        f"{early_stop_patience} epochs (best {es_best:.4f} at epoch {es_best_epoch})"
++                    )
++                    if self.output_dir and dist_utils.is_main_process():
++                        (self.output_dir / "early_stop.json").write_text(
++                            json.dumps(
++                                {
++                                    "patience": early_stop_patience,
++                                    "stopped_epoch": epoch + 1,
++                                    "best_epoch": es_best_epoch + 1,
++                                    "best_ap": es_best,
++                                    "planned_epochs": args.epochs,
++                                }
++                            )
++                        )
++                    break
++
+         total_time = time.time() - start_time
+         total_time_str = str(datetime.timedelta(seconds=int(total_time)))
+         print("Training time {}".format(total_time_str))
 diff --git a/src/zoo/dfine/dfine_criterion.py b/src/zoo/dfine/dfine_criterion.py
-index 954d42b..7f5e1e4 100644
+index 954d42b..4ab0cf8 100644
 --- a/src/zoo/dfine/dfine_criterion.py
 +++ b/src/zoo/dfine/dfine_criterion.py
-@@ -42,6 +42,7 @@ class DFINECriterion(nn.Module):
+@@ -42,6 +42,8 @@ class DFINECriterion(nn.Module):
          reg_max=32,
          boxes_weight_format=None,
          share_matched_indices=False,
 +        distill_temperature=5,
++        use_go_indices=True,
      ):
          """Create the criterion.
          Parameters:
-@@ -51,6 +52,7 @@ class DFINECriterion(nn.Module):
+@@ -51,6 +53,9 @@ class DFINECriterion(nn.Module):
              num_classes: number of object categories, omitting the special no-object category.
              reg_max (int): Max number of the discrete bins in D-FINE.
              boxes_weight_format: format for boxes weight (iou, ).
 +            distill_temperature: softmax temperature of the DDF (GO-LSD) loss.
++            use_go_indices: compute the box and local losses of every layer on the union of the
++                matchings of all layers (GO-LSD default); False uses each layer's own matching.
          """
          super().__init__()
          self.num_classes = num_classes
-@@ -65,6 +67,7 @@ class DFINECriterion(nn.Module):
+@@ -65,6 +70,8 @@ class DFINECriterion(nn.Module):
          self.own_targets, self.own_targets_dn = None, None
          self.reg_max = reg_max
          self.num_pos, self.num_neg = None, None
 +        self.distill_temperature = distill_temperature
++        self.use_go_indices = use_go_indices
  
      def loss_labels_focal(self, outputs, targets, indices, num_boxes):
          assert "pred_logits" in outputs
-@@ -136,9 +139,11 @@ class DFINECriterion(nn.Module):
+@@ -136,9 +143,11 @@ class DFINECriterion(nn.Module):
  
          return losses
  
@@ -39,3 +98,59 @@ index 954d42b..7f5e1e4 100644
  
          losses = {}
          if "pred_corners" in outputs:
+@@ -156,7 +165,7 @@ class DFINECriterion(nn.Module):
+                         outputs["reg_scale"],
+                         outputs["up"],
+                     )
+-                if self.fgl_targets is None and "is_dn" not in outputs:
++                if (self.fgl_targets is None or not self.use_go_indices) and "is_dn" not in outputs:
+                     self.fgl_targets = bbox2distance(
+                         ref_points,
+                         box_cxcywh_to_xyxy(target_boxes),
+@@ -326,10 +335,11 @@ class DFINECriterion(nn.Module):
+         num_boxes = torch.clamp(num_boxes / get_world_size(), min=1).item()
+ 
+         # Compute all the requested losses
++        go = self.use_go_indices
+         losses = {}
+         for loss in self.losses:
+-            indices_in = indices_go if loss in ["boxes", "local"] else indices
+-            num_boxes_in = num_boxes_go if loss in ["boxes", "local"] else num_boxes
++            indices_in = indices_go if go and loss in ["boxes", "local"] else indices
++            num_boxes_in = num_boxes_go if go and loss in ["boxes", "local"] else num_boxes
+             meta = self.get_loss_meta_info(loss, outputs, targets, indices_in)
+             l_dict = self.get_loss(loss, outputs, targets, indices_in, num_boxes_in, **meta)
+             l_dict = {k: l_dict[k] * self.weight_dict[k] for k in l_dict if k in self.weight_dict}
+@@ -340,8 +350,8 @@ class DFINECriterion(nn.Module):
+             for i, aux_outputs in enumerate(outputs["aux_outputs"]):
+                 aux_outputs["up"], aux_outputs["reg_scale"] = outputs["up"], outputs["reg_scale"]
+                 for loss in self.losses:
+-                    indices_in = indices_go if loss in ["boxes", "local"] else cached_indices[i]
+-                    num_boxes_in = num_boxes_go if loss in ["boxes", "local"] else num_boxes
++                    indices_in = indices_go if go and loss in ["boxes", "local"] else cached_indices[i]
++                    num_boxes_in = num_boxes_go if go and loss in ["boxes", "local"] else num_boxes
+                     meta = self.get_loss_meta_info(loss, aux_outputs, targets, indices_in)
+                     l_dict = self.get_loss(
+                         loss, aux_outputs, targets, indices_in, num_boxes_in, **meta
+@@ -357,8 +367,8 @@ class DFINECriterion(nn.Module):
+         if "pre_outputs" in outputs:
+             aux_outputs = outputs["pre_outputs"]
+             for loss in self.losses:
+-                indices_in = indices_go if loss in ["boxes", "local"] else cached_indices[-1]
+-                num_boxes_in = num_boxes_go if loss in ["boxes", "local"] else num_boxes
++                indices_in = indices_go if go and loss in ["boxes", "local"] else cached_indices[-1]
++                num_boxes_in = num_boxes_go if go and loss in ["boxes", "local"] else num_boxes
+                 meta = self.get_loss_meta_info(loss, aux_outputs, targets, indices_in)
+                 l_dict = self.get_loss(loss, aux_outputs, targets, indices_in, num_boxes_in, **meta)
+ 
+@@ -383,8 +393,8 @@ class DFINECriterion(nn.Module):
+ 
+             for i, aux_outputs in enumerate(outputs["enc_aux_outputs"]):
+                 for loss in self.losses:
+-                    indices_in = indices_go if loss == "boxes" else cached_indices_enc[i]
+-                    num_boxes_in = num_boxes_go if loss == "boxes" else num_boxes
++                    indices_in = indices_go if go and loss == "boxes" else cached_indices_enc[i]
++                    num_boxes_in = num_boxes_go if go and loss == "boxes" else num_boxes
+                     meta = self.get_loss_meta_info(loss, aux_outputs, enc_targets, indices_in)
+                     l_dict = self.get_loss(
+                         loss, aux_outputs, enc_targets, indices_in, num_boxes_in, **meta
