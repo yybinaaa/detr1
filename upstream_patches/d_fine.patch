@@ -1,3 +1,58 @@
+diff --git a/src/solver/det_solver.py b/src/solver/det_solver.py
+index 96b9376..28e246c 100644
+--- a/src/solver/det_solver.py
++++ b/src/solver/det_solver.py
+@@ -59,6 +59,20 @@ class DetSolver(BaseSolver):
+                 print(f"best_stat: {best_stat}")
+ 
+         best_stat_print = best_stat.copy()
++
++        # Optional early stopping: stop after `early_stop_patience` epochs without a new best
++        # validation AP50:95 (ties do not count as improvement). 0 or unset keeps the full schedule.
++        early_stop_patience = int(args.yaml_cfg.get("early_stop_patience") or 0)
++        es_best, es_best_epoch = float("-inf"), -1
++        log_path = self.output_dir / "log.txt" if self.output_dir else None
++        if early_stop_patience and log_path is not None and log_path.is_file():
++            # resumed run: recover the best epoch from the epochs logged before the interruption
++            for line in log_path.read_text().splitlines():
++                if line.strip():
++                    row = json.loads(line)
++                    if row["test_coco_eval_bbox"][0] > es_best:
++                        es_best, es_best_epoch = row["test_coco_eval_bbox"][0], row["epoch"]
++
+         start_time = time.time()
+         start_epoch = self.last_epoch + 1
+         for epoch in range(start_epoch, args.epochs):
+@@ -201,6 +215,29 @@ class DetSolver(BaseSolver):
+                                 self.output_dir / "eval" / name,
+                             )
+ 
++            if early_stop_patience:
++                ap = test_stats["coco_eval_bbox"][0]
++                if ap > es_best:
++                    es_best, es_best_epoch = ap, epoch
++                elif epoch - es_best_epoch >= early_stop_patience:
++                    print(
++                        f"Early stopping at epoch {epoch}: no new best AP for "
++                        f"{early_stop_patience} epochs (best {es_best:.4f} at epoch {es_best_epoch})"
++                    )
++                    if self.output_dir and dist_utils.is_main_process():
++                        (self.output_dir / "early_stop.json").write_text(
++                            json.dumps(
++                                {
++                                    "patience": early_stop_patience,
++                                    "stopped_epoch": epoch + 1,
++                                    "best_epoch": es_best_epoch + 1,
++                                    "best_ap": es_best,
++                                    "planned_epochs": args.epochs,
++                                }
++                            )
++                        )
++                    break
++
+         total_time = time.time() - start_time
+         total_time_str = str(datetime.timedelta(seconds=int(total_time)))
+         print("Training time {}".format(total_time_str))
 diff --git a/src/zoo/dfine/dfine_criterion.py b/src/zoo/dfine/dfine_criterion.py
 index 954d42b..7f5e1e4 100644
 --- a/src/zoo/dfine/dfine_criterion.py
