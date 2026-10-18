@@ -1,6 +1,10 @@
 # D-FINE 焊缝实验
 
-在六类焊缝数据上训练 D-FINE-L，并单独检验它的 GO-LSD 自蒸馏是否有用。源码快照在 `repos/d_fine/`（上游 `Peterande/D-FINE` commit `956d170`），本目录只放焊缝配置和入口。快照只有一处本地补丁 `upstream_patches/d_fine.patch`：把 GO-LSD 写死的蒸馏温度 `T=5` 改成 `DFINECriterion.distill_temperature` 配置项，默认仍是 5，D1–D3、G1–G3 的行为不变。
+在六类焊缝数据上训练 D-FINE-L，并单独检验它的 GO-LSD 自蒸馏是否有用。源码快照在 `repos/d_fine/`（上游 `Peterande/D-FINE` commit `956d170`），本目录只放焊缝配置和入口。快照的本地补丁都在 `upstream_patches/d_fine.patch`，默认设置下不改变 D1–D3、G1–G5 的行为：
+
+- 把 GO-LSD 写死的蒸馏温度 `T=5` 改成 `DFINECriterion.distill_temperature` 配置项，默认仍是 5。
+- 可选早停 `early_stop_patience`，默认关闭，见下方“早停（可选）”。
+- 全局最优匹配开关 `DFINECriterion.use_go_indices`，默认 True 与上游一致。D-FINE 默认把所有解码层（以及 pre_outputs、编码器辅助输出）的匈牙利匹配取并集，每层的 L1、GIoU、FGL、DDF 都在这个并集上算；设为 False 时各层改用自己的匹配，VFL 本来就用各层自己的匹配，不受影响。
 
 ## 实验矩阵
 
@@ -14,6 +18,8 @@
 | G3 | `configs/dfine_l_weld_e60_golsd_w05.yml` | 同 G1，`loss_ddf` 降到 0.5；与 D3、G1、G2 一起看蒸馏权重的趋势 |
 | G4 | `configs/dfine_l_weld_e60_golsd_t2.yml` | 同 G1，蒸馏温度从 5 降到 2（老师分布更尖锐） |
 | G5 | `configs/dfine_l_weld_e60_golsd_t10.yml` | 同 G1，蒸馏温度从 5 加到 10（老师分布更平滑） |
+| M1 | `configs/dfine_l_weld_no_go_no_golsd.yml` | 同 D2，关掉全局最优匹配（`use_go_indices: False`），20 轮早停；M1 对 D2 即全局匹配的贡献 |
+| M2 | `configs/dfine_l_weld_no_go.yml` | 同 D1，关掉全局最优匹配，20 轮早停；与 D1、D2、M1 组成“全局匹配 × 自蒸馏”的 2×2 消融 |
 
 对照基线是 `rtdetr_vs_yolo26` 的 A6（RT-DETR-R50 + 官方增强）。A6 seed 42 统一评估：last 0.4872、best 0.4971 mAP50-95；三种子 last 均值 49.36±0.63（`results/detr_vs_yolo26_final_report_2026-10-09/REPORT.md`）。
 
@@ -59,6 +65,7 @@ bash dfine_weld/run.sh evaluate D1 --seed 42 --weights best
 - 中断后续训：`bash dfine_weld/run.sh train D1 --seed 42 --resume`。目录里已有结果而不加 `--resume` 时拒绝运行，不会覆盖。
 - `evaluate` 用 `predict_dfine.py` 在验证集上导出原图坐标的 COCO 预测，再用 `rtdetr_vs_yolo26/unified_eval.py` 打分，口径与 A6 相同（分数阈值、每图最多 100 框、冻结划分校验）。指标写到 `eval/{last,best}_metrics.json`。
 - 训练前自动快照代码，训练和评估成功后把日志与指标归档到 `results/runs/dfine_weld/<EXP>_s<seed>/`（`scripts/autogit.py`）；权重和原始预测不进仓库。
+- **早停（可选）**：在实验配置里加 `early_stop_patience: 20`，验证 AP50:95 连续 20 轮没有创新高（持平不算）就停止训练，并在输出目录写 `early_stop.json`（停止轮次、best 轮次和 AP）。默认不早停。best 本来就按验证集逐轮选出，早停不改变 best，只省时间。但 last 会变成停止那一轮的权重，不再与 120 轮跑满的 last 可比，所以开了早停的实验以 best 为准比较。从 M1、M2 起，新实验统一用 120 轮配方加 20 轮早停。续训时会从已有的 `log.txt` 恢复 best 轮次，不会重新计数。`evaluate --weights last` 会接受早停轮次的 `last.pth`。CPU 检查：`python dfine_weld/test_early_stop.py`。
 - `train` 在 `--` 之后的参数原样传给 D-FINE 的 `train.py`（如 `-u epochs=1`），这种调试运行不归档。
 
 ## 环境

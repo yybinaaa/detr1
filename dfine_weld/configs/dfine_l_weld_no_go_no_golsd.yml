@@ -1,0 +1,13 @@
+# M1：同 D2（120 轮、去掉 GO-LSD），只关掉全局最优匹配（GO matching）：各层的 L1、GIoU、FGL 损失
+# 改用本层自己的匈牙利匹配，不再用所有层匹配的并集。M1 对 D2 的差值即全局匹配的贡献。
+# 开关 use_go_indices 由 upstream_patches/d_fine.patch 加入，默认 True 与上游一致。
+# 早停 20 轮：best 不受影响，可以与 D2 的 best 配对比较；last 是停止那一轮的权重。
+
+__include__: ['dfine_l_weld_no_golsd.yml']
+
+output_dir: /home/seu/Desktop/detr/outputs/dfine_weld/M1_s42
+
+DFINECriterion:
+  use_go_indices: False
+
+early_stop_patience: 20

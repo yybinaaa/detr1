@@ -43,6 +43,7 @@ class DFINECriterion(nn.Module):
         boxes_weight_format=None,
         share_matched_indices=False,
         distill_temperature=5,
+        use_go_indices=True,
     ):
         """Create the criterion.
         Parameters:
@@ -53,6 +54,8 @@ class DFINECriterion(nn.Module):
             reg_max (int): Max number of the discrete bins in D-FINE.
             boxes_weight_format: format for boxes weight (iou, ).
             distill_temperature: softmax temperature of the DDF (GO-LSD) loss.
+            use_go_indices: compute the box and local losses of every layer on the union of the
+                matchings of all layers (GO-LSD default); False uses each layer's own matching.
         """
         super().__init__()
         self.num_classes = num_classes
@@ -68,6 +71,7 @@ class DFINECriterion(nn.Module):
         self.reg_max = reg_max
         self.num_pos, self.num_neg = None, None
         self.distill_temperature = distill_temperature
+        self.use_go_indices = use_go_indices
 
     def loss_labels_focal(self, outputs, targets, indices, num_boxes):
         assert "pred_logits" in outputs
@@ -161,7 +165,7 @@ class DFINECriterion(nn.Module):
                         outputs["reg_scale"],
                         outputs["up"],
                     )
-                if self.fgl_targets is None and "is_dn" not in outputs:
+                if (self.fgl_targets is None or not self.use_go_indices) and "is_dn" not in outputs:
                     self.fgl_targets = bbox2distance(
                         ref_points,
                         box_cxcywh_to_xyxy(target_boxes),
@@ -331,10 +335,11 @@ class DFINECriterion(nn.Module):
         num_boxes = torch.clamp(num_boxes / get_world_size(), min=1).item()
 
         # Compute all the requested losses
+        go = self.use_go_indices
         losses = {}
         for loss in self.losses:
-            indices_in = indices_go if loss in ["boxes", "local"] else indices
-            num_boxes_in = num_boxes_go if loss in ["boxes", "local"] else num_boxes
+            indices_in = indices_go if go and loss in ["boxes", "local"] else indices
+            num_boxes_in = num_boxes_go if go and loss in ["boxes", "local"] else num_boxes
             meta = self.get_loss_meta_info(loss, outputs, targets, indices_in)
             l_dict = self.get_loss(loss, outputs, targets, indices_in, num_boxes_in, **meta)
             l_dict = {k: l_dict[k] * self.weight_dict[k] for k in l_dict if k in self.weight_dict}
@@ -345,8 +350,8 @@ class DFINECriterion(nn.Module):
             for i, aux_outputs in enumerate(outputs["aux_outputs"]):
                 aux_outputs["up"], aux_outputs["reg_scale"] = outputs["up"], outputs["reg_scale"]
                 for loss in self.losses:
-                    indices_in = indices_go if loss in ["boxes", "local"] else cached_indices[i]
-                    num_boxes_in = num_boxes_go if loss in ["boxes", "local"] else num_boxes
+                    indices_in = indices_go if go and loss in ["boxes", "local"] else cached_indices[i]
+                    num_boxes_in = num_boxes_go if go and loss in ["boxes", "local"] else num_boxes
                     meta = self.get_loss_meta_info(loss, aux_outputs, targets, indices_in)
                     l_dict = self.get_loss(
                         loss, aux_outputs, targets, indices_in, num_boxes_in, **meta
@@ -362,8 +367,8 @@ class DFINECriterion(nn.Module):
         if "pre_outputs" in outputs:
             aux_outputs = outputs["pre_outputs"]
             for loss in self.losses:
-                indices_in = indices_go if loss in ["boxes", "local"] else cached_indices[-1]
-                num_boxes_in = num_boxes_go if loss in ["boxes", "local"] else num_boxes
+                indices_in = indices_go if go and loss in ["boxes", "local"] else cached_indices[-1]
+                num_boxes_in = num_boxes_go if go and loss in ["boxes", "local"] else num_boxes
                 meta = self.get_loss_meta_info(loss, aux_outputs, targets, indices_in)
                 l_dict = self.get_loss(loss, aux_outputs, targets, indices_in, num_boxes_in, **meta)
 
@@ -388,8 +393,8 @@ class DFINECriterion(nn.Module):
 
             for i, aux_outputs in enumerate(outputs["enc_aux_outputs"]):
                 for loss in self.losses:
-                    indices_in = indices_go if loss == "boxes" else cached_indices_enc[i]
-                    num_boxes_in = num_boxes_go if loss == "boxes" else num_boxes
+                    indices_in = indices_go if go and loss == "boxes" else cached_indices_enc[i]
+                    num_boxes_in = num_boxes_go if go and loss == "boxes" else num_boxes
                     meta = self.get_loss_meta_info(loss, aux_outputs, enc_targets, indices_in)
                     l_dict = self.get_loss(
                         loss, aux_outputs, enc_targets, indices_in, num_boxes_in, **meta
