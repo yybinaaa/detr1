@@ -270,6 +270,14 @@ class BaseSolver(object):
         except Exception:
             stat, infos = self._matched_state(module.state_dict(), pretrain_state_dict)
 
+        # FDR constants (up, reg_scale) are frozen parameters set from the config and shared by
+        # several decoder modules; keep the configured value when the pretrained one differs
+        cur = module.state_dict()
+        for k in [k for k in stat if k.split(".")[-1] in ("up", "reg_scale")]:
+            if k in cur and not torch.equal(stat[k], cur[k]):
+                print(f"Keep configured {k}={cur[k].tolist()} (pretrained {stat[k].tolist()})")
+                del stat[k]
+
         module.load_state_dict(stat, strict=False)
         print(f"Load model.state_dict, {infos}")
 
