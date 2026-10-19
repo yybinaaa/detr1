@@ -1,0 +1,33 @@
+{
+  "training_failed": false,
+  "first_collector_attempt": {
+    "returncode": 1,
+    "purpose": "reproduce auxiliary metadata compatibility assertion; no training or inference",
+    "training_failed": false,
+    "comparison_directory_exists": false
+  },
+  "first_attempt_source_sha256": "ade60cb1883d7c61399acaabb688eb0ae6d7e019272746209c624e3fda6ef8dd",
+  "first_attempt_log_sha256": "6bd128bd785a7b7bf9ef7c4e34a01fdcd660536404f9261f031959a3c2e43dba",
+  "current_collector": "/home/seu/Desktop/detr/.code_sync/issue63_20261018/collect63_v2.py",
+  "current_collector_sha256": "1a3c9344381e8459f92e9a0b77c3783455d65afdd93dc994032c5eb61a7aa6b8",
+  "current_collector_result": {
+    "returncode": 0,
+    "elapsed_seconds": 10.008158445358276,
+    "helper_sha256": "1a3c9344381e8459f92e9a0b77c3783455d65afdd93dc994032c5eb61a7aa6b8"
+  },
+  "explanation_zh": "第一次只读采集辅助检查将旧A6预测也强制要求直接annotation_sha256，实际旧A6用完整split_fingerprint证明同一标注；真实失败脚本、日志及RC完整保留。修正只兼容旧A6缺省字段，既有错误/空字段仍拒绝，保护SHA和原指标没有改变。该辅助失败发生在六阶段全部成功后，未产生训练/评估失败，也没有重跑训练或评估。",
+  "publication_preparation_attempt": {
+    "result": {
+      "returncode": 1,
+      "failure": "git ls-files non-NUL output quoted a Chinese filename; SHA input path did not exist",
+      "training_failed": false,
+      "publication_clone_and_root_succeeded": true,
+      "baseline_created": false,
+      "fix": "new continuation enumerates git ls-files -z and preserves original script/log"
+    },
+    "training_failed": false,
+    "source_sha256": "e962c3f1a7f5ad5dff0d7e64101d02e124165b0d78164ac20e9f01081dd0511f",
+    "log_sha256": "b6e789e7f4d52a23f9552f87cc78a98c2535d7167b91bad2f6d83f3dcb5c6840",
+    "explanation_zh": "发布辅助克隆/root已建立后，首次无-z枚举Git路径使中文路径被core.quotepath转义，出现FileNotFoundError并真实RC1。首脚本和日志保留；新continuation使用NUL分隔补齐发布baseline及完整审计。没有改变原生实验，也没有重跑训练或评估。"
+  }
+}
