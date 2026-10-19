@@ -1,0 +1,287 @@
+{
+  "schema_version": 1,
+  "issue": 63,
+  "experiment": "D2",
+  "seed": 43,
+  "mode": "train",
+  "created_at_utc": "2026-10-18T17:46:32.346317+00:00",
+  "validator_sha256": "a32e0bc1e2d04413dcc38efb92aa4656628eba7ab6ca989a56a8c19eb6190d63",
+  "baseline_sha256": "1a6ba5971b94496b29d2438cacc1cc280f290898a51b2d3ba9e65cc77347241d",
+  "execution_commit": "9e502f1c434a669ac026131abb75119f58352152",
+  "execution_source_root": "/tmp/detr1_issue63",
+  "training_root": "/home/seu/Desktop/detr",
+  "passed": true,
+  "fresh_initialization_only": true,
+  "resume_supported_by_this_validation": false,
+  "epochs_completed": 120,
+  "last_epoch_zero_based": 119,
+  "best_epoch_one_based": 28,
+  "best_epoch_zero_based": 27,
+  "best_train_validation_ap50_95": 0.49748647104137167,
+  "last_train_validation_ap50_95": 0.48366123348296225,
+  "identities": {
+    "best": {
+      "path": "/home/seu/Desktop/detr/outputs/dfine_weld/D2_s43/best_stg1.pth",
+      "sha256": "c8983220e8b7e4ec9f152f99f4043848e39e5c7ad306c63a4846ec02094aaa50",
+      "epoch": 28,
+      "last_epoch_zero_based": 27,
+      "bytes": 500812270
+    },
+    "last": {
+      "path": "/home/seu/Desktop/detr/outputs/dfine_weld/D2_s43/last.pth",
+      "sha256": "12ab203caa936a5e98b8ec61f9896aa1ebee5c50714b90f9302a8bfe27957486",
+      "epoch": 120,
+      "last_epoch_zero_based": 119,
+      "bytes": 500587087
+    }
+  },
+  "criterion_runtime": {
+    "class_name": "DFINECriterion",
+    "weight_dict": {
+      "loss_vfl": 1.0,
+      "loss_bbox": 5.0,
+      "loss_giou": 2.0,
+      "loss_fgl": 0.15,
+      "loss_ddf": 0.0
+    },
+    "distill_temperature": 5.0,
+    "use_go_indices": true,
+    "file": "/tmp/detr1_issue63/repos/d_fine/src/zoo/dfine/dfine_criterion.py",
+    "sha256": "36db669dd9b2f8cf4936097a1f8333607091ac92dd327375b534abc10dac4a67"
+  },
+  "resolved_key_configuration": {
+    "epochs": 120,
+    "lr_scheduler": {
+      "type": "MultiStepLR",
+      "milestones": [
+        100
+      ],
+      "gamma": 0.1
+    },
+    "optimizer": {
+      "type": "AdamW",
+      "params": [
+        {
+          "params": "^(?=.*backbone)(?!.*norm).*$",
+          "lr": 1e-05
+        },
+        {
+          "params": "^(?=.*(?:encoder|decoder))(?=.*(?:norm|bn|bias)).*$",
+          "weight_decay": 0.0
+        }
+      ],
+      "lr": 0.0001,
+      "betas": [
+        0.9,
+        0.999
+      ],
+      "weight_decay": 0.0001
+    },
+    "use_amp": true,
+    "use_ema": true,
+    "early_stop_patience": null,
+    "eval_spatial_size": [
+      1280,
+      1280
+    ],
+    "HGNetv2": {
+      "pretrained": false,
+      "local_model_dir": "weight/hgnetv2/",
+      "name": "B4",
+      "return_idx": [
+        1,
+        2,
+        3
+      ],
+      "freeze_stem_only": true,
+      "freeze_at": 0,
+      "freeze_norm": true
+    },
+    "train_dataloader": {
+      "type": "DataLoader",
+      "dataset": {
+        "type": "CocoDetection",
+        "img_folder": "/home/seu/Desktop/detr/data/weld_only/images/train",
+        "ann_file": "/home/seu/Desktop/detr/data/weld_only/annotations/instances_train.json",
+        "return_masks": false,
+        "transforms": {
+          "type": "Compose",
+          "ops": [
+            {
+              "type": "Resize",
+              "size": 1279,
+              "max_size": 1280
+            },
+            {
+              "type": "RandomPhotometricDistort",
+              "p": 0.5
+            },
+            {
+              "type": "RandomZoomOut",
+              "fill": 0
+            },
+            {
+              "type": "RandomIoUCrop",
+              "p": 0.8
+            },
+            {
+              "type": "SanitizeBoundingBoxes",
+              "min_size": 1
+            },
+            {
+              "type": "RandomHorizontalFlip"
+            },
+            {
+              "type": "Resize",
+              "size": [
+                1280,
+                1280
+              ]
+            },
+            {
+              "type": "SanitizeBoundingBoxes",
+              "min_size": 1
+            },
+            {
+              "type": "ConvertPILImage",
+              "dtype": "float32",
+              "scale": true
+            },
+            {
+              "type": "ConvertBoxes",
+              "fmt": "cxcywh",
+              "normalize": true
+            }
+          ],
+          "policy": {
+            "name": "stop_epoch",
+            "epoch": 100000000,
+            "ops": [
+              "RandomPhotometricDistort",
+              "RandomZoomOut",
+              "RandomIoUCrop"
+            ]
+          }
+        }
+      },
+      "shuffle": true,
+      "num_workers": 8,
+      "drop_last": true,
+      "collate_fn": {
+        "type": "BatchImageCollateFunction",
+        "base_size": 1280,
+        "base_size_repeat": null,
+        "stop_epoch": 100000000
+      },
+      "total_batch_size": 6
+    },
+    "val_dataloader": {
+      "type": "DataLoader",
+      "dataset": {
+        "type": "CocoDetection",
+        "img_folder": "/home/seu/Desktop/detr/data/weld_only/images/val",
+        "ann_file": "/home/seu/Desktop/detr/data/weld_only/annotations/instances_val.json",
+        "return_masks": false,
+        "transforms": {
+          "type": "Compose",
+          "ops": [
+            {
+              "type": "Resize",
+              "size": [
+                1280,
+                1280
+              ]
+            },
+            {
+              "type": "ConvertPILImage",
+              "dtype": "float32",
+              "scale": true
+            }
+          ]
+        }
+      },
+      "shuffle": false,
+      "num_workers": 4,
+      "drop_last": false,
+      "collate_fn": {
+        "type": "BatchImageCollateFunction"
+      },
+      "total_batch_size": 4
+    }
+  },
+  "unloaded_state_entries": {
+    "missed": [
+      "decoder.denoising_class_embed.weight"
+    ],
+    "unmatched": [
+      "decoder.anchors",
+      "decoder.valid_mask",
+      "decoder.enc_score_head.weight",
+      "decoder.enc_score_head.bias",
+      "decoder.dec_score_head.0.weight",
+      "decoder.dec_score_head.0.bias",
+      "decoder.dec_score_head.1.weight",
+      "decoder.dec_score_head.1.bias",
+      "decoder.dec_score_head.2.weight",
+      "decoder.dec_score_head.2.bias",
+      "decoder.dec_score_head.3.weight",
+      "decoder.dec_score_head.3.bias",
+      "decoder.dec_score_head.4.weight",
+      "decoder.dec_score_head.4.bias",
+      "decoder.dec_score_head.5.weight",
+      "decoder.dec_score_head.5.bias"
+    ]
+  },
+  "class_head_exclusions": [
+    "decoder.denoising_class_embed.weight",
+    "decoder.enc_score_head.weight",
+    "decoder.enc_score_head.bias",
+    "decoder.dec_score_head.0.weight",
+    "decoder.dec_score_head.0.bias",
+    "decoder.dec_score_head.1.weight",
+    "decoder.dec_score_head.1.bias",
+    "decoder.dec_score_head.2.weight",
+    "decoder.dec_score_head.2.bias",
+    "decoder.dec_score_head.3.weight",
+    "decoder.dec_score_head.3.bias",
+    "decoder.dec_score_head.4.weight",
+    "decoder.dec_score_head.4.bias",
+    "decoder.dec_score_head.5.weight",
+    "decoder.dec_score_head.5.bias"
+  ],
+  "resolution_buffer_checks": {
+    "decoder.anchors": {
+      "registered_buffer": true,
+      "learnable_parameter": false,
+      "shape": [
+        1,
+        33600,
+        4
+      ],
+      "model_matches_regenerated_1280_exactly": true,
+      "ema_nonfinite_pattern_matches": true,
+      "ema_max_finite_absolute_difference": 0.0002999305725097656,
+      "ema_torch_default_allclose": false
+    },
+    "decoder.valid_mask": {
+      "registered_buffer": true,
+      "learnable_parameter": false,
+      "shape": [
+        1,
+        33600,
+        1
+      ],
+      "model_matches_regenerated_1280_exactly": true,
+      "ema_nonfinite_pattern_matches": true,
+      "ema_max_finite_absolute_difference": 0.0,
+      "ema_torch_default_allclose": true
+    }
+  },
+  "epoch_log_sha256": "26125e790077f5e0a47cca473fed288902ed7970f1cef4a7da96329f219566cd",
+  "stage_log": "/home/seu/Desktop/detr/logs/dfine_weld/issue63_20261018/D2_s43_train.log",
+  "stage_log_sha256": "df9d463e6034a5f7630e681eb3da3908d3450487e089d6db86be6ad353bacee8",
+  "initial_weights_sha256": "f1d76b20c06610e03fa833ac9524337635e5e74204f22f4f8721174f19303d78",
+  "training_time_text": "3:47:19",
+  "logged_max_mem_mib": 15468,
+  "memory_definition": "Trainer logged max mem is allocated GPU memory; whole-device samples are recorded separately."
+}
