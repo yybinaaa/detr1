@@ -132,6 +132,10 @@ bash rtdetr_vs_yolo26/run.sh error-breakdown --pred R50/s42=A6:42 --pred R50/s43
 # 去掉每类误检后的 AP50），并逐 GT 写出排名，供不同模型在同一批框上配对比较；背景误检再按是否落在同类标注框内拆分，
 # 列出每类排序最前的误检（top_fps.csv），并为 --tile-classes（默认飞溅）画高分背景误检拼图；EXP:SEED 默认取 best 预测；只用 CPU
 bash rtdetr_vs_yolo26/run.sh score-ranking --pred R50/s42=A6:42 --pred R50/s43=A6:43 --pred R50/s44=A6:44
+# 敏感性检查：剔除 --exclude 指定的验证图（按 file_name，可重复）后按统一评估的规则重算六类与逐类 AP，
+# 与完整验证集并列给出差值；完整验证集一列须与归档的 metrics 文件一致。正式结果仍以完整验证集为准；只用 CPU
+bash rtdetr_vs_yolo26/run.sh exclude-images --exclude spatter_IMG_6314.jpg --exclude spatter_IMG_6317.jpg \
+    --pred R50/s42=A6:42 --pred R50/s43=A6:43 --pred R50/s44=A6:44
 # 推理分辨率探测（只限 RT-DETR）：已训练权重直接在其他方形输入尺寸下推理并统一评估，不重训；
 # 输出 eval/<weights>_s<size>_predictions.json 与 _metrics.json，不覆盖训练尺寸的结果；--size 1280 用于核对，应与原结果一致
 bash rtdetr_vs_yolo26/run.sh evaluate A6 --seed 42 --weights best --size 1600
