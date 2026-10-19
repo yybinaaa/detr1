@@ -11,7 +11,7 @@
 #   compare-cases --pred NAME=PRED.json --pred NAME=PRED.json [--output DIR]   (side-by-side failure cases)
 #   iou-breakdown --pred GROUP/NAME=PRED.json|EXP:SEED ... [--output DIR]   (per-IoU AP, five-class, weld/undercut)
 #   error-breakdown --pred GROUP/NAME=PRED.json|EXP:SEED ... [--weights best|last] [--output DIR]   (miss/false-alarm causes, missed-box tiles)
-#   score-ranking --pred GROUP/NAME=PRED.json|EXP:SEED ... [--weights best|last] [--classes ...] [--output DIR]   (TP vs FP score ranking, AP50 per FP kind)
+#   score-ranking --pred GROUP/NAME=PRED.json|EXP:SEED ... [--weights best|last] [--classes ...] [--tile-classes ...] [--output DIR]   (TP vs FP score ranking, AP50 per FP kind, top FPs, tiles)
 #   stage-timing <EXP> --seed N --backend tensorrt|onnxruntime [--precision ...]   (read/decode/pre/infer/post)
 #   fp32-gap <EXP> --seed N [--variants ...]   (ORT FP32 vs PyTorch: TF32, CPU, box-level diff)
 #   legacy --exp A1|A3 --source <old run dir>   (section 7 dry run with the old weights)

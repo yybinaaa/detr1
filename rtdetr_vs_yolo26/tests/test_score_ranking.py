@@ -33,6 +33,12 @@ class ScoreRankingTests(unittest.TestCase):
             with self.subTest(expected):
                 self.assertEqual(sr.fp_kind(det, gts), expected)
 
+    def test_inside_fraction(self):
+        gts = [box(3, [0, 0, 100, 100]), box(1, [200, 200, 10, 10])]
+        self.assertEqual(sr.inside_fraction(box(3, [10, 10, 20, 20]), gts), 1.0)   # a few dots of a cluster
+        self.assertEqual(sr.inside_fraction(box(3, [90, 0, 20, 10]), gts), 0.5)    # half outside
+        self.assertEqual(sr.inside_fraction(box(3, [200, 200, 10, 10]), gts), 0.0)  # other class only
+
     def test_coco_ap_by_hand(self):
         # 2 GT; TP 0.9, FP 0.8, TP 0.7: precision 1 up to recall 0.5, then 2/3
         ap, q = sr.coco_ap([0.9, 0.8, 0.7], [True, False, True], 2, RECALL_POINTS)
@@ -74,7 +80,7 @@ class ScoreRankingTests(unittest.TestCase):
             pred_path.write_text(json.dumps(dets))
             with contextlib.redirect_stdout(io.StringIO()):
                 gt = COCO(str(gt_path))
-            summary, rows = sr.analyse(pred_path, gt, ['porosity', 'slag', 'spatter'])  # raises if AP50 disagrees
+            summary, rows, fps, bgs = sr.analyse(pred_path, gt, ['porosity', 'slag', 'spatter'], top_fp=10, top_bg=5)
         for name, s in summary.items():
             with self.subTest(name):
                 self.assertEqual(s['n_tp'] + sum(s['fp_kinds'].values()), s['n_det'])
@@ -86,6 +92,15 @@ class ScoreRankingTests(unittest.TestCase):
                 for k, r in enumerate(ranked):
                     self.assertEqual(r['fp_above'], round(r['rank_fraction'] * s['n_det']) - k)
                 self.assertLessEqual(ranked[-1]['fp_above'], sum(s['fp_kinds'].values()))
+                self.assertEqual(sum(s['bg_parts'].values()), s['fp_kinds']['bg'])
+                self.assertTrue(all(v >= s['ap50'] - 1e-12 for v in s['ap50_without'].values()))
+                # the j-th FP from the top has j FPs above it
+                top = [r for r in fps if r['class'] == name]
+                self.assertEqual(len(top), min(10, sum(s['fp_kinds'].values())))
+                self.assertEqual([r['position'] - r['tp_above'] for r in top], list(range(len(top))))
+                self.assertTrue(all(r['kind'] in ('dup', 'grouped', 'loc', 'cls', 'bg_inside', 'bg_outside') for r in top))
+                self.assertTrue(all(b['kind'].startswith('bg_') for b in bgs[name]))
+                self.assertEqual(len(bgs[name]), min(5, s['fp_kinds']['bg']))
 
 
 if __name__ == '__main__':

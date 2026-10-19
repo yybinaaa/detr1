@@ -121,3 +121,8 @@ A6三种子best的2倍样本标准差（ddof=1）为 **0.5571282749797494 pp**�
 - [总体CSV](../dfine_d2_multiseed_2026-10-19/overall.csv)、[六类CSV](../dfine_d2_multiseed_2026-10-19/perclass.csv)、[未舍入精确值与三种子配对统计](../dfine_d2_multiseed_2026-10-19/summary.json)
 - [执行/发布来源](../dfine_d2_multiseed_2026-10-19/source_provenance.json)、[实际命令与时间](../dfine_d2_multiseed_2026-10-19/stage_commands_timing.json)、[完整审计](../dfine_d2_multiseed_2026-10-19/full_integrity_audit.json)、[发布前完整审计](../dfine_d2_multiseed_2026-10-19/pre_publication_full_audit.json)
 - [原始输入SHA](../dfine_d2_multiseed_2026-10-19/input_sha256.json)、[原生归档SHA](../dfine_d2_multiseed_2026-10-19/archive_files_sha256.json)、[辅助采集检查说明](../dfine_d2_multiseed_2026-10-19/auxiliary_failure_summary.json)
+
+
+### 普通合并的发布来源（2026-10-19）
+
+用户已明确授权普通 merge 后继续交付。原两个归档和索引三个提交保持原哈希；独立发布克隆合并 main `3ba894a8edd8245a7e26376cfae4acc9d4a11fbd` 的两项既有提交，保留其代码与误检拼图归档。训练执行克隆仍为 `9e502f1c434a669ac026131abb75119f58352152`，不使用合并后的代码重跑实验。本文上列三个提交描述归档/索引阶段，最终 merge 提交与完整父图见 issue #63 和新交付包 `records/merge_record.json`；[合并来源](https://github.com/yybinaaa/detr1/blob/main/results/dfine_d2_multiseed_2026-10-19/publication_merge_provenance.json)列出认证远端文件 SHA。旧发布基线与旧核包证据按历史快照保留。
