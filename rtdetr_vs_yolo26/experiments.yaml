@@ -134,6 +134,21 @@ improvements:
     epochs: 120
     lr_drop: 100
     role: 框对但分数低的漏检（#27）
+  R7:
+    family: rtdetr
+    title: RT-DETR-R18 + 官方增强
+    scale: r18
+    base: A2
+    change: A2 的增强换成 A6 的官方增强（RandomZoomOut + RandomIoUCrop），其余同 A2；R18 改进线的基线
+    train_config: rtdetr_vs_yolo26/configs/rtdetr_r18.json
+    native_config: rtdetr_vs_yolo26/configs/rtdetr_r18_native.yml
+    weights: weights/rtdetr_r18vd_dec3_6x_coco.pth
+    weights_sha256: 3ba8b5c909c9a1c4f21e96d0a7251ab1a485093955ca327d0061fef8d33c66f0
+    resize: stretch
+    augment: official
+    epochs: 120
+    lr_drop: 100
+    role: R18 改进、蒸馏、剪枝的基线（A6 作蒸馏老师）
 
 # Section 4.1: each scale enters the main table with its better recipe (mean AP50:95 over seeds).
 main_table:
