@@ -14,6 +14,7 @@ import sys
 from pathlib import Path
 
 import torch
+import yaml
 from PIL import Image
 from torchvision.transforms import functional as TF
 
@@ -267,6 +268,12 @@ def make_config(exp, seed, epochs=None, lr_drop=None, batch_size=None):
         cfg['batch_size'] = int(batch_size)
     if not 0 < cfg['lr_drop'] < cfg['epochs']:
         raise ValueError('lr-drop must be strictly between 0 and epochs')
+    # The model caches position embeddings/anchors for eval_spatial_size; it must match the input
+    native = yaml.safe_load(common.repo_path(exp['native_config']).read_text())
+    for block in ('HybridEncoder', 'RTDETRTransformer'):
+        got = (native.get(block) or {}).get('eval_spatial_size')
+        if got is not None and list(got) != [cfg['size'], cfg['size']]:
+            raise ValueError(f"{exp['native_config']}: {block}.eval_spatial_size {got} != input size {cfg['size']}")
     return cfg
 
 
