@@ -19,6 +19,19 @@
 | [D3](../../results/handoff/issue-44.md) | D-FINE-L 去 GO-LSD，训练缩短到 60 轮 | 训练策略 | 是 | 42 | 49.41 | -0.30（-0.30） | 48.67 | -0.40 | +1.27 | -2.83 | **无提升** | [#44](https://github.com/yybinaaa/detr1/issues/44) |
 | [G1](../../results/handoff/issue-45.md) | D3 训练长度上打开 GO-LSD（loss_ddf 1.5） | 损失函数 | 是 | 42 | 48.92 | -0.80（-0.80） | 48.23 | -0.99 | +0.17 | -2.98 | **无提升** | [#45](https://github.com/yybinaaa/detr1/issues/45) |
 | [G2](../../results/handoff/issue-46.md) | D3 训练长度上打开 GO-LSD（loss_ddf 3.0） | 损失函数 | 是 | 42 | 49.71 | +0.00（+0.00） | 48.88 | -0.64 | +0.46 | -1.52 | **无提升** | [#46](https://github.com/yybinaaa/detr1/issues/46) |
+| [G3](../../results/handoff/issue-49.md) | D3 训练长度上 GO-LSD 降到 0.5（loss_ddf 0.5） | 损失函数 | 是 | 42 | 49.65 | -0.07（-0.07） | 48.49 | -0.58 | +0.53 | +0.13 | **无提升** | [#49](https://github.com/yybinaaa/detr1/issues/49) |
+| [G4](../../results/handoff/issue-50.md) | G1 的蒸馏温度降到 2 | 损失函数 | 是 | 42 | 49.18 | -0.53（-0.53） | 48.69 | -1.14 | +1.14 | -2.52 | **无提升** | [#50](https://github.com/yybinaaa/detr1/issues/50) |
+| [G5](../../results/handoff/issue-51.md) | G1 的蒸馏温度加到 10 | 损失函数 | 是 | 42 | 49.69 | -0.02（-0.02） | 49.11 | -0.91 | +0.67 | -1.81 | **无提升** | [#51](https://github.com/yybinaaa/detr1/issues/51) |
+| [P1](../../results/dfine_round3_2026-10-20/P1/README.md) | D1 学习率减半 | 训练策略 | 是 | 42 | 49.29 | -0.42（-0.42） | 49.12 | -0.76 | +1.86 | -2.97 | **无提升** | [#59](https://github.com/yybinaaa/detr1/issues/59) |
+| [P2](../../results/dfine_round3_2026-10-20/P2/README.md) | D1 权重衰减加到 5e-4 | 训练策略 | 是 | 42 | 49.66 | -0.05（-0.05） | 48.85 | -0.07 | +0.59 | -1.25 | **无提升** | [#59](https://github.com/yybinaaa/detr1/issues/59) |
+| [P3](../../results/dfine_round3_2026-10-20/P3/README.md) | D1 编码器 dropout 0.1 | 模型结构 | 是 | 42 | 49.59 | -0.12（-0.12） | 49.03 | -1.08 | +1.52 | -2.87 | **无提升** | [#59](https://github.com/yybinaaa/detr1/issues/59) |
+| [P4](../../results/dfine_round3_2026-10-20/P4/README.md) | D1 分类损失权重加倍 | 损失函数 | 是 | 42 | 50.08 | +0.37（+0.37） | 49.65 | -0.25 | +0.58 | +0.29 | **待定** | [#59](https://github.com/yybinaaa/detr1/issues/59) |
+| [P5](../../results/dfine_round3_2026-10-20/P5/README.md) | D1 匹配分类代价加倍 | 损失函数 | 是 | 42 | 49.54 | -0.18（-0.18） | 48.53 | -1.07 | +0.04 | -0.22 | **无提升** | [#59](https://github.com/yybinaaa/detr1/issues/59) |
+| [P6](../../results/dfine_round3_2026-10-20/P6/README.md) | D1 查询数 500 | 模型结构 | 是 | 42 | 50.08 | +0.36（+0.36） | 49.49 | -0.46 | +0.46 | -0.37 | **待定** | [#59](https://github.com/yybinaaa/detr1/issues/59) |
+| [P7](../../results/dfine_round3_2026-10-20/P7/README.md) | D1 去噪查询 200 | 训练策略 | 是 | 42 | 49.60 | -0.12（-0.12） | 49.02 | -0.40 | +1.67 | -2.26 | **无提升** | [#59](https://github.com/yybinaaa/detr1/issues/59) |
+| [P8](../../results/dfine_round3_2026-10-20/P8/README.md) | D1 reg_scale 8 | 模型结构 | 是 | 42 | 49.79 | +0.07（+0.07） | 49.59 | -0.90 | +1.08 | -2.21 | **无提升** | [#59](https://github.com/yybinaaa/detr1/issues/59) |
+| [P9](../../results/dfine_round3_2026-10-20/P9/README.md) | D1 FGL 损失权重加倍 | 损失函数 | 是 | 42 | 49.63 | -0.09（-0.09） | 48.60 | -0.62 | +1.47 | -1.28 | **无提升** | [#59](https://github.com/yybinaaa/detr1/issues/59) |
+| [P10](../../results/dfine_round3_2026-10-20/P10/README.md) | D1 去掉 RandomZoomOut | 数据增强 | 是 | 42 | 48.55 | -1.16（-1.16） | 47.49 | -1.15 | -0.78 | -1.67 | **变差** | [#59](https://github.com/yybinaaa/detr1/issues/59) |
 
 气孔、夹渣、飞溅三列是该类 AP50:95 与 A6 的同种子平均差。
 
@@ -45,6 +58,19 @@
 - **D3 D-FINE-L 去 GO-LSD，训练缩短到 60 轮**（2026-10-17）：同 D2，训练改为 60 轮、第 40 轮后学习率乘 0.1、最后 6 轮关闭颜色扰动、ZoomOut、IoUCrop；训练长度与 A6 不同。前 40 轮配置与 D2 完全相同，两次运行的逐轮 AP 差异是同种子重复运行的噪声（D-FINE 未开确定性训练）；best 按 D-FINE 自带的逐轮验证选择。[结果说明](../../results/handoff/issue-44.md)
 - **G1 D3 训练长度上打开 GO-LSD（loss_ddf 1.5）**（2026-10-17）：同 D3，只打开 GO-LSD 自蒸馏，loss_ddf 1.5（官方默认）。best 按 D-FINE 自带的逐轮验证选择。[结果说明](../../results/handoff/issue-45.md)
 - **G2 D3 训练长度上打开 GO-LSD（loss_ddf 3.0）**（2026-10-17）：同 G1，loss_ddf 从 1.5 加到 3.0。best 按 D-FINE 自带的逐轮验证选择。[结果说明](../../results/handoff/issue-46.md)
+- **G3 D3 训练长度上 GO-LSD 降到 0.5（loss_ddf 0.5）**（2026-10-18）：同 G1，loss_ddf 从 1.5 降到 0.5。best 按 D-FINE 自带的逐轮验证选择。[结果说明](../../results/handoff/issue-49.md)
+- **G4 G1 的蒸馏温度降到 2**（2026-10-18）：同 G1，GO-LSD 蒸馏温度从 5 降到 2。best 按 D-FINE 自带的逐轮验证选择。[结果说明](../../results/handoff/issue-50.md)
+- **G5 G1 的蒸馏温度加到 10**（2026-10-18）：同 G1，GO-LSD 蒸馏温度从 5 加到 10。best 按 D-FINE 自带的逐轮验证选择。[结果说明](../../results/handoff/issue-51.md)
+- **P1 D1 学习率减半**（2026-10-20）：同 D1，学习率 1e-4 → 5e-5，骨干 1e-5 → 5e-6。20 轮早停，last 为停止那一轮的权重，只按 best 比较；基线为 D1（含 GO-LSD），与 D1 只差这一项。[结果说明](../../results/dfine_round3_2026-10-20/P1/README.md)
+- **P2 D1 权重衰减加到 5e-4**（2026-10-20）：同 D1，权重衰减 1e-4 → 5e-4。20 轮早停，last 为停止那一轮的权重，只按 best 比较；基线为 D1（含 GO-LSD），与 D1 只差这一项。[结果说明](../../results/dfine_round3_2026-10-20/P2/README.md)
+- **P3 D1 编码器 dropout 0.1**（2026-10-20）：同 D1，HybridEncoder dropout 0 → 0.1。20 轮早停，last 为停止那一轮的权重，只按 best 比较；基线为 D1（含 GO-LSD），与 D1 只差这一项。[结果说明](../../results/dfine_round3_2026-10-20/P3/README.md)
+- **P4 D1 分类损失权重加倍**（2026-10-21）：同 D1，loss_vfl 1 → 2。20 轮早停，last 为停止那一轮的权重，只按 best 比较；基线为 D1（含 GO-LSD），与 D1 只差这一项。[结果说明](../../results/dfine_round3_2026-10-20/P4/README.md)
+- **P5 D1 匹配分类代价加倍**（2026-10-21）：同 D1，匹配器 cost_class 2 → 4。20 轮早停，last 为停止那一轮的权重，只按 best 比较；基线为 D1（含 GO-LSD），与 D1 只差这一项。[结果说明](../../results/dfine_round3_2026-10-20/P5/README.md)
+- **P6 D1 查询数 500**（2026-10-20）：同 D1，num_queries 300 → 500。20 轮早停，last 为停止那一轮的权重，只按 best 比较；基线为 D1（含 GO-LSD），与 D1 只差这一项。[结果说明](../../results/dfine_round3_2026-10-20/P6/README.md)
+- **P7 D1 去噪查询 200**（2026-10-21）：同 D1，num_denoising 100 → 200。20 轮早停，last 为停止那一轮的权重，只按 best 比较；基线为 D1（含 GO-LSD），与 D1 只差这一项。[结果说明](../../results/dfine_round3_2026-10-20/P7/README.md)
+- **P8 D1 reg_scale 8**（2026-10-20）：同 D1，FDR 的 reg_scale 4 → 8（加载预训练时保留配置值）。20 轮早停，last 为停止那一轮的权重，只按 best 比较；基线为 D1（含 GO-LSD），与 D1 只差这一项。[结果说明](../../results/dfine_round3_2026-10-20/P8/README.md)
+- **P9 D1 FGL 损失权重加倍**（2026-10-20）：同 D1，loss_fgl 0.15 → 0.3。20 轮早停，last 为停止那一轮的权重，只按 best 比较；基线为 D1（含 GO-LSD），与 D1 只差这一项。[结果说明](../../results/dfine_round3_2026-10-20/P9/README.md)
+- **P10 D1 去掉 RandomZoomOut**（2026-10-21）：同 D1，训练增强去掉 RandomZoomOut。20 轮早停，last 为停止那一轮的权重，只按 best 比较；基线为 D1（含 GO-LSD），与 D1 只差这一项。[结果说明](../../results/dfine_round3_2026-10-20/P10/README.md)
 
 ## 候选方向（未跑）
 

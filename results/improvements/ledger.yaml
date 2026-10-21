@@ -176,6 +176,201 @@ entries:
         last: results/runs/dfine_weld/G2_s42/eval/last_metrics.json
         curve: results/runs/dfine_weld/G2_s42/log.txt
 
+  - id: G3
+    title: D3 训练长度上 GO-LSD 降到 0.5（loss_ddf 0.5）
+    category: 损失函数
+    change: 同 G1，loss_ddf 从 1.5 降到 0.5
+    retrain: true
+    issue: 49
+    date: 2026-10-18
+    report: results/handoff/issue-49.md
+    note: best 按 D-FINE 自带的逐轮验证选择
+    runs:
+      42:
+        best: results/runs/dfine_weld/G3_s42/eval/best_metrics.json
+        last: results/runs/dfine_weld/G3_s42/eval/last_metrics.json
+        curve: results/runs/dfine_weld/G3_s42/log.txt
+
+  - id: G4
+    title: G1 的蒸馏温度降到 2
+    category: 损失函数
+    change: 同 G1，GO-LSD 蒸馏温度从 5 降到 2
+    retrain: true
+    issue: 50
+    date: 2026-10-18
+    report: results/handoff/issue-50.md
+    note: best 按 D-FINE 自带的逐轮验证选择
+    runs:
+      42:
+        best: results/runs/dfine_weld/G4_s42/eval/best_metrics.json
+        last: results/runs/dfine_weld/G4_s42/eval/last_metrics.json
+        curve: results/runs/dfine_weld/G4_s42/log.txt
+
+  - id: G5
+    title: G1 的蒸馏温度加到 10
+    category: 损失函数
+    change: 同 G1，GO-LSD 蒸馏温度从 5 加到 10
+    retrain: true
+    issue: 51
+    date: 2026-10-18
+    report: results/handoff/issue-51.md
+    note: best 按 D-FINE 自带的逐轮验证选择
+    runs:
+      42:
+        best: results/runs/dfine_weld/G5_s42/eval/best_metrics.json
+        last: results/runs/dfine_weld/G5_s42/eval/last_metrics.json
+        curve: results/runs/dfine_weld/G5_s42/log.txt
+
+  - id: P1
+    title: D1 学习率减半
+    category: 训练策略
+    change: 同 D1，学习率 1e-4 → 5e-5，骨干 1e-5 → 5e-6
+    retrain: true
+    issue: 59
+    date: 2026-10-20
+    report: results/dfine_round3_2026-10-20/P1/README.md
+    note: 20 轮早停，last 为停止那一轮的权重，只按 best 比较；基线为 D1（含 GO-LSD），与 D1 只差这一项
+    runs:
+      42:
+        best: results/runs/dfine_weld/P1_s42/eval/best_metrics.json
+        last: results/runs/dfine_weld/P1_s42/eval/last_metrics.json
+        curve: results/runs/dfine_weld/P1_s42/log.txt
+
+  - id: P2
+    title: D1 权重衰减加到 5e-4
+    category: 训练策略
+    change: 同 D1，权重衰减 1e-4 → 5e-4
+    retrain: true
+    issue: 59
+    date: 2026-10-20
+    report: results/dfine_round3_2026-10-20/P2/README.md
+    note: 20 轮早停，last 为停止那一轮的权重，只按 best 比较；基线为 D1（含 GO-LSD），与 D1 只差这一项
+    runs:
+      42:
+        best: results/runs/dfine_weld/P2_s42/eval/best_metrics.json
+        last: results/runs/dfine_weld/P2_s42/eval/last_metrics.json
+        curve: results/runs/dfine_weld/P2_s42/log.txt
+
+  - id: P3
+    title: D1 编码器 dropout 0.1
+    category: 模型结构
+    change: 同 D1，HybridEncoder dropout 0 → 0.1
+    retrain: true
+    issue: 59
+    date: 2026-10-20
+    report: results/dfine_round3_2026-10-20/P3/README.md
+    note: 20 轮早停，last 为停止那一轮的权重，只按 best 比较；基线为 D1（含 GO-LSD），与 D1 只差这一项
+    runs:
+      42:
+        best: results/runs/dfine_weld/P3_s42/eval/best_metrics.json
+        last: results/runs/dfine_weld/P3_s42/eval/last_metrics.json
+        curve: results/runs/dfine_weld/P3_s42/log.txt
+
+  - id: P4
+    title: D1 分类损失权重加倍
+    category: 损失函数
+    change: 同 D1，loss_vfl 1 → 2
+    retrain: true
+    issue: 59
+    date: 2026-10-21
+    report: results/dfine_round3_2026-10-20/P4/README.md
+    note: 20 轮早停，last 为停止那一轮的权重，只按 best 比较；基线为 D1（含 GO-LSD），与 D1 只差这一项
+    runs:
+      42:
+        best: results/runs/dfine_weld/P4_s42/eval/best_metrics.json
+        last: results/runs/dfine_weld/P4_s42/eval/last_metrics.json
+        curve: results/runs/dfine_weld/P4_s42/log.txt
+
+  - id: P5
+    title: D1 匹配分类代价加倍
+    category: 损失函数
+    change: 同 D1，匹配器 cost_class 2 → 4
+    retrain: true
+    issue: 59
+    date: 2026-10-21
+    report: results/dfine_round3_2026-10-20/P5/README.md
+    note: 20 轮早停，last 为停止那一轮的权重，只按 best 比较；基线为 D1（含 GO-LSD），与 D1 只差这一项
+    runs:
+      42:
+        best: results/runs/dfine_weld/P5_s42/eval/best_metrics.json
+        last: results/runs/dfine_weld/P5_s42/eval/last_metrics.json
+        curve: results/runs/dfine_weld/P5_s42/log.txt
+
+  - id: P6
+    title: D1 查询数 500
+    category: 模型结构
+    change: 同 D1，num_queries 300 → 500
+    retrain: true
+    issue: 59
+    date: 2026-10-20
+    report: results/dfine_round3_2026-10-20/P6/README.md
+    note: 20 轮早停，last 为停止那一轮的权重，只按 best 比较；基线为 D1（含 GO-LSD），与 D1 只差这一项
+    runs:
+      42:
+        best: results/runs/dfine_weld/P6_s42/eval/best_metrics.json
+        last: results/runs/dfine_weld/P6_s42/eval/last_metrics.json
+        curve: results/runs/dfine_weld/P6_s42/log.txt
+
+  - id: P7
+    title: D1 去噪查询 200
+    category: 训练策略
+    change: 同 D1，num_denoising 100 → 200
+    retrain: true
+    issue: 59
+    date: 2026-10-21
+    report: results/dfine_round3_2026-10-20/P7/README.md
+    note: 20 轮早停，last 为停止那一轮的权重，只按 best 比较；基线为 D1（含 GO-LSD），与 D1 只差这一项
+    runs:
+      42:
+        best: results/runs/dfine_weld/P7_s42/eval/best_metrics.json
+        last: results/runs/dfine_weld/P7_s42/eval/last_metrics.json
+        curve: results/runs/dfine_weld/P7_s42/log.txt
+
+  - id: P8
+    title: D1 reg_scale 8
+    category: 模型结构
+    change: 同 D1，FDR 的 reg_scale 4 → 8（加载预训练时保留配置值）
+    retrain: true
+    issue: 59
+    date: 2026-10-20
+    report: results/dfine_round3_2026-10-20/P8/README.md
+    note: 20 轮早停，last 为停止那一轮的权重，只按 best 比较；基线为 D1（含 GO-LSD），与 D1 只差这一项
+    runs:
+      42:
+        best: results/runs/dfine_weld/P8_s42/eval/best_metrics.json
+        last: results/runs/dfine_weld/P8_s42/eval/last_metrics.json
+        curve: results/runs/dfine_weld/P8_s42/log.txt
+
+  - id: P9
+    title: D1 FGL 损失权重加倍
+    category: 损失函数
+    change: 同 D1，loss_fgl 0.15 → 0.3
+    retrain: true
+    issue: 59
+    date: 2026-10-20
+    report: results/dfine_round3_2026-10-20/P9/README.md
+    note: 20 轮早停，last 为停止那一轮的权重，只按 best 比较；基线为 D1（含 GO-LSD），与 D1 只差这一项
+    runs:
+      42:
+        best: results/runs/dfine_weld/P9_s42/eval/best_metrics.json
+        last: results/runs/dfine_weld/P9_s42/eval/last_metrics.json
+        curve: results/runs/dfine_weld/P9_s42/log.txt
+
+  - id: P10
+    title: D1 去掉 RandomZoomOut
+    category: 数据增强
+    change: 同 D1，训练增强去掉 RandomZoomOut
+    retrain: true
+    issue: 59
+    date: 2026-10-21
+    report: results/dfine_round3_2026-10-20/P10/README.md
+    note: 20 轮早停，last 为停止那一轮的权重，只按 best 比较；基线为 D1（含 GO-LSD），与 D1 只差这一项
+    runs:
+      42:
+        best: results/runs/dfine_weld/P10_s42/eval/best_metrics.json
+        last: results/runs/dfine_weld/P10_s42/eval/last_metrics.json
+        curve: results/runs/dfine_weld/P10_s42/log.txt
+
 # 还没跑、讨论过的候选方向（跑完后移到 entries）
 planned:
   - title: 1600 输入重新训练
