@@ -6,6 +6,8 @@
 
 ## [Unreleased]
 
+- 2026-10-21：核对 #59 P5_s42 原生归档；recorder inspect complete、原比例CSV/报告与索引一致；计划上限120轮、实际62轮、patience20，保留best/last和单seed同验证集口径。
+
 - 2026-10-21：为 issue #59 归档 [P5_s42](results/runs/dfine_weld/P5_s42) 的原生训练及独立 best/last 评估；保留计划上限120轮、实际62轮、20轮早停协议与固定执行源码。归档前完整审计及三阶段真实RC/独立校验通过，完整日志与权重留在服务器；本条仅记录归档事实，不代表远端/本地交付完成。<!-- issue59_P5_s42 -->
 
 - 2026-10-21：核对 #59 P4_s42 原生归档；recorder inspect complete、原比例CSV/报告与索引一致；计划上限120轮、实际84轮、patience20，保留best/last和单seed同验证集口径。
