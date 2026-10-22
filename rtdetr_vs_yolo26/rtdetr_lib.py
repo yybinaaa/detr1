@@ -30,11 +30,12 @@ _base_build = weld_train.build
 
 
 def build_with_extra_losses(name):
-    """train.build, after registering criteria that live in this folder (C1's MALSetCriterion) with
+    """train.build, after registering criteria that live in this folder (C1's MALSetCriterion, L1's FSIoUSetCriterion) with
     the rtdetr_pytorch config system; native configs that keep SetCriterion are unaffected."""
     if name == 'rtdetr':
         sys.path.insert(0, str(weld_train.ROOT / 'rtdetr_pytorch'))
         import mal_criterion  # noqa: F401  (registers MALSetCriterion once)
+        import fsiou_criterion  # noqa: F401  (registers FSIoUSetCriterion once)
     return _base_build(name)
 
 

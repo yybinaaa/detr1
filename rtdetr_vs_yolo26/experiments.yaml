@@ -134,6 +134,21 @@ improvements:
     epochs: 120
     lr_drop: 100
     role: 框对但分数低的漏检（#27）
+  L1:
+    family: rtdetr
+    title: RT-DETR-R50 + 官方增强 + FSIoU
+    scale: r50
+    base: A6
+    change: 框损失 GIoU 换成 FSIoU（Focaler-IoU + Shape-IoU，权重仍为 2），其余同 A6；来自 COTTON-DETR 论文
+    train_config: rtdetr_vs_yolo26/configs/rtdetr_r50.json
+    native_config: rtdetr_vs_yolo26/configs/rtdetr_native_fsiou.yml
+    weights: weights/rtdetr_r50vd_coco.pth
+    weights_sha256: dfaafa5a3d29958a360c35f1fad553a6f287bfae9967e8ee007e65cff21ddf45
+    resize: stretch
+    augment: official
+    epochs: 120
+    lr_drop: 100
+    role: 论文第 3 章的框损失改进；预期提升小，用于排除
 
 # Section 4.1: each scale enters the main table with its better recipe (mean AP50:95 over seeds).
 main_table:
