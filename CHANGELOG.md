@@ -6,6 +6,12 @@
 
 ## [Unreleased]
 
+### 2026-10-25 — RT-DETR 改进实验 H1：1600 输入重训
+
+- 新增 H1：A6 的训练和推理输入从 1280 改为 1600，其余配方不变。显存放不下 batch 6，改为物理 batch 3、梯度累积 2，有效 batch 仍为 6。用来检验气孔的漏检有多少来自分辨率（`research_reviews/drafts/data_vs_resolution_2026-10-21/review.md`）。
+- 可比性：输入尺寸与 A6 不同，按台账规则用 seed 42 的 best 与 A6 配对比较。训练时间约为 A6 的 1.6–2 倍。
+- 训练前会检查模型配置里的 `eval_spatial_size` 与输入尺寸一致，不一致直接报错。未在 GPU 上验证。
+
 - 2026-10-21：汇总 issue #59 十组单变量 seed42 的真实 best/last、D1/A6 对照、实际轮次与资源；保留逐组原生结果及全部历史字节，来源与缺失字段可回查。本条为最终事实汇总，远端/本地/issue 验收及监控删除以独立完成回执为准。
 
 - 2026-10-21：核对 #59 P5_s42 原生归档；recorder inspect complete、原比例CSV/报告与索引一致；计划上限120轮、实际62轮、patience20，保留best/last和单seed同验证集口径。

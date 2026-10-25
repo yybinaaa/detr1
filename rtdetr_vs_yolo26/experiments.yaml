@@ -117,7 +117,7 @@ experiments:
 
 # RT-DETR improvement runs after the selection study. Kept out of `experiments` so the frozen
 # selection matrix (queue identity, stage-2 choice, summary tables) is unchanged. Each entry is A6
-# with one change and the same 1280 input, schedule, seeds and evaluation; compare it with A6.
+# with one change and otherwise the same input, schedule, seeds and evaluation; compare it with A6.
 improvements:
   C1:
     family: rtdetr
@@ -134,6 +134,21 @@ improvements:
     epochs: 120
     lr_drop: 100
     role: 框对但分数低的漏检（#27）
+  H1:
+    family: rtdetr
+    title: RT-DETR-R50 + 官方增强 + 1600 输入
+    scale: r50
+    base: A6
+    change: 训练与推理输入 1280 改为 1600；物理 batch 3、梯度累积 2，有效 batch 仍为 6，其余同 A6
+    train_config: rtdetr_vs_yolo26/configs/rtdetr_r50_1600.json
+    native_config: rtdetr_vs_yolo26/configs/rtdetr_native_1600.yml
+    weights: weights/rtdetr_r50vd_coco.pth
+    weights_sha256: dfaafa5a3d29958a360c35f1fad553a6f287bfae9967e8ee007e65cff21ddf45
+    resize: stretch
+    augment: official
+    epochs: 120
+    lr_drop: 100
+    role: 小目标分辨率不足（缩到 1280 后气孔中位数约 10 px；S1600 只放大推理时极小气孔召回上升、整体下降）
 
 # Section 4.1: each scale enters the main table with its better recipe (mean AP50:95 over seeds).
 main_table:

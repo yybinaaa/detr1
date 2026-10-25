@@ -35,11 +35,12 @@ bash rtdetr_vs_yolo26/run.sh checks
 
 ### 改进实验（选型之后）
 
-在 A6 上每次只改一处，输入 1280、配方、轮数、种子 42/43/44 和评估都与 A6 相同，结果直接和 A6 比，按每个种子的 best 报三种子均值 ± 标准差。定义在 `experiments.yaml` 的 `improvements` 段，不进选型矩阵（`experiments`），选型的汇总、队列和冻结选择不受影响。
+在 A6 上每次只改一处，其余（输入 1280、配方、轮数、种子和评估）都与 A6 相同，结果直接和 A6 比，按每个种子的 best 报三种子均值 ± 标准差。定义在 `experiments.yaml` 的 `improvements` 段，不进选型矩阵（`experiments`），选型的汇总、队列和冻结选择不受影响。
 
 | 编号 | 相对 A6 的改动 | 针对的问题 |
 |---|---|---|
 | C1 | 分类损失 VFL 换成 DEIM 的 MAL（`mal_criterion.py`，gamma 1.5）；模型配置 `configs/rtdetr_native_mal.yml` 只有损失一段与 A6 不同 | #27 诊断中最大的漏检来源：同类框位置对（IoU ≥ 0.5）但分数低于阈值 |
+| H1 | 训练和推理输入 1280 改为 1600（`configs/rtdetr_r50_1600.json`、`configs/rtdetr_native_1600.yml`）；显存不够放 batch 6，改为物理 batch 3、梯度累积 2，有效 batch 仍为 6 | 气孔缩到 1280 后中位数约 10 px；只放大推理时“完全没框”减少、大气孔变差，需要重训检验 |
 
 ```bash
 bash rtdetr_vs_yolo26/run.sh train C1 --seed 42        # 训练、评估、归档命令与 A6 相同
