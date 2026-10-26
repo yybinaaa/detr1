@@ -6,6 +6,10 @@
 
 ## [Unreleased]
 
+### 实验归档（2026-10-26）
+
+- 完成H1 seed42的120轮训练、正式best/last及气孔分档诊断；best/last AP50:95为50.204736%/49.753342%，完整H1/A6整体、六类、240轮曲线和资源记录已归档并核对。保留best原RC139与成功恢复的独立证据，未重训；新增H1 complete索引并保留全部旧catalog记录。
+
 ### 2026-10-25 — RT-DETR 改进实验 H1：1600 输入重训
 
 - 新增 H1：A6 的训练和推理输入从 1280 改为 1600，其余配方不变。显存放不下 batch 6，改为物理 batch 3、梯度累积 2，有效 batch 仍为 6。用来检验气孔的漏检有多少来自分辨率（`research_reviews/drafts/data_vs_resolution_2026-10-21/review.md`）。
