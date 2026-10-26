@@ -32,6 +32,10 @@
 | [P8](../../results/dfine_round3_2026-10-20/P8/README.md) | D1 reg_scale 8 | 模型结构 | 是 | 42 | 49.79 | +0.07（+0.07） | 49.59 | -0.90 | +1.08 | -2.21 | **无提升** | [#59](https://github.com/yybinaaa/detr1/issues/59) |
 | [P9](../../results/dfine_round3_2026-10-20/P9/README.md) | D1 FGL 损失权重加倍 | 损失函数 | 是 | 42 | 49.63 | -0.09（-0.09） | 48.60 | -0.62 | +1.47 | -1.28 | **无提升** | [#59](https://github.com/yybinaaa/detr1/issues/59) |
 | [P10](../../results/dfine_round3_2026-10-20/P10/README.md) | D1 去掉 RandomZoomOut | 数据增强 | 是 | 42 | 48.55 | -1.16（-1.16） | 47.49 | -1.15 | -0.78 | -1.67 | **变差** | [#59](https://github.com/yybinaaa/detr1/issues/59) |
+| [H1](../../results/runs/rtdetr_vs_yolo26/H1_s42/issue69_summary/README.md) | 输入 1280 改为 1600 重训 | 输入尺寸 | 是 | 42 | 50.20 | +0.49（+0.49） | 49.75 | +0.15 | +0.68 | -1.11 | **待定** | [#69](https://github.com/yybinaaa/detr1/issues/69) |
+| [G6](../../results/handoff/issue-53.md) | D1 的 GO-LSD 权重加到 3.0（120 轮） | 损失函数 | 是 | 42 | 49.39 | -0.33（-0.33） | 48.51 | -0.26 | +0.24 | -2.33 | **无提升** | [#53](https://github.com/yybinaaa/detr1/issues/53) |
+| [M1](../../results/handoff/issue-55.md) | D2 关掉全局最优匹配 | 损失函数 | 是 | 42 | 50.17 | +0.45（+0.45） | 49.21 | -0.49 | +0.73 | -0.47 | **待定** | [#55](https://github.com/yybinaaa/detr1/issues/55) |
+| [M2](../../results/handoff/issue-56.md) | D1 关掉全局最优匹配 | 损失函数 | 是 | 42 | 49.73 | +0.01（+0.01） | 49.18 | -0.10 | +1.94 | -0.68 | **无提升** | [#56](https://github.com/yybinaaa/detr1/issues/56) |
 
 气孔、夹渣、飞溅三列是该类 AP50:95 与 A6 的同种子平均差。
 
@@ -71,10 +75,13 @@
 - **P8 D1 reg_scale 8**（2026-10-20）：同 D1，FDR 的 reg_scale 4 → 8（加载预训练时保留配置值）。20 轮早停，last 为停止那一轮的权重，只按 best 比较；基线为 D1（含 GO-LSD），与 D1 只差这一项。[结果说明](../../results/dfine_round3_2026-10-20/P8/README.md)
 - **P9 D1 FGL 损失权重加倍**（2026-10-20）：同 D1，loss_fgl 0.15 → 0.3。20 轮早停，last 为停止那一轮的权重，只按 best 比较；基线为 D1（含 GO-LSD），与 D1 只差这一项。[结果说明](../../results/dfine_round3_2026-10-20/P9/README.md)
 - **P10 D1 去掉 RandomZoomOut**（2026-10-21）：同 D1，训练增强去掉 RandomZoomOut。20 轮早停，last 为停止那一轮的权重，只按 best 比较；基线为 D1（含 GO-LSD），与 D1 只差这一项。[结果说明](../../results/dfine_round3_2026-10-20/P10/README.md)
+- **H1 输入 1280 改为 1600 重训**（2026-10-26）：训练与推理输入 1280 → 1600；物理 batch 3、梯度累积 2，有效 batch 仍为 6，其余同 A6。气孔分档诊断见 results/rtdetr_vs_yolo26_h1_errors_2026-10-26/。[结果说明](../../results/runs/rtdetr_vs_yolo26/H1_s42/issue69_summary/README.md)
+- **G6 D1 的 GO-LSD 权重加到 3.0（120 轮）**（2026-10-26）：同 D1，loss_ddf 1.5 → 3.0。20 轮早停，last 为停止那一轮的权重，只按 best 比较。[结果说明](../../results/handoff/issue-53.md)
+- **M1 D2 关掉全局最优匹配**（2026-10-26）：同 D2（无 GO-LSD），use_go_indices False，各层用自己的匹配。20 轮早停，last 为停止那一轮的权重，只按 best 比较。[结果说明](../../results/handoff/issue-55.md)
+- **M2 D1 关掉全局最优匹配**（2026-10-26）：同 D1（含 GO-LSD），use_go_indices False，各层用自己的匹配。20 轮早停，last 为停止那一轮的权重，只按 best 比较。[结果说明](../../results/handoff/issue-56.md)
 
 ## 候选方向（未跑）
 
-- **1600 输入重新训练**：S1600 显示小于 8 px 的气孔召回从 27% 升到 35%，但 16–32 px 的气孔下降；重训能否两头兼顾还不知道
 - **D-FINE-X（约 62M 参数）**：检验 D-FINE 打平 A6 是否因为参数量；D-FINE-L 训练后期过拟合，预期收益不大
 
 ## 追加新实验
