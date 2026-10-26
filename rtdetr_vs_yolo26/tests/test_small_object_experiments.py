@@ -1,4 +1,4 @@
-"""N1, N2 and F4 differ from A6 only where their entries say, NWD matches its formula, and F4's COCO
+"""N1, N2, F4 and NF4 differ from A6 only where their entries say, NWD matches its formula, and F4's COCO
 initialisation puts every pretrained per-level module on the level it was trained on."""
 import importlib.util
 import math
@@ -68,11 +68,21 @@ class DefinitionTests(unittest.TestCase):
             a6['RTDETRTransformer'].pop(key)
         self.assertEqual(a6, f4)
 
+    def test_nf4_is_f4_model_with_n2_criterion(self):
+        f4, n2 = native(CONFIGS / 'rtdetr_native_stride4.yml'), native(CONFIGS / 'rtdetr_native_nwd.yml')
+        nf4 = native(CONFIGS / 'rtdetr_native_nwd_stride4.yml')
+        self.assertEqual(nf4.pop('NWDSetCriterion'), n2.pop('NWDSetCriterion'))
+        self.assertEqual(nf4.pop('criterion'), n2.pop('criterion'))
+        f4.pop('SetCriterion'), f4.pop('criterion')
+        self.assertEqual(nf4, f4)
+
     def test_entries_differ_from_a6_only_where_stated(self):
         a6 = common.experiment('A6')
         for exp_id, extra in (('N1', {}), ('N2', {}),
                               ('F4', {'train_config': 'rtdetr_vs_yolo26/configs/rtdetr_r50_stride4.json',
-                                      'init_remap': 'stride4'})):
+                                      'init_remap': 'stride4'}),
+                              ('NF4', {'train_config': 'rtdetr_vs_yolo26/configs/rtdetr_r50_stride4.json',
+                                       'init_remap': 'stride4'})):
             with self.subTest(exp_id):
                 e = common.experiment(exp_id)
                 self.assertNotIn(exp_id, common.matrix()['experiments'])
