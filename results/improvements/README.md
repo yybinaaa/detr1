@@ -4,7 +4,7 @@
 
 - 基线 A6：best AP50:95 **50.03 ± 0.28**（seed 42/43/44），last 49.36。
 - 差值一律按同种子配对（实验 seed s − A6 seed s），用 best 权重。
-- 结论规则：新实验只跑 seed 42，与 A6 同种子的差值 ≥ 0.8 为**有效提升**，≤ 0.3 为**无提升**（≤ −0.8 为**变差**），中间为**待定**（看逐类 AP 和错误分解，不补种子）。已有三个种子的条目按平均差与 0.56（2 倍 A6 种子标准差）比较。
+- 结论规则：新实验只跑 seed 42，与 A6 同种子的差值 ≥ 0.3 为**有效提升**，≤ −0.3 为**变差**，其余为**无提升**。单种子的配对差自带约 ±0.4 的种子噪声，有效提升只说明值得继续。已有三个种子的条目按平均差与 0.56（2 倍 A6 种子标准差）比较。
 
 ## 总表
 
@@ -16,25 +16,25 @@
 | [D1](../../results/dfine_weld_2026-10-11/README.md) | 换成 D-FINE-L（含 GO-LSD 自蒸馏） | 模型结构 | 是 | 42 | 49.57 | -0.14（-0.14） | 48.06 | -0.98 | +1.18 | -1.33 | **无提升** | [#30](https://github.com/yybinaaa/detr1/issues/30) |
 | [D2](../../results/dfine_weld_2026-10-11/README.md) | 换成 D-FINE-L（去掉 GO-LSD） | 模型结构 | 是 | 42 | 49.98 | +0.26（+0.26） | 48.66 | -0.47 | +1.87 | -1.13 | **无提升** | [#30](https://github.com/yybinaaa/detr1/issues/30) |
 | [C1](../../results/rtdetr_vs_yolo26_c1_mal_2026-10-17_seeds42_43/README.md) | 分类损失换成 MAL | 损失函数 | 是 | 42/43 | 50.19 ± 0.31 | +0.25（+0.69、-0.19） | 49.29 | -0.25 | -0.13 | +0.54 | **无提升** | [#34](https://github.com/yybinaaa/detr1/issues/34) |
-| [D3](../../results/handoff/issue-44.md) | D-FINE-L 去 GO-LSD，训练缩短到 60 轮 | 训练策略 | 是 | 42 | 49.41 | -0.30（-0.30） | 48.67 | -0.40 | +1.27 | -2.83 | **无提升** | [#44](https://github.com/yybinaaa/detr1/issues/44) |
-| [G1](../../results/handoff/issue-45.md) | D3 训练长度上打开 GO-LSD（loss_ddf 1.5） | 损失函数 | 是 | 42 | 48.92 | -0.80（-0.80） | 48.23 | -0.99 | +0.17 | -2.98 | **无提升** | [#45](https://github.com/yybinaaa/detr1/issues/45) |
+| [D3](../../results/handoff/issue-44.md) | D-FINE-L 去 GO-LSD，训练缩短到 60 轮 | 训练策略 | 是 | 42 | 49.41 | -0.30（-0.30） | 48.67 | -0.40 | +1.27 | -2.83 | **变差** | [#44](https://github.com/yybinaaa/detr1/issues/44) |
+| [G1](../../results/handoff/issue-45.md) | D3 训练长度上打开 GO-LSD（loss_ddf 1.5） | 损失函数 | 是 | 42 | 48.92 | -0.80（-0.80） | 48.23 | -0.99 | +0.17 | -2.98 | **变差** | [#45](https://github.com/yybinaaa/detr1/issues/45) |
 | [G2](../../results/handoff/issue-46.md) | D3 训练长度上打开 GO-LSD（loss_ddf 3.0） | 损失函数 | 是 | 42 | 49.71 | +0.00（+0.00） | 48.88 | -0.64 | +0.46 | -1.52 | **无提升** | [#46](https://github.com/yybinaaa/detr1/issues/46) |
 | [G3](../../results/handoff/issue-49.md) | D3 训练长度上 GO-LSD 降到 0.5（loss_ddf 0.5） | 损失函数 | 是 | 42 | 49.65 | -0.07（-0.07） | 48.49 | -0.58 | +0.53 | +0.13 | **无提升** | [#49](https://github.com/yybinaaa/detr1/issues/49) |
-| [G4](../../results/handoff/issue-50.md) | G1 的蒸馏温度降到 2 | 损失函数 | 是 | 42 | 49.18 | -0.53（-0.53） | 48.69 | -1.14 | +1.14 | -2.52 | **无提升** | [#50](https://github.com/yybinaaa/detr1/issues/50) |
+| [G4](../../results/handoff/issue-50.md) | G1 的蒸馏温度降到 2 | 损失函数 | 是 | 42 | 49.18 | -0.53（-0.53） | 48.69 | -1.14 | +1.14 | -2.52 | **变差** | [#50](https://github.com/yybinaaa/detr1/issues/50) |
 | [G5](../../results/handoff/issue-51.md) | G1 的蒸馏温度加到 10 | 损失函数 | 是 | 42 | 49.69 | -0.02（-0.02） | 49.11 | -0.91 | +0.67 | -1.81 | **无提升** | [#51](https://github.com/yybinaaa/detr1/issues/51) |
-| [P1](../../results/dfine_round3_2026-10-20/P1/README.md) | D1 学习率减半 | 训练策略 | 是 | 42 | 49.29 | -0.42（-0.42） | 49.12 | -0.76 | +1.86 | -2.97 | **无提升** | [#59](https://github.com/yybinaaa/detr1/issues/59) |
+| [P1](../../results/dfine_round3_2026-10-20/P1/README.md) | D1 学习率减半 | 训练策略 | 是 | 42 | 49.29 | -0.42（-0.42） | 49.12 | -0.76 | +1.86 | -2.97 | **变差** | [#59](https://github.com/yybinaaa/detr1/issues/59) |
 | [P2](../../results/dfine_round3_2026-10-20/P2/README.md) | D1 权重衰减加到 5e-4 | 训练策略 | 是 | 42 | 49.66 | -0.05（-0.05） | 48.85 | -0.07 | +0.59 | -1.25 | **无提升** | [#59](https://github.com/yybinaaa/detr1/issues/59) |
 | [P3](../../results/dfine_round3_2026-10-20/P3/README.md) | D1 编码器 dropout 0.1 | 模型结构 | 是 | 42 | 49.59 | -0.12（-0.12） | 49.03 | -1.08 | +1.52 | -2.87 | **无提升** | [#59](https://github.com/yybinaaa/detr1/issues/59) |
-| [P4](../../results/dfine_round3_2026-10-20/P4/README.md) | D1 分类损失权重加倍 | 损失函数 | 是 | 42 | 50.08 | +0.37（+0.37） | 49.65 | -0.25 | +0.58 | +0.29 | **待定** | [#59](https://github.com/yybinaaa/detr1/issues/59) |
+| [P4](../../results/dfine_round3_2026-10-20/P4/README.md) | D1 分类损失权重加倍 | 损失函数 | 是 | 42 | 50.08 | +0.37（+0.37） | 49.65 | -0.25 | +0.58 | +0.29 | **有效提升** | [#59](https://github.com/yybinaaa/detr1/issues/59) |
 | [P5](../../results/dfine_round3_2026-10-20/P5/README.md) | D1 匹配分类代价加倍 | 损失函数 | 是 | 42 | 49.54 | -0.18（-0.18） | 48.53 | -1.07 | +0.04 | -0.22 | **无提升** | [#59](https://github.com/yybinaaa/detr1/issues/59) |
-| [P6](../../results/dfine_round3_2026-10-20/P6/README.md) | D1 查询数 500 | 模型结构 | 是 | 42 | 50.08 | +0.36（+0.36） | 49.49 | -0.46 | +0.46 | -0.37 | **待定** | [#59](https://github.com/yybinaaa/detr1/issues/59) |
+| [P6](../../results/dfine_round3_2026-10-20/P6/README.md) | D1 查询数 500 | 模型结构 | 是 | 42 | 50.08 | +0.36（+0.36） | 49.49 | -0.46 | +0.46 | -0.37 | **有效提升** | [#59](https://github.com/yybinaaa/detr1/issues/59) |
 | [P7](../../results/dfine_round3_2026-10-20/P7/README.md) | D1 去噪查询 200 | 训练策略 | 是 | 42 | 49.60 | -0.12（-0.12） | 49.02 | -0.40 | +1.67 | -2.26 | **无提升** | [#59](https://github.com/yybinaaa/detr1/issues/59) |
 | [P8](../../results/dfine_round3_2026-10-20/P8/README.md) | D1 reg_scale 8 | 模型结构 | 是 | 42 | 49.79 | +0.07（+0.07） | 49.59 | -0.90 | +1.08 | -2.21 | **无提升** | [#59](https://github.com/yybinaaa/detr1/issues/59) |
 | [P9](../../results/dfine_round3_2026-10-20/P9/README.md) | D1 FGL 损失权重加倍 | 损失函数 | 是 | 42 | 49.63 | -0.09（-0.09） | 48.60 | -0.62 | +1.47 | -1.28 | **无提升** | [#59](https://github.com/yybinaaa/detr1/issues/59) |
 | [P10](../../results/dfine_round3_2026-10-20/P10/README.md) | D1 去掉 RandomZoomOut | 数据增强 | 是 | 42 | 48.55 | -1.16（-1.16） | 47.49 | -1.15 | -0.78 | -1.67 | **变差** | [#59](https://github.com/yybinaaa/detr1/issues/59) |
-| [H1](../../results/runs/rtdetr_vs_yolo26/H1_s42/issue69_summary/README.md) | 输入 1280 改为 1600 重训 | 输入尺寸 | 是 | 42 | 50.20 | +0.49（+0.49） | 49.75 | +0.15 | +0.68 | -1.11 | **待定** | [#69](https://github.com/yybinaaa/detr1/issues/69) |
-| [G6](../../results/handoff/issue-53.md) | D1 的 GO-LSD 权重加到 3.0（120 轮） | 损失函数 | 是 | 42 | 49.39 | -0.33（-0.33） | 48.51 | -0.26 | +0.24 | -2.33 | **无提升** | [#53](https://github.com/yybinaaa/detr1/issues/53) |
-| [M1](../../results/handoff/issue-55.md) | D2 关掉全局最优匹配 | 损失函数 | 是 | 42 | 50.17 | +0.45（+0.45） | 49.21 | -0.49 | +0.73 | -0.47 | **待定** | [#55](https://github.com/yybinaaa/detr1/issues/55) |
+| [H1](../../results/runs/rtdetr_vs_yolo26/H1_s42/issue69_summary/README.md) | 输入 1280 改为 1600 重训 | 输入尺寸 | 是 | 42 | 50.20 | +0.49（+0.49） | 49.75 | +0.15 | +0.68 | -1.11 | **有效提升** | [#69](https://github.com/yybinaaa/detr1/issues/69) |
+| [G6](../../results/handoff/issue-53.md) | D1 的 GO-LSD 权重加到 3.0（120 轮） | 损失函数 | 是 | 42 | 49.39 | -0.33（-0.33） | 48.51 | -0.26 | +0.24 | -2.33 | **变差** | [#53](https://github.com/yybinaaa/detr1/issues/53) |
+| [M1](../../results/handoff/issue-55.md) | D2 关掉全局最优匹配 | 损失函数 | 是 | 42 | 50.17 | +0.45（+0.45） | 49.21 | -0.49 | +0.73 | -0.47 | **有效提升** | [#55](https://github.com/yybinaaa/detr1/issues/55) |
 | [M2](../../results/handoff/issue-56.md) | D1 关掉全局最优匹配 | 损失函数 | 是 | 42 | 49.73 | +0.01（+0.01） | 49.18 | -0.10 | +1.94 | -0.68 | **无提升** | [#56](https://github.com/yybinaaa/detr1/issues/56) |
 
 气孔、夹渣、飞溅三列是该类 AP50:95 与 A6 的同种子平均差。

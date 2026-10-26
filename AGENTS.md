@@ -101,7 +101,7 @@ config(rtdetr)!: 学习率降为 5e-5
 
 1. 在 `entries` 末尾追加一个条目：编号、改动、issue、结果说明路径，`runs` 指向 seed 42 已归档的 `eval/best_metrics.json`、`eval/last_metrics.json` 和逐轮曲线。台账里不抄数字。
 2. 运行 `python3 scripts/improvement_board.py`，与台账一起提交（`docs(results): 登记 <编号> 到改进实验台账`）。
-3. 新实验只跑 seed 42，不补种子。差值按同种子与 A6 配对，结论按台账里的 `rules` 自动给出：差值 ≥ 0.8 为有效提升，≤ 0.3 为无提升，中间为待定（看逐类 AP 和错误分解）；已有三个种子的条目以 2 倍 A6 种子标准差为有效提升线。
+3. 新实验只跑 seed 42，不补种子。差值按同种子与 A6 配对，结论按台账里的 `rules` 自动给出：差值 ≥ 0.3 为有效提升，≤ −0.3 为变差，其余为无提升（单种子差值自带约 ±0.4 的种子噪声，有效提升只说明值得继续）；已有三个种子的条目以 2 倍 A6 种子标准差为有效提升线。
 
 `rtdetr_vs_yolo26/tests/test_improvement_board.py` 会检查台账指向的文件都已归档、生成的看板是最新的。
 

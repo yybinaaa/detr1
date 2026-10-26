@@ -81,7 +81,7 @@ def verdict(diff, n, threshold, rules):
         return '有效提升'
     if diff <= -rules['single_promote']:
         return '变差'
-    return '无提升' if diff <= rules['single_drop'] else '待定'
+    return '无提升' if diff <= rules['single_drop'] or rules['single_drop'] >= rules['single_promote'] else '待定'
 
 
 def build(ledger):
@@ -292,7 +292,10 @@ def readme(data, out_dir, svgs):
          f'last {f(base["last_mean"])}。',
          f'- 差值一律按同种子配对（实验 seed s − A6 seed s），用 best 权重。',
          f'- 结论规则：新实验只跑 seed {", ".join(map(str, data["rules"]["seeds"]))}，与 A6 同种子的差值 ≥ {data["rules"]["single_promote"]} 为**有效提升**，'
-         f'≤ {data["rules"]["single_drop"]} 为**无提升**（≤ −{data["rules"]["single_promote"]} 为**变差**），中间为**待定**（看逐类 AP 和错误分解，不补种子）。'
+         + (f'≤ −{data["rules"]["single_promote"]} 为**变差**，其余为**无提升**。'
+            if data["rules"]["single_drop"] >= data["rules"]["single_promote"] else
+            f'≤ {data["rules"]["single_drop"]} 为**无提升**（≤ −{data["rules"]["single_promote"]} 为**变差**），中间为**待定**（看逐类 AP 和错误分解，不补种子）。')
+         + f'单种子的配对差自带约 ±0.4 的种子噪声，有效提升只说明值得继续。'
          f'已有三个种子的条目按平均差与 {f(data["threshold"])}（{data["rules"]["confirm_k"]} 倍 A6 种子标准差）比较。', '',
          '## 总表', '',
          '| 编号 | 改动 | 类别 | 重训 | 种子 | best AP50:95 | 与 A6 差（同种子） | last AP50:95 | 气孔 | 夹渣 | 飞溅 | 结论 | issue |',

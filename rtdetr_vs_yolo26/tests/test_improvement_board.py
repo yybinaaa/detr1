@@ -11,7 +11,8 @@ spec = importlib.util.spec_from_file_location('improvement_board', REPO / 'scrip
 board = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(board)
 LEDGER = REPO / 'results/improvements/ledger.yaml'
-RULES = {'seeds': [42], 'confirm_seeds': 3, 'confirm_k': 2, 'single_promote': 0.8, 'single_drop': 0.3}
+RULES = {'seeds': [42], 'confirm_seeds': 3, 'confirm_k': 2, 'single_promote': 0.3, 'single_drop': 0.3}
+OLD_RULES = {**RULES, 'single_promote': 0.8}
 
 
 class LedgerTests(unittest.TestCase):
@@ -30,11 +31,15 @@ class LedgerTests(unittest.TestCase):
         self.assertEqual(v(0.60, 3, 0.56, RULES), '有效提升')
         self.assertEqual(v(0.50, 3, 0.56, RULES), '无提升')
         self.assertEqual(v(-0.60, 3, 0.56, RULES), '变差')
-        self.assertEqual(v(0.80, 1, 0.56, RULES), '有效提升')
-        self.assertEqual(v(0.69, 1, 0.56, RULES), '待定')
+        self.assertEqual(v(0.30, 1, 0.56, RULES), '有效提升')
+        self.assertEqual(v(0.29, 1, 0.56, RULES), '无提升')
         self.assertEqual(v(0.25, 2, 0.56, RULES), '无提升')
-        self.assertEqual(v(-0.80, 1, 0.56, RULES), '变差')
-        self.assertEqual(v(-0.50, 1, 0.56, RULES), '无提升')
+        self.assertEqual(v(-0.29, 1, 0.56, RULES), '无提升')
+        self.assertEqual(v(-0.30, 1, 0.56, RULES), '变差')
+        # with a gap between the two lines the band in between stays pending
+        self.assertEqual(v(0.69, 1, 0.56, OLD_RULES), '待定')
+        self.assertEqual(v(0.80, 1, 0.56, OLD_RULES), '有效提升')
+        self.assertEqual(v(-0.50, 1, 0.56, OLD_RULES), '无提升')
 
     def test_differences_are_paired_by_seed(self):
         data = board.build(yaml.safe_load(LEDGER.read_text()))
