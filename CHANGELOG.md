@@ -8,6 +8,10 @@
 
 ### 实验归档（2026-10-26）
 
+- 完成M1 seed42：独立COCO初始化，实际62轮，首次最佳第42轮；按原patience20/120上限执行，正式best/last与完整349图、六类、checkpoint/EMA及原配置独立校验通过。归档M1/D2/D1/A6正式best和M1 last完整表、真实62轮曲线及原生耗时/显存；新增complete索引并保留全部旧catalog记录。原因是执行issue #55及人类顺序队列授权，M1相对D2关闭GO matching，loss_ddf保持0、T5；原R源码/环境/历史结果与Git元字节保持。
+
+### 实验归档（2026-10-26）
+
 - 完成G6 seed42：独立COCO初始化，第61轮按patience20合法早停，首次最佳第41轮；正式best/last与完整349图、六类、checkpoint/EMA及原配置独立校验通过。归档G6/D1/G2/A6正式best和G6 last完整表、真实61轮曲线及原生耗时/显存；新增complete索引并保留全部旧catalog记录。原因是执行issue #53及人类顺序队列授权，原R源码/环境/历史结果与Git元字节保持。
 
 ### 实验归档（2026-10-26）
