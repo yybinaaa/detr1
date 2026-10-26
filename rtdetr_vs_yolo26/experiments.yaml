@@ -149,6 +149,68 @@ improvements:
     epochs: 120
     lr_drop: 100
     role: 小目标分辨率不足（缩到 1280 后气孔中位数约 10 px；S1600 只放大推理时极小气孔召回上升、整体下降）
+  N1:
+    family: rtdetr
+    title: RT-DETR-R50 + 官方增强 + NWD 损失
+    scale: r50
+    base: A6
+    change: 框损失加 NWD（1 − NWD，权重 2，C = 12.8 px），L1、GIoU、VFL 与匹配不变，其余同 A6
+    train_config: rtdetr_vs_yolo26/configs/rtdetr_r50.json
+    native_config: rtdetr_vs_yolo26/configs/rtdetr_native_nwd_loss.yml
+    weights: weights/rtdetr_r50vd_coco.pth
+    weights_sha256: dfaafa5a3d29958a360c35f1fad553a6f287bfae9967e8ee007e65cff21ddf45
+    resize: stretch
+    augment: official
+    epochs: 120
+    lr_drop: 100
+    role: 气孔框不准（同类 0.1 ≤ IoU < 0.5 的误检去掉后气孔 AP50 可涨 12–14）；GIoU 对 10 px 的框太苛刻
+  N2:
+    family: rtdetr
+    title: RT-DETR-R50 + 官方增强 + NWD 损失与匹配
+    scale: r50
+    base: A6
+    change: 同 N1，匈牙利匹配代价再加 NWD（权重 2），其余同 A6
+    train_config: rtdetr_vs_yolo26/configs/rtdetr_r50.json
+    native_config: rtdetr_vs_yolo26/configs/rtdetr_native_nwd.yml
+    weights: weights/rtdetr_r50vd_coco.pth
+    weights_sha256: dfaafa5a3d29958a360c35f1fad553a6f287bfae9967e8ee007e65cff21ddf45
+    resize: stretch
+    augment: official
+    epochs: 120
+    lr_drop: 100
+    role: 同 N1；小目标的标签分配（哪一个查询负责这个气孔）也按 NWD 而不只按 IoU
+  F4:
+    family: rtdetr
+    title: RT-DETR-R50 + 官方增强 + stride-4 特征层
+    scale: r50
+    base: A6
+    change: 加骨干 C2 的 stride-4 特征层（编码器与解码器四层），COCO 权重逐层映射；物理 batch 3、梯度累积 2，有效 batch 仍为 6，其余同 A6
+    train_config: rtdetr_vs_yolo26/configs/rtdetr_r50_stride4.json
+    native_config: rtdetr_vs_yolo26/configs/rtdetr_native_stride4.yml
+    init_remap: stride4
+    weights: weights/rtdetr_r50vd_coco.pth
+    weights_sha256: dfaafa5a3d29958a360c35f1fad553a6f287bfae9967e8ee007e65cff21ddf45
+    resize: stretch
+    augment: official
+    epochs: 120
+    lr_drop: 100
+    role: 气孔在 1280 下约 10 px，stride 8 时只占 1–2 个格子；H1 放大输入只涨 0.15，改为保留输入、加更细的特征层
+  NF4:
+    family: rtdetr
+    title: RT-DETR-R50 + 官方增强 + stride-4 特征层 + NWD 损失与匹配
+    scale: r50
+    base: A6
+    change: F4 与 N2 的组合：加 stride-4 特征层（COCO 权重逐层映射），框损失与匈牙利匹配代价都加 NWD（权重各 2）；物理 batch 3、梯度累积 2，有效 batch 仍为 6，其余同 A6
+    train_config: rtdetr_vs_yolo26/configs/rtdetr_r50_stride4.json
+    native_config: rtdetr_vs_yolo26/configs/rtdetr_native_nwd_stride4.yml
+    init_remap: stride4
+    weights: weights/rtdetr_r50vd_coco.pth
+    weights_sha256: dfaafa5a3d29958a360c35f1fad553a6f287bfae9967e8ee007e65cff21ddf45
+    resize: stretch
+    augment: official
+    epochs: 120
+    lr_drop: 100
+    role: 更细的特征层与对小框更宽容的损失和分配一起用，看两者能否叠加
 
 # Section 4.1: each scale enters the main table with its better recipe (mean AP50:95 over seeds).
 main_table:
