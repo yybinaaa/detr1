@@ -12,6 +12,7 @@
 #   iou-breakdown --pred GROUP/NAME=PRED.json|EXP:SEED ... [--output DIR]   (per-IoU AP, five-class, weld/undercut)
 #   error-breakdown --pred GROUP/NAME=PRED.json|EXP:SEED ... [--weights best|last] [--output DIR]   (miss/false-alarm causes, missed-box tiles)
 #   score-ranking --pred GROUP/NAME=PRED.json|EXP:SEED ... [--weights best|last] [--classes ...] [--tile-classes ...] [--output DIR]   (TP vs FP score ranking, AP50 per FP kind, top FPs, tiles)
+#   label-audit [--output DIR]   (label consistency on duplicate images, box granularity, degenerate boxes; no model)
 #   exclude-images --exclude FILE_NAME ... --pred GROUP/NAME=PRED.json|EXP:SEED ... [--weights best|last] [--output DIR]   (AP without some val images, sensitivity check)
 #   stage-timing <EXP> --seed N --backend tensorrt|onnxruntime [--precision ...]   (read/decode/pre/infer/post)
 #   fp32-gap <EXP> --seed N [--variants ...]   (ORT FP32 vs PyTorch: TF32, CPU, box-level diff)
@@ -180,6 +181,12 @@ case "$cmd" in
     detr score_ranking.py --output "$out" "$@"
     autogit publish --dest "results/rtdetr_vs_yolo26_ranking_$(date +%F)" --source "$out" \
       --message "exp(results): 归档检对框与误检的分数排序" ;;
+  label-audit)
+    out="$(rundir outputroot)/summary/label_audit"; prev=""
+    for arg in "$@"; do [ "$prev" = --output ] && out="$(rundir resolve "$arg")"; prev="$arg"; done
+    detr label_audit.py --output "$out" "$@"
+    autogit publish --dest "results/label_audit_$(date +%F)" --source "$out" \
+      --message "exp(results): 归档训练集标注核对结果" ;;
   exclude-images)
     out="$(rundir outputroot)/summary/exclude_images"; prev=""
     for arg in "$@"; do [ "$prev" = --output ] && out="$(rundir resolve "$arg")"; prev="$arg"; done
