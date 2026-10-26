@@ -133,6 +133,9 @@ bash rtdetr_vs_yolo26/run.sh error-breakdown --pred R50/s42=A6:42 --pred R50/s43
 # 去掉每类误检后的 AP50），并逐 GT 写出排名，供不同模型在同一批框上配对比较；背景误检再按是否落在同类标注框内拆分，
 # 列出每类排序最前的误检（top_fps.csv），并为 --tile-classes（默认飞溅）画高分背景误检拼图；EXP:SEED 默认取 best 预测；只用 CPU
 bash rtdetr_vs_yolo26/run.sh score-ranking --pred R50/s42=A6:42 --pred R50/s43=A6:43 --pred R50/s44=A6:44
+# 标注核对（不用模型）：训练/验证集里字节相同或近似重复（差异哈希）的图片两份标注是否一致（逐类匹配、只在一份里的框、F1），
+# 同类框的重复/嵌套/部分重叠/大框套小框/异常大框统计，退化框，以及对不上的框和嵌套框的拼图；只用 CPU
+bash rtdetr_vs_yolo26/run.sh label-audit --output outputs/rtdetr_vs_yolo26/label_audit
 # 敏感性检查：剔除 --exclude 指定的验证图（按 file_name，可重复）后按统一评估的规则重算六类与逐类 AP，
 # 与完整验证集并列给出差值；完整验证集一列须与归档的 metrics 文件一致。正式结果仍以完整验证集为准；只用 CPU
 bash rtdetr_vs_yolo26/run.sh exclude-images --exclude spatter_IMG_6314.jpg --exclude spatter_IMG_6317.jpg \
