@@ -1,0 +1,1160 @@
+{
+  "passed": true,
+  "experiment": "M1",
+  "seed": 42,
+  "execution_code_commit": "efdff8e45fd86f6a313024169b4d6b64dd8e90b6",
+  "execution_source_root": "/tmp/detr1_issue55_m1_20261026",
+  "config_file": "/tmp/detr1_issue55_m1_20261026/dfine_weld/configs/dfine_l_weld_no_go_no_golsd.yml",
+  "config_sha256": "b9124828d3e395cb02914eb237e8984e83beb413b6ca4e36f692fdf20b213536",
+  "config": {
+    "task": "detection",
+    "evaluator": {
+      "type": "CocoEvaluator",
+      "iou_types": [
+        "bbox"
+      ]
+    },
+    "num_classes": 6,
+    "remap_mscoco_category": false,
+    "train_dataloader": {
+      "type": "DataLoader",
+      "dataset": {
+        "type": "CocoDetection",
+        "img_folder": "/home/seu/Desktop/detr/data/weld_only/images/train",
+        "ann_file": "/home/seu/Desktop/detr/data/weld_only/annotations/instances_train.json",
+        "return_masks": false,
+        "transforms": {
+          "type": "Compose",
+          "ops": [
+            {
+              "type": "Resize",
+              "size": 1279,
+              "max_size": 1280
+            },
+            {
+              "type": "RandomPhotometricDistort",
+              "p": 0.5
+            },
+            {
+              "type": "RandomZoomOut",
+              "fill": 0
+            },
+            {
+              "type": "RandomIoUCrop",
+              "p": 0.8
+            },
+            {
+              "type": "SanitizeBoundingBoxes",
+              "min_size": 1
+            },
+            {
+              "type": "RandomHorizontalFlip"
+            },
+            {
+              "type": "Resize",
+              "size": [
+                1280,
+                1280
+              ]
+            },
+            {
+              "type": "SanitizeBoundingBoxes",
+              "min_size": 1
+            },
+            {
+              "type": "ConvertPILImage",
+              "dtype": "float32",
+              "scale": true
+            },
+            {
+              "type": "ConvertBoxes",
+              "fmt": "cxcywh",
+              "normalize": true
+            }
+          ],
+          "policy": {
+            "name": "stop_epoch",
+            "epoch": 100000000,
+            "ops": [
+              "RandomPhotometricDistort",
+              "RandomZoomOut",
+              "RandomIoUCrop"
+            ]
+          }
+        }
+      },
+      "shuffle": true,
+      "num_workers": 8,
+      "drop_last": true,
+      "collate_fn": {
+        "type": "BatchImageCollateFunction",
+        "base_size": 1280,
+        "base_size_repeat": null,
+        "stop_epoch": 100000000
+      },
+      "total_batch_size": 6
+    },
+    "val_dataloader": {
+      "type": "DataLoader",
+      "dataset": {
+        "type": "CocoDetection",
+        "img_folder": "/home/seu/Desktop/detr/data/weld_only/images/val",
+        "ann_file": "/home/seu/Desktop/detr/data/weld_only/annotations/instances_val.json",
+        "return_masks": false,
+        "transforms": {
+          "type": "Compose",
+          "ops": [
+            {
+              "type": "Resize",
+              "size": [
+                1280,
+                1280
+              ]
+            },
+            {
+              "type": "ConvertPILImage",
+              "dtype": "float32",
+              "scale": true
+            }
+          ]
+        }
+      },
+      "shuffle": false,
+      "num_workers": 4,
+      "drop_last": false,
+      "collate_fn": {
+        "type": "BatchImageCollateFunction"
+      },
+      "total_batch_size": 4
+    },
+    "print_freq": 100,
+    "output_dir": "/home/seu/Desktop/detr/outputs/dfine_weld/M1_s42",
+    "checkpoint_freq": 1000,
+    "sync_bn": true,
+    "find_unused_parameters": false,
+    "use_amp": true,
+    "scaler": {
+      "type": "GradScaler",
+      "enabled": true
+    },
+    "use_ema": true,
+    "ema": {
+      "type": "ModelEMA",
+      "decay": 0.9999,
+      "warmups": 2000,
+      "start": 0
+    },
+    "use_wandb": false,
+    "project_name": "D-FINE",
+    "exp_name": "baseline",
+    "epochs": 120,
+    "clip_max_norm": 0.1,
+    "optimizer": {
+      "type": "AdamW",
+      "params": [
+        {
+          "params": "^(?=.*backbone)(?!.*norm).*$",
+          "lr": 1e-05
+        },
+        {
+          "params": "^(?=.*(?:encoder|decoder))(?=.*(?:norm|bn|bias)).*$",
+          "weight_decay": 0.0
+        }
+      ],
+      "lr": 0.0001,
+      "betas": [
+        0.9,
+        0.999
+      ],
+      "weight_decay": 0.0001
+    },
+    "lr_scheduler": {
+      "type": "MultiStepLR",
+      "milestones": [
+        100
+      ],
+      "gamma": 0.1
+    },
+    "lr_warmup_scheduler": {
+      "type": "LinearWarmup",
+      "warmup_duration": 0
+    },
+    "model": "DFINE",
+    "criterion": "DFINECriterion",
+    "postprocessor": "DFINEPostProcessor",
+    "use_focal_loss": true,
+    "eval_spatial_size": [
+      1280,
+      1280
+    ],
+    "DFINE": {
+      "backbone": "HGNetv2",
+      "encoder": "HybridEncoder",
+      "decoder": "DFINETransformer"
+    },
+    "HGNetv2": {
+      "pretrained": false,
+      "local_model_dir": "weight/hgnetv2/",
+      "name": "B4",
+      "return_idx": [
+        1,
+        2,
+        3
+      ],
+      "freeze_stem_only": true,
+      "freeze_at": 0,
+      "freeze_norm": true
+    },
+    "HybridEncoder": {
+      "in_channels": [
+        512,
+        1024,
+        2048
+      ],
+      "feat_strides": [
+        8,
+        16,
+        32
+      ],
+      "hidden_dim": 256,
+      "use_encoder_idx": [
+        2
+      ],
+      "num_encoder_layers": 1,
+      "nhead": 8,
+      "dim_feedforward": 1024,
+      "dropout": 0.0,
+      "enc_act": "gelu",
+      "expansion": 1.0,
+      "depth_mult": 1,
+      "act": "silu"
+    },
+    "DFINETransformer": {
+      "feat_channels": [
+        256,
+        256,
+        256
+      ],
+      "feat_strides": [
+        8,
+        16,
+        32
+      ],
+      "hidden_dim": 256,
+      "num_levels": 3,
+      "num_layers": 6,
+      "eval_idx": -1,
+      "num_queries": 300,
+      "num_denoising": 100,
+      "label_noise_ratio": 0.5,
+      "box_noise_scale": 1.0,
+      "reg_max": 32,
+      "reg_scale": 4,
+      "layer_scale": 1,
+      "num_points": [
+        3,
+        6,
+        3
+      ],
+      "cross_attn_method": "default",
+      "query_select_method": "default"
+    },
+    "DFINEPostProcessor": {
+      "num_top_queries": 300
+    },
+    "DFINECriterion": {
+      "weight_dict": {
+        "loss_vfl": 1,
+        "loss_bbox": 5,
+        "loss_giou": 2,
+        "loss_fgl": 0.15,
+        "loss_ddf": 0.0
+      },
+      "losses": [
+        "vfl",
+        "boxes",
+        "local"
+      ],
+      "alpha": 0.75,
+      "gamma": 2.0,
+      "reg_max": 32,
+      "matcher": {
+        "type": "HungarianMatcher",
+        "weight_dict": {
+          "cost_class": 2,
+          "cost_bbox": 5,
+          "cost_giou": 2
+        },
+        "alpha": 0.25,
+        "gamma": 2.0
+      },
+      "use_go_indices": false
+    },
+    "__include__": [
+      "dfine_l_weld_no_golsd.yml"
+    ],
+    "early_stop_patience": 20,
+    "seed": 42
+  },
+  "runtime": {
+    "class_name": "DFINECriterion",
+    "weight_dict": {
+      "loss_vfl": 1,
+      "loss_bbox": 5,
+      "loss_giou": 2,
+      "loss_fgl": 0.15,
+      "loss_ddf": 0.0
+    },
+    "distill_temperature": 5,
+    "use_go_indices": false,
+    "file": "/tmp/detr1_issue55_m1_20261026/repos/d_fine/src/zoo/dfine/dfine_criterion.py",
+    "sha256": "36db669dd9b2f8cf4936097a1f8333607091ac92dd327375b534abc10dac4a67"
+  },
+  "matcher_runtime": {
+    "class_name": "HungarianMatcher",
+    "cost_class": 2,
+    "cost_bbox": 5,
+    "cost_giou": 2,
+    "alpha": 0.25,
+    "gamma": 2.0,
+    "use_focal_loss": true
+  },
+  "model_runtime": {
+    "class_name": "DFINE",
+    "device": "cpu",
+    "num_queries": 300,
+    "num_denoising": 100,
+    "num_classes": 6,
+    "reg_max": 32,
+    "eval_spatial_size": [
+      1280,
+      1280
+    ],
+    "postprocessor_num_top_queries": 300,
+    "encoder_dropouts": {
+      "encoder.0.layers.0.dropout": 0.0,
+      "encoder.0.layers.0.dropout1": 0.0,
+      "encoder.0.layers.0.dropout2": 0.0
+    },
+    "encoder_attention_dropout": {
+      "encoder.0.layers.0.self_attn": 0.0
+    },
+    "decoder_dropouts": {
+      "decoder.layers.0.dropout1": 0.0,
+      "decoder.layers.0.dropout2": 0.0,
+      "decoder.layers.0.dropout3": 0.0,
+      "decoder.layers.0.dropout4": 0.0,
+      "decoder.layers.1.dropout1": 0.0,
+      "decoder.layers.1.dropout2": 0.0,
+      "decoder.layers.1.dropout3": 0.0,
+      "decoder.layers.1.dropout4": 0.0,
+      "decoder.layers.2.dropout1": 0.0,
+      "decoder.layers.2.dropout2": 0.0,
+      "decoder.layers.2.dropout3": 0.0,
+      "decoder.layers.2.dropout4": 0.0,
+      "decoder.layers.3.dropout1": 0.0,
+      "decoder.layers.3.dropout2": 0.0,
+      "decoder.layers.3.dropout3": 0.0,
+      "decoder.layers.3.dropout4": 0.0,
+      "decoder.layers.4.dropout1": 0.0,
+      "decoder.layers.4.dropout2": 0.0,
+      "decoder.layers.4.dropout3": 0.0,
+      "decoder.layers.4.dropout4": 0.0,
+      "decoder.layers.5.dropout1": 0.0,
+      "decoder.layers.5.dropout2": 0.0,
+      "decoder.layers.5.dropout3": 0.0,
+      "decoder.layers.5.dropout4": 0.0
+    },
+    "parameter_count": 31092082,
+    "trainable_parameter_count": 31067152
+  },
+  "optimizer_runtime": [
+    {
+      "lr": 1e-05,
+      "weight_decay": 0.0001,
+      "betas": [
+        0.9,
+        0.999
+      ],
+      "parameter_names": [
+        "backbone.stages.0.blocks.0.layers.0.conv.weight",
+        "backbone.stages.0.blocks.0.layers.1.conv.weight",
+        "backbone.stages.0.blocks.0.layers.2.conv.weight",
+        "backbone.stages.0.blocks.0.layers.3.conv.weight",
+        "backbone.stages.0.blocks.0.layers.4.conv.weight",
+        "backbone.stages.0.blocks.0.layers.5.conv.weight",
+        "backbone.stages.0.blocks.0.aggregation.0.conv.weight",
+        "backbone.stages.0.blocks.0.aggregation.1.conv.weight",
+        "backbone.stages.1.downsample.conv.weight",
+        "backbone.stages.1.blocks.0.layers.0.conv.weight",
+        "backbone.stages.1.blocks.0.layers.1.conv.weight",
+        "backbone.stages.1.blocks.0.layers.2.conv.weight",
+        "backbone.stages.1.blocks.0.layers.3.conv.weight",
+        "backbone.stages.1.blocks.0.layers.4.conv.weight",
+        "backbone.stages.1.blocks.0.layers.5.conv.weight",
+        "backbone.stages.1.blocks.0.aggregation.0.conv.weight",
+        "backbone.stages.1.blocks.0.aggregation.1.conv.weight",
+        "backbone.stages.2.downsample.conv.weight",
+        "backbone.stages.2.blocks.0.layers.0.conv1.conv.weight",
+        "backbone.stages.2.blocks.0.layers.0.conv2.conv.weight",
+        "backbone.stages.2.blocks.0.layers.1.conv1.conv.weight",
+        "backbone.stages.2.blocks.0.layers.1.conv2.conv.weight",
+        "backbone.stages.2.blocks.0.layers.2.conv1.conv.weight",
+        "backbone.stages.2.blocks.0.layers.2.conv2.conv.weight",
+        "backbone.stages.2.blocks.0.layers.3.conv1.conv.weight",
+        "backbone.stages.2.blocks.0.layers.3.conv2.conv.weight",
+        "backbone.stages.2.blocks.0.layers.4.conv1.conv.weight",
+        "backbone.stages.2.blocks.0.layers.4.conv2.conv.weight",
+        "backbone.stages.2.blocks.0.layers.5.conv1.conv.weight",
+        "backbone.stages.2.blocks.0.layers.5.conv2.conv.weight",
+        "backbone.stages.2.blocks.0.aggregation.0.conv.weight",
+        "backbone.stages.2.blocks.0.aggregation.1.conv.weight",
+        "backbone.stages.2.blocks.1.layers.0.conv1.conv.weight",
+        "backbone.stages.2.blocks.1.layers.0.conv2.conv.weight",
+        "backbone.stages.2.blocks.1.layers.1.conv1.conv.weight",
+        "backbone.stages.2.blocks.1.layers.1.conv2.conv.weight",
+        "backbone.stages.2.blocks.1.layers.2.conv1.conv.weight",
+        "backbone.stages.2.blocks.1.layers.2.conv2.conv.weight",
+        "backbone.stages.2.blocks.1.layers.3.conv1.conv.weight",
+        "backbone.stages.2.blocks.1.layers.3.conv2.conv.weight",
+        "backbone.stages.2.blocks.1.layers.4.conv1.conv.weight",
+        "backbone.stages.2.blocks.1.layers.4.conv2.conv.weight",
+        "backbone.stages.2.blocks.1.layers.5.conv1.conv.weight",
+        "backbone.stages.2.blocks.1.layers.5.conv2.conv.weight",
+        "backbone.stages.2.blocks.1.aggregation.0.conv.weight",
+        "backbone.stages.2.blocks.1.aggregation.1.conv.weight",
+        "backbone.stages.2.blocks.2.layers.0.conv1.conv.weight",
+        "backbone.stages.2.blocks.2.layers.0.conv2.conv.weight",
+        "backbone.stages.2.blocks.2.layers.1.conv1.conv.weight",
+        "backbone.stages.2.blocks.2.layers.1.conv2.conv.weight",
+        "backbone.stages.2.blocks.2.layers.2.conv1.conv.weight",
+        "backbone.stages.2.blocks.2.layers.2.conv2.conv.weight",
+        "backbone.stages.2.blocks.2.layers.3.conv1.conv.weight",
+        "backbone.stages.2.blocks.2.layers.3.conv2.conv.weight",
+        "backbone.stages.2.blocks.2.layers.4.conv1.conv.weight",
+        "backbone.stages.2.blocks.2.layers.4.conv2.conv.weight",
+        "backbone.stages.2.blocks.2.layers.5.conv1.conv.weight",
+        "backbone.stages.2.blocks.2.layers.5.conv2.conv.weight",
+        "backbone.stages.2.blocks.2.aggregation.0.conv.weight",
+        "backbone.stages.2.blocks.2.aggregation.1.conv.weight",
+        "backbone.stages.3.downsample.conv.weight",
+        "backbone.stages.3.blocks.0.layers.0.conv1.conv.weight",
+        "backbone.stages.3.blocks.0.layers.0.conv2.conv.weight",
+        "backbone.stages.3.blocks.0.layers.1.conv1.conv.weight",
+        "backbone.stages.3.blocks.0.layers.1.conv2.conv.weight",
+        "backbone.stages.3.blocks.0.layers.2.conv1.conv.weight",
+        "backbone.stages.3.blocks.0.layers.2.conv2.conv.weight",
+        "backbone.stages.3.blocks.0.layers.3.conv1.conv.weight",
+        "backbone.stages.3.blocks.0.layers.3.conv2.conv.weight",
+        "backbone.stages.3.blocks.0.layers.4.conv1.conv.weight",
+        "backbone.stages.3.blocks.0.layers.4.conv2.conv.weight",
+        "backbone.stages.3.blocks.0.layers.5.conv1.conv.weight",
+        "backbone.stages.3.blocks.0.layers.5.conv2.conv.weight",
+        "backbone.stages.3.blocks.0.aggregation.0.conv.weight",
+        "backbone.stages.3.blocks.0.aggregation.1.conv.weight"
+      ],
+      "parameter_count": 13482752
+    },
+    {
+      "lr": 0.0001,
+      "weight_decay": 0.0,
+      "betas": [
+        0.9,
+        0.999
+      ],
+      "parameter_names": [
+        "decoder.decoder.layers.0.self_attn.in_proj_bias",
+        "decoder.decoder.layers.0.self_attn.out_proj.bias",
+        "decoder.decoder.layers.0.norm1.weight",
+        "decoder.decoder.layers.0.norm1.bias",
+        "decoder.decoder.layers.0.cross_attn.sampling_offsets.bias",
+        "decoder.decoder.layers.0.cross_attn.attention_weights.bias",
+        "decoder.decoder.layers.0.gateway.gate.bias",
+        "decoder.decoder.layers.0.gateway.norm.weight",
+        "decoder.decoder.layers.0.gateway.norm.bias",
+        "decoder.decoder.layers.0.linear1.bias",
+        "decoder.decoder.layers.0.linear2.bias",
+        "decoder.decoder.layers.0.norm3.weight",
+        "decoder.decoder.layers.0.norm3.bias",
+        "decoder.decoder.layers.1.self_attn.in_proj_bias",
+        "decoder.decoder.layers.1.self_attn.out_proj.bias",
+        "decoder.decoder.layers.1.norm1.weight",
+        "decoder.decoder.layers.1.norm1.bias",
+        "decoder.decoder.layers.1.cross_attn.sampling_offsets.bias",
+        "decoder.decoder.layers.1.cross_attn.attention_weights.bias",
+        "decoder.decoder.layers.1.gateway.gate.bias",
+        "decoder.decoder.layers.1.gateway.norm.weight",
+        "decoder.decoder.layers.1.gateway.norm.bias",
+        "decoder.decoder.layers.1.linear1.bias",
+        "decoder.decoder.layers.1.linear2.bias",
+        "decoder.decoder.layers.1.norm3.weight",
+        "decoder.decoder.layers.1.norm3.bias",
+        "decoder.decoder.layers.2.self_attn.in_proj_bias",
+        "decoder.decoder.layers.2.self_attn.out_proj.bias",
+        "decoder.decoder.layers.2.norm1.weight",
+        "decoder.decoder.layers.2.norm1.bias",
+        "decoder.decoder.layers.2.cross_attn.sampling_offsets.bias",
+        "decoder.decoder.layers.2.cross_attn.attention_weights.bias",
+        "decoder.decoder.layers.2.gateway.gate.bias",
+        "decoder.decoder.layers.2.gateway.norm.weight",
+        "decoder.decoder.layers.2.gateway.norm.bias",
+        "decoder.decoder.layers.2.linear1.bias",
+        "decoder.decoder.layers.2.linear2.bias",
+        "decoder.decoder.layers.2.norm3.weight",
+        "decoder.decoder.layers.2.norm3.bias",
+        "decoder.decoder.layers.3.self_attn.in_proj_bias",
+        "decoder.decoder.layers.3.self_attn.out_proj.bias",
+        "decoder.decoder.layers.3.norm1.weight",
+        "decoder.decoder.layers.3.norm1.bias",
+        "decoder.decoder.layers.3.cross_attn.sampling_offsets.bias",
+        "decoder.decoder.layers.3.cross_attn.attention_weights.bias",
+        "decoder.decoder.layers.3.gateway.gate.bias",
+        "decoder.decoder.layers.3.gateway.norm.weight",
+        "decoder.decoder.layers.3.gateway.norm.bias",
+        "decoder.decoder.layers.3.linear1.bias",
+        "decoder.decoder.layers.3.linear2.bias",
+        "decoder.decoder.layers.3.norm3.weight",
+        "decoder.decoder.layers.3.norm3.bias",
+        "decoder.decoder.layers.4.self_attn.in_proj_bias",
+        "decoder.decoder.layers.4.self_attn.out_proj.bias",
+        "decoder.decoder.layers.4.norm1.weight",
+        "decoder.decoder.layers.4.norm1.bias",
+        "decoder.decoder.layers.4.cross_attn.sampling_offsets.bias",
+        "decoder.decoder.layers.4.cross_attn.attention_weights.bias",
+        "decoder.decoder.layers.4.gateway.gate.bias",
+        "decoder.decoder.layers.4.gateway.norm.weight",
+        "decoder.decoder.layers.4.gateway.norm.bias",
+        "decoder.decoder.layers.4.linear1.bias",
+        "decoder.decoder.layers.4.linear2.bias",
+        "decoder.decoder.layers.4.norm3.weight",
+        "decoder.decoder.layers.4.norm3.bias",
+        "decoder.decoder.layers.5.self_attn.in_proj_bias",
+        "decoder.decoder.layers.5.self_attn.out_proj.bias",
+        "decoder.decoder.layers.5.norm1.weight",
+        "decoder.decoder.layers.5.norm1.bias",
+        "decoder.decoder.layers.5.cross_attn.sampling_offsets.bias",
+        "decoder.decoder.layers.5.cross_attn.attention_weights.bias",
+        "decoder.decoder.layers.5.gateway.gate.bias",
+        "decoder.decoder.layers.5.gateway.norm.weight",
+        "decoder.decoder.layers.5.gateway.norm.bias",
+        "decoder.decoder.layers.5.linear1.bias",
+        "decoder.decoder.layers.5.linear2.bias",
+        "decoder.decoder.layers.5.norm3.weight",
+        "decoder.decoder.layers.5.norm3.bias",
+        "decoder.decoder.lqe_layers.0.reg_conf.layers.0.bias",
+        "decoder.decoder.lqe_layers.0.reg_conf.layers.1.bias",
+        "decoder.decoder.lqe_layers.1.reg_conf.layers.0.bias",
+        "decoder.decoder.lqe_layers.1.reg_conf.layers.1.bias",
+        "decoder.decoder.lqe_layers.2.reg_conf.layers.0.bias",
+        "decoder.decoder.lqe_layers.2.reg_conf.layers.1.bias",
+        "decoder.decoder.lqe_layers.3.reg_conf.layers.0.bias",
+        "decoder.decoder.lqe_layers.3.reg_conf.layers.1.bias",
+        "decoder.decoder.lqe_layers.4.reg_conf.layers.0.bias",
+        "decoder.decoder.lqe_layers.4.reg_conf.layers.1.bias",
+        "decoder.decoder.lqe_layers.5.reg_conf.layers.0.bias",
+        "decoder.decoder.lqe_layers.5.reg_conf.layers.1.bias",
+        "decoder.query_pos_head.layers.0.bias",
+        "decoder.query_pos_head.layers.1.bias",
+        "decoder.enc_output.proj.bias",
+        "decoder.enc_output.norm.weight",
+        "decoder.enc_output.norm.bias",
+        "decoder.enc_score_head.bias",
+        "decoder.enc_bbox_head.layers.0.bias",
+        "decoder.enc_bbox_head.layers.1.bias",
+        "decoder.enc_bbox_head.layers.2.bias",
+        "decoder.dec_score_head.0.bias",
+        "decoder.dec_score_head.1.bias",
+        "decoder.dec_score_head.2.bias",
+        "decoder.dec_score_head.3.bias",
+        "decoder.dec_score_head.4.bias",
+        "decoder.dec_score_head.5.bias",
+        "decoder.pre_bbox_head.layers.0.bias",
+        "decoder.pre_bbox_head.layers.1.bias",
+        "decoder.pre_bbox_head.layers.2.bias",
+        "decoder.dec_bbox_head.0.layers.0.bias",
+        "decoder.dec_bbox_head.0.layers.1.bias",
+        "decoder.dec_bbox_head.0.layers.2.bias",
+        "decoder.dec_bbox_head.1.layers.0.bias",
+        "decoder.dec_bbox_head.1.layers.1.bias",
+        "decoder.dec_bbox_head.1.layers.2.bias",
+        "decoder.dec_bbox_head.2.layers.0.bias",
+        "decoder.dec_bbox_head.2.layers.1.bias",
+        "decoder.dec_bbox_head.2.layers.2.bias",
+        "decoder.dec_bbox_head.3.layers.0.bias",
+        "decoder.dec_bbox_head.3.layers.1.bias",
+        "decoder.dec_bbox_head.3.layers.2.bias",
+        "decoder.dec_bbox_head.4.layers.0.bias",
+        "decoder.dec_bbox_head.4.layers.1.bias",
+        "decoder.dec_bbox_head.4.layers.2.bias",
+        "decoder.dec_bbox_head.5.layers.0.bias",
+        "decoder.dec_bbox_head.5.layers.1.bias",
+        "decoder.dec_bbox_head.5.layers.2.bias",
+        "encoder.input_proj.0.norm.weight",
+        "encoder.input_proj.0.norm.bias",
+        "encoder.input_proj.1.norm.weight",
+        "encoder.input_proj.1.norm.bias",
+        "encoder.input_proj.2.norm.weight",
+        "encoder.input_proj.2.norm.bias",
+        "encoder.encoder.0.layers.0.self_attn.in_proj_bias",
+        "encoder.encoder.0.layers.0.self_attn.out_proj.bias",
+        "encoder.encoder.0.layers.0.linear1.bias",
+        "encoder.encoder.0.layers.0.linear2.bias",
+        "encoder.encoder.0.layers.0.norm1.weight",
+        "encoder.encoder.0.layers.0.norm1.bias",
+        "encoder.encoder.0.layers.0.norm2.weight",
+        "encoder.encoder.0.layers.0.norm2.bias",
+        "encoder.lateral_convs.0.norm.weight",
+        "encoder.lateral_convs.0.norm.bias",
+        "encoder.lateral_convs.1.norm.weight",
+        "encoder.lateral_convs.1.norm.bias",
+        "encoder.fpn_blocks.0.cv1.norm.weight",
+        "encoder.fpn_blocks.0.cv1.norm.bias",
+        "encoder.fpn_blocks.0.cv2.0.conv1.norm.weight",
+        "encoder.fpn_blocks.0.cv2.0.conv1.norm.bias",
+        "encoder.fpn_blocks.0.cv2.0.conv2.norm.weight",
+        "encoder.fpn_blocks.0.cv2.0.conv2.norm.bias",
+        "encoder.fpn_blocks.0.cv2.0.bottlenecks.0.conv1.norm.weight",
+        "encoder.fpn_blocks.0.cv2.0.bottlenecks.0.conv1.norm.bias",
+        "encoder.fpn_blocks.0.cv2.0.bottlenecks.0.conv2.norm.weight",
+        "encoder.fpn_blocks.0.cv2.0.bottlenecks.0.conv2.norm.bias",
+        "encoder.fpn_blocks.0.cv2.0.bottlenecks.1.conv1.norm.weight",
+        "encoder.fpn_blocks.0.cv2.0.bottlenecks.1.conv1.norm.bias",
+        "encoder.fpn_blocks.0.cv2.0.bottlenecks.1.conv2.norm.weight",
+        "encoder.fpn_blocks.0.cv2.0.bottlenecks.1.conv2.norm.bias",
+        "encoder.fpn_blocks.0.cv2.0.bottlenecks.2.conv1.norm.weight",
+        "encoder.fpn_blocks.0.cv2.0.bottlenecks.2.conv1.norm.bias",
+        "encoder.fpn_blocks.0.cv2.0.bottlenecks.2.conv2.norm.weight",
+        "encoder.fpn_blocks.0.cv2.0.bottlenecks.2.conv2.norm.bias",
+        "encoder.fpn_blocks.0.cv2.1.norm.weight",
+        "encoder.fpn_blocks.0.cv2.1.norm.bias",
+        "encoder.fpn_blocks.0.cv3.0.conv1.norm.weight",
+        "encoder.fpn_blocks.0.cv3.0.conv1.norm.bias",
+        "encoder.fpn_blocks.0.cv3.0.conv2.norm.weight",
+        "encoder.fpn_blocks.0.cv3.0.conv2.norm.bias",
+        "encoder.fpn_blocks.0.cv3.0.bottlenecks.0.conv1.norm.weight",
+        "encoder.fpn_blocks.0.cv3.0.bottlenecks.0.conv1.norm.bias",
+        "encoder.fpn_blocks.0.cv3.0.bottlenecks.0.conv2.norm.weight",
+        "encoder.fpn_blocks.0.cv3.0.bottlenecks.0.conv2.norm.bias",
+        "encoder.fpn_blocks.0.cv3.0.bottlenecks.1.conv1.norm.weight",
+        "encoder.fpn_blocks.0.cv3.0.bottlenecks.1.conv1.norm.bias",
+        "encoder.fpn_blocks.0.cv3.0.bottlenecks.1.conv2.norm.weight",
+        "encoder.fpn_blocks.0.cv3.0.bottlenecks.1.conv2.norm.bias",
+        "encoder.fpn_blocks.0.cv3.0.bottlenecks.2.conv1.norm.weight",
+        "encoder.fpn_blocks.0.cv3.0.bottlenecks.2.conv1.norm.bias",
+        "encoder.fpn_blocks.0.cv3.0.bottlenecks.2.conv2.norm.weight",
+        "encoder.fpn_blocks.0.cv3.0.bottlenecks.2.conv2.norm.bias",
+        "encoder.fpn_blocks.0.cv3.1.norm.weight",
+        "encoder.fpn_blocks.0.cv3.1.norm.bias",
+        "encoder.fpn_blocks.0.cv4.norm.weight",
+        "encoder.fpn_blocks.0.cv4.norm.bias",
+        "encoder.fpn_blocks.1.cv1.norm.weight",
+        "encoder.fpn_blocks.1.cv1.norm.bias",
+        "encoder.fpn_blocks.1.cv2.0.conv1.norm.weight",
+        "encoder.fpn_blocks.1.cv2.0.conv1.norm.bias",
+        "encoder.fpn_blocks.1.cv2.0.conv2.norm.weight",
+        "encoder.fpn_blocks.1.cv2.0.conv2.norm.bias",
+        "encoder.fpn_blocks.1.cv2.0.bottlenecks.0.conv1.norm.weight",
+        "encoder.fpn_blocks.1.cv2.0.bottlenecks.0.conv1.norm.bias",
+        "encoder.fpn_blocks.1.cv2.0.bottlenecks.0.conv2.norm.weight",
+        "encoder.fpn_blocks.1.cv2.0.bottlenecks.0.conv2.norm.bias",
+        "encoder.fpn_blocks.1.cv2.0.bottlenecks.1.conv1.norm.weight",
+        "encoder.fpn_blocks.1.cv2.0.bottlenecks.1.conv1.norm.bias",
+        "encoder.fpn_blocks.1.cv2.0.bottlenecks.1.conv2.norm.weight",
+        "encoder.fpn_blocks.1.cv2.0.bottlenecks.1.conv2.norm.bias",
+        "encoder.fpn_blocks.1.cv2.0.bottlenecks.2.conv1.norm.weight",
+        "encoder.fpn_blocks.1.cv2.0.bottlenecks.2.conv1.norm.bias",
+        "encoder.fpn_blocks.1.cv2.0.bottlenecks.2.conv2.norm.weight",
+        "encoder.fpn_blocks.1.cv2.0.bottlenecks.2.conv2.norm.bias",
+        "encoder.fpn_blocks.1.cv2.1.norm.weight",
+        "encoder.fpn_blocks.1.cv2.1.norm.bias",
+        "encoder.fpn_blocks.1.cv3.0.conv1.norm.weight",
+        "encoder.fpn_blocks.1.cv3.0.conv1.norm.bias",
+        "encoder.fpn_blocks.1.cv3.0.conv2.norm.weight",
+        "encoder.fpn_blocks.1.cv3.0.conv2.norm.bias",
+        "encoder.fpn_blocks.1.cv3.0.bottlenecks.0.conv1.norm.weight",
+        "encoder.fpn_blocks.1.cv3.0.bottlenecks.0.conv1.norm.bias",
+        "encoder.fpn_blocks.1.cv3.0.bottlenecks.0.conv2.norm.weight",
+        "encoder.fpn_blocks.1.cv3.0.bottlenecks.0.conv2.norm.bias",
+        "encoder.fpn_blocks.1.cv3.0.bottlenecks.1.conv1.norm.weight",
+        "encoder.fpn_blocks.1.cv3.0.bottlenecks.1.conv1.norm.bias",
+        "encoder.fpn_blocks.1.cv3.0.bottlenecks.1.conv2.norm.weight",
+        "encoder.fpn_blocks.1.cv3.0.bottlenecks.1.conv2.norm.bias",
+        "encoder.fpn_blocks.1.cv3.0.bottlenecks.2.conv1.norm.weight",
+        "encoder.fpn_blocks.1.cv3.0.bottlenecks.2.conv1.norm.bias",
+        "encoder.fpn_blocks.1.cv3.0.bottlenecks.2.conv2.norm.weight",
+        "encoder.fpn_blocks.1.cv3.0.bottlenecks.2.conv2.norm.bias",
+        "encoder.fpn_blocks.1.cv3.1.norm.weight",
+        "encoder.fpn_blocks.1.cv3.1.norm.bias",
+        "encoder.fpn_blocks.1.cv4.norm.weight",
+        "encoder.fpn_blocks.1.cv4.norm.bias",
+        "encoder.downsample_convs.0.0.cv1.norm.weight",
+        "encoder.downsample_convs.0.0.cv1.norm.bias",
+        "encoder.downsample_convs.0.0.cv2.norm.weight",
+        "encoder.downsample_convs.0.0.cv2.norm.bias",
+        "encoder.downsample_convs.1.0.cv1.norm.weight",
+        "encoder.downsample_convs.1.0.cv1.norm.bias",
+        "encoder.downsample_convs.1.0.cv2.norm.weight",
+        "encoder.downsample_convs.1.0.cv2.norm.bias",
+        "encoder.pan_blocks.0.cv1.norm.weight",
+        "encoder.pan_blocks.0.cv1.norm.bias",
+        "encoder.pan_blocks.0.cv2.0.conv1.norm.weight",
+        "encoder.pan_blocks.0.cv2.0.conv1.norm.bias",
+        "encoder.pan_blocks.0.cv2.0.conv2.norm.weight",
+        "encoder.pan_blocks.0.cv2.0.conv2.norm.bias",
+        "encoder.pan_blocks.0.cv2.0.bottlenecks.0.conv1.norm.weight",
+        "encoder.pan_blocks.0.cv2.0.bottlenecks.0.conv1.norm.bias",
+        "encoder.pan_blocks.0.cv2.0.bottlenecks.0.conv2.norm.weight",
+        "encoder.pan_blocks.0.cv2.0.bottlenecks.0.conv2.norm.bias",
+        "encoder.pan_blocks.0.cv2.0.bottlenecks.1.conv1.norm.weight",
+        "encoder.pan_blocks.0.cv2.0.bottlenecks.1.conv1.norm.bias",
+        "encoder.pan_blocks.0.cv2.0.bottlenecks.1.conv2.norm.weight",
+        "encoder.pan_blocks.0.cv2.0.bottlenecks.1.conv2.norm.bias",
+        "encoder.pan_blocks.0.cv2.0.bottlenecks.2.conv1.norm.weight",
+        "encoder.pan_blocks.0.cv2.0.bottlenecks.2.conv1.norm.bias",
+        "encoder.pan_blocks.0.cv2.0.bottlenecks.2.conv2.norm.weight",
+        "encoder.pan_blocks.0.cv2.0.bottlenecks.2.conv2.norm.bias",
+        "encoder.pan_blocks.0.cv2.1.norm.weight",
+        "encoder.pan_blocks.0.cv2.1.norm.bias",
+        "encoder.pan_blocks.0.cv3.0.conv1.norm.weight",
+        "encoder.pan_blocks.0.cv3.0.conv1.norm.bias",
+        "encoder.pan_blocks.0.cv3.0.conv2.norm.weight",
+        "encoder.pan_blocks.0.cv3.0.conv2.norm.bias",
+        "encoder.pan_blocks.0.cv3.0.bottlenecks.0.conv1.norm.weight",
+        "encoder.pan_blocks.0.cv3.0.bottlenecks.0.conv1.norm.bias",
+        "encoder.pan_blocks.0.cv3.0.bottlenecks.0.conv2.norm.weight",
+        "encoder.pan_blocks.0.cv3.0.bottlenecks.0.conv2.norm.bias",
+        "encoder.pan_blocks.0.cv3.0.bottlenecks.1.conv1.norm.weight",
+        "encoder.pan_blocks.0.cv3.0.bottlenecks.1.conv1.norm.bias",
+        "encoder.pan_blocks.0.cv3.0.bottlenecks.1.conv2.norm.weight",
+        "encoder.pan_blocks.0.cv3.0.bottlenecks.1.conv2.norm.bias",
+        "encoder.pan_blocks.0.cv3.0.bottlenecks.2.conv1.norm.weight",
+        "encoder.pan_blocks.0.cv3.0.bottlenecks.2.conv1.norm.bias",
+        "encoder.pan_blocks.0.cv3.0.bottlenecks.2.conv2.norm.weight",
+        "encoder.pan_blocks.0.cv3.0.bottlenecks.2.conv2.norm.bias",
+        "encoder.pan_blocks.0.cv3.1.norm.weight",
+        "encoder.pan_blocks.0.cv3.1.norm.bias",
+        "encoder.pan_blocks.0.cv4.norm.weight",
+        "encoder.pan_blocks.0.cv4.norm.bias",
+        "encoder.pan_blocks.1.cv1.norm.weight",
+        "encoder.pan_blocks.1.cv1.norm.bias",
+        "encoder.pan_blocks.1.cv2.0.conv1.norm.weight",
+        "encoder.pan_blocks.1.cv2.0.conv1.norm.bias",
+        "encoder.pan_blocks.1.cv2.0.conv2.norm.weight",
+        "encoder.pan_blocks.1.cv2.0.conv2.norm.bias",
+        "encoder.pan_blocks.1.cv2.0.bottlenecks.0.conv1.norm.weight",
+        "encoder.pan_blocks.1.cv2.0.bottlenecks.0.conv1.norm.bias",
+        "encoder.pan_blocks.1.cv2.0.bottlenecks.0.conv2.norm.weight",
+        "encoder.pan_blocks.1.cv2.0.bottlenecks.0.conv2.norm.bias",
+        "encoder.pan_blocks.1.cv2.0.bottlenecks.1.conv1.norm.weight",
+        "encoder.pan_blocks.1.cv2.0.bottlenecks.1.conv1.norm.bias",
+        "encoder.pan_blocks.1.cv2.0.bottlenecks.1.conv2.norm.weight",
+        "encoder.pan_blocks.1.cv2.0.bottlenecks.1.conv2.norm.bias",
+        "encoder.pan_blocks.1.cv2.0.bottlenecks.2.conv1.norm.weight",
+        "encoder.pan_blocks.1.cv2.0.bottlenecks.2.conv1.norm.bias",
+        "encoder.pan_blocks.1.cv2.0.bottlenecks.2.conv2.norm.weight",
+        "encoder.pan_blocks.1.cv2.0.bottlenecks.2.conv2.norm.bias",
+        "encoder.pan_blocks.1.cv2.1.norm.weight",
+        "encoder.pan_blocks.1.cv2.1.norm.bias",
+        "encoder.pan_blocks.1.cv3.0.conv1.norm.weight",
+        "encoder.pan_blocks.1.cv3.0.conv1.norm.bias",
+        "encoder.pan_blocks.1.cv3.0.conv2.norm.weight",
+        "encoder.pan_blocks.1.cv3.0.conv2.norm.bias",
+        "encoder.pan_blocks.1.cv3.0.bottlenecks.0.conv1.norm.weight",
+        "encoder.pan_blocks.1.cv3.0.bottlenecks.0.conv1.norm.bias",
+        "encoder.pan_blocks.1.cv3.0.bottlenecks.0.conv2.norm.weight",
+        "encoder.pan_blocks.1.cv3.0.bottlenecks.0.conv2.norm.bias",
+        "encoder.pan_blocks.1.cv3.0.bottlenecks.1.conv1.norm.weight",
+        "encoder.pan_blocks.1.cv3.0.bottlenecks.1.conv1.norm.bias",
+        "encoder.pan_blocks.1.cv3.0.bottlenecks.1.conv2.norm.weight",
+        "encoder.pan_blocks.1.cv3.0.bottlenecks.1.conv2.norm.bias",
+        "encoder.pan_blocks.1.cv3.0.bottlenecks.2.conv1.norm.weight",
+        "encoder.pan_blocks.1.cv3.0.bottlenecks.2.conv1.norm.bias",
+        "encoder.pan_blocks.1.cv3.0.bottlenecks.2.conv2.norm.weight",
+        "encoder.pan_blocks.1.cv3.0.bottlenecks.2.conv2.norm.bias",
+        "encoder.pan_blocks.1.cv3.1.norm.weight",
+        "encoder.pan_blocks.1.cv3.1.norm.bias",
+        "encoder.pan_blocks.1.cv4.norm.weight",
+        "encoder.pan_blocks.1.cv4.norm.bias"
+      ],
+      "parameter_count": 67216
+    },
+    {
+      "lr": 0.0001,
+      "weight_decay": 0.0001,
+      "betas": [
+        0.9,
+        0.999
+      ],
+      "parameter_names": [
+        "decoder.decoder.layers.0.self_attn.in_proj_weight",
+        "decoder.decoder.layers.0.self_attn.out_proj.weight",
+        "decoder.decoder.layers.0.cross_attn.sampling_offsets.weight",
+        "decoder.decoder.layers.0.cross_attn.attention_weights.weight",
+        "decoder.decoder.layers.0.gateway.gate.weight",
+        "decoder.decoder.layers.0.linear1.weight",
+        "decoder.decoder.layers.0.linear2.weight",
+        "decoder.decoder.layers.1.self_attn.in_proj_weight",
+        "decoder.decoder.layers.1.self_attn.out_proj.weight",
+        "decoder.decoder.layers.1.cross_attn.sampling_offsets.weight",
+        "decoder.decoder.layers.1.cross_attn.attention_weights.weight",
+        "decoder.decoder.layers.1.gateway.gate.weight",
+        "decoder.decoder.layers.1.linear1.weight",
+        "decoder.decoder.layers.1.linear2.weight",
+        "decoder.decoder.layers.2.self_attn.in_proj_weight",
+        "decoder.decoder.layers.2.self_attn.out_proj.weight",
+        "decoder.decoder.layers.2.cross_attn.sampling_offsets.weight",
+        "decoder.decoder.layers.2.cross_attn.attention_weights.weight",
+        "decoder.decoder.layers.2.gateway.gate.weight",
+        "decoder.decoder.layers.2.linear1.weight",
+        "decoder.decoder.layers.2.linear2.weight",
+        "decoder.decoder.layers.3.self_attn.in_proj_weight",
+        "decoder.decoder.layers.3.self_attn.out_proj.weight",
+        "decoder.decoder.layers.3.cross_attn.sampling_offsets.weight",
+        "decoder.decoder.layers.3.cross_attn.attention_weights.weight",
+        "decoder.decoder.layers.3.gateway.gate.weight",
+        "decoder.decoder.layers.3.linear1.weight",
+        "decoder.decoder.layers.3.linear2.weight",
+        "decoder.decoder.layers.4.self_attn.in_proj_weight",
+        "decoder.decoder.layers.4.self_attn.out_proj.weight",
+        "decoder.decoder.layers.4.cross_attn.sampling_offsets.weight",
+        "decoder.decoder.layers.4.cross_attn.attention_weights.weight",
+        "decoder.decoder.layers.4.gateway.gate.weight",
+        "decoder.decoder.layers.4.linear1.weight",
+        "decoder.decoder.layers.4.linear2.weight",
+        "decoder.decoder.layers.5.self_attn.in_proj_weight",
+        "decoder.decoder.layers.5.self_attn.out_proj.weight",
+        "decoder.decoder.layers.5.cross_attn.sampling_offsets.weight",
+        "decoder.decoder.layers.5.cross_attn.attention_weights.weight",
+        "decoder.decoder.layers.5.gateway.gate.weight",
+        "decoder.decoder.layers.5.linear1.weight",
+        "decoder.decoder.layers.5.linear2.weight",
+        "decoder.decoder.lqe_layers.0.reg_conf.layers.0.weight",
+        "decoder.decoder.lqe_layers.0.reg_conf.layers.1.weight",
+        "decoder.decoder.lqe_layers.1.reg_conf.layers.0.weight",
+        "decoder.decoder.lqe_layers.1.reg_conf.layers.1.weight",
+        "decoder.decoder.lqe_layers.2.reg_conf.layers.0.weight",
+        "decoder.decoder.lqe_layers.2.reg_conf.layers.1.weight",
+        "decoder.decoder.lqe_layers.3.reg_conf.layers.0.weight",
+        "decoder.decoder.lqe_layers.3.reg_conf.layers.1.weight",
+        "decoder.decoder.lqe_layers.4.reg_conf.layers.0.weight",
+        "decoder.decoder.lqe_layers.4.reg_conf.layers.1.weight",
+        "decoder.decoder.lqe_layers.5.reg_conf.layers.0.weight",
+        "decoder.decoder.lqe_layers.5.reg_conf.layers.1.weight",
+        "decoder.denoising_class_embed.weight",
+        "decoder.query_pos_head.layers.0.weight",
+        "decoder.query_pos_head.layers.1.weight",
+        "decoder.enc_output.proj.weight",
+        "decoder.enc_score_head.weight",
+        "decoder.enc_bbox_head.layers.0.weight",
+        "decoder.enc_bbox_head.layers.1.weight",
+        "decoder.enc_bbox_head.layers.2.weight",
+        "decoder.dec_score_head.0.weight",
+        "decoder.dec_score_head.1.weight",
+        "decoder.dec_score_head.2.weight",
+        "decoder.dec_score_head.3.weight",
+        "decoder.dec_score_head.4.weight",
+        "decoder.dec_score_head.5.weight",
+        "decoder.pre_bbox_head.layers.0.weight",
+        "decoder.pre_bbox_head.layers.1.weight",
+        "decoder.pre_bbox_head.layers.2.weight",
+        "decoder.dec_bbox_head.0.layers.0.weight",
+        "decoder.dec_bbox_head.0.layers.1.weight",
+        "decoder.dec_bbox_head.0.layers.2.weight",
+        "decoder.dec_bbox_head.1.layers.0.weight",
+        "decoder.dec_bbox_head.1.layers.1.weight",
+        "decoder.dec_bbox_head.1.layers.2.weight",
+        "decoder.dec_bbox_head.2.layers.0.weight",
+        "decoder.dec_bbox_head.2.layers.1.weight",
+        "decoder.dec_bbox_head.2.layers.2.weight",
+        "decoder.dec_bbox_head.3.layers.0.weight",
+        "decoder.dec_bbox_head.3.layers.1.weight",
+        "decoder.dec_bbox_head.3.layers.2.weight",
+        "decoder.dec_bbox_head.4.layers.0.weight",
+        "decoder.dec_bbox_head.4.layers.1.weight",
+        "decoder.dec_bbox_head.4.layers.2.weight",
+        "decoder.dec_bbox_head.5.layers.0.weight",
+        "decoder.dec_bbox_head.5.layers.1.weight",
+        "decoder.dec_bbox_head.5.layers.2.weight",
+        "encoder.input_proj.0.conv.weight",
+        "encoder.input_proj.1.conv.weight",
+        "encoder.input_proj.2.conv.weight",
+        "encoder.encoder.0.layers.0.self_attn.in_proj_weight",
+        "encoder.encoder.0.layers.0.self_attn.out_proj.weight",
+        "encoder.encoder.0.layers.0.linear1.weight",
+        "encoder.encoder.0.layers.0.linear2.weight",
+        "encoder.lateral_convs.0.conv.weight",
+        "encoder.lateral_convs.1.conv.weight",
+        "encoder.fpn_blocks.0.cv1.conv.weight",
+        "encoder.fpn_blocks.0.cv2.0.conv1.conv.weight",
+        "encoder.fpn_blocks.0.cv2.0.conv2.conv.weight",
+        "encoder.fpn_blocks.0.cv2.0.bottlenecks.0.conv1.conv.weight",
+        "encoder.fpn_blocks.0.cv2.0.bottlenecks.0.conv2.conv.weight",
+        "encoder.fpn_blocks.0.cv2.0.bottlenecks.1.conv1.conv.weight",
+        "encoder.fpn_blocks.0.cv2.0.bottlenecks.1.conv2.conv.weight",
+        "encoder.fpn_blocks.0.cv2.0.bottlenecks.2.conv1.conv.weight",
+        "encoder.fpn_blocks.0.cv2.0.bottlenecks.2.conv2.conv.weight",
+        "encoder.fpn_blocks.0.cv2.1.conv.weight",
+        "encoder.fpn_blocks.0.cv3.0.conv1.conv.weight",
+        "encoder.fpn_blocks.0.cv3.0.conv2.conv.weight",
+        "encoder.fpn_blocks.0.cv3.0.bottlenecks.0.conv1.conv.weight",
+        "encoder.fpn_blocks.0.cv3.0.bottlenecks.0.conv2.conv.weight",
+        "encoder.fpn_blocks.0.cv3.0.bottlenecks.1.conv1.conv.weight",
+        "encoder.fpn_blocks.0.cv3.0.bottlenecks.1.conv2.conv.weight",
+        "encoder.fpn_blocks.0.cv3.0.bottlenecks.2.conv1.conv.weight",
+        "encoder.fpn_blocks.0.cv3.0.bottlenecks.2.conv2.conv.weight",
+        "encoder.fpn_blocks.0.cv3.1.conv.weight",
+        "encoder.fpn_blocks.0.cv4.conv.weight",
+        "encoder.fpn_blocks.1.cv1.conv.weight",
+        "encoder.fpn_blocks.1.cv2.0.conv1.conv.weight",
+        "encoder.fpn_blocks.1.cv2.0.conv2.conv.weight",
+        "encoder.fpn_blocks.1.cv2.0.bottlenecks.0.conv1.conv.weight",
+        "encoder.fpn_blocks.1.cv2.0.bottlenecks.0.conv2.conv.weight",
+        "encoder.fpn_blocks.1.cv2.0.bottlenecks.1.conv1.conv.weight",
+        "encoder.fpn_blocks.1.cv2.0.bottlenecks.1.conv2.conv.weight",
+        "encoder.fpn_blocks.1.cv2.0.bottlenecks.2.conv1.conv.weight",
+        "encoder.fpn_blocks.1.cv2.0.bottlenecks.2.conv2.conv.weight",
+        "encoder.fpn_blocks.1.cv2.1.conv.weight",
+        "encoder.fpn_blocks.1.cv3.0.conv1.conv.weight",
+        "encoder.fpn_blocks.1.cv3.0.conv2.conv.weight",
+        "encoder.fpn_blocks.1.cv3.0.bottlenecks.0.conv1.conv.weight",
+        "encoder.fpn_blocks.1.cv3.0.bottlenecks.0.conv2.conv.weight",
+        "encoder.fpn_blocks.1.cv3.0.bottlenecks.1.conv1.conv.weight",
+        "encoder.fpn_blocks.1.cv3.0.bottlenecks.1.conv2.conv.weight",
+        "encoder.fpn_blocks.1.cv3.0.bottlenecks.2.conv1.conv.weight",
+        "encoder.fpn_blocks.1.cv3.0.bottlenecks.2.conv2.conv.weight",
+        "encoder.fpn_blocks.1.cv3.1.conv.weight",
+        "encoder.fpn_blocks.1.cv4.conv.weight",
+        "encoder.downsample_convs.0.0.cv1.conv.weight",
+        "encoder.downsample_convs.0.0.cv2.conv.weight",
+        "encoder.downsample_convs.1.0.cv1.conv.weight",
+        "encoder.downsample_convs.1.0.cv2.conv.weight",
+        "encoder.pan_blocks.0.cv1.conv.weight",
+        "encoder.pan_blocks.0.cv2.0.conv1.conv.weight",
+        "encoder.pan_blocks.0.cv2.0.conv2.conv.weight",
+        "encoder.pan_blocks.0.cv2.0.bottlenecks.0.conv1.conv.weight",
+        "encoder.pan_blocks.0.cv2.0.bottlenecks.0.conv2.conv.weight",
+        "encoder.pan_blocks.0.cv2.0.bottlenecks.1.conv1.conv.weight",
+        "encoder.pan_blocks.0.cv2.0.bottlenecks.1.conv2.conv.weight",
+        "encoder.pan_blocks.0.cv2.0.bottlenecks.2.conv1.conv.weight",
+        "encoder.pan_blocks.0.cv2.0.bottlenecks.2.conv2.conv.weight",
+        "encoder.pan_blocks.0.cv2.1.conv.weight",
+        "encoder.pan_blocks.0.cv3.0.conv1.conv.weight",
+        "encoder.pan_blocks.0.cv3.0.conv2.conv.weight",
+        "encoder.pan_blocks.0.cv3.0.bottlenecks.0.conv1.conv.weight",
+        "encoder.pan_blocks.0.cv3.0.bottlenecks.0.conv2.conv.weight",
+        "encoder.pan_blocks.0.cv3.0.bottlenecks.1.conv1.conv.weight",
+        "encoder.pan_blocks.0.cv3.0.bottlenecks.1.conv2.conv.weight",
+        "encoder.pan_blocks.0.cv3.0.bottlenecks.2.conv1.conv.weight",
+        "encoder.pan_blocks.0.cv3.0.bottlenecks.2.conv2.conv.weight",
+        "encoder.pan_blocks.0.cv3.1.conv.weight",
+        "encoder.pan_blocks.0.cv4.conv.weight",
+        "encoder.pan_blocks.1.cv1.conv.weight",
+        "encoder.pan_blocks.1.cv2.0.conv1.conv.weight",
+        "encoder.pan_blocks.1.cv2.0.conv2.conv.weight",
+        "encoder.pan_blocks.1.cv2.0.bottlenecks.0.conv1.conv.weight",
+        "encoder.pan_blocks.1.cv2.0.bottlenecks.0.conv2.conv.weight",
+        "encoder.pan_blocks.1.cv2.0.bottlenecks.1.conv1.conv.weight",
+        "encoder.pan_blocks.1.cv2.0.bottlenecks.1.conv2.conv.weight",
+        "encoder.pan_blocks.1.cv2.0.bottlenecks.2.conv1.conv.weight",
+        "encoder.pan_blocks.1.cv2.0.bottlenecks.2.conv2.conv.weight",
+        "encoder.pan_blocks.1.cv2.1.conv.weight",
+        "encoder.pan_blocks.1.cv3.0.conv1.conv.weight",
+        "encoder.pan_blocks.1.cv3.0.conv2.conv.weight",
+        "encoder.pan_blocks.1.cv3.0.bottlenecks.0.conv1.conv.weight",
+        "encoder.pan_blocks.1.cv3.0.bottlenecks.0.conv2.conv.weight",
+        "encoder.pan_blocks.1.cv3.0.bottlenecks.1.conv1.conv.weight",
+        "encoder.pan_blocks.1.cv3.0.bottlenecks.1.conv2.conv.weight",
+        "encoder.pan_blocks.1.cv3.0.bottlenecks.2.conv1.conv.weight",
+        "encoder.pan_blocks.1.cv3.0.bottlenecks.2.conv2.conv.weight",
+        "encoder.pan_blocks.1.cv3.1.conv.weight",
+        "encoder.pan_blocks.1.cv4.conv.weight"
+      ],
+      "parameter_count": 17517184
+    }
+  ],
+  "fdr_constants": {
+    "decoder.decoder.reg_scale": {
+      "configured": [
+        4
+      ],
+      "configured_dtype": "torch.int64",
+      "pretrained": [
+        4.0
+      ],
+      "pretrained_dtype": "torch.float32",
+      "shape": [
+        1
+      ],
+      "equal_before_loading": true,
+      "after_loading": [
+        4
+      ],
+      "ema_after_loading": [
+        4
+      ]
+    },
+    "decoder.decoder.up": {
+      "configured": [
+        0.5
+      ],
+      "configured_dtype": "torch.float32",
+      "pretrained": [
+        0.5
+      ],
+      "pretrained_dtype": "torch.float32",
+      "shape": [
+        1
+      ],
+      "equal_before_loading": true,
+      "after_loading": [
+        0.5
+      ],
+      "ema_after_loading": [
+        0.5
+      ]
+    },
+    "decoder.reg_scale": {
+      "configured": [
+        4
+      ],
+      "configured_dtype": "torch.int64",
+      "pretrained": [
+        4.0
+      ],
+      "pretrained_dtype": "torch.float32",
+      "shape": [
+        1
+      ],
+      "equal_before_loading": true,
+      "after_loading": [
+        4
+      ],
+      "ema_after_loading": [
+        4
+      ]
+    },
+    "decoder.up": {
+      "configured": [
+        0.5
+      ],
+      "configured_dtype": "torch.float32",
+      "pretrained": [
+        0.5
+      ],
+      "pretrained_dtype": "torch.float32",
+      "shape": [
+        1
+      ],
+      "equal_before_loading": true,
+      "after_loading": [
+        0.5
+      ],
+      "ema_after_loading": [
+        0.5
+      ]
+    }
+  },
+  "fdr_shared_aliases": {
+    "model_up": true,
+    "model_reg_scale": true,
+    "ema_up": true,
+    "ema_reg_scale": true
+  },
+  "ema_runtime": {
+    "class_name": "ModelEMA",
+    "created_after_actual_tuning": true,
+    "all_state_tensors_equal_to_loaded_model": true,
+    "device": "cpu",
+    "decay": 0.9999,
+    "warmups": 2000,
+    "start": 0,
+    "updates": 0
+  },
+  "load": {
+    "method": "BaseSolver.load_tuning_state",
+    "solver_source": {
+      "file": "/tmp/detr1_issue55_m1_20261026/repos/d_fine/src/solver/_solver.py",
+      "sha256": "0b1b2c14af692f01d5b2ec0d49c52a971eea6749542cbb8460e0676d3c45db26"
+    },
+    "initial_weights": "/home/seu/Desktop/detr/weights/dfine_l_coco.pth",
+    "initial_weights_sha256": "f1d76b20c06610e03fa833ac9524337635e5e74204f22f4f8721174f19303d78",
+    "pretrained_state_source": "model",
+    "unloaded_info": {
+      "missed": [
+        "decoder.denoising_class_embed.weight"
+      ],
+      "unmatched": [
+        "decoder.anchors",
+        "decoder.valid_mask",
+        "decoder.enc_score_head.weight",
+        "decoder.enc_score_head.bias",
+        "decoder.dec_score_head.0.weight",
+        "decoder.dec_score_head.0.bias",
+        "decoder.dec_score_head.1.weight",
+        "decoder.dec_score_head.1.bias",
+        "decoder.dec_score_head.2.weight",
+        "decoder.dec_score_head.2.bias",
+        "decoder.dec_score_head.3.weight",
+        "decoder.dec_score_head.3.bias",
+        "decoder.dec_score_head.4.weight",
+        "decoder.dec_score_head.4.bias",
+        "decoder.dec_score_head.5.weight",
+        "decoder.dec_score_head.5.bias"
+      ]
+    },
+    "raw_unmatched": [
+      "decoder.anchors",
+      "decoder.valid_mask",
+      "decoder.denoising_class_embed.weight",
+      "decoder.enc_score_head.weight",
+      "decoder.enc_score_head.bias",
+      "decoder.dec_score_head.0.weight",
+      "decoder.dec_score_head.0.bias",
+      "decoder.dec_score_head.1.weight",
+      "decoder.dec_score_head.1.bias",
+      "decoder.dec_score_head.2.weight",
+      "decoder.dec_score_head.2.bias",
+      "decoder.dec_score_head.3.weight",
+      "decoder.dec_score_head.3.bias",
+      "decoder.dec_score_head.4.weight",
+      "decoder.dec_score_head.4.bias",
+      "decoder.dec_score_head.5.weight",
+      "decoder.dec_score_head.5.bias"
+    ],
+    "raw_missing": [],
+    "verified_common_loaded_tensor_count": 1152,
+    "keep_configured_messages": [],
+    "stdout_stderr_log": "/home/seu/Desktop/detr/.code_sync/issue55_20261026/cpu_probe_M1.load.log",
+    "log_sha256": "83749dd688a807cbbe368b852316e660ff81c843632621e5dd4ea722e1d50d33",
+    "log_bytes": 645
+  },
+  "early_stop_patience_effective": 20,
+  "shared_modules": {
+    "torch": {
+      "file": "/home/seu/Desktop/detr/.venv/lib/python3.11/site-packages/torch/__init__.py",
+      "version": "2.0.1+cu118"
+    },
+    "torchvision": {
+      "file": "/home/seu/Desktop/detr/.venv/lib/python3.11/site-packages/torchvision/__init__.py",
+      "version": "0.15.2+cu118"
+    },
+    "numpy": {
+      "file": "/home/seu/Desktop/detr/.venv/lib/python3.11/site-packages/numpy/__init__.py",
+      "version": "1.26.4"
+    }
+  },
+  "cpu_only": true,
+  "cuda_initialized": false,
+  "probe_environment": {
+    "CUDA_VISIBLE_DEVICES": "",
+    "OMP_NUM_THREADS": "2",
+    "MKL_NUM_THREADS": "2",
+    "OPENBLAS_NUM_THREADS": "2",
+    "NUMEXPR_NUM_THREADS": "2",
+    "VECLIB_MAXIMUM_THREADS": "2"
+  },
+  "training_started": false,
+  "native_output_directory_created": false,
+  "finished_at": "2026-10-26T07:01:37.699936+00:00",
+  "elapsed_seconds": 1.5484773549251258
+}
