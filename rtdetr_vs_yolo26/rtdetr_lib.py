@@ -31,11 +31,13 @@ _base_build = weld_train.build
 
 
 def build_with_extra_losses(name):
-    """train.build, after registering criteria that live in this folder (C1's MALSetCriterion) with
-    the rtdetr_pytorch config system; native configs that keep SetCriterion are unaffected."""
+    """train.build, after registering criteria that live in this folder (C1's MALSetCriterion, N1/N2's
+    NWDSetCriterion and NWDHungarianMatcher) with the rtdetr_pytorch config system; native configs that
+    keep SetCriterion are unaffected."""
     if name == 'rtdetr':
         sys.path.insert(0, str(weld_train.ROOT / 'rtdetr_pytorch'))
         import mal_criterion  # noqa: F401  (registers MALSetCriterion once)
+        import nwd_criterion  # noqa: F401  (registers NWDSetCriterion, NWDHungarianMatcher once)
     return _base_build(name)
 
 
@@ -223,16 +225,26 @@ def evaluate(name, model, post, loader, args, out, max_images):
     return evaluation['metrics'], len(ids)
 
 
-def load_coco_weights_from(path):
+def load_coco_weights_from(path, init_remap=None):
     """train.load_coco_weights with the experiment's checkpoint path. Only class-specific tensors
-    (score heads, denoising class embedding) may be left unloaded (doc table 3 note on A2)."""
+    (score heads, denoising class embedding) may be left unloaded (doc table 3 note on A2).
+    init_remap 'stride4' (F4) first maps the three-level checkpoint onto the four-level model
+    (stride4_init.py); the new stride-4 modules are then the only other tensors left unloaded."""
     path = Path(path)
+    fresh = lambda key: False
+    if init_remap == 'stride4':
+        import stride4_init
+        fresh = stride4_init.is_fresh
+    elif init_remap is not None:
+        raise ValueError(f'unknown init_remap {init_remap}')
 
     def load(name, model):
         ck = torch.load(path, map_location='cpu')
         ema = ck.get('ema') if isinstance(ck, dict) else None
         state = ema['module'] if isinstance(ema, dict) and 'module' in ema else ck.get('model', ck)
         state = {k.removeprefix('module.'): v for k, v in state.items()}
+        if init_remap == 'stride4':
+            state = stride4_init.remap(state)
         current = model.state_dict()
         unexpected_source = [k for k in state if k not in current]
         assert not unexpected_source, unexpected_source
@@ -240,8 +252,9 @@ def load_coco_weights_from(path):
         mismatched = [k for k in state if current[k].shape != state[k].shape]
         assert matched and all(weld_train.class_parameter(name, k) for k in mismatched), mismatched
         missing, unexpected = model.load_state_dict(matched, strict=False)
-        assert not unexpected and all(weld_train.class_parameter(name, k) for k in missing), (missing, unexpected)
-        report = {'type': 'COCO full detector', 'path': str(path),
+        assert not unexpected and all(weld_train.class_parameter(name, k) or fresh(k) for k in missing), \
+            (missing, unexpected)
+        report = {'type': 'COCO full detector', 'path': str(path), 'init_remap': init_remap,
                   'sha256': hashlib.sha256(path.read_bytes()).hexdigest(),
                   'matched_keys': len(matched), 'source_keys': len(state), 'model_keys': len(current),
                   'reinitialized_keys': list(missing)}
@@ -294,7 +307,7 @@ def configure(exp, cfg_dir, resume_config=None):
     weld_train.HERE = Path(cfg_dir)
     weld_train.WeldDataset = ComparisonDataset
     weld_train.evaluate = evaluate
-    weld_train.load_coco_weights = load_coco_weights_from(common.resolve(exp['weights']))
+    weld_train.load_coco_weights = load_coco_weights_from(common.resolve(exp['weights']), exp.get('init_remap'))
     # Loading a scheduler checkpoint normally overwrites the newly requested milestone.
     # Only the entry point's validated, explicit future schedule extension may replace it.
     def preflight_output(out, resume, model_name, classes):
