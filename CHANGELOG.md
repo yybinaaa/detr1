@@ -6,6 +6,8 @@
 
 ## [Unreleased]
 
+- 2026-10-28：归档N1/N2 seed42完整120轮与独立best/last正式评估、新NWD气孔CPU诊断及实验索引；N1原67轮评分段错误、单次CPU复评和恢复证据保留。验证：六项原生/六CPU校验及保护复核RC0，两个record complete、catalog原59条不变新增2条；正式数值和资源口径见issue-73交接，科学解释由Claude登记。
+
 ### 2026-10-28 — RT-DETR 新实验改为 20 轮早停
 
 - 变更：之后在 A6 上加的 RT-DETR 改进实验在 `experiments.yaml` 条目里写 `early_stop_patience: 20`，验证 AP50:95 连续 20 轮没有创新高就停止，与 D-FINE 一致。用现有曲线回放，A6 三个种子、H1、F4、NF4 的 best 都不变，能省 11%–34% 的训练时间。

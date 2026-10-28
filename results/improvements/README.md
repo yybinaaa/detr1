@@ -38,6 +38,8 @@
 | [M2](../../results/handoff/issue-56.md) | D1 关掉全局最优匹配 | 损失函数 | 是 | 42 | 49.73 | +0.01（+0.01） | 49.18 | -0.10 | +1.94 | -0.68 | **无提升** | [#56](https://github.com/yybinaaa/detr1/issues/56) |
 | [F4](../../results/handoff/issue-74.md) | 加 stride-4 特征层 | 模型结构 | 是 | 42 | 49.34 | -0.38（-0.38） | 48.84 | -1.02 | -0.74 | -0.94 | **变差** | [#74](https://github.com/yybinaaa/detr1/issues/74) |
 | [NF4](../../results/handoff/issue-74.md) | stride-4 特征层 + NWD 损失与匹配 | 模型结构 | 是 | 42 | 48.79 | -0.92（-0.92） | 48.06 | -0.64 | -0.41 | -3.09 | **变差** | [#74](https://github.com/yybinaaa/detr1/issues/74) |
+| [N1](../../results/handoff/issue-73.md) | 框损失加 NWD | 损失函数 | 是 | 42 | 49.99 | +0.28（+0.28） | 49.42 | -0.81 | -1.26 | +0.02 | **无提升** | [#73](https://github.com/yybinaaa/detr1/issues/73) |
+| [N2](../../results/handoff/issue-73.md) | NWD 损失与匹配 | 损失函数 | 是 | 42 | 49.45 | -0.26（-0.26） | 48.65 | -1.25 | -0.53 | -2.39 | **无提升** | [#73](https://github.com/yybinaaa/detr1/issues/73) |
 
 气孔、夹渣、飞溅三列是该类 AP50:95 与 A6 的同种子平均差。
 
@@ -83,6 +85,8 @@
 - **M2 D1 关掉全局最优匹配**（2026-10-26）：同 D1（含 GO-LSD），use_go_indices False，各层用自己的匹配。20 轮早停，last 为停止那一轮的权重，只按 best 比较。[结果说明](../../results/handoff/issue-56.md)
 - **F4 加 stride-4 特征层**（2026-10-28）：骨干多输出 C2，编码器融合 stride 4/8/16/32 四层（AIFI 仍只在 stride 32），解码器采样四层；COCO 权重按层映射，新层随机初始化；物理 batch 3、梯度累积 2，有效 batch 仍为 6，其余同 A6。气孔诊断见 results/rtdetr_vs_yolo26_f4_errors_2026-10-28/。[结果说明](../../results/handoff/issue-74.md)
 - **NF4 stride-4 特征层 + NWD 损失与匹配**（2026-10-28）：F4 的模型配 N2 的损失：框损失加 NWD（权重 2），匈牙利匹配代价加 NWD（权重 2），C = 12.8；权重映射和 batch 同 F4。气孔诊断见 results/rtdetr_vs_yolo26_f4_errors_2026-10-28/。[结果说明](../../results/handoff/issue-74.md)
+- **N1 框损失加 NWD**（2026-10-28）：框损失加 1 − NWD（权重 2，C = 12.8 px），L1、GIoU、VFL 与匹配不变，其余同 A6。第 67 轮 COCO 评分子进程段错误中断，从 training_pending.pth 续训（先补评第 67 轮，再训第 68–120 轮）；气孔诊断见 results/rtdetr_vs_yolo26_nwd_errors_2026-10-28/。[结果说明](../../results/handoff/issue-73.md)
+- **N2 NWD 损失与匹配**（2026-10-28）：同 N1，匈牙利匹配代价再加 NWD（权重 2），其余同 A6。气孔诊断见 results/rtdetr_vs_yolo26_nwd_errors_2026-10-28/。[结果说明](../../results/handoff/issue-73.md)
 
 ## 候选方向（未跑）
 

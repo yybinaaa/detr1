@@ -463,6 +463,36 @@ entries:
         last: results/runs/rtdetr_vs_yolo26/NF4_s42/eval/last_metrics.json
         curve: results/runs/rtdetr_vs_yolo26/NF4_s42/metrics.jsonl
 
+  - id: N1
+    title: 框损失加 NWD
+    category: 损失函数
+    change: 框损失加 1 − NWD（权重 2，C = 12.8 px），L1、GIoU、VFL 与匹配不变，其余同 A6
+    retrain: true
+    issue: 73
+    date: 2026-10-28
+    report: results/handoff/issue-73.md
+    note: 第 67 轮 COCO 评分子进程段错误中断，从 training_pending.pth 续训（先补评第 67 轮，再训第 68–120 轮）；气孔诊断见 results/rtdetr_vs_yolo26_nwd_errors_2026-10-28/
+    runs:
+      42:
+        best: results/runs/rtdetr_vs_yolo26/N1_s42/eval/best_metrics.json
+        last: results/runs/rtdetr_vs_yolo26/N1_s42/eval/last_metrics.json
+        curve: results/runs/rtdetr_vs_yolo26/N1_s42/metrics.jsonl
+
+  - id: N2
+    title: NWD 损失与匹配
+    category: 损失函数
+    change: 同 N1，匈牙利匹配代价再加 NWD（权重 2），其余同 A6
+    retrain: true
+    issue: 73
+    date: 2026-10-28
+    report: results/handoff/issue-73.md
+    note: 气孔诊断见 results/rtdetr_vs_yolo26_nwd_errors_2026-10-28/
+    runs:
+      42:
+        best: results/runs/rtdetr_vs_yolo26/N2_s42/eval/best_metrics.json
+        last: results/runs/rtdetr_vs_yolo26/N2_s42/eval/last_metrics.json
+        curve: results/runs/rtdetr_vs_yolo26/N2_s42/metrics.jsonl
+
 # 还没跑、讨论过的候选方向（跑完后移到 entries）
 planned:
   - title: D-FINE-X（约 62M 参数）
