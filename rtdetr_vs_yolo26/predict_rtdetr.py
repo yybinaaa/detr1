@@ -1,7 +1,8 @@
 #!/usr/bin/env python
 """Validation-set predictions of a finished RT-DETR run, in original-image COCO coordinates.
 
-    python predict_rtdetr.py --exp A1 --seed 42                 # last-epoch EMA (main number)
+    python predict_rtdetr.py --exp A1 --seed 42                 # last-epoch EMA (main number; the stopping
+                                                                # epoch of a run that stopped early)
     python predict_rtdetr.py --exp A1 --seed 42 --weights best  # best-validation EMA (reference column)
     python predict_rtdetr.py --exp A6 --seed 42 --weights best --size 1600  # inference-size probe
 
@@ -48,8 +49,9 @@ def main():
     ck_path = {'last': run / 'checkpoint.pth', 'best': run / 'best.pth'}.get(a.weights, Path(a.weights))
     ck = torch.load(ck_path, map_location='cpu')
     epoch = int(ck['epoch']) + 1
-    if a.weights == 'last' and epoch != int(cfg['epochs']) and not a.allow_incomplete:
-        raise SystemExit(f'{ck_path} is epoch {epoch}, run planned {cfg["epochs"]} epochs')
+    if (a.weights == 'last' and epoch != int(cfg['epochs']) and not common.stopped_early_at(run, epoch)
+            and not a.allow_incomplete):
+        raise SystemExit(f'{ck_path} is epoch {epoch}, run planned {cfg["epochs"]} epochs and did not stop early')
     if ck.get('evaluation_pending') and not a.allow_incomplete:
         raise SystemExit(f'{ck_path} was saved before its epoch was validated; resume the run first')
     model.load_state_dict(ck['ema'], strict=True)

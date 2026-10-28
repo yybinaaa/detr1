@@ -118,6 +118,9 @@ experiments:
 # RT-DETR improvement runs after the selection study. Kept out of `experiments` so the frozen
 # selection matrix (queue identity, stage-2 choice, summary tables) is unchanged. Each entry is A6
 # with one change and otherwise the same input, schedule, seeds and evaluation; compare it with A6.
+# Entries added from 2026-10-28 on also set `early_stop_patience: 20` (stop after 20 epochs without a new
+# validation best; best is unchanged, last becomes the stopping epoch, so they are compared by best).
+# C1, H1, N1, N2, F4 and NF4 trained the full 120 epochs and have no such key (patience 0).
 improvements:
   C1:
     family: rtdetr

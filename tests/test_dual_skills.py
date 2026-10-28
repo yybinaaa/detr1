@@ -143,6 +143,26 @@ class ExperimentSkillsTests(unittest.TestCase):
         self.assertEqual(r['status'], 'invalid')
         self.assertTrue(any('最佳权重 epoch' in e for e in r['errors']))
 
+    def test_recorder_accepts_early_stopped_run(self):
+        p = make_run(self.root, exp='X1', base='A6')
+        for name in ('config.json', 'comparison_run.json'):
+            d = json.loads((p / name).read_text())
+            d['epochs'] = 5  # planned 5, stopped after 3
+            if name == 'config.json':
+                d['early_stop_patience'] = 2
+            dump(p / name, d)
+        self.assertEqual(rec.inspect(p, self.root, verify_manifest=False)['status'], 'partial')
+        stop = {'patience': 2, 'should_stop': True, 'epochs_without_improvement': 2, 'best_epoch': 1}
+        dump(p / 'run_report.json', {'status': 'success', 'early_stopped': True, 'last_epoch': 3, 'early_stopping': stop})
+        r = rec.inspect(p, self.root, verify_manifest=False)
+        self.assertEqual(r['status'], 'complete', r['errors'])
+        self.assertTrue(r['training']['early_stopped'])
+        dump(p / 'run_report.json', {'status': 'success', 'early_stopped': True, 'last_epoch': 4, 'early_stopping': stop})
+        self.assertEqual(rec.inspect(p, self.root, verify_manifest=False)['status'], 'invalid')
+        dump(p / 'run_report.json', {'status': 'success', 'early_stopped': True, 'last_epoch': 3,
+                                     'early_stopping': {**stop, 'epochs_without_improvement': 1}})
+        self.assertEqual(rec.inspect(p, self.root, verify_manifest=False)['status'], 'invalid')
+
     def test_recorder_catalog_idempotent(self):
         make_run(self.root)
         path = self.root / 'research_index/catalog.json'

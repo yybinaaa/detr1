@@ -34,6 +34,16 @@ def experiment(exp_id):
     return {'id': exp_id, **exps[exp_id]}
 
 
+def stopped_early_at(run, epoch):
+    """True when the trainer's report says the run finished by early stopping after this one-based epoch."""
+    path = Path(run) / 'run_report.json'
+    if not path.is_file():
+        return False
+    report = json.loads(path.read_text())
+    return (report.get('status') == 'success' and report.get('early_stopped') is True
+            and report.get('last_epoch') == int(epoch))
+
+
 def resolve(path):
     """Paths in experiments.yaml are relative to the server root."""
     path = Path(path)

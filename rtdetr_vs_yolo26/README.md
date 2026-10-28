@@ -35,7 +35,9 @@ bash rtdetr_vs_yolo26/run.sh checks
 
 ### 改进实验（选型之后）
 
-在 A6 上每次只改一处，其余（输入 1280、配方、轮数、种子和评估）都与 A6 相同，结果直接和 A6 比，按每个种子的 best 报三种子均值 ± 标准差。定义在 `experiments.yaml` 的 `improvements` 段，不进选型矩阵（`experiments`），选型的汇总、队列和冻结选择不受影响。
+在 A6 上每次只改一处，其余（输入 1280、配方、轮数、种子和评估）都与 A6 相同，结果直接和 A6 比。定义在 `experiments.yaml` 的 `improvements` 段，不进选型矩阵（`experiments`），选型的汇总、队列和冻结选择不受影响。2026-10-17 起只跑 seed 42，按 best 与 A6 seed 42 配对，结论见 `results/improvements/`。
+
+**早停**：2026-10-28 起新加的条目写 `early_stop_patience: 20`，验证 AP50:95 连续 20 轮没有创新高（持平不算）就停止训练，训练器在 `run_report.json` 里记 `early_stopped` 和停止轮次。用现有曲线回放，A6 三个种子、H1、F4、NF4 的 best 都不变，能省 11%–34% 的时间。last 变成停止那一轮的权重，`evaluate --weights last` 会接受它，但不再与跑满 120 轮的 last 可比，所以按 best 比较。C1 到 NF4 没有这个字段，仍是跑满 120 轮。
 
 | 编号 | 相对 A6 的改动 | 针对的问题 |
 |---|---|---|
@@ -182,7 +184,7 @@ bash rtdetr_vs_yolo26/run.sh fp32-gap A6 --seed 43
 
 ## 文档没写死、这里取的默认做法
 
-- **关闭早停**：文档规定报告最后一轮 EMA 权重，所以所有运行固定跑满轮数（`--early-stop-patience 0`），不再按验证集早停。首批结果里的 RT-DETR seed 42 在第 65 轮早停、取的是最佳权重，不符合本协议，A1 需要重跑，不能复用。
+- **关闭早停**：文档规定报告最后一轮 EMA 权重，所以选型的所有运行固定跑满轮数（`--early-stop-patience 0`），不再按验证集早停（之后的改进实验见上文“早停”）。首批结果里的 RT-DETR seed 42 在第 65 轮早停、取的是最佳权重，不符合本协议，A1 需要重跑，不能复用。
 - **B1 只改文档列出的五项**：translate 0.1、scale 0.5 保持重增强配方的值。
 - **B2 只改几何**：缩放仍用 PIL 双线性（与 A1 相同），填充值 114、居中，与 YOLO 的 letterbox 一致。
 - **A6 的顺序**：ZoomOut 和 IoUCrop 在缩放前做，为了速度先把原图按比例缩到长边 1280；之后的拉伸、颜色扰动、翻转与 A1 完全一样。

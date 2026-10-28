@@ -5,7 +5,9 @@
     python train_rtdetr.py --exp A1 --seed 42 --resume outputs/rtdetr_vs_yolo26/A1_s42/checkpoint.pth
 
 Differences from benchmarks/weld_only/run.sh rtdetr, all taken from the design document:
-  * no early stopping: every run trains the full schedule and the last-epoch EMA is reported (3.4);
+  * no early stopping in the selection study: every run trains the full schedule and the last-epoch EMA
+    is reported (3.4). Improvements with `early_stop_patience` in experiments.yaml (20 for those added
+    from 2026-10-28 on) stop after that many epochs without a new validation best and are compared by best;
   * --seed selects 42/43/44 (3.6);
   * per-experiment model config, COCO weights, resize and augmentation (table 3, table 4);
   * per-epoch validation uses the unified evaluator, giving the convergence curve (3.3).
@@ -64,19 +66,26 @@ def launch(a, exp, smoke, fingerprint, out):
         'smoke': smoke, 'environment': common.environment_record(),
         'command': sys.argv, 'resumed_from': str(resume) if resume else None,
         'archived_unstarted_attempt': str(archived) if archived else None})
-    # benchmarks/weld_only/train.py has no --seed option; it reads cfg['seed'] from the
-    # generated experiment_config/configs/rtdetr.json written above.
-    argv = ['train.py', '--model', 'rtdetr', '--output', str(out), '--init', 'coco', '--early-stop-patience', '0']
-    if a.resume:
-        argv += ['--resume', str(common.resolve(a.resume))]
-    if a.max_train_batches:
-        argv += ['--max-train-batches', str(a.max_train_batches)]
-    if a.max_val_images:
-        argv += ['--max-val-images', str(a.max_val_images)]
     print('RUN', json.dumps({'exp': a.exp, 'seed': a.seed, 'output': str(out), 'resize': exp['resize'],
-                             'augment': exp['augment'], 'epochs': cfg['epochs'], 'lr_drop': cfg['lr_drop']}), flush=True)
-    sys.argv = argv
+                             'augment': exp['augment'], 'epochs': cfg['epochs'], 'lr_drop': cfg['lr_drop'],
+                             'early_stop_patience': cfg['early_stop_patience']}), flush=True)
+    sys.argv = trainer_argv(cfg, out, resume, a.max_train_batches, a.max_val_images)
     rtdetr_lib.weld_train.main()
+
+
+def trainer_argv(cfg, out, resume=None, max_train_batches=0, max_val_images=0):
+    """Command line for benchmarks/weld_only/train.py. It has no --seed option; it reads cfg['seed'] from the
+    generated experiment_config/configs/rtdetr.json, and the patience is passed explicitly because the
+    trainer's own default is 20."""
+    argv = ['train.py', '--model', 'rtdetr', '--output', str(out), '--init', 'coco',
+            '--early-stop-patience', str(int(cfg['early_stop_patience']))]
+    if resume:
+        argv += ['--resume', str(resume)]
+    if max_train_batches:
+        argv += ['--max-train-batches', str(max_train_batches)]
+    if max_val_images:
+        argv += ['--max-val-images', str(max_val_images)]
+    return argv
 
 
 if __name__ == '__main__':

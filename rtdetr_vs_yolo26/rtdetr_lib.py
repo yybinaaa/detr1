@@ -267,13 +267,21 @@ def load_coco_weights_from(path, init_remap=None):
 def make_config(exp, seed, epochs=None, lr_drop=None, batch_size=None):
     """Build a candidate configuration without writing any recovery metadata."""
     cfg = json.loads(common.repo_path(exp['train_config']).read_text())
+    # Selection runs and the first improvements train the full schedule; improvements added from
+    # 2026-10-28 on set early_stop_patience: 20 in experiments.yaml and are compared by best.
+    patience = int(exp.get('early_stop_patience', 0))
+    if patience < 0:
+        raise ValueError('early_stop_patience must be nonnegative')
+    rule = ('last-epoch EMA (checkpoint.pth["ema"]) is the reported number' if not patience else
+            f'best-validation EMA (best.pth["ema"]) is the reported number; training stops after {patience} '
+            'epochs without a new best, so last is the stopping epoch')
     cfg.update(seed=int(seed), epochs=int(exp['epochs'] if epochs is None else epochs),
                lr_drop=int(exp['lr_drop'] if lr_drop is None else lr_drop),
-               early_stop_patience=0, dataset_root=str(common.DATA_ROOT),
+               early_stop_patience=patience, dataset_root=str(common.DATA_ROOT),
                native_config=str(common.repo_path(exp['native_config'])),
                comparison={'experiment': exp['id'], 'title': exp['title'], 'resize': exp['resize'],
                            'augment': exp['augment'], 'weights': str(common.resolve(exp['weights'])),
-                           'weights_rule': 'last-epoch EMA (checkpoint.pth["ema"]) is the reported number'})
+                           'weights_rule': rule})
     if batch_size is not None:
         # Keep the effective batch at 6 through gradient accumulation (doc section 8).
         if batch_size <= 0 or cfg['effective_batch_size'] % batch_size:

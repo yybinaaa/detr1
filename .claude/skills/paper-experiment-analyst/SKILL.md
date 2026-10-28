@@ -19,6 +19,7 @@ description: 分析 detr1 钢结构焊缝检测实验结果的 Claude Code 科�
 - 不从 Best/Last 中挑最有利的一项冒充统一口径：**所有实验（含 D-FINE）以 best 为主，last 只作对照**。
 - 不凭缺失数据补全 seed，也不从 A6 的标准差推断未跑种子的结果。
 - 2026-10-17 起新实验**只跑 seed 42**，不补种子；不要在下一轮方案或 Issue 里要求多种子。
+- 2026-10-28 起新实验（RT-DETR 与 D-FINE）都用 120 轮加 20 轮早停：RT-DETR 条目写 `early_stop_patience: 20`。`training.early_stop_patience` 与 A6 的 0 不同是预期的协议差异；last 是停止那一轮的权重，不与跑满 120 轮的 last 比较。
 - 不把验证集同场景选优得到的分数称作“测试集泛化”；不把低分框、误分等规则诊断称为已证实的因果机制。
 - 不直接发布 Issue、PR 或训练任务，除非用户明确授权。新方案先写草案。
 
