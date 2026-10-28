@@ -47,6 +47,8 @@ bash rtdetr_vs_yolo26/run.sh checks
 | N2 | 同 N1，匈牙利匹配代价再加 NWD（权重 2）（`configs/rtdetr_native_nwd.yml`） | 小目标的标签分配也按 NWD |
 | F4 | 加骨干 C2 的 stride-4 特征层，编码器与解码器都用四层（`configs/rtdetr_native_stride4.yml`）；COCO 权重逐层映射（`stride4_init.py`）；物理 batch 3、梯度累积 2（`configs/rtdetr_r50_stride4.json`） | 气孔在 stride 8 上只占 1–2 个格子；H1 放大输入只涨 0.15 |
 | NF4 | F4 与 N2 的组合：stride-4 特征层 + NWD 损失与匹配（`configs/rtdetr_native_nwd_stride4.yml`），权重映射与 batch 同 F4 | 看更细的特征层和对小框更宽容的损失、分配能否叠加 |
+| V2 | 分类损失 VFL 的权重 1 改为 2（`configs/rtdetr_native_vfl2.yml`），20 轮早停 | 气孔有 26% 是框对但分数低于阈值；D-FINE 上同样的改动（P4）比 D1 高 0.51 |
+| Q5 | 解码器查询数 300 改为 500，后处理仍取前 300 个框（`configs/rtdetr_native_q500.yml`），20 轮早停 | 单张图最多 87 个气孔；D-FINE 上同样的改动（P6）比 D1 高 0.51 |
 
 ```bash
 bash rtdetr_vs_yolo26/run.sh train C1 --seed 42        # 训练、评估、归档命令与 A6 相同
@@ -149,6 +151,11 @@ bash rtdetr_vs_yolo26/run.sh exclude-images --exclude spatter_IMG_6314.jpg --exc
 # 推理分辨率探测（只限 RT-DETR）：已训练权重直接在其他方形输入尺寸下推理并统一评估，不重训；
 # 输出 eval/<weights>_s<size>_predictions.json 与 _metrics.json，不覆盖训练尺寸的结果；--size 1280 用于核对，应与原结果一致
 bash rtdetr_vs_yolo26/run.sh evaluate A6 --seed 42 --weights best --size 1600
+# 切片推理（只限 RT-DETR、拉伸缩放）：整图之外再把原图切成 G×G 个重叠小块（默认重叠 0.2），每块拉伸到训练尺寸推理；
+# --tile-classes（默认气孔、夹渣）用整图和小块的检测按类 NMS 合并（--merge-iou，默认 0.5），贴着小块内侧边的框先丢掉，
+# 其余类别只用整图。原图 4096×3072 以上，气孔在原图中位数约 36 px，缩到 1280 只剩 10 px，2×2 切片后约 18 px。
+# 输出 eval/<weights>_tiles<G>_predictions.json 与 _metrics.json，不覆盖整图结果（sliced.py）
+bash rtdetr_vs_yolo26/run.sh evaluate A6 --seed 42 --weights best --tiles 2
 # TensorRT FP32 引擎：区分“换后端”和“降精度”，quant-table 自动加一行和两列差值
 bash rtdetr_vs_yolo26/run.sh engine A6 --seed 42 --precision fp32
 bash rtdetr_vs_yolo26/run.sh quant-eval A6 --seed 42 --backend tensorrt --precision fp32
@@ -171,6 +178,7 @@ bash rtdetr_vs_yolo26/run.sh fp32-gap A6 --seed 43
 | `mal_criterion.py` | C1 用的 MAL 分类损失（DEIM），注册为 `MALSetCriterion` |
 | `nwd_criterion.py` | N1、N2 用的 NWD 框损失与匹配代价，注册为 `NWDSetCriterion`、`NWDHungarianMatcher` |
 | `stride4_init.py` | F4 的 COCO 权重逐层映射（三层检查点到四层模型） |
+| `sliced.py` | 切片推理的小块划分、内侧边过滤和按类 NMS 合并（`evaluate --tiles`） |
 | `train_yolo.py` | YOLO 训练入口；生成配置后调用现有 `yolo_train.py` |
 | `predict_rtdetr.py`、`predict_yolo.py` | 用最后一轮（或最佳）EMA 权重在验证集上出 COCO 预测，坐标还原到原图 |
 | `unified_eval.py` | 统一评估（3.4、5.1） |
