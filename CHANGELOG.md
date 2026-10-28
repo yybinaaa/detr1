@@ -6,6 +6,8 @@
 
 ## [Unreleased]
 
+- 2026-10-29：归档V2/Q5 seed42的20轮早停训练与正式best/last、新气孔CPU诊断及两项实验索引。V2 best68/stop88、Q5 best33/stop53，六原生及六独立CPU验证与保护复核RC0；两个record complete，catalog旧条目与duplicates保持新增2条。正式AP/资源分列和异常修复见issue-78交接，科研解释与台账由Claude登记。
+
 ### 实验
 
 - 2026-10-28：完成 issue #77 的 A6 tiles1/2/3 与 H1 tiles2 四项已有 EMA best 切片推理，349 图正式 COCO 评分及气孔/夹渣 CPU 错误与尺寸分档诊断，六行整图/切片比较见 `results/rtdetr_vs_yolo26_tile_probe_2026-10-28/README.md`。原训练产物及整图指标原字节保持；四原命令各一次 RC0。H1 为原始1600输入，辅助验证v1误假定1920的RC1与原件保留，独立v2按冻结原配置验证RC0；未重推理或重训。按本任务要求不新增训练inspect/catalog；台账与科研解释交Claude。
