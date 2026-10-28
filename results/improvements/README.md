@@ -40,6 +40,8 @@
 | [NF4](../../results/handoff/issue-74.md) | stride-4 特征层 + NWD 损失与匹配 | 模型结构 | 是 | 42 | 48.79 | -0.92（-0.92） | 48.06 | -0.64 | -0.41 | -3.09 | **变差** | [#74](https://github.com/yybinaaa/detr1/issues/74) |
 | [N1](../../results/handoff/issue-73.md) | 框损失加 NWD | 损失函数 | 是 | 42 | 49.99 | +0.28（+0.28） | 49.42 | -0.81 | -1.26 | +0.02 | **无提升** | [#73](https://github.com/yybinaaa/detr1/issues/73) |
 | [N2](../../results/handoff/issue-73.md) | NWD 损失与匹配 | 损失函数 | 是 | 42 | 49.45 | -0.26（-0.26） | 48.65 | -1.25 | -0.53 | -2.39 | **无提升** | [#73](https://github.com/yybinaaa/detr1/issues/73) |
+| [SL2](../../results/rtdetr_vs_yolo26_tile_probe_2026-10-28/README.md) | 切片推理 2×2（不重训） | 推理设置 | 否 | 42 | 48.61 | -1.10（-1.10） | — | -2.91 | -3.73 | -0.00 | **变差** | [#77](https://github.com/yybinaaa/detr1/issues/77) |
+| [SL3](../../results/rtdetr_vs_yolo26_tile_probe_2026-10-28/README.md) | 切片推理 3×3（不重训） | 推理设置 | 否 | 42 | 47.74 | -1.98（-1.98） | — | -4.82 | -7.00 | +0.02 | **变差** | [#77](https://github.com/yybinaaa/detr1/issues/77) |
 
 气孔、夹渣、飞溅三列是该类 AP50:95 与 A6 的同种子平均差。
 
@@ -87,6 +89,8 @@
 - **NF4 stride-4 特征层 + NWD 损失与匹配**（2026-10-28）：F4 的模型配 N2 的损失：框损失加 NWD（权重 2），匈牙利匹配代价加 NWD（权重 2），C = 12.8；权重映射和 batch 同 F4。气孔诊断见 results/rtdetr_vs_yolo26_f4_errors_2026-10-28/。[结果说明](../../results/handoff/issue-74.md)
 - **N1 框损失加 NWD**（2026-10-28）：框损失加 1 − NWD（权重 2，C = 12.8 px），L1、GIoU、VFL 与匹配不变，其余同 A6。第 67 轮 COCO 评分子进程段错误中断，从 training_pending.pth 续训（先补评第 67 轮，再训第 68–120 轮）；气孔诊断见 results/rtdetr_vs_yolo26_nwd_errors_2026-10-28/。[结果说明](../../results/handoff/issue-73.md)
 - **N2 NWD 损失与匹配**（2026-10-28）：同 N1，匈牙利匹配代价再加 NWD（权重 2），其余同 A6。气孔诊断见 results/rtdetr_vs_yolo26_nwd_errors_2026-10-28/。[结果说明](../../results/handoff/issue-73.md)
+- **SL2 切片推理 2×2（不重训）**（2026-10-28）：用 A6 的 best 权重，整图之外再把原图切成 2×2 个重叠 20% 的小块推理，气孔、夹渣按类 NMS 合并，其余类别只用整图。只合并 NMS 的对照（--tiles 1）为 49.66，下降几乎全部来自小块；气孔 <8 px 召回 32.4%→37.6%，8–16、16–32 px 召回各降约 5、7 点，F1 最优阈值 0.5→0.6（小块带来高分误检）；H1 加 2×2 切片同样下降 1.04。[结果说明](../../results/rtdetr_vs_yolo26_tile_probe_2026-10-28/README.md)
+- **SL3 切片推理 3×3（不重训）**（2026-10-28）：同 SL2，小块改为 3×3。小块越小越差，气孔各尺寸召回都下降。[结果说明](../../results/rtdetr_vs_yolo26_tile_probe_2026-10-28/README.md)
 
 ## 候选方向（未跑）
 

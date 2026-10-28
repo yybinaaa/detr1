@@ -493,6 +493,30 @@ entries:
         last: results/runs/rtdetr_vs_yolo26/N2_s42/eval/last_metrics.json
         curve: results/runs/rtdetr_vs_yolo26/N2_s42/metrics.jsonl
 
+  - id: SL2
+    title: 切片推理 2×2（不重训）
+    category: 推理设置
+    change: 用 A6 的 best 权重，整图之外再把原图切成 2×2 个重叠 20% 的小块推理，气孔、夹渣按类 NMS 合并，其余类别只用整图
+    retrain: false
+    issue: 77
+    date: 2026-10-28
+    report: results/rtdetr_vs_yolo26_tile_probe_2026-10-28/README.md
+    note: 只合并 NMS 的对照（--tiles 1）为 49.66，下降几乎全部来自小块；气孔 <8 px 召回 32.4%→37.6%，8–16、16–32 px 召回各降约 5、7 点，F1 最优阈值 0.5→0.6（小块带来高分误检）；H1 加 2×2 切片同样下降 1.04
+    runs:
+      42: {best: results/rtdetr_vs_yolo26_tile_probe_2026-10-28/A6_s42/best_tiles2_metrics.json}
+
+  - id: SL3
+    title: 切片推理 3×3（不重训）
+    category: 推理设置
+    change: 同 SL2，小块改为 3×3
+    retrain: false
+    issue: 77
+    date: 2026-10-28
+    report: results/rtdetr_vs_yolo26_tile_probe_2026-10-28/README.md
+    note: 小块越小越差，气孔各尺寸召回都下降
+    runs:
+      42: {best: results/rtdetr_vs_yolo26_tile_probe_2026-10-28/A6_s42/best_tiles3_metrics.json}
+
 # 还没跑、讨论过的候选方向（跑完后移到 entries）
 planned:
   - title: D-FINE-X（约 62M 参数）
