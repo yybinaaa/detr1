@@ -149,6 +149,11 @@ bash rtdetr_vs_yolo26/run.sh exclude-images --exclude spatter_IMG_6314.jpg --exc
 # 推理分辨率探测（只限 RT-DETR）：已训练权重直接在其他方形输入尺寸下推理并统一评估，不重训；
 # 输出 eval/<weights>_s<size>_predictions.json 与 _metrics.json，不覆盖训练尺寸的结果；--size 1280 用于核对，应与原结果一致
 bash rtdetr_vs_yolo26/run.sh evaluate A6 --seed 42 --weights best --size 1600
+# 切片推理（只限 RT-DETR、拉伸缩放）：整图之外再把原图切成 G×G 个重叠小块（默认重叠 0.2），每块拉伸到训练尺寸推理；
+# --tile-classes（默认气孔、夹渣）用整图和小块的检测按类 NMS 合并（--merge-iou，默认 0.5），贴着小块内侧边的框先丢掉，
+# 其余类别只用整图。原图 4096×3072 以上，气孔在原图中位数约 36 px，缩到 1280 只剩 10 px，2×2 切片后约 18 px。
+# 输出 eval/<weights>_tiles<G>_predictions.json 与 _metrics.json，不覆盖整图结果（sliced.py）
+bash rtdetr_vs_yolo26/run.sh evaluate A6 --seed 42 --weights best --tiles 2
 # TensorRT FP32 引擎：区分“换后端”和“降精度”，quant-table 自动加一行和两列差值
 bash rtdetr_vs_yolo26/run.sh engine A6 --seed 42 --precision fp32
 bash rtdetr_vs_yolo26/run.sh quant-eval A6 --seed 42 --backend tensorrt --precision fp32
@@ -171,6 +176,7 @@ bash rtdetr_vs_yolo26/run.sh fp32-gap A6 --seed 43
 | `mal_criterion.py` | C1 用的 MAL 分类损失（DEIM），注册为 `MALSetCriterion` |
 | `nwd_criterion.py` | N1、N2 用的 NWD 框损失与匹配代价，注册为 `NWDSetCriterion`、`NWDHungarianMatcher` |
 | `stride4_init.py` | F4 的 COCO 权重逐层映射（三层检查点到四层模型） |
+| `sliced.py` | 切片推理的小块划分、内侧边过滤和按类 NMS 合并（`evaluate --tiles`） |
 | `train_yolo.py` | YOLO 训练入口；生成配置后调用现有 `yolo_train.py` |
 | `predict_rtdetr.py`、`predict_yolo.py` | 用最后一轮（或最佳）EMA 权重在验证集上出 COCO 预测，坐标还原到原图 |
 | `unified_eval.py` | 统一评估（3.4、5.1） |

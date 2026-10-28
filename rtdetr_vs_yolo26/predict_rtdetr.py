@@ -5,6 +5,7 @@
                                                                 # epoch of a run that stopped early)
     python predict_rtdetr.py --exp A1 --seed 42 --weights best  # best-validation EMA (reference column)
     python predict_rtdetr.py --exp A6 --seed 42 --weights best --size 1600  # inference-size probe
+    python predict_rtdetr.py --exp A6 --seed 42 --weights best --tiles 2    # sliced inference (sliced.py)
 
 The image transform is the run's own (stretch or letterbox) and boxes are mapped back by
 rtdetr_lib.postprocess_batch, the same code the per-epoch validation used.
@@ -14,6 +15,10 @@ position embedding and decoder anchors are then built for the actual feature-map
 the cached training-size ones (identical values at the training size). With --size the default
 output is <weights>_s<size>_predictions.json, so the reported predictions are never overwritten;
 --size 1280 reproduces them and serves as a check of the dynamic path.
+
+--tiles G adds a G x G grid of overlapping tiles cut from the original image, each stretched to the
+training size, and merges their detections of --tile-classes with the full-image pass (sliced.py). The
+default output is <weights>_tiles<G>_predictions.json.
 """
 import argparse
 import json
@@ -21,9 +26,30 @@ import time
 from pathlib import Path
 
 import torch
-from torch.utils.data import DataLoader, Subset
+import torchvision.transforms.functional as TF
+from PIL import Image
+from torch.utils.data import DataLoader, Dataset, Subset
 
 import common
+import sliced
+
+
+class TileDataset(Dataset):
+    """Tiles of the validation originals, stretched to the canvas; image_id is the tile index."""
+
+    def __init__(self, base, size, grid, overlap):
+        self.root, self.size = base.root, size
+        self.items = [(info, window) for info in base.images
+                      for window in sliced.tile_windows(info['width'], info['height'], grid, overlap)]
+
+    def __len__(self):
+        return len(self.items)
+
+    def __getitem__(self, index):
+        info, (x0, y0, x1, y1) = self.items[index]
+        with Image.open(self.root / info['file_name']) as src:
+            im = src.convert('RGB').crop((x0, y0, x1, y1)).resize((self.size, self.size), Image.Resampling.BILINEAR)
+        return TF.to_tensor(im), {'image_id': torch.tensor(index), 'orig_size': torch.tensor([y1 - y0, x1 - x0])}
 
 
 def main():
@@ -37,7 +63,17 @@ def main():
     p.add_argument('--batch-size', type=int, default=4)
     p.add_argument('--size', type=int, help='square input size (multiple of 32); default: the run\'s training size')
     p.add_argument('--allow-incomplete', action='store_true', help='evaluate a run that has not finished')
+    p.add_argument('--tiles', type=int, default=0, help='sliced inference with a G x G tile grid (0: off)')
+    p.add_argument('--tile-overlap', type=float, default=0.2, help='share of a tile side neighbours overlap')
+    p.add_argument('--tile-classes', nargs='+', default=['porosity', 'slag'], help='classes merged from tiles')
+    p.add_argument('--merge-iou', type=float, default=0.5, help='per-class NMS IoU when merging')
+    p.add_argument('--tile-edge', type=float, default=2.0, help='drop tile boxes this close (canvas px) to an inner tile side')
     a = p.parse_args()
+    if a.tiles and a.size:
+        raise SystemExit('--tiles runs at the training size; do not combine it with --size')
+    unknown = set(a.tile_classes) - set(common.CLASSES)
+    if a.tiles and unknown:
+        raise SystemExit(f'Unknown --tile-classes {sorted(unknown)}; choose from {common.CLASSES}')
     fingerprint = common.verify_split()
     run = common.resolve(a.run) if a.run else common.run_dir(a.exp, a.seed)
     import rtdetr_lib
@@ -55,6 +91,8 @@ def main():
     if ck.get('evaluation_pending') and not a.allow_incomplete:
         raise SystemExit(f'{ck_path} was saved before its epoch was validated; resume the run first')
     model.load_state_dict(ck['ema'], strict=True)
+    if a.tiles and exp['resize'] != 'stretch':
+        raise SystemExit('--tiles is implemented for stretch runs')
     train_size = int(cfg['size'])
     size = a.size or train_size
     if size % 32:
@@ -77,9 +115,32 @@ def main():
             ids.extend(int(t['image_id']) for t in targets)
             if step % 25 == 0:
                 print('PREDICT', len(ids), len(dataset), flush=True)
+        tiling = None
+        if a.tiles:
+            tile_set = TileDataset(dataset, size, a.tiles, a.tile_overlap)
+            tile_loader = DataLoader(tile_set, batch_size=a.batch_size, shuffle=False, num_workers=4,
+                                     collate_fn=rtdetr_lib.weld_train.collate)
+            tiles = {}
+            for step, (images, targets) in enumerate(tile_loader):
+                outputs = model(images.to(a.device))
+                for d in rtdetr_lib.postprocess_batch(post['bbox'], outputs, targets, size, args.num_classes):
+                    tiles.setdefault(d['image_id'], []).append(d)
+                if step % 25 == 0:
+                    print('PREDICT_TILES', min((step + 1) * a.batch_size, len(tile_set)), len(tile_set), flush=True)
+            windows = {t: (info['id'], window) for t, (info, window) in enumerate(tile_set.items)}
+            sizes = {info['id']: (info['width'], info['height']) for info in dataset.images}
+            classes = [common.CLASSES.index(c) for c in a.tile_classes]
+            full = len(results)
+            results = sliced.merge(results, tiles, windows, sizes, classes, a.merge_iou, a.tile_edge, size)
+            tiling = {'grid': a.tiles, 'overlap': a.tile_overlap, 'tiles': len(tile_set), 'classes': a.tile_classes,
+                      'merge_iou': a.merge_iou, 'edge_canvas_px': a.tile_edge, 'full_image_detections': full,
+                      'tile_detections': sum(len(v) for v in tiles.values())}
+            print('TILES', json.dumps(tiling), flush=True)
     tag = a.weights if a.weights in ('last', 'best') else 'custom'
     if a.size:
         tag += f'_s{size}'
+    if a.tiles:
+        tag += f'_tiles{a.tiles}'
     out = common.resolve(a.output) if a.output else run / 'eval' / f'{tag}_predictions.json'
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps({
@@ -88,7 +149,7 @@ def main():
         'input_size': size, 'train_size': train_size,
         'checkpoint_sha256': common.sha256(ck_path), 'split_fingerprint': fingerprint,
         'split_manifest_sha256': common.split_manifest_sha256(),
-        'precision': 'fp32', 'elapsed_seconds': time.time() - started}))
+        'precision': 'fp32', 'tiling': tiling, 'elapsed_seconds': time.time() - started}))
     print('PREDICTIONS', out, len(results), flush=True)
 
 
