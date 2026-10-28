@@ -214,6 +214,38 @@ improvements:
     epochs: 120
     lr_drop: 100
     role: 更细的特征层与对小框更宽容的损失和分配一起用，看两者能否叠加
+  V2:
+    family: rtdetr
+    title: RT-DETR-R50 + 官方增强 + VFL 权重 2
+    scale: r50
+    base: A6
+    change: 分类损失 VFL 的权重 1 改为 2，其余同 A6；20 轮早停
+    train_config: rtdetr_vs_yolo26/configs/rtdetr_r50.json
+    native_config: rtdetr_vs_yolo26/configs/rtdetr_native_vfl2.yml
+    weights: weights/rtdetr_r50vd_coco.pth
+    weights_sha256: dfaafa5a3d29958a360c35f1fad553a6f287bfae9967e8ee007e65cff21ddf45
+    resize: stretch
+    augment: official
+    epochs: 120
+    lr_drop: 100
+    early_stop_patience: 20
+    role: 气孔有 26% 是框对但分数低于阈值；D-FINE 上同样的改动（P4）比 D1 高 0.51
+  Q5:
+    family: rtdetr
+    title: RT-DETR-R50 + 官方增强 + 500 个查询
+    scale: r50
+    base: A6
+    change: 解码器查询数 300 改为 500，后处理仍取前 300 个框，其余同 A6；20 轮早停
+    train_config: rtdetr_vs_yolo26/configs/rtdetr_r50.json
+    native_config: rtdetr_vs_yolo26/configs/rtdetr_native_q500.yml
+    weights: weights/rtdetr_r50vd_coco.pth
+    weights_sha256: dfaafa5a3d29958a360c35f1fad553a6f287bfae9967e8ee007e65cff21ddf45
+    resize: stretch
+    augment: official
+    epochs: 120
+    lr_drop: 100
+    early_stop_patience: 20
+    role: 单张图最多 87 个气孔，300 个候选可能不够；D-FINE 上同样的改动（P6）比 D1 高 0.51
 
 # Section 4.1: each scale enters the main table with its better recipe (mean AP50:95 over seeds).
 main_table:

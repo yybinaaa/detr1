@@ -47,6 +47,8 @@ bash rtdetr_vs_yolo26/run.sh checks
 | N2 | 同 N1，匈牙利匹配代价再加 NWD（权重 2）（`configs/rtdetr_native_nwd.yml`） | 小目标的标签分配也按 NWD |
 | F4 | 加骨干 C2 的 stride-4 特征层，编码器与解码器都用四层（`configs/rtdetr_native_stride4.yml`）；COCO 权重逐层映射（`stride4_init.py`）；物理 batch 3、梯度累积 2（`configs/rtdetr_r50_stride4.json`） | 气孔在 stride 8 上只占 1–2 个格子；H1 放大输入只涨 0.15 |
 | NF4 | F4 与 N2 的组合：stride-4 特征层 + NWD 损失与匹配（`configs/rtdetr_native_nwd_stride4.yml`），权重映射与 batch 同 F4 | 看更细的特征层和对小框更宽容的损失、分配能否叠加 |
+| V2 | 分类损失 VFL 的权重 1 改为 2（`configs/rtdetr_native_vfl2.yml`），20 轮早停 | 气孔有 26% 是框对但分数低于阈值；D-FINE 上同样的改动（P4）比 D1 高 0.51 |
+| Q5 | 解码器查询数 300 改为 500，后处理仍取前 300 个框（`configs/rtdetr_native_q500.yml`），20 轮早停 | 单张图最多 87 个气孔；D-FINE 上同样的改动（P6）比 D1 高 0.51 |
 
 ```bash
 bash rtdetr_vs_yolo26/run.sh train C1 --seed 42        # 训练、评估、归档命令与 A6 相同
