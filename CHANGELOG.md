@@ -6,6 +6,8 @@
 
 ## [Unreleased]
 
+- 2026-10-28：归档N1/N2 seed42完整120轮与独立best/last正式评估、新NWD气孔CPU诊断及实验索引；N1原67轮评分段错误、单次CPU复评和恢复证据保留。验证：六项原生/六CPU校验及保护复核RC0，两个record complete、catalog原59条不变新增2条；正式数值和资源口径见issue-73交接，科学解释由Claude登记。
+
 ### 2026-10-28 — 归档 F4/NF4 实验与气孔诊断
 
 - 完成 120 轮训练、独立 best/last 评估与 CPU 诊断，机械归档并核对索引；实际 COCO 匹配 721/736 的差异如实记录。验证：原命令和独立校核 RC0，两个 inspect 均 complete、无错误或警告；历史 catalog 条目未变。
