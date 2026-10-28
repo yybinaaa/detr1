@@ -43,6 +43,7 @@ python3 .agents/skills/paper-experiment-recorder/scripts/record_experiment.py in
 - 示例 C1 的旧档案位于 `results/runs/rtdetr_vs_yolo26/`；旧 A6 多种子则在 `results/rtdetr_vs_yolo26_2026-10-06/runs/`；D-FINE 在 `results/runs/dfine_weld/`。**不得把路径格式写死为唯一来源。**
 - 若仍在服务器 `outputs/` 而尚未发布，先按当前任务的指定方式使用**现有** `scripts/autogit.py publish` 或由训练入口自动归档，再检查仓库中最终文件；不要让本脚本绕过当前 Issue 的 Git 边界。
 - `inspect` 不修改原档案。写出 `complete / partial / invalid`、Best/Last、训练轮次、代码来源、数据指纹和归档 SHA 检查。
+- 早停的 RT-DETR 运行（`run_report.json` 记 `early_stopped: true`，停止轮次与逐轮指标最后一轮一致、早停状态达到 patience）按停止那一轮算训练完成，`training.early_stopped` 为 true；两者对不上时记为 `invalid`。
 - 退出码 `0` 表示检查执行成功（状态仍可能是 `partial`）；退出码 `2` 表示 `invalid`，须读取输出 JSON 的 `errors`。
 
 ### C. 更新全局实验索引

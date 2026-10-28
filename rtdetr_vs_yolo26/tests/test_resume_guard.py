@@ -35,7 +35,7 @@ class ResumeGuardTests(unittest.TestCase):
                     'weights': 'r50.pth', 'weights_sha256': 'original_coco_sha',
                     'resize': 'stretch', 'augment': 'native', 'epochs': 120, 'lr_drop': 100}
         self.fingerprint = {'instances_train.json': 'train_sha', 'instances_val.json': 'val_sha'}
-        self.cfg = {'seed': 42, 'model': 'rtdetr', 'epochs': 120, 'lr_drop': 100,
+        self.cfg = {'seed': 42, 'model': 'rtdetr', 'epochs': 120, 'lr_drop': 100, 'early_stop_patience': 0,
                     'batch_size': 6, 'effective_batch_size': 6, 'size': 1280,
                     'initialization': 'coco', 'dataset_root': str(self.root / 'data'),
                     'native_config': str(self.native), 'lr': 0.0001,

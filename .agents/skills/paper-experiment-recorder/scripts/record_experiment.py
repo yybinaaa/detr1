@@ -206,7 +206,7 @@ def inspect(run_dir: Path, repo_root: Path, *, verify_manifest: bool = True):
     # instead of metrics.jsonl, comparison_run.json and config.json.
     dfine = (run_dir / "log.txt").is_file() and not (run_dir / "metrics.jsonl").is_file()
     auto = read_json(run_dir / "autogit_manifest.json", errors)
-    execution = train_val = None
+    execution = train_val = report = None
     if dfine:
         comparison = config = best_prov = None
         execution = read_json(run_dir / "execution.json", errors, required=True)
@@ -218,6 +218,7 @@ def inspect(run_dir: Path, repo_root: Path, *, verify_manifest: bool = True):
         comparison = read_json(run_dir / "comparison_run.json", errors)
         config = read_json(run_dir / "config.json", errors)
         best_prov = read_json(run_dir / "best_validation_provenance.json", errors)
+        report = read_json(run_dir / "run_report.json", errors)
         hist = epoch_history(run_dir / "metrics.jsonl", errors, warnings)
     evals = {weight: eval_summary(run_dir, weight, errors, warnings) for weight in ("best", "last")}
 
@@ -248,6 +249,20 @@ def inspect(run_dir: Path, repo_root: Path, *, verify_manifest: bool = True):
         planned = None
     if planned is not None and last_epoch is not None and last_epoch > planned:
         errors.append(f"最后轮次 {last_epoch} 大于计划轮次 {planned}")
+    # RT-DETR improvements from 2026-10-28 on stop after early_stop_patience epochs without a new best;
+    # the trainer's run_report.json then says early_stopped and the stopping epoch counts as the last one.
+    early_stopped = False
+    if (report or {}).get("early_stopped") is True:
+        stop = report.get("early_stopping") or {}
+        patience = stop.get("patience") or 0
+        if report.get("status") != "success" or report.get("last_epoch") != last_epoch:
+            errors.append(f"run_report 的早停轮次 {report.get('last_epoch')} 与逐轮指标最后一轮 {last_epoch} 不符")
+        elif not (stop.get("should_stop") and patience > 0 and (stop.get("epochs_without_improvement") or 0) >= patience):
+            errors.append("run_report 标记了早停，但早停状态没有达到 patience")
+        elif (config or {}).get("early_stop_patience") not in (None, patience):
+            errors.append(f"run_report 的 patience {patience} 与 config.early_stop_patience 不符")
+        else:
+            early_stopped = True
     epoch_ap = []
     for x in hist:
         m = x.get("coco_metrics")
@@ -301,7 +316,7 @@ def inspect(run_dir: Path, repo_root: Path, *, verify_manifest: bool = True):
     manifest_stats = verify_archive_manifest(run_dir, auto, errors, warnings) if verify_manifest else {"skipped": True}
     has_setup = bool(execution) and bool(train_val) if dfine else bool(comparison) and bool(config)
     complete = (bool(evals["best"]) and bool(evals["last"]) and bool(hist) and
-                planned is not None and last_epoch == planned and not gaps and has_setup and
+                planned is not None and (last_epoch == planned or early_stopped) and not gaps and has_setup and
                 not (config or {}).get("max_train_batches") and not (config or {}).get("max_val_images") and
                 not (comparison or {}).get("smoke"))
     status = "invalid" if errors else ("complete" if complete else "partial")
@@ -328,7 +343,7 @@ def inspect(run_dir: Path, repo_root: Path, *, verify_manifest: bool = True):
                   "scale": comp_exp.get("scale"), "title": comp_exp.get("title")},
         "hypothesis_context": {"base_experiment": comp_exp.get("base"), "change": comp_exp.get("change"),
                                "role": comp_exp.get("role")},
-        "training": {"planned_epochs": planned, "last_epoch_seen": last_epoch,
+        "training": {"planned_epochs": planned, "last_epoch_seen": last_epoch, "early_stopped": early_stopped,
                      "best_epoch": best_epoch, "training_best_ap50_95": training_best,
                      "config": {key: (config or {}).get(key) for key in
                         ("size", "batch_size", "effective_batch_size", "epochs", "lr", "lr_backbone", "lr_drop",

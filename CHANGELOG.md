@@ -6,6 +6,12 @@
 
 ## [Unreleased]
 
+### 2026-10-28 — RT-DETR 新实验改为 20 轮早停
+
+- 变更：之后在 A6 上加的 RT-DETR 改进实验在 `experiments.yaml` 条目里写 `early_stop_patience: 20`，验证 AP50:95 连续 20 轮没有创新高就停止，与 D-FINE 一致。用现有曲线回放，A6 三个种子、H1、F4、NF4 的 best 都不变，能省 11%–34% 的训练时间。
+- 影响：last 变成停止那一轮的权重，不再与跑满 120 轮的 last 可比，新实验一律按 best 与 A6 比较。选型矩阵和已有的 C1、H1、N1、N2、F4、NF4 不变，仍是跑满 120 轮。
+- `evaluate --weights last` 接受早停那一轮的权重；`paper-experiment-recorder` 的 `inspect` 把早停的运行记为完整。
+
 ### 2026-10-28 — 归档 F4/NF4 实验与气孔诊断
 
 - 完成 120 轮训练、独立 best/last 评估与 CPU 诊断，机械归档并核对索引；实际 COCO 匹配 721/736 的差异如实记录。验证：原命令和独立校核 RC0，两个 inspect 均 complete、无错误或警告；历史 catalog 条目未变。
