@@ -36,6 +36,8 @@
 | [G6](../../results/handoff/issue-53.md) | D1 的 GO-LSD 权重加到 3.0（120 轮） | 损失函数 | 是 | 42 | 49.39 | -0.33（-0.33） | 48.51 | -0.26 | +0.24 | -2.33 | **变差** | [#53](https://github.com/yybinaaa/detr1/issues/53) |
 | [M1](../../results/handoff/issue-55.md) | D2 关掉全局最优匹配 | 损失函数 | 是 | 42 | 50.17 | +0.45（+0.45） | 49.21 | -0.49 | +0.73 | -0.47 | **有效提升** | [#55](https://github.com/yybinaaa/detr1/issues/55) |
 | [M2](../../results/handoff/issue-56.md) | D1 关掉全局最优匹配 | 损失函数 | 是 | 42 | 49.73 | +0.01（+0.01） | 49.18 | -0.10 | +1.94 | -0.68 | **无提升** | [#56](https://github.com/yybinaaa/detr1/issues/56) |
+| [F4](../../results/handoff/issue-74.md) | 加 stride-4 特征层 | 模型结构 | 是 | 42 | 49.34 | -0.38（-0.38） | 48.84 | -1.02 | -0.74 | -0.94 | **变差** | [#74](https://github.com/yybinaaa/detr1/issues/74) |
+| [NF4](../../results/handoff/issue-74.md) | stride-4 特征层 + NWD 损失与匹配 | 模型结构 | 是 | 42 | 48.79 | -0.92（-0.92） | 48.06 | -0.64 | -0.41 | -3.09 | **变差** | [#74](https://github.com/yybinaaa/detr1/issues/74) |
 
 气孔、夹渣、飞溅三列是该类 AP50:95 与 A6 的同种子平均差。
 
@@ -79,6 +81,8 @@
 - **G6 D1 的 GO-LSD 权重加到 3.0（120 轮）**（2026-10-26）：同 D1，loss_ddf 1.5 → 3.0。20 轮早停，last 为停止那一轮的权重，只按 best 比较。[结果说明](../../results/handoff/issue-53.md)
 - **M1 D2 关掉全局最优匹配**（2026-10-26）：同 D2（无 GO-LSD），use_go_indices False，各层用自己的匹配。20 轮早停，last 为停止那一轮的权重，只按 best 比较。[结果说明](../../results/handoff/issue-55.md)
 - **M2 D1 关掉全局最优匹配**（2026-10-26）：同 D1（含 GO-LSD），use_go_indices False，各层用自己的匹配。20 轮早停，last 为停止那一轮的权重，只按 best 比较。[结果说明](../../results/handoff/issue-56.md)
+- **F4 加 stride-4 特征层**（2026-10-28）：骨干多输出 C2，编码器融合 stride 4/8/16/32 四层（AIFI 仍只在 stride 32），解码器采样四层；COCO 权重按层映射，新层随机初始化；物理 batch 3、梯度累积 2，有效 batch 仍为 6，其余同 A6。气孔诊断见 results/rtdetr_vs_yolo26_f4_errors_2026-10-28/。[结果说明](../../results/handoff/issue-74.md)
+- **NF4 stride-4 特征层 + NWD 损失与匹配**（2026-10-28）：F4 的模型配 N2 的损失：框损失加 NWD（权重 2），匈牙利匹配代价加 NWD（权重 2），C = 12.8；权重映射和 batch 同 F4。气孔诊断见 results/rtdetr_vs_yolo26_f4_errors_2026-10-28/。[结果说明](../../results/handoff/issue-74.md)
 
 ## 候选方向（未跑）
 

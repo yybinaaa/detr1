@@ -432,6 +432,36 @@ entries:
         last: results/runs/dfine_weld/M2_s42/eval/last_metrics.json
         curve: results/runs/dfine_weld/M2_s42/log.txt
 
+  - id: F4
+    title: 加 stride-4 特征层
+    category: 模型结构
+    change: 骨干多输出 C2，编码器融合 stride 4/8/16/32 四层（AIFI 仍只在 stride 32），解码器采样四层；COCO 权重按层映射，新层随机初始化；物理 batch 3、梯度累积 2，有效 batch 仍为 6，其余同 A6
+    retrain: true
+    issue: 74
+    date: 2026-10-28
+    report: results/handoff/issue-74.md
+    note: 气孔诊断见 results/rtdetr_vs_yolo26_f4_errors_2026-10-28/
+    runs:
+      42:
+        best: results/runs/rtdetr_vs_yolo26/F4_s42/eval/best_metrics.json
+        last: results/runs/rtdetr_vs_yolo26/F4_s42/eval/last_metrics.json
+        curve: results/runs/rtdetr_vs_yolo26/F4_s42/metrics.jsonl
+
+  - id: NF4
+    title: stride-4 特征层 + NWD 损失与匹配
+    category: 模型结构
+    change: F4 的模型配 N2 的损失：框损失加 NWD（权重 2），匈牙利匹配代价加 NWD（权重 2），C = 12.8；权重映射和 batch 同 F4
+    retrain: true
+    issue: 74
+    date: 2026-10-28
+    report: results/handoff/issue-74.md
+    note: 气孔诊断见 results/rtdetr_vs_yolo26_f4_errors_2026-10-28/
+    runs:
+      42:
+        best: results/runs/rtdetr_vs_yolo26/NF4_s42/eval/best_metrics.json
+        last: results/runs/rtdetr_vs_yolo26/NF4_s42/eval/last_metrics.json
+        curve: results/runs/rtdetr_vs_yolo26/NF4_s42/metrics.jsonl
+
 # 还没跑、讨论过的候选方向（跑完后移到 entries）
 planned:
   - title: D-FINE-X（约 62M 参数）
