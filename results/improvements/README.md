@@ -44,6 +44,10 @@
 | [SL3](../../results/rtdetr_vs_yolo26_tile_probe_2026-10-28/README.md) | 切片推理 3×3（不重训） | 推理设置 | 否 | 42 | 47.74 | -1.98（-1.98） | — | -4.82 | -7.00 | +0.02 | **变差** | [#77](https://github.com/yybinaaa/detr1/issues/77) |
 | [V2](../../results/handoff/issue-78.md) | VFL 权重 2 | 损失函数 | 是 | 42 | 50.33 | +0.62（+0.62） | 49.95 | -1.07 | +0.38 | +0.34 | **有效提升** | [#78](https://github.com/yybinaaa/detr1/issues/78) |
 | [Q5](../../results/handoff/issue-78.md) | 500 个查询 | 模型结构 | 是 | 42 | 49.51 | -0.20（-0.20） | 49.15 | -1.87 | -0.93 | -0.20 | **无提升** | [#78](https://github.com/yybinaaa/detr1/issues/78) |
+| [V3](../../results/handoff/issue-80.md) | VFL 权重 3 | 损失函数 | 是 | 42 | 50.44 | +0.73（+0.73） | 50.27 | -0.43 | +0.03 | +1.65 | **有效提升** | [#80](https://github.com/yybinaaa/detr1/issues/80) |
+| [VC](../../results/handoff/issue-80.md) | VFL 权重 2 + 匹配分类代价 4 | 损失函数 | 是 | 42 | 49.65 | -0.07（-0.07） | 49.36 | -0.86 | -2.02 | +0.19 | **无提升** | [#80](https://github.com/yybinaaa/detr1/issues/80) |
+| [VM](../../results/handoff/issue-80.md) | MAL 权重 2 | 损失函数 | 是 | 42 | 50.24 | +0.53（+0.53） | 49.87 | -0.47 | -0.76 | +0.86 | **有效提升** | [#80](https://github.com/yybinaaa/detr1/issues/80) |
+| [VH](../../results/handoff/issue-80.md) | 1600 输入 + VFL 权重 2 | 输入尺寸 | 是 | 42 | 50.01 | +0.29（+0.29） | 49.71 | -0.81 | +0.69 | -1.91 | **无提升** | [#80](https://github.com/yybinaaa/detr1/issues/80) |
 
 气孔、夹渣、飞溅三列是该类 AP50:95 与 A6 的同种子平均差。
 
@@ -95,6 +99,10 @@
 - **SL3 切片推理 3×3（不重训）**（2026-10-28）：同 SL2，小块改为 3×3。小块越小越差，气孔各尺寸召回都下降。[结果说明](../../results/rtdetr_vs_yolo26_tile_probe_2026-10-28/README.md)
 - **V2 VFL 权重 2**（2026-10-29）：分类损失 VFL 的权重 1 改为 2，其余同 A6；20 轮早停。第 68 轮最好，第 88 轮早停；提升几乎全部来自 overlap（+5.6，A6 三个种子的 overlap 标准差 2.2），其余五类合计 −0.31，气孔 −1.07；比 A6 三种子平均（50.04）高 0.29；气孔诊断见 results/rtdetr_vs_yolo26_score_query_errors_2026-10-29/。[结果说明](../../results/handoff/issue-78.md)
 - **Q5 500 个查询**（2026-10-29）：解码器查询数 300 改为 500，后处理仍取前 300 个框，其余同 A6；20 轮早停。第 33 轮最好，第 53 轮早停；overlap +6.0，其余五类合计 −1.20，气孔 −1.87，各尺寸气孔召回都下降；气孔诊断见 results/rtdetr_vs_yolo26_score_query_errors_2026-10-29/。[结果说明](../../results/handoff/issue-78.md)
+- **V3 VFL 权重 3**（2026-10-29）：分类损失 VFL 的权重 1 改为 3，其余同 A6；20 轮早停。第 77 轮最好，第 97 轮早停；overlap +5.1，其余五类合计 −0.12（气孔 −0.43、spatter +1.65、weld −1.58）；比 A6 三种子平均（50.03）高 0.41，不到三种子有效线 0.56；气孔“框对但分数低”从 26.3% 降到 24.5%；气孔诊断见 results/rtdetr_vs_yolo26_vfl_batch_errors_2026-10-30/。[结果说明](../../results/handoff/issue-80.md)
+- **VC VFL 权重 2 + 匹配分类代价 4**（2026-10-29）：同 V2（VFL 权重 2），匈牙利匹配的分类代价 2 改为 4；20 轮早停。第 79 轮最好，第 99 轮早停；比 V2 低 0.68；overlap +3.7，其余五类合计 −0.68（slag −2.02、weld −2.12）；气孔“框对但分数低”从 26.3% 降到 18.6%，但“框不准”从 11.5% 升到 18.6%；气孔诊断见 results/rtdetr_vs_yolo26_vfl_batch_errors_2026-10-30/。[结果说明](../../results/handoff/issue-80.md)
+- **VM MAL 权重 2**（2026-10-29）：分类损失换成 MAL（同 C1，gamma 1.5），权重 1 改为 2；20 轮早停。第 68 轮最好，第 88 轮早停；比 C1 seed 42（权重 1，50.41）低 0.17；overlap +5.1，其余五类合计 −0.32；气孔“框对但分数低”升到 29.3%；气孔诊断见 results/rtdetr_vs_yolo26_vfl_batch_errors_2026-10-30/。[结果说明](../../results/handoff/issue-80.md)
+- **VH 1600 输入 + VFL 权重 2**（2026-10-29）：同 H1（训练与推理 1600，物理 batch 3、梯度累积 2），VFL 权重 1 改为 2；20 轮早停。第 38 轮最好，第 58 轮早停；比 H1 seed 42（50.20）低 0.20，两个改动没有叠加；第 38 轮是单轮尖峰（前后约 49.5–49.7），H1 在 1600 下第 80 轮才到最好，早停可能截掉了后段；overlap +6.0，其余五类合计 −0.71（spatter −1.91）；气孔诊断见 results/rtdetr_vs_yolo26_vfl_batch_errors_2026-10-30/。[结果说明](../../results/handoff/issue-80.md)
 
 ## 候选方向（未跑）
 

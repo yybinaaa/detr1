@@ -549,6 +549,66 @@ entries:
         last: results/runs/rtdetr_vs_yolo26/Q5_s42/eval/last_metrics.json
         curve: results/runs/rtdetr_vs_yolo26/Q5_s42/metrics.jsonl
 
+  - id: V3
+    title: VFL 权重 3
+    category: 损失函数
+    change: 分类损失 VFL 的权重 1 改为 3，其余同 A6；20 轮早停
+    retrain: true
+    issue: 80
+    date: 2026-10-29
+    report: results/handoff/issue-80.md
+    note: 第 77 轮最好，第 97 轮早停；overlap +5.1，其余五类合计 −0.12（气孔 −0.43、spatter +1.65、weld −1.58）；比 A6 三种子平均（50.03）高 0.41，不到三种子有效线 0.56；气孔“框对但分数低”从 26.3% 降到 24.5%；气孔诊断见 results/rtdetr_vs_yolo26_vfl_batch_errors_2026-10-30/
+    runs:
+      42:
+        best: results/runs/rtdetr_vs_yolo26/V3_s42/eval/best_metrics.json
+        last: results/runs/rtdetr_vs_yolo26/V3_s42/eval/last_metrics.json
+        curve: results/runs/rtdetr_vs_yolo26/V3_s42/metrics.jsonl
+
+  - id: VC
+    title: VFL 权重 2 + 匹配分类代价 4
+    category: 损失函数
+    change: 同 V2（VFL 权重 2），匈牙利匹配的分类代价 2 改为 4；20 轮早停
+    retrain: true
+    issue: 80
+    date: 2026-10-29
+    report: results/handoff/issue-80.md
+    note: 第 79 轮最好，第 99 轮早停；比 V2 低 0.68；overlap +3.7，其余五类合计 −0.68（slag −2.02、weld −2.12）；气孔“框对但分数低”从 26.3% 降到 18.6%，但“框不准”从 11.5% 升到 18.6%；气孔诊断见 results/rtdetr_vs_yolo26_vfl_batch_errors_2026-10-30/
+    runs:
+      42:
+        best: results/runs/rtdetr_vs_yolo26/VC_s42/eval/best_metrics.json
+        last: results/runs/rtdetr_vs_yolo26/VC_s42/eval/last_metrics.json
+        curve: results/runs/rtdetr_vs_yolo26/VC_s42/metrics.jsonl
+
+  - id: VM
+    title: MAL 权重 2
+    category: 损失函数
+    change: 分类损失换成 MAL（同 C1，gamma 1.5），权重 1 改为 2；20 轮早停
+    retrain: true
+    issue: 80
+    date: 2026-10-29
+    report: results/handoff/issue-80.md
+    note: 第 68 轮最好，第 88 轮早停；比 C1 seed 42（权重 1，50.41）低 0.17；overlap +5.1，其余五类合计 −0.32；气孔“框对但分数低”升到 29.3%；气孔诊断见 results/rtdetr_vs_yolo26_vfl_batch_errors_2026-10-30/
+    runs:
+      42:
+        best: results/runs/rtdetr_vs_yolo26/VM_s42/eval/best_metrics.json
+        last: results/runs/rtdetr_vs_yolo26/VM_s42/eval/last_metrics.json
+        curve: results/runs/rtdetr_vs_yolo26/VM_s42/metrics.jsonl
+
+  - id: VH
+    title: 1600 输入 + VFL 权重 2
+    category: 输入尺寸
+    change: 同 H1（训练与推理 1600，物理 batch 3、梯度累积 2），VFL 权重 1 改为 2；20 轮早停
+    retrain: true
+    issue: 80
+    date: 2026-10-29
+    report: results/handoff/issue-80.md
+    note: 第 38 轮最好，第 58 轮早停；比 H1 seed 42（50.20）低 0.20，两个改动没有叠加；第 38 轮是单轮尖峰（前后约 49.5–49.7），H1 在 1600 下第 80 轮才到最好，早停可能截掉了后段；overlap +6.0，其余五类合计 −0.71（spatter −1.91）；气孔诊断见 results/rtdetr_vs_yolo26_vfl_batch_errors_2026-10-30/
+    runs:
+      42:
+        best: results/runs/rtdetr_vs_yolo26/VH_s42/eval/best_metrics.json
+        last: results/runs/rtdetr_vs_yolo26/VH_s42/eval/last_metrics.json
+        curve: results/runs/rtdetr_vs_yolo26/VH_s42/metrics.jsonl
+
 # 还没跑、讨论过的候选方向（跑完后移到 entries）
 planned:
   - title: D-FINE-X（约 62M 参数）
