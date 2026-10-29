@@ -172,7 +172,10 @@ def preflight(out, experiment, seed, requested_config, fingerprint, *, resume=No
         physical = requested_config['batch_size']
         if physical <= 0 or requested_config['effective_batch_size'] % physical:
             raise ValueError('Physical batch must divide the unchanged effective batch')
-        _config_changes(previous, requested_config, ignored=('epochs', 'lr_drop', 'batch_size'))
+        # native_config is an absolute path into the checkout that launched the run; a resume from
+        # another clone keeps the experiment's relative path (checked in _check_record) and must
+        # match the copied file byte for byte (checked below).
+        _config_changes(previous, requested_config, ignored=('epochs', 'lr_drop', 'batch_size', 'native_config'))
         native_path = source / 'experiment_config/configs/rtdetr_native.yml'
         actual_native = hashlib.sha256(native_path.read_bytes()).hexdigest()
         desired_native = hashlib.sha256(Path(requested_config['native_config']).read_bytes()).hexdigest()

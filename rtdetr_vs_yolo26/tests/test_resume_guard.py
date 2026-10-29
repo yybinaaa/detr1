@@ -151,6 +151,21 @@ class ResumeGuardTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'native model configuration'):
             self.validate()
 
+    def test_same_native_content_from_another_checkout_can_resume(self):
+        # A fresh clone puts the same native file under another absolute path (issue #82).
+        clone = self.root / 'other_clone/r50.yml'
+        clone.parent.mkdir()
+        clone.write_bytes(self.native.read_bytes())
+        requested = dict(self.cfg, native_config=str(clone))
+        before = self.snapshot()
+        self.validate(requested_config=requested)
+        self.assertEqual(before, self.snapshot())
+        clone.write_text('model: RTDETR\nnum_classes: 7\n')
+        with self.assertRaisesRegex(ValueError, 'native model configuration'):
+            self.validate(requested_config=requested)
+        with self.assertRaisesRegex(ValueError, 'experiment native_config'):
+            self.validate(experiment=dict(self.exp, native_config=str(clone)))
+
     def test_physical_batch_change_keeps_effective_batch(self):
         self.validate(requested_config=dict(self.cfg, batch_size=3))
         with self.assertRaisesRegex(ValueError, 'Physical batch must divide'):
