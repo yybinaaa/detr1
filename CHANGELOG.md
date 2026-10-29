@@ -6,6 +6,10 @@
 
 ## [Unreleased]
 
+### 2026-10-29 — 沿 V2 方向的五个实验
+
+- V2（VFL 权重 2）比 A6 seed 42 高 0.62，新增五个同方向的 RT-DETR 实验，都是 120 轮配方加 20 轮早停：V3、V4 把 VFL 权重加到 3、4；VC 在 V2 上把匹配的分类代价 2 改为 4；VM 用 MAL 分类损失（同 C1）并把权重加到 2；VH 是 1600 输入（H1）加 VFL 权重 2。只新增实验条目和配置，不改已有实验。
+
 - 2026-10-29：归档V2/Q5 seed42的20轮早停训练与正式best/last、新气孔CPU诊断及两项实验索引。V2 best68/stop88、Q5 best33/stop53，六原生及六独立CPU验证与保护复核RC0；两个record complete，catalog旧条目与duplicates保持新增2条。正式AP/资源分列和异常修复见issue-78交接，科研解释与台账由Claude登记。
 
 ### 实验
