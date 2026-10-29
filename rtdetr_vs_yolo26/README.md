@@ -49,6 +49,11 @@ bash rtdetr_vs_yolo26/run.sh checks
 | NF4 | F4 与 N2 的组合：stride-4 特征层 + NWD 损失与匹配（`configs/rtdetr_native_nwd_stride4.yml`），权重映射与 batch 同 F4 | 看更细的特征层和对小框更宽容的损失、分配能否叠加 |
 | V2 | 分类损失 VFL 的权重 1 改为 2（`configs/rtdetr_native_vfl2.yml`），20 轮早停 | 气孔有 26% 是框对但分数低于阈值；D-FINE 上同样的改动（P4）比 D1 高 0.51 |
 | Q5 | 解码器查询数 300 改为 500，后处理仍取前 300 个框（`configs/rtdetr_native_q500.yml`），20 轮早停 | 单张图最多 87 个气孔；D-FINE 上同样的改动（P6）比 D1 高 0.51 |
+| V3 | VFL 权重 1 改为 3（`configs/rtdetr_native_vfl3.yml`），20 轮早停 | V2（权重 2）比 A6 seed 42 高 0.62、AP75 高 2.3，看权重继续加大是否更好 |
+| V4 | VFL 权重 1 改为 4（`configs/rtdetr_native_vfl4.yml`），20 轮早停 | 与 V2、V3 一起看分类损失权重的剂量效应 |
+| VC | 同 V2，匈牙利匹配的分类代价 2 改为 4（`configs/rtdetr_native_vfl2_cls4.yml`），20 轮早停 | 让匹配和损失一样更看重分类分数 |
+| VM | 分类损失换成 MAL（同 C1），权重 1 改为 2（`configs/rtdetr_native_mal2.yml`），20 轮早停 | VFL 按 IoU 给正样本加权，小气孔 IoU 低、分数被压低；MAL 正样本权重为 1 |
+| VH | 同 H1（1600 输入，物理 batch 3、梯度累积 2），VFL 权重 1 改为 2（`configs/rtdetr_native_1600_vfl2.yml`），20 轮早停 | 叠加两个比 A6 seed 42 高的改动（H1 +0.49、V2 +0.62） |
 
 ```bash
 bash rtdetr_vs_yolo26/run.sh train C1 --seed 42        # 训练、评估、归档命令与 A6 相同
