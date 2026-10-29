@@ -42,6 +42,8 @@
 | [N2](../../results/handoff/issue-73.md) | NWD 损失与匹配 | 损失函数 | 是 | 42 | 49.45 | -0.26（-0.26） | 48.65 | -1.25 | -0.53 | -2.39 | **无提升** | [#73](https://github.com/yybinaaa/detr1/issues/73) |
 | [SL2](../../results/rtdetr_vs_yolo26_tile_probe_2026-10-28/README.md) | 切片推理 2×2（不重训） | 推理设置 | 否 | 42 | 48.61 | -1.10（-1.10） | — | -2.91 | -3.73 | -0.00 | **变差** | [#77](https://github.com/yybinaaa/detr1/issues/77) |
 | [SL3](../../results/rtdetr_vs_yolo26_tile_probe_2026-10-28/README.md) | 切片推理 3×3（不重训） | 推理设置 | 否 | 42 | 47.74 | -1.98（-1.98） | — | -4.82 | -7.00 | +0.02 | **变差** | [#77](https://github.com/yybinaaa/detr1/issues/77) |
+| [V2](../../results/handoff/issue-78.md) | VFL 权重 2 | 损失函数 | 是 | 42 | 50.33 | +0.62（+0.62） | 49.95 | -1.07 | +0.38 | +0.34 | **有效提升** | [#78](https://github.com/yybinaaa/detr1/issues/78) |
+| [Q5](../../results/handoff/issue-78.md) | 500 个查询 | 模型结构 | 是 | 42 | 49.51 | -0.20（-0.20） | 49.15 | -1.87 | -0.93 | -0.20 | **无提升** | [#78](https://github.com/yybinaaa/detr1/issues/78) |
 
 气孔、夹渣、飞溅三列是该类 AP50:95 与 A6 的同种子平均差。
 
@@ -91,6 +93,8 @@
 - **N2 NWD 损失与匹配**（2026-10-28）：同 N1，匈牙利匹配代价再加 NWD（权重 2），其余同 A6。气孔诊断见 results/rtdetr_vs_yolo26_nwd_errors_2026-10-28/。[结果说明](../../results/handoff/issue-73.md)
 - **SL2 切片推理 2×2（不重训）**（2026-10-28）：用 A6 的 best 权重，整图之外再把原图切成 2×2 个重叠 20% 的小块推理，气孔、夹渣按类 NMS 合并，其余类别只用整图。只合并 NMS 的对照（--tiles 1）为 49.66，下降几乎全部来自小块；气孔 <8 px 召回 32.4%→37.6%，8–16、16–32 px 召回各降约 5、7 点，F1 最优阈值 0.5→0.6（小块带来高分误检）；H1 加 2×2 切片同样下降 1.04。[结果说明](../../results/rtdetr_vs_yolo26_tile_probe_2026-10-28/README.md)
 - **SL3 切片推理 3×3（不重训）**（2026-10-28）：同 SL2，小块改为 3×3。小块越小越差，气孔各尺寸召回都下降。[结果说明](../../results/rtdetr_vs_yolo26_tile_probe_2026-10-28/README.md)
+- **V2 VFL 权重 2**（2026-10-29）：分类损失 VFL 的权重 1 改为 2，其余同 A6；20 轮早停。第 68 轮最好，第 88 轮早停；提升几乎全部来自 overlap（+5.6，A6 三个种子的 overlap 标准差 2.2），其余五类合计 −0.31，气孔 −1.07；比 A6 三种子平均（50.04）高 0.29；气孔诊断见 results/rtdetr_vs_yolo26_score_query_errors_2026-10-29/。[结果说明](../../results/handoff/issue-78.md)
+- **Q5 500 个查询**（2026-10-29）：解码器查询数 300 改为 500，后处理仍取前 300 个框，其余同 A6；20 轮早停。第 33 轮最好，第 53 轮早停；overlap +6.0，其余五类合计 −1.20，气孔 −1.87，各尺寸气孔召回都下降；气孔诊断见 results/rtdetr_vs_yolo26_score_query_errors_2026-10-29/。[结果说明](../../results/handoff/issue-78.md)
 
 ## 候选方向（未跑）
 

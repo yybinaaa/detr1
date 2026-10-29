@@ -517,6 +517,36 @@ entries:
     runs:
       42: {best: results/rtdetr_vs_yolo26_tile_probe_2026-10-28/A6_s42/best_tiles3_metrics.json}
 
+  - id: V2
+    title: VFL 权重 2
+    category: 损失函数
+    change: 分类损失 VFL 的权重 1 改为 2，其余同 A6；20 轮早停
+    retrain: true
+    issue: 78
+    date: 2026-10-29
+    report: results/handoff/issue-78.md
+    note: 第 68 轮最好，第 88 轮早停；提升几乎全部来自 overlap（+5.6，A6 三个种子的 overlap 标准差 2.2），其余五类合计 −0.31，气孔 −1.07；比 A6 三种子平均（50.04）高 0.29；气孔诊断见 results/rtdetr_vs_yolo26_score_query_errors_2026-10-29/
+    runs:
+      42:
+        best: results/runs/rtdetr_vs_yolo26/V2_s42/eval/best_metrics.json
+        last: results/runs/rtdetr_vs_yolo26/V2_s42/eval/last_metrics.json
+        curve: results/runs/rtdetr_vs_yolo26/V2_s42/metrics.jsonl
+
+  - id: Q5
+    title: 500 个查询
+    category: 模型结构
+    change: 解码器查询数 300 改为 500，后处理仍取前 300 个框，其余同 A6；20 轮早停
+    retrain: true
+    issue: 78
+    date: 2026-10-29
+    report: results/handoff/issue-78.md
+    note: 第 33 轮最好，第 53 轮早停；overlap +6.0，其余五类合计 −1.20，气孔 −1.87，各尺寸气孔召回都下降；气孔诊断见 results/rtdetr_vs_yolo26_score_query_errors_2026-10-29/
+    runs:
+      42:
+        best: results/runs/rtdetr_vs_yolo26/Q5_s42/eval/best_metrics.json
+        last: results/runs/rtdetr_vs_yolo26/Q5_s42/eval/last_metrics.json
+        curve: results/runs/rtdetr_vs_yolo26/Q5_s42/metrics.jsonl
+
 # 还没跑、讨论过的候选方向（跑完后移到 entries）
 planned:
   - title: D-FINE-X（约 62M 参数）
