@@ -326,6 +326,86 @@ improvements:
     lr_drop: 100
     early_stop_patience: 20
     role: 叠加两个比 A6 seed 42 高的改动：H1 +0.49、V2 +0.62
+  V3G:
+    family: rtdetr
+    title: RT-DETR-R50 + 官方增强 + VFL 权重 3 + VFL gamma 1.5
+    scale: r50
+    base: A6
+    change: 同 V3（VFL 权重 3），VFL 的 gamma 2.0 改为 1.5；20 轮早停
+    train_config: rtdetr_vs_yolo26/configs/rtdetr_r50.json
+    native_config: rtdetr_vs_yolo26/configs/rtdetr_native_vfl3_gamma15.yml
+    weights: weights/rtdetr_r50vd_coco.pth
+    weights_sha256: dfaafa5a3d29958a360c35f1fad553a6f287bfae9967e8ee007e65cff21ddf45
+    resize: stretch
+    augment: official
+    epochs: 120
+    lr_drop: 100
+    early_stop_patience: 20
+    role: V3（权重 3）是目前最高的单种子结果；gamma 变小后低分负样本在损失里占得更多，看分数能否更好地区分前景
+  V3A:
+    family: rtdetr
+    title: RT-DETR-R50 + 官方增强 + VFL 权重 3 + VFL alpha 0.5
+    scale: r50
+    base: A6
+    change: 同 V3（VFL 权重 3），VFL 负样本权重 alpha 0.75 改为 0.5；20 轮早停
+    train_config: rtdetr_vs_yolo26/configs/rtdetr_r50.json
+    native_config: rtdetr_vs_yolo26/configs/rtdetr_native_vfl3_alpha05.yml
+    weights: weights/rtdetr_r50vd_coco.pth
+    weights_sha256: dfaafa5a3d29958a360c35f1fad553a6f287bfae9967e8ee007e65cff21ddf45
+    resize: stretch
+    augment: official
+    epochs: 120
+    lr_drop: 100
+    early_stop_patience: 20
+    role: 正样本权重不变、负样本减轻，进一步偏向“框对但分数低”的目标
+  V3D:
+    family: rtdetr
+    title: RT-DETR-R50 + 官方增强 + VFL 权重 3 + 去噪查询 200
+    scale: r50
+    base: A6
+    change: 同 V3（VFL 权重 3），去噪查询预算 num_denoising 100 改为 200；20 轮早停
+    train_config: rtdetr_vs_yolo26/configs/rtdetr_r50.json
+    native_config: rtdetr_vs_yolo26/configs/rtdetr_native_vfl3_dn200.yml
+    weights: weights/rtdetr_r50vd_coco.pth
+    weights_sha256: dfaafa5a3d29958a360c35f1fad553a6f287bfae9967e8ee007e65cff21ddf45
+    resize: stretch
+    augment: official
+    epochs: 120
+    lr_drop: 100
+    early_stop_patience: 20
+    role: 去噪组数 = 100 // batch 内单张图最多的目标数，多气孔的图一进 batch 就只剩 1 组；200 时多一倍
+  V3K:
+    family: rtdetr
+    title: RT-DETR-R50 + 官方增强 + VFL 权重 3 + 匹配分类代价 1
+    scale: r50
+    base: A6
+    change: 同 V3（VFL 权重 3），匈牙利匹配的分类代价 2 改为 1；20 轮早停
+    train_config: rtdetr_vs_yolo26/configs/rtdetr_r50.json
+    native_config: rtdetr_vs_yolo26/configs/rtdetr_native_vfl3_cls1.yml
+    weights: weights/rtdetr_r50vd_coco.pth
+    weights_sha256: dfaafa5a3d29958a360c35f1fad553a6f287bfae9967e8ee007e65cff21ddf45
+    resize: stretch
+    augment: official
+    epochs: 120
+    lr_drop: 100
+    early_stop_patience: 20
+    role: VC（V2 上分类代价 2 改为 4）比 V2 低 0.68，看反方向
+  V3W:
+    family: rtdetr
+    title: RT-DETR-R50 + 官方增强 + VFL 权重 3 + weight decay 5e-4
+    scale: r50
+    base: A6
+    change: 同 V3（VFL 权重 3），AdamW 的 weight decay 1e-4 改为 5e-4（`configs/rtdetr_r50_wd5e4.json`）；20 轮早停
+    train_config: rtdetr_vs_yolo26/configs/rtdetr_r50_wd5e4.json
+    native_config: rtdetr_vs_yolo26/configs/rtdetr_native_vfl3.yml
+    weights: weights/rtdetr_r50vd_coco.pth
+    weights_sha256: dfaafa5a3d29958a360c35f1fad553a6f287bfae9967e8ee007e65cff21ddf45
+    resize: stretch
+    augment: official
+    epochs: 120
+    lr_drop: 100
+    early_stop_patience: 20
+    role: A6、C1、H1 的验证曲线在 60–80 轮见顶后缓慢下降，第 100 轮降学习率后继续下降，像过拟合
 
 # Section 4.1: each scale enters the main table with its better recipe (mean AP50:95 over seeds).
 main_table:

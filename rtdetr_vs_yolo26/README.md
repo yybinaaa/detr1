@@ -54,6 +54,11 @@ bash rtdetr_vs_yolo26/run.sh checks
 | VC | 同 V2，匈牙利匹配的分类代价 2 改为 4（`configs/rtdetr_native_vfl2_cls4.yml`），20 轮早停 | 让匹配和损失一样更看重分类分数 |
 | VM | 分类损失换成 MAL（同 C1），权重 1 改为 2（`configs/rtdetr_native_mal2.yml`），20 轮早停 | VFL 按 IoU 给正样本加权，小气孔 IoU 低、分数被压低；MAL 正样本权重为 1 |
 | VH | 同 H1（1600 输入，物理 batch 3、梯度累积 2），VFL 权重 1 改为 2（`configs/rtdetr_native_1600_vfl2.yml`），20 轮早停 | 叠加两个比 A6 seed 42 高的改动（H1 +0.49、V2 +0.62） |
+| V3G | 同 V3，VFL 的 gamma 2.0 改为 1.5（`configs/rtdetr_native_vfl3_gamma15.yml`），20 轮早停 | V3 是目前最高的单种子结果；gamma 变小后低分负样本在损失里占得更多 |
+| V3A | 同 V3，VFL 负样本权重 alpha 0.75 改为 0.5（`configs/rtdetr_native_vfl3_alpha05.yml`），20 轮早停 | 正样本权重不变、负样本减轻，进一步偏向“框对但分数低”的目标 |
+| V3D | 同 V3，去噪查询预算 100 改为 200（`configs/rtdetr_native_vfl3_dn200.yml`），20 轮早停 | 去噪组数 = 100 // batch 内单张图最多的目标数，多气孔的图一进 batch 就只剩 1 组 |
+| V3K | 同 V3，匈牙利匹配的分类代价 2 改为 1（`configs/rtdetr_native_vfl3_cls1.yml`），20 轮早停 | VC（V2 上分类代价 2 改为 4）比 V2 低 0.68，看反方向 |
+| V3W | 同 V3，AdamW 的 weight decay 1e-4 改为 5e-4（`configs/rtdetr_r50_wd5e4.json`），20 轮早停 | A6、C1、H1 的验证曲线 60–80 轮见顶后缓慢下降，第 100 轮降学习率后仍在下降，像过拟合 |
 
 ```bash
 bash rtdetr_vs_yolo26/run.sh train C1 --seed 42        # 训练、评估、归档命令与 A6 相同

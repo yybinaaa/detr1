@@ -1,5 +1,6 @@
-"""V3, V4, VC, VM and VH (the batch after V2) differ from their reference only where their entries say, and
-stop early after 20 epochs."""
+"""The experiments along the V2 direction differ from their reference only where their entries say, and stop
+early after 20 epochs: V3, V4, VC, VM and VH (the batch after V2), then V3G, V3A, V3D, V3K and V3W (on V3)."""
+import json
 import sys
 import unittest
 from pathlib import Path
@@ -26,13 +27,15 @@ def pop(config, path):
     return node.pop(path[-1])
 
 
-class DefinitionTests(unittest.TestCase):
+class OnlyChange:
     def assert_only_change(self, reference, changed, path, values):
         """The two native configs are equal except for the value at path (a key list), which is values."""
         a, b = native(reference), native(changed)
         self.assertEqual((pop(a, path), pop(b, path)), values)
         self.assertEqual(a, b)
 
+
+class DefinitionTests(OnlyChange, unittest.TestCase):
     def test_v3_and_v4_change_only_the_vfl_weight(self):
         weight = ['SetCriterion', 'weight_dict', 'loss_vfl']
         self.assert_only_change(A6_NATIVE, CONFIGS / 'rtdetr_native_vfl3.yml', weight, (1, 3))
@@ -60,6 +63,40 @@ class DefinitionTests(unittest.TestCase):
                 self.assertEqual({**{k: v for k, v in ref.items() if k not in DESCRIPTIVE}, 'early_stop_patience': 20},
                                  {k: v for k, v in e.items() if k not in DESCRIPTIVE})
                 self.assertTrue(common.repo_path(e['native_config']).is_file())
+
+
+class V3VariantTests(OnlyChange, unittest.TestCase):
+    V3_NATIVE = CONFIGS / 'rtdetr_native_vfl3.yml'
+
+    def test_native_configs_change_one_value_of_v3(self):
+        criterion = ['SetCriterion']
+        for name, path, values in (
+                ('gamma15', criterion + ['gamma'], (2.0, 1.5)),
+                ('alpha05', criterion + ['alpha'], (0.75, 0.5)),
+                ('dn200', ['RTDETRTransformer', 'num_denoising'], (100, 200)),
+                ('cls1', criterion + ['matcher', 'weight_dict', 'cost_class'], (2, 1))):
+            with self.subTest(name):
+                self.assert_only_change(self.V3_NATIVE, CONFIGS / f'rtdetr_native_vfl3_{name}.yml', path, values)
+
+    def test_v3w_changes_only_the_weight_decay(self):
+        a, b = (json.loads((CONFIGS / name).read_text()) for name in ('rtdetr_r50.json', 'rtdetr_r50_wd5e4.json'))
+        self.assertEqual((a.pop('weight_decay'), b.pop('weight_decay')), (1e-4, 5e-4))
+        self.assertEqual(a, b)
+
+    def test_entries_are_v3_with_their_own_configs(self):
+        v3 = common.experiment('V3')
+        for exp_id, changed in (('V3G', {'native_config'}), ('V3A', {'native_config'}), ('V3D', {'native_config'}),
+                                ('V3K', {'native_config'}), ('V3W', {'train_config'})):
+            with self.subTest(exp_id):
+                e = common.experiment(exp_id)
+                self.assertNotIn(exp_id, common.matrix()['experiments'])
+                self.assertEqual(e['base'], 'A6')
+                keep = DESCRIPTIVE | {'train_config'}
+                self.assertEqual({k: v for k, v in v3.items() if k not in keep},
+                                 {k: v for k, v in e.items() if k not in keep})
+                for key in ('native_config', 'train_config'):
+                    self.assertEqual(e[key] != v3[key], key in changed, key)
+                    self.assertTrue(common.repo_path(e[key]).is_file())
 
 
 if __name__ == '__main__':
