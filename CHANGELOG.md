@@ -6,6 +6,11 @@
 
 ## [Unreleased]
 
+### 实验归档
+
+- 2026-10-30：按#80归档V3/VC/VM/VH四项seed42早停与正式best/last、V4原生RC1的真实partial记录和新CPU气孔诊断；保留V4缺失正式指标及warning、VH辅助验证断言修正和诊断封存辅助失败原件，未重跑成功阶段。五inspect实际状态四complete/一partial，catalog63→68且旧条目无变化。对比表、实际时间/显存口径、六互斥porosity GT去向与1280尺度bin召回见results/handoff/issue-80.md；训练源固定ae02bef，独立发布基于官方8ea2091，R与历史结果保持。
+
+
 ### 2026-10-29 — V3 上的五个实验
 
 - V3（VFL 权重 3）在 #80 的中途结果里最高（seed 42 best 50.44，A6 seed 42 为 49.71），在 V3 上各改一个设置新增五个实验，都是 120 轮配方加 20 轮早停：V3G 把 VFL 的 gamma 2.0 改为 1.5；V3A 把 VFL 负样本权重 alpha 0.75 改为 0.5；V3D 把去噪查询预算 100 改为 200；V3K 把匹配的分类代价 2 改为 1；V3W 把 weight decay 1e-4 改为 5e-4。只新增实验条目和配置，不改已有实验。
