@@ -1,0 +1,91 @@
+{
+  "version": "rtdetr",
+  "backbone": "PResNet50-vd",
+  "size": 1280,
+  "epochs": 120,
+  "lr": 0.0001,
+  "lr_backbone": 1e-05,
+  "lr_drop": 100,
+  "weight_decay": 0.0001,
+  "clip_max_norm": 0.1,
+  "seed": 42,
+  "batch_size": 6,
+  "effective_batch_size": 6,
+  "val_batch_size": 4,
+  "workers": 8,
+  "val_workers": 4,
+  "ema_decay": 0.9999,
+  "initialization": "coco",
+  "betas": [
+    0.9,
+    0.999
+  ],
+  "lr_gamma": 0.1,
+  "ema_warmups": 2000,
+  "zero_decay_patterns": [
+    "^(?=.*encoder(?=.*bias|.*norm.*weight)).*$",
+    "^(?=.*decoder(?=.*bias|.*norm.*weight)).*$"
+  ],
+  "validation_precision": "fp32",
+  "reference_config": "benchmarks/weld_only/configs/rtdetr.json",
+  "num_classes": 6,
+  "classes": [
+    "overlap",
+    "porosity",
+    "slag",
+    "spatter",
+    "undercut",
+    "weld"
+  ],
+  "dataset_root": "/home/seu/Desktop/detr/data/weld_only",
+  "experiment": "weld_only_six_classes",
+  "native_config": "/tmp/detr1_issue80_source_20261029/rtdetr_vs_yolo26/configs/rtdetr_native_vfl3.yml",
+  "early_stop_patience": 20,
+  "early_stopping_metric": "validation_COCO_mAP50_95",
+  "comparison": {
+    "experiment": "V3",
+    "title": "RT-DETR-R50 + \u5b98\u65b9\u589e\u5f3a + VFL \u6743\u91cd 3",
+    "resize": "stretch",
+    "augment": "official",
+    "weights": "/home/seu/Desktop/detr/weights/rtdetr_r50vd_coco.pth",
+    "weights_rule": "best-validation EMA (best.pth[\"ema\"]) is the reported number; training stops after 20 epochs without a new best, so last is the stopping epoch"
+  },
+  "repository_source": "/home/seu/Desktop/detr/rtdetr_pytorch",
+  "native_config_sha256": "dfdb25149bdd85146ee856fc7d6e90e37d9a987d07a872877d2c21181ef1aeed",
+  "model_source_sha256": {
+    "src/zoo/rtdetr/rtdetr_postprocessor.py": "a33a3afbc955866eb08587fdc77da0ae446153af952f42b721abc981f413444c",
+    "src/zoo/rtdetr/box_ops.py": "a670ce02bce95c3b2304a6708c7c609f281237a7bbe8d63bcef56393a80baa4c",
+    "src/zoo/rtdetr/rtdetr_criterion.py": "54e0f25364bf5c52ae60f8f9363dd2df7d9274657d97a881a2757b7805b739df",
+    "src/zoo/rtdetr/denoising.py": "2254d6b781879f54684e5726ada5e9c99414873398cf0a42c2e11d691bece595",
+    "src/zoo/rtdetr/rtdetr_decoder.py": "c2837740cb66f128b72e802463db57ee3653e15d964baa3b9cf58cc27a817588",
+    "src/zoo/rtdetr/utils.py": "dc7f50339c308651b24a236718789e1575e7fc6a4c9f2915b15470bfc393c1ad",
+    "src/zoo/rtdetr/__init__.py": "13207a9e06c5e188b647d39ab2334fe09052edd6b81b89030f6106d1f2d32446",
+    "src/zoo/rtdetr/rtdetr.py": "edc53f05ea571f47c1b7833e9f4af5bb2a5c295deeb83096d026b295baa6eaa1",
+    "src/zoo/rtdetr/hybrid_encoder.py": "3dff40011e125107fd1de2606429f04bc05d52a3d88e742b7ed655c5a07742c5",
+    "src/zoo/rtdetr/matcher.py": "7e364fbba500b0ab23e3e33b7430780cd8dcf4738bd3b961118a3b1f8acd020e"
+  },
+  "annotations_sha256": {
+    "instances_val.json": "d0d14670a74b0e5f8b3e63bc00acc8a37f6275c1ba706734f557c6641e5a11d9",
+    "instances_train.json": "9b39f1bca8eed468db25ca88d892775deeb9d09e0eb893e2467018708d5e80f3"
+  },
+  "dataset_images": {
+    "train": 1865,
+    "val": 349
+  },
+  "model": "rtdetr",
+  "gradient_accumulation": 1,
+  "max_train_batches": 0,
+  "max_val_images": 0,
+  "output": "/home/seu/Desktop/detr/outputs/rtdetr_vs_yolo26/V3_s42",
+  "command": [
+    "train.py",
+    "--model",
+    "rtdetr",
+    "--output",
+    "/home/seu/Desktop/detr/outputs/rtdetr_vs_yolo26/V3_s42",
+    "--init",
+    "coco",
+    "--early-stop-patience",
+    "20"
+  ]
+}
