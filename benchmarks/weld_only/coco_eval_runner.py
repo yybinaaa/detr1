@@ -1,8 +1,16 @@
-"""Bounded fresh-process retries for COCO evaluation, using identical predictions."""
+"""Bounded fresh-process retries for COCO evaluation, using identical predictions.
+
+The evaluator process on the training server has lately crashed on about one epoch in seven (SIGSEGV, or Python errors
+such as "'int' object is not callable" that the code cannot raise), and the same file scores on the next try.
+Three failures in a row stopped N1 at epoch 67 and V4 at epoch 24, so the default is 8 attempts
+(COCO_EVAL_MAX_ATTEMPTS overrides it). Retrying never changes the metrics: every attempt reads the same file.
+"""
 import datetime,json,math,os,subprocess,sys
 from pathlib import Path
 
-def run_metrics(prediction_path,metric_path,expected_images,command=None,max_attempts=3):
+def run_metrics(prediction_path,metric_path,expected_images,command=None,max_attempts=None):
+    if max_attempts is None:max_attempts=int(os.environ.get('COCO_EVAL_MAX_ATTEMPTS',8))
+    assert max_attempts>=1,max_attempts
     metric_path=Path(metric_path)
     if command is None:
         command=[sys.executable,str(Path(__file__).with_name('evaluate_coco_cpu.py')),
