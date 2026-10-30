@@ -1,3 +1,9 @@
+# Issue84：V3G / V3A / V3D / V3K / V3W 阶段结果（全部原生阶段完成，最终交付尚待）
+
+当前G/A/D/K/W原生阶段完成，W新增正式结果见后段，最终诊断与完整交付仍待；此前文字保留为阶段历史。
+
+## 已发布G/A/D/K原阶段文字（历史）
+
 # Issue84：V3G / V3A / V3D / V3K 阶段结果（最后一项尚待）
 
 当前G/A/D/K原生阶段完成，K新增正式结果见后段，W和最终交付仍待；此前文字保留为阶段历史。
@@ -128,3 +134,32 @@ V3K 已按既定 120 轮上限/20 轮早停配方在第 83 轮结束，best 为�
 本项主进程、fork/subprocess 和已观测后代 CPU 允许集0..13,16..31，排除同核14/15；GPU OMP/MKL4。硬件因果未定，不能由重试减少认定CPU根因或科学提升。原COCO max_attempts8不改，失败事件/真实RC/最长连续、recovered及attempt2+日志数量分别见evidence，不混为同一计数。
 
 归档 results/runs/rtdetr_vs_yolo26/V3K_s42；inspect complete，errors/warnings均空，catalog旧72行及duplicates保持新增1为73。console按head200/tail5000归档，完整原件与权重/原预测保留服务器；未将权重/原预测提交Git。科学解释/台账由Claude维护。尚无最后一项正式结果或本issue最终诊断/全部交付结论；原controller须本项正常push和官方父图/tree/blob、原comment回读强绑定后才继续V3W。
+
+
+## V3W新增阶段事实
+
+# Issue84：V3W 阶段结果（全部原生阶段完成，最终交付尚待）
+
+V3W 已按既定 120 轮上限/20 轮早停配方在第 85 轮结束，best 为第 65 轮。单 seed42、1280 stretch、physical/effective batch6、完整1865train/349val六类、fresh fullCOCO；实际721/736权重键匹配，15类别头初始化。只改变AdamW weight_decay从0.0001到0.0005（cost_class2、num_denoising100、VFL权重3、alpha0.75、gamma2.0），其余按 V3。固定执行源码 07d99f78b05eef35e65f6acef9fd931815adf6d8。
+
+|口径|epoch|AP50:95 (%)|AP50 (%)|AP75 (%)|
+|---|---:|---:|---:|---:|
+|best|65|50.124852|70.970758|48.487265|
+|last|85|50.109827|70.729104|49.749115|
+
+|类别|best AP50:95 (%)|last AP50:95 (%)|
+|---|---:|---:|
+|overlap|54.589983|54.071238|
+|porosity|13.787574|14.055400|
+|slag|28.839183|28.161568|
+|spatter|14.959605|14.975613|
+|undercut|94.215419|94.655299|
+|weld（合格焊缝）|94.357350|94.739842|
+
+原 train/best/last 及各独立 CPU validator 均 RC0，349 unique IDs、12 finite COCO、六类宏均值、checkpoint/model/EMA、连续逐轮指标和早停状态均通过。训练期 AP 不替代上表独立正式重载评估。
+
+正式 train/best/last 命令秒：10969.14502567402, 32.88214456685819, 32.86838557315059；加该项 smoke 后累计 11083.964915402 秒，小于21600秒。CPU审计/guard/等待另计。run_report 显存与整卡采样为不同口径，实测原字段和各阶段整卡峰值见 evidence JSON；不从它们推断推理时间/FPS/FLOPs。
+
+本项主进程、fork/subprocess 和已观测后代 CPU 允许集0..13,16..31，排除同核14/15；GPU OMP/MKL4。硬件因果未定，不能由重试减少认定CPU根因或科学提升。原COCO max_attempts8不改，失败事件/真实RC/最长连续、recovered及attempt2+日志数量分别见evidence，不混为同一计数。
+
+归档 results/runs/rtdetr_vs_yolo26/V3W_s42；inspect complete，errors/warnings均空，catalog旧73行及duplicates保持新增1为74。console按head200/tail5000归档，完整原件与权重/原预测保留服务器；未将权重/原预测提交Git。科学解释/台账由Claude维护。本issue最终诊断/全部交付仍待；原controller须本项正常push和官方父图/tree/blob、本地原件与原comment回读强绑定后才进入post_all_native完整保护及最终交付等待。
