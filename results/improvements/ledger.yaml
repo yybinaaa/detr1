@@ -684,6 +684,21 @@ entries:
         last: results/runs/rtdetr_vs_yolo26/V3K_s42/eval/last_metrics.json
         curve: results/runs/rtdetr_vs_yolo26/V3K_s42/metrics.jsonl
 
+  - id: V3W
+    title: VFL 权重 3 + 权重衰减 5e-4
+    category: 训练策略
+    change: 同 V3（VFL 权重 3），权重衰减 1e-4 改为 5e-4；20 轮早停
+    retrain: true
+    issue: 84
+    date: 2026-10-30
+    report: results/handoff/issue-84.md
+    note: 第 65 轮最好，第 85 轮早停；比 V3（50.44）低 0.32，加大权重衰减没有帮助，与 D-FINE 上的 P2（D1 加到 5e-4，只比 D1 高 0.09）一致，不再在 V3K 上叠加；对 A6 的提升来自 VFL 权重 3；overlap +3.4，其余五类合计 −0.15（气孔 −0.99、slag +0.52、spatter +1.61、weld −1.62）；避开 CPU 14/15 后 85 轮评分零崩溃，#84 五个实验合计 406 轮零崩溃
+    runs:
+      42:
+        best: results/runs/rtdetr_vs_yolo26/V3W_s42/eval/best_metrics.json
+        last: results/runs/rtdetr_vs_yolo26/V3W_s42/eval/last_metrics.json
+        curve: results/runs/rtdetr_vs_yolo26/V3W_s42/metrics.jsonl
+
 # 还没跑、讨论过的候选方向（跑完后移到 entries）
 planned:
   - title: D-FINE-X（约 62M 参数）
