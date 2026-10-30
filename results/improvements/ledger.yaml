@@ -609,6 +609,21 @@ entries:
         last: results/runs/rtdetr_vs_yolo26/VH_s42/eval/last_metrics.json
         curve: results/runs/rtdetr_vs_yolo26/VH_s42/metrics.jsonl
 
+  - id: V4
+    title: VFL 权重 4
+    category: 损失函数
+    change: 分类损失 VFL 的权重 1 改为 4，其余同 A6；20 轮早停
+    retrain: true
+    issue: 82
+    date: 2026-10-30
+    report: results/handoff/issue-82.md
+    note: '#80 第 24 轮评分子进程连续崩溃中断（部分档案 results/runs/rtdetr_vs_yolo26/V4_s42/），#82 从第 24 轮 pending 检查点在副本里续训，数据加载 worker 的随机数与不中断时不完全相同；第 100 轮最好，跑满 120 轮未触发早停；overlap +3.4，其余五类合计 −0.09（spatter +2.45、slag −1.10、weld −1.68）；VFL 权重 1、2、3、4 的 best 依次为 49.71、50.33、50.44、50.19，权重 3 最好'
+    runs:
+      42:
+        best: results/runs/rtdetr_vs_yolo26/V4_resume82_s42/eval/best_metrics.json
+        last: results/runs/rtdetr_vs_yolo26/V4_resume82_s42/eval/last_metrics.json
+        curve: results/runs/rtdetr_vs_yolo26/V4_resume82_s42/metrics.jsonl
+
 # 还没跑、讨论过的候选方向（跑完后移到 entries）
 planned:
   - title: D-FINE-X（约 62M 参数）

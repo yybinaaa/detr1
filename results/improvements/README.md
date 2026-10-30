@@ -48,6 +48,7 @@
 | [VC](../../results/handoff/issue-80.md) | VFL 权重 2 + 匹配分类代价 4 | 损失函数 | 是 | 42 | 49.65 | -0.07（-0.07） | 49.36 | -0.86 | -2.02 | +0.19 | **无提升** | [#80](https://github.com/yybinaaa/detr1/issues/80) |
 | [VM](../../results/handoff/issue-80.md) | MAL 权重 2 | 损失函数 | 是 | 42 | 50.24 | +0.53（+0.53） | 49.87 | -0.47 | -0.76 | +0.86 | **有效提升** | [#80](https://github.com/yybinaaa/detr1/issues/80) |
 | [VH](../../results/handoff/issue-80.md) | 1600 输入 + VFL 权重 2 | 输入尺寸 | 是 | 42 | 50.01 | +0.29（+0.29） | 49.71 | -0.81 | +0.69 | -1.91 | **无提升** | [#80](https://github.com/yybinaaa/detr1/issues/80) |
+| [V4](../../results/handoff/issue-82.md) | VFL 权重 4 | 损失函数 | 是 | 42 | 50.19 | +0.47（+0.47） | 49.47 | -0.71 | -1.10 | +2.45 | **有效提升** | [#82](https://github.com/yybinaaa/detr1/issues/82) |
 
 气孔、夹渣、飞溅三列是该类 AP50:95 与 A6 的同种子平均差。
 
@@ -103,6 +104,7 @@
 - **VC VFL 权重 2 + 匹配分类代价 4**（2026-10-29）：同 V2（VFL 权重 2），匈牙利匹配的分类代价 2 改为 4；20 轮早停。第 79 轮最好，第 99 轮早停；比 V2 低 0.68；overlap +3.7，其余五类合计 −0.68（slag −2.02、weld −2.12）；气孔“框对但分数低”从 26.3% 降到 18.6%，但“框不准”从 11.5% 升到 18.6%；气孔诊断见 results/rtdetr_vs_yolo26_vfl_batch_errors_2026-10-30/。[结果说明](../../results/handoff/issue-80.md)
 - **VM MAL 权重 2**（2026-10-29）：分类损失换成 MAL（同 C1，gamma 1.5），权重 1 改为 2；20 轮早停。第 68 轮最好，第 88 轮早停；比 C1 seed 42（权重 1，50.41）低 0.17；overlap +5.1，其余五类合计 −0.32；气孔“框对但分数低”升到 29.3%；气孔诊断见 results/rtdetr_vs_yolo26_vfl_batch_errors_2026-10-30/。[结果说明](../../results/handoff/issue-80.md)
 - **VH 1600 输入 + VFL 权重 2**（2026-10-29）：同 H1（训练与推理 1600，物理 batch 3、梯度累积 2），VFL 权重 1 改为 2；20 轮早停。第 38 轮最好，第 58 轮早停；比 H1 seed 42（50.20）低 0.20，两个改动没有叠加；第 38 轮是单轮尖峰（前后约 49.5–49.7），H1 在 1600 下第 80 轮才到最好，早停可能截掉了后段；overlap +6.0，其余五类合计 −0.71（spatter −1.91）；气孔诊断见 results/rtdetr_vs_yolo26_vfl_batch_errors_2026-10-30/。[结果说明](../../results/handoff/issue-80.md)
+- **V4 VFL 权重 4**（2026-10-30）：分类损失 VFL 的权重 1 改为 4，其余同 A6；20 轮早停。#80 第 24 轮评分子进程连续崩溃中断（部分档案 results/runs/rtdetr_vs_yolo26/V4_s42/），#82 从第 24 轮 pending 检查点在副本里续训，数据加载 worker 的随机数与不中断时不完全相同；第 100 轮最好，跑满 120 轮未触发早停；overlap +3.4，其余五类合计 −0.09（spatter +2.45、slag −1.10、weld −1.68）；VFL 权重 1、2、3、4 的 best 依次为 49.71、50.33、50.44、50.19，权重 3 最好。[结果说明](../../results/handoff/issue-82.md)
 
 ## 候选方向（未跑）
 
