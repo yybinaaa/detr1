@@ -1,0 +1,53 @@
+{
+  "version": "rtdetr",
+  "backbone": "PResNet50-vd",
+  "size": 1280,
+  "epochs": 120,
+  "lr": 0.0001,
+  "lr_backbone": 1e-05,
+  "lr_drop": 100,
+  "weight_decay": 0.0001,
+  "clip_max_norm": 0.1,
+  "seed": 42,
+  "batch_size": 6,
+  "effective_batch_size": 6,
+  "val_batch_size": 4,
+  "workers": 8,
+  "val_workers": 4,
+  "ema_decay": 0.9999,
+  "initialization": "coco",
+  "betas": [
+    0.9,
+    0.999
+  ],
+  "lr_gamma": 0.1,
+  "ema_warmups": 2000,
+  "zero_decay_patterns": [
+    "^(?=.*encoder(?=.*bias|.*norm.*weight)).*$",
+    "^(?=.*decoder(?=.*bias|.*norm.*weight)).*$"
+  ],
+  "validation_precision": "fp32",
+  "reference_config": "benchmarks/weld_only/configs/rtdetr.json",
+  "num_classes": 6,
+  "classes": [
+    "overlap",
+    "porosity",
+    "slag",
+    "spatter",
+    "undercut",
+    "weld"
+  ],
+  "dataset_root": "/home/seu/Desktop/detr/data/weld_only",
+  "experiment": "rtdetr_vs_yolo26",
+  "native_config": "/tmp/detr1_issue84_source_20261030/rtdetr_vs_yolo26/configs/rtdetr_native_vfl3_dn200.yml",
+  "early_stop_patience": 20,
+  "early_stopping_metric": "validation_COCO_mAP50_95",
+  "comparison": {
+    "experiment": "V3D",
+    "title": "RT-DETR-R50 + 官方增强 + VFL 权重 3 + 去噪查询 200",
+    "resize": "stretch",
+    "augment": "official",
+    "weights": "/home/seu/Desktop/detr/weights/rtdetr_r50vd_coco.pth",
+    "weights_rule": "best-validation EMA (best.pth[\"ema\"]) is the reported number; training stops after 20 epochs without a new best, so last is the stopping epoch"
+  }
+}
