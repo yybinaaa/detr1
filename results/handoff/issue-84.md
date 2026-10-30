@@ -1,3 +1,9 @@
+# Issue84：V3G / V3A / V3D / V3K 阶段结果（最后一项尚待）
+
+当前G/A/D/K原生阶段完成，K新增正式结果见后段，W和最终交付仍待；此前文字保留为阶段历史。
+
+## 已发布G/A/D原阶段文字（历史）
+
 # Issue84：V3G / V3A / V3D 阶段结果（其余两项尚待）
 
 当前G/A/D原生阶段完成，D新增正式结果见后段，K/W和最终交付仍待；此前文字保留为阶段历史。
@@ -93,3 +99,32 @@ V3D 已按既定 120 轮上限/20 轮早停配方在第 63 轮结束，best 为�
 本项主进程、fork/subprocess 和已观测后代 CPU 允许集0..13,16..31，排除同核14/15；GPU OMP/MKL4。硬件因果未定，不能由重试减少认定CPU根因或科学提升。原COCO max_attempts8不改，失败事件/真实RC/最长连续、recovered及attempt2+日志数量分别见evidence，不混为同一计数。
 
 归档 results/runs/rtdetr_vs_yolo26/V3D_s42；inspect complete，errors/warnings均空，catalog旧71行及duplicates保持新增1为72。console按head200/tail5000归档，完整原件与权重/原预测保留服务器；未将权重/原预测提交Git。科学解释/台账由Claude维护。尚无其余两项正式结果或本issue最终诊断/全部交付结论；原controller须本项正常push和官方父图/tree/blob、原comment回读强绑定后才继续V3K。
+
+
+## V3K新增阶段事实
+
+# Issue84：V3K 阶段结果（最后一项尚待）
+
+V3K 已按既定 120 轮上限/20 轮早停配方在第 83 轮结束，best 为第 63 轮。单 seed42、1280 stretch、physical/effective batch6、完整1865train/349val六类、fresh fullCOCO；实际721/736权重键匹配，15类别头初始化。只改变匈牙利匹配分类代价 cost_class 从2改为1（num_denoising100、VFL权重3、alpha0.75、gamma2.0），其余按 V3。固定执行源码 07d99f78b05eef35e65f6acef9fd931815adf6d8。
+
+|口径|epoch|AP50:95 (%)|AP50 (%)|AP75 (%)|
+|---|---:|---:|---:|---:|
+|best|63|50.628773|70.255434|50.123241|
+|last|83|50.391038|70.109282|49.943102|
+
+|类别|best AP50:95 (%)|last AP50:95 (%)|
+|---|---:|---:|
+|overlap|57.543429|56.557074|
+|porosity|14.499378|14.372845|
+|slag|28.766634|28.289981|
+|spatter|14.333537|14.667203|
+|undercut|94.250360|94.392915|
+|weld（合格焊缝）|94.379299|94.066212|
+
+原 train/best/last 及各独立 CPU validator 均 RC0，349 unique IDs、12 finite COCO、六类宏均值、checkpoint/model/EMA、连续逐轮指标和早停状态均通过。训练期 AP 不替代上表独立正式重载评估。
+
+正式 train/best/last 命令秒：10699.543085401878, 33.35486509394832, 32.90301167895086；加该项 smoke 后累计 10814.494825943606 秒，小于21600秒。CPU审计/guard/等待另计。run_report 显存与整卡采样为不同口径，实测原字段和各阶段整卡峰值见 evidence JSON；不从它们推断推理时间/FPS/FLOPs。
+
+本项主进程、fork/subprocess 和已观测后代 CPU 允许集0..13,16..31，排除同核14/15；GPU OMP/MKL4。硬件因果未定，不能由重试减少认定CPU根因或科学提升。原COCO max_attempts8不改，失败事件/真实RC/最长连续、recovered及attempt2+日志数量分别见evidence，不混为同一计数。
+
+归档 results/runs/rtdetr_vs_yolo26/V3K_s42；inspect complete，errors/warnings均空，catalog旧72行及duplicates保持新增1为73。console按head200/tail5000归档，完整原件与权重/原预测保留服务器；未将权重/原预测提交Git。科学解释/台账由Claude维护。尚无最后一项正式结果或本issue最终诊断/全部交付结论；原controller须本项正常push和官方父图/tree/blob、原comment回读强绑定后才继续V3W。
