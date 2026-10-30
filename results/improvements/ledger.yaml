@@ -624,6 +624,21 @@ entries:
         last: results/runs/rtdetr_vs_yolo26/V4_resume82_s42/eval/last_metrics.json
         curve: results/runs/rtdetr_vs_yolo26/V4_resume82_s42/metrics.jsonl
 
+  - id: V3G
+    title: VFL 权重 3 + gamma 1.5
+    category: 损失函数
+    change: 同 V3（VFL 权重 3），VFL 的 gamma 2.0 改为 1.5；20 轮早停
+    retrain: true
+    issue: 84
+    date: 2026-10-30
+    report: results/handoff/issue-84.md
+    note: 第 81 轮最好，第 101 轮早停；比 V3（gamma 2.0，50.44）低 0.54，gamma 调低没有帮助；overlap +3.2，其余五类合计 −0.33（气孔 −0.78、spatter +1.89、weld −3.09）；训练进程避开 CPU 14/15 后 101 轮评分零崩溃（V3 97 轮 18 次重试日志），硬件根因仍未定
+    runs:
+      42:
+        best: results/runs/rtdetr_vs_yolo26/V3G_s42/eval/best_metrics.json
+        last: results/runs/rtdetr_vs_yolo26/V3G_s42/eval/last_metrics.json
+        curve: results/runs/rtdetr_vs_yolo26/V3G_s42/metrics.jsonl
+
 # 还没跑、讨论过的候选方向（跑完后移到 entries）
 planned:
   - title: D-FINE-X（约 62M 参数）
