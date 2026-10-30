@@ -99,5 +99,34 @@ class V3VariantTests(OnlyChange, unittest.TestCase):
                     self.assertTrue(common.repo_path(e[key]).is_file())
 
 
+
+class V3KVariantTests(OnlyChange, unittest.TestCase):
+    V3K_NATIVE = CONFIGS / 'rtdetr_native_vfl3_cls1.yml'
+
+    def test_native_configs_change_one_value_of_v3k(self):
+        criterion, transformer = ['SetCriterion'], ['RTDETRTransformer']
+        matcher = criterion + ['matcher', 'weight_dict']
+        for name, path, values in (
+                ('cls05', matcher + ['cost_class'], (1, 0.5)),
+                ('cls1_giou4', matcher + ['cost_giou'], (2, 4)),
+                ('cls1_dn200', transformer + ['num_denoising'], (100, 200)),
+                ('cls1_lgiou3', criterion + ['weight_dict', 'loss_giou'], (2, 3)),
+                ('cls1_q200', transformer + ['num_queries'], (300, 200))):
+            with self.subTest(name):
+                self.assert_only_change(self.V3K_NATIVE, CONFIGS / f'rtdetr_native_vfl3_{name}.yml', path, values)
+
+    def test_entries_are_v3k_with_their_own_native_config(self):
+        v3k = common.experiment('V3K')
+        for exp_id, name in (('KC5', 'cls05'), ('KG4', 'cls1_giou4'), ('KD2', 'cls1_dn200'),
+                             ('KL3', 'cls1_lgiou3'), ('KQ2', 'cls1_q200')):
+            with self.subTest(exp_id):
+                e = common.experiment(exp_id)
+                self.assertNotIn(exp_id, common.matrix()['experiments'])
+                self.assertEqual(e['native_config'], f'rtdetr_vs_yolo26/configs/rtdetr_native_vfl3_{name}.yml')
+                self.assertTrue(common.repo_path(e['native_config']).is_file())
+                self.assertEqual({k: v for k, v in v3k.items() if k not in DESCRIPTIVE},
+                                 {k: v for k, v in e.items() if k not in DESCRIPTIVE})
+
+
 if __name__ == '__main__':
     unittest.main()

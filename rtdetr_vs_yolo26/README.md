@@ -59,6 +59,11 @@ bash rtdetr_vs_yolo26/run.sh checks
 | V3D | 同 V3，去噪查询预算 100 改为 200（`configs/rtdetr_native_vfl3_dn200.yml`），20 轮早停 | 去噪组数 = 100 // batch 内单张图最多的目标数，多气孔的图一进 batch 就只剩 1 组 |
 | V3K | 同 V3，匈牙利匹配的分类代价 2 改为 1（`configs/rtdetr_native_vfl3_cls1.yml`），20 轮早停 | VC（V2 上分类代价 2 改为 4）比 V2 低 0.68，看反方向 |
 | V3W | 同 V3，AdamW 的 weight decay 1e-4 改为 5e-4（`configs/rtdetr_r50_wd5e4.json`），20 轮早停 | A6、C1、H1 的验证曲线 60–80 轮见顶后缓慢下降，第 100 轮降学习率后仍在下降，像过拟合 |
+| KC5 | 同 V3K，匈牙利匹配的分类代价再从 1 降到 0.5（`configs/rtdetr_native_vfl3_cls05.yml`），20 轮早停 | 分类代价 4、2、1 依次为 V2−0.68、V3、V3+0.18，看继续降低是否还有用 |
+| KG4 | 同 V3K，匈牙利匹配的 GIoU 代价 2 改为 4（`configs/rtdetr_native_vfl3_cls1_giou4.yml`），20 轮早停 | 从框的一侧降低分类在匹配代价里的占比，与 KC5 对照 |
+| KD2 | 同 V3K，去噪查询预算 100 改为 200（`configs/rtdetr_native_vfl3_cls1_dn200.yml`），20 轮早停 | V3D（同样改动加在 V3 上）与 V3 打平，最好轮次从 77 提前到 43 |
+| KL3 | 同 V3K，GIoU 损失权重 2 改为 3（`configs/rtdetr_native_vfl3_cls1_lgiou3.yml`），20 轮早停 | VFL 权重加到 3 后框损失在总损失里的占比下降，把 GIoU 部分补回一些 |
+| KQ2 | 同 V3K，解码器查询数 300 改为 200（`configs/rtdetr_native_vfl3_cls1_q200.yml`），20 轮早停 | Q5（A6 上 500 个查询）气孔 −1.87、其余五类合计 −1.20，看反方向 |
 
 ```bash
 bash rtdetr_vs_yolo26/run.sh train C1 --seed 42        # 训练、评估、归档命令与 A6 相同
