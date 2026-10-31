@@ -8,6 +8,11 @@
 
 ### 实验结果
 
+- 2026-10-31：KD2 seed42按原20轮早停在107轮结束，best87；正式best/last与独立CPU验证通过，机械归档/inspect complete/catalog旧记录保持新增一项。核对本款DN200、原COCO内部重试及实际训练/显存消耗；其余两款正式阶段和最终诊断交付仍待，科学解释与台账交Claude。
+
+
+### 实验结果
+
 - 2026-10-31：KG4 seed42按原20轮早停在94轮结束，best74；正式best/last与独立CPU验证通过，机械归档/inspect complete/catalog旧75项保持新增为76项。核对matcher GIoU代价4、实际COCO内部重试及训练/显存消耗；保留KC5既有结果，其余三款正式阶段和最终诊断交付仍待，科学解释与台账交Claude。
 
 
