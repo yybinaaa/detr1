@@ -492,6 +492,122 @@ improvements:
     early_stop_patience: 20
     role: Q5（A6 上 500 个查询）气孔 −1.87、其余五类合计 −1.20，看反方向
 
+  # Distillation into RT-DETR-R18 for lightweight deployment (2026-10-31). R18A is the student baseline
+  # under the A6 recipe; DF18, DQ18, DFQ18 and DFQ18K add a frozen R50 teacher (distill.py) and are
+  # compared with R18A. Teacher weights are the teachers' seed 42 best checkpoints on the server.
+  R18A:
+    family: rtdetr
+    title: RT-DETR-R18 + 官方增强（蒸馏的学生基线）
+    base: A2
+    change: 同 A2（RT-DETR-R18，COCO 预训练），增强改为 A6 的官方增强（加 RandomZoomOut、RandomIoUCrop）；20 轮早停
+    scale: r18
+    train_config: rtdetr_vs_yolo26/configs/rtdetr_r18.json
+    native_config: rtdetr_vs_yolo26/configs/rtdetr_r18_native.yml
+    weights: weights/rtdetr_r18vd_dec3_6x_coco.pth
+    weights_sha256: 3ba8b5c909c9a1c4f21e96d0a7251ab1a485093955ca327d0061fef8d33c66f0
+    resize: stretch
+    augment: official
+    epochs: 120
+    lr_drop: 100
+    early_stop_patience: 20
+    role: 学生基线；A2（只有颜色扰动和翻转）seed 42 best 46.21，比 A6 低 3.5
+  DF18:
+    family: rtdetr
+    title: RT-DETR-R18 + 官方增强 + A6 特征蒸馏
+    base: R18A
+    change: 同 R18A，加 A6 老师的编码器特征蒸馏（三层 CWD，tau 1，权重 5）；20 轮早停
+    scale: r18
+    train_config: rtdetr_vs_yolo26/configs/rtdetr_r18.json
+    native_config: rtdetr_vs_yolo26/configs/rtdetr_r18_native.yml
+    weights: weights/rtdetr_r18vd_dec3_6x_coco.pth
+    weights_sha256: 3ba8b5c909c9a1c4f21e96d0a7251ab1a485093955ca327d0061fef8d33c66f0
+    resize: stretch
+    augment: official
+    epochs: 120
+    lr_drop: 100
+    early_stop_patience: 20
+    distill:
+      teacher: A6
+      teacher_native_config: benchmarks/weld_only/configs/rtdetr_native.yml
+      teacher_weights: outputs/rtdetr_vs_yolo26/A6_s42/best.pth
+      teacher_weights_sha256: 48ae4d391d07ddeb10473d606b721481ddab917df4c8894975e9a29eb7308c28
+      feature_weight: 5
+      feature_tau: 1.0
+      logit_weight: 0
+    role: 只蒸馏编码器特征，看特征层面的知识能补多少
+  DQ18:
+    family: rtdetr
+    title: RT-DETR-R18 + 官方增强 + A6 查询蒸馏
+    base: R18A
+    change: 同 R18A，加 A6 老师的查询蒸馏（学生在老师选出的 300 个位置上再解码一次，分数 KL 加框 5 L1 + 2 GIoU，权重 1）；20 轮早停
+    scale: r18
+    train_config: rtdetr_vs_yolo26/configs/rtdetr_r18.json
+    native_config: rtdetr_vs_yolo26/configs/rtdetr_r18_native.yml
+    weights: weights/rtdetr_r18vd_dec3_6x_coco.pth
+    weights_sha256: 3ba8b5c909c9a1c4f21e96d0a7251ab1a485093955ca327d0061fef8d33c66f0
+    resize: stretch
+    augment: official
+    epochs: 120
+    lr_drop: 100
+    early_stop_patience: 20
+    distill:
+      teacher: A6
+      teacher_native_config: benchmarks/weld_only/configs/rtdetr_native.yml
+      teacher_weights: outputs/rtdetr_vs_yolo26/A6_s42/best.pth
+      teacher_weights_sha256: 48ae4d391d07ddeb10473d606b721481ddab917df4c8894975e9a29eb7308c28
+      feature_weight: 0
+      feature_tau: 1.0
+      logit_weight: 1
+    role: 只蒸馏检测输出（分数和框），看输出层面的知识能补多少
+  DFQ18:
+    family: rtdetr
+    title: RT-DETR-R18 + 官方增强 + A6 特征与查询蒸馏
+    base: R18A
+    change: 同 R18A，同时加 DF18 的特征蒸馏和 DQ18 的查询蒸馏；20 轮早停
+    scale: r18
+    train_config: rtdetr_vs_yolo26/configs/rtdetr_r18.json
+    native_config: rtdetr_vs_yolo26/configs/rtdetr_r18_native.yml
+    weights: weights/rtdetr_r18vd_dec3_6x_coco.pth
+    weights_sha256: 3ba8b5c909c9a1c4f21e96d0a7251ab1a485093955ca327d0061fef8d33c66f0
+    resize: stretch
+    augment: official
+    epochs: 120
+    lr_drop: 100
+    early_stop_patience: 20
+    distill:
+      teacher: A6
+      teacher_native_config: benchmarks/weld_only/configs/rtdetr_native.yml
+      teacher_weights: outputs/rtdetr_vs_yolo26/A6_s42/best.pth
+      teacher_weights_sha256: 48ae4d391d07ddeb10473d606b721481ddab917df4c8894975e9a29eb7308c28
+      feature_weight: 5
+      feature_tau: 1.0
+      logit_weight: 1
+    role: 两种蒸馏叠加
+  DFQ18K:
+    family: rtdetr
+    title: RT-DETR-R18 + 官方增强 + V3K 特征与查询蒸馏
+    base: R18A
+    change: 同 DFQ18，老师从 A6（seed 42 best 49.71）换成 V3K（50.63）；20 轮早停
+    scale: r18
+    train_config: rtdetr_vs_yolo26/configs/rtdetr_r18.json
+    native_config: rtdetr_vs_yolo26/configs/rtdetr_r18_native.yml
+    weights: weights/rtdetr_r18vd_dec3_6x_coco.pth
+    weights_sha256: 3ba8b5c909c9a1c4f21e96d0a7251ab1a485093955ca327d0061fef8d33c66f0
+    resize: stretch
+    augment: official
+    epochs: 120
+    lr_drop: 100
+    early_stop_patience: 20
+    distill:
+      teacher: V3K
+      teacher_native_config: rtdetr_vs_yolo26/configs/rtdetr_native_vfl3_cls1.yml
+      teacher_weights: outputs/rtdetr_vs_yolo26/V3K_s42/best.pth
+      teacher_weights_sha256: 6d57a7284acb5e9b5dd7edde92c00fa7f880103cedf19e97c3741aa4eadf8873
+      feature_weight: 5
+      feature_tau: 1.0
+      logit_weight: 1
+    role: 看更强的老师能否带来更好的学生
+
 # Section 4.1: each scale enters the main table with its better recipe (mean AP50:95 over seeds).
 main_table:
   RT-DETR-R18: [A2]

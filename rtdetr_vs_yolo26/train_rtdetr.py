@@ -50,6 +50,9 @@ def main():
 
 def launch(a, exp, smoke, fingerprint, out):
     common.checked_weights(exp)
+    if exp.get('distill'):
+        import distill
+        distill.verify_teacher(distill.check_spec(exp['distill']))
     import rtdetr_lib
     cfg = rtdetr_lib.make_config(exp, a.seed, a.epochs, a.lr_drop, a.batch_size)
     resume = common.resolve(a.resume) if a.resume else None
