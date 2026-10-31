@@ -1,51 +1,122 @@
-"""Knowledge distillation from a trained RT-DETR teacher into a smaller RT-DETR student.
+"""Knowledge distillation for RT-DETR: from a trained RT-DETR teacher and/or a vision foundation model.
 
-Entries in experiments.yaml with a `distill` block (DF18, DQ18, DFQ18, DFQ18K) train an RT-DETR-R18 student
-with the R18A recipe and add, on every training step, losses that pull it towards a frozen RT-DETR-R50
-teacher (A6 or V3K, seed 42 best EMA) run on the same augmented batch:
+Entries in experiments.yaml with a `distill` block train with the usual detection losses plus, on every
+training step, losses that pull the model towards frozen teachers run on the same augmented batch.
+
+Detector teacher (`teacher` and the keys next to it; DF18, DQ18, DFQ18, DFQ18K, KDG18): a trained
+RT-DETR-R50 (A6 or V3K, seed 42 best EMA) distilled into an RT-DETR-R18 student.
 
 * feature distillation (`feature_weight` > 0): channel-wise distillation (CWD, Shu et al., ICCV 2021)
   between the student's and the teacher's HybridEncoder outputs. Both encoders emit 256 channels at
   strides 8/16/32, so the maps are compared directly, without an adapter. For every channel the spatial
   softmax of teacher/tau is the target for the student's (KL, times tau^2), averaged over images and
   channels and summed over the three levels.
-* query distillation (`logit_weight` > 0): the consistent-distillation-point idea of KD-DETR
-  (Wang et al., CVPR 2024) in RT-DETR form. The teacher's 300 selected encoder positions are valid indices
-  into the student's memory, because both have the same feature-map sizes, so the student decoder runs a
-  second time on queries taken from its own memory at those positions, starting from the teacher's initial
-  boxes. Every student decoder layer is then pulled towards the teacher's final-layer scores (Bernoulli KL
-  of the sigmoid scores, all six classes) and boxes (5 L1 + 2 GIoU, weighted by the teacher's top score);
-  the student's encoder head at the same positions is pulled towards the teacher's encoder head the same
-  way. Both terms are normalised by the summed top score of the teacher's queries, which plays the role
-  of the number of boxes in the detection losses.
+* query distillation (`logit_weight` > 0): KD-DETR (Wang et al., CVPR 2024), consistent distillation
+  points in RT-DETR form. Both models have the same feature-map sizes, so an encoder position is a valid
+  index into either memory; a distillation point is a position plus the teacher's initial box there, and
+  each model decodes it from its own memory content. Points are
+  - specific (always): the teacher's 300 selected positions; the teacher's own outputs are the targets;
+  - general (`general_points` > 0, the paper uses 300): that many positions drawn uniformly at random
+    from the valid anchors of all levels, redrawn every step, decoded by the teacher in a second pass.
+  Every student decoder layer is pulled towards the teacher's final-layer scores (Bernoulli KL of the
+  sigmoid scores, all six classes) and boxes (5 L1 + 2 GIoU), each point weighted by the teacher's top
+  score (the paper's foreground rebalance weight); the student's encoder head at the same positions is
+  pulled towards the teacher's encoder head the same way. The sums run over all points and are divided
+  by the summed weight, which plays the role of the number of boxes in the detection losses.
 
-The teacher is attached lazily on the first training forward, after the trainer has copied the model into
-its EMA, so evaluation, EMA, checkpoints and exported weights only ever contain the student.
+Vision foundation model (`vfm`; VD18, VDA6): the Deep Semantic Injector of RT-DETRv4 (Liao et al.,
+2025). A training-only linear projector (`encoder.dsi_projector`, 256 -> 768, attached to the model when
+it is built so the optimizer, EMA and checkpoints include it; the forward pass never uses it) maps the
+AIFI output F5 (stride 32) to the teacher's width, and the loss is 1 - cosine similarity with the frozen
+DINOv2 ViT-B/14 patch tokens, averaged over the F5 positions. The teacher sees the batch normalised with
+the ImageNet statistics and resized (bicubic, antialiased) so that its 14-pixel patch grid equals the F5
+grid. With `gam`, RT-DETRv4's Gradient-guided Adaptive Modulation sets the loss weight: at the end of
+every epoch the mean share of the gradient L1 norm that falls on AIFI is compared with [rho - delta,
+rho + delta] percent and the weight is rescaled towards the nearer bound (ratio p*(1-r)/(r*(1-p)),
+clamped to [0.1 x, 10 x]). RT-DETRv4 releases DINOv3 ViT-B/16 as the teacher; DINOv2 ViT-B/14 is used
+here because its weights are public without a licence request, and the framework is teacher-agnostic.
+
+The teachers are attached lazily on the first training forward, after the trainer has copied the model
+into its EMA, so evaluation, EMA, checkpoints and exported weights only ever contain the student.
 """
+import hashlib
 import json
+import sys
+from pathlib import Path
 
 import torch
 import torch.nn.functional as F
 
 import common
 
-SPEC_KEYS = {'teacher', 'teacher_native_config', 'teacher_weights', 'teacher_weights_sha256',
-             'feature_weight', 'feature_tau', 'logit_weight'}
+DETECTOR_KEYS = {'teacher', 'teacher_native_config', 'teacher_weights', 'teacher_weights_sha256',
+                 'feature_weight', 'feature_tau', 'logit_weight'}
+OPTIONAL_DETECTOR_KEYS = {'general_points'}
+VFM_KEYS = {'model', 'repo', 'repo_commit', 'source_sha256', 'weights', 'weights_sha256', 'weight', 'gam'}
+GAM_KEYS = {'rho', 'delta'}
+# torch.hub constructor arguments of dinov2_vitb14 (dinov2/hub/backbones.py), built without torch.hub
+VFM_MODELS = {'dinov2_vitb14': {'arch': 'vit_base', 'dim': 768,
+                                'kwargs': dict(patch_size=14, img_size=518, init_values=1.0, ffn_layer='mlp',
+                                               block_chunks=0, num_register_tokens=0,
+                                               interpolate_antialias=False, interpolate_offset=0.1)}}
+PROJECTOR = 'dsi_projector'  # attribute of model.encoder
+AIFI_PREFIX = 'encoder.encoder.'  # parameter names of the HybridEncoder's transformer layer (AIFI)
+IMAGENET_MEAN, IMAGENET_STD = (0.485, 0.456, 0.406), (0.229, 0.224, 0.225)
 BOX_L1_WEIGHT = 5.0    # same weights as the detection loss (loss_bbox 5, loss_giou 2)
 BOX_GIOU_WEIGHT = 2.0
 LOG_EVERY = 50
 
 
+def _is_sha256(value):
+    return isinstance(value, str) and len(value) == 64 and all(c in '0123456789abcdef' for c in value)
+
+
 def check_spec(spec):
     keys = set(spec)
-    if keys != SPEC_KEYS:
-        raise ValueError(f'distill block keys {sorted(keys)} != {sorted(SPEC_KEYS)}')
-    fw, lw, tau = float(spec['feature_weight']), float(spec['logit_weight']), float(spec['feature_tau'])
-    if fw < 0 or lw < 0 or not (fw or lw):
-        raise ValueError('distill needs a nonnegative feature_weight and logit_weight, at least one positive')
-    if tau <= 0:
-        raise ValueError('feature_tau must be positive')
+    unknown = keys - DETECTOR_KEYS - OPTIONAL_DETECTOR_KEYS - {'vfm'}
+    if unknown:
+        raise ValueError(f'distill block has unknown keys {sorted(unknown)}')
+    detector = keys & (DETECTOR_KEYS | OPTIONAL_DETECTOR_KEYS)
+    if detector and not DETECTOR_KEYS <= keys:
+        raise ValueError(f'a detector teacher needs all of {sorted(DETECTOR_KEYS)}')
+    if not detector and 'vfm' not in spec:
+        raise ValueError('distill needs a detector teacher, a vfm teacher or both')
+    if detector:
+        fw, lw, tau = float(spec['feature_weight']), float(spec['logit_weight']), float(spec['feature_tau'])
+        if fw < 0 or lw < 0 or not (fw or lw):
+            raise ValueError('distill needs a nonnegative feature_weight and logit_weight, at least one positive')
+        if tau <= 0:
+            raise ValueError('feature_tau must be positive')
+        general = spec.get('general_points', 0)
+        if not isinstance(general, int) or isinstance(general, bool) or general < 0:
+            raise ValueError('general_points must be a nonnegative integer')
+        if general and not lw:
+            raise ValueError('general_points are distillation points for the query losses (logit_weight > 0)')
+    if 'vfm' in spec:
+        check_vfm(spec['vfm'])
     return spec
+
+
+def check_vfm(vfm):
+    if not isinstance(vfm, dict) or set(vfm) != VFM_KEYS:
+        raise ValueError(f'vfm block keys must be {sorted(VFM_KEYS)}')
+    if vfm['model'] not in VFM_MODELS:
+        raise ValueError(f'unknown vfm model {vfm["model"]}; choose from {sorted(VFM_MODELS)}')
+    if not _is_sha256(vfm['source_sha256']):
+        raise ValueError('vfm source_sha256 must be a lowercase sha256')
+    # The weights' hash is recorded at the first run when it is not known yet (null).
+    if vfm['weights_sha256'] is not None and not _is_sha256(vfm['weights_sha256']):
+        raise ValueError('vfm weights_sha256 must be null or a lowercase sha256')
+    if not float(vfm['weight']) > 0:
+        raise ValueError('vfm weight (the initial DSI loss weight) must be positive')
+    gam = vfm['gam']
+    if gam is not None:
+        if not isinstance(gam, dict) or set(gam) != GAM_KEYS:
+            raise ValueError(f'gam must be null or have keys {sorted(GAM_KEYS)}')
+        rho, delta = float(gam['rho']), float(gam['delta'])
+        if not (0 <= delta < rho < 100):
+            raise ValueError('gam needs 0 <= delta < rho < 100 (percent)')
+    return vfm
 
 
 def verify_teacher(spec):
@@ -57,6 +128,33 @@ def verify_teacher(spec):
     if digest != spec['teacher_weights_sha256']:
         raise SystemExit(f'{path} sha256 {digest} != pinned {spec["teacher_weights_sha256"]}')
     return path, digest
+
+
+def source_digest(repo):
+    """sha256 over the DINOv2 files the teacher is built from (relative path, NUL, bytes, NUL each)."""
+    repo = Path(repo)
+    files = [repo / 'dinov2/models/vision_transformer.py'] + sorted((repo / 'dinov2/layers').glob('*.py'))
+    digest = hashlib.sha256()
+    for f in files:
+        if not f.is_file():
+            raise SystemExit(f'Missing DINOv2 source file {f}')
+        digest.update(str(f.relative_to(repo)).encode() + b'\0' + f.read_bytes() + b'\0')
+    return digest.hexdigest()
+
+
+def verify_vfm(vfm):
+    """Source tree and weights of the foundation-model teacher; the weights' hash is checked when pinned."""
+    repo, weights = common.resolve(vfm['repo']), common.resolve(vfm['weights'])
+    if not weights.is_file():
+        raise SystemExit(f'Missing {vfm["model"]} weights {weights}')
+    got = source_digest(repo)
+    if got != vfm['source_sha256']:
+        raise SystemExit(f'{repo} DINOv2 source sha256 {got} != pinned {vfm["source_sha256"]} '
+                         f'(commit {vfm["repo_commit"]})')
+    digest = common.sha256(weights)
+    if vfm['weights_sha256'] is not None and digest != vfm['weights_sha256']:
+        raise SystemExit(f'{weights} sha256 {digest} != pinned {vfm["weights_sha256"]}')
+    return repo, weights, digest
 
 
 def build_teacher(spec, device):
@@ -90,6 +188,68 @@ def build_teacher(spec, device):
     return teacher, record
 
 
+def attach_projector(model, vfm):
+    """The DSI projector as a submodule of the model, so the trainer optimises, averages and saves it."""
+    hidden = model.encoder.hidden_dim
+    setattr(model.encoder, PROJECTOR, torch.nn.Linear(hidden, VFM_MODELS[vfm['model']]['dim']))
+    return model
+
+
+class VFMTeacher(torch.nn.Module):
+    """Frozen DINOv2 patch tokens on the student's stride-32 grid: [B, dim, H/32, W/32]."""
+
+    def __init__(self, vfm, stride=32):
+        super().__init__()
+        repo, weights, digest = verify_vfm(vfm)
+        info = VFM_MODELS[vfm['model']]
+        if str(repo) not in sys.path:
+            sys.path.insert(0, str(repo))
+        from dinov2.models import vision_transformer as vits
+        self.model = vits.__dict__[info['arch']](**info['kwargs'])
+        self.model.load_state_dict(torch.load(weights, map_location='cpu'), strict=True)
+        self.model.eval()
+        for param in self.model.parameters():
+            param.requires_grad_(False)
+        self.patch, self.stride, self.dim = info['kwargs']['patch_size'], stride, info['dim']
+        self.register_buffer('mean', torch.tensor(IMAGENET_MEAN).view(1, 3, 1, 1), persistent=False)
+        self.register_buffer('std', torch.tensor(IMAGENET_STD).view(1, 3, 1, 1), persistent=False)
+        self.record = {'model': vfm['model'], 'path': str(weights), 'sha256': digest,
+                       'sha256_pinned': vfm['weights_sha256'] is not None, 'repo': str(repo),
+                       'repo_commit': vfm['repo_commit'], 'source_sha256': vfm['source_sha256'],
+                       'parameters': sum(p.numel() for p in self.model.parameters())}
+
+    def train(self, mode=True):
+        return super().train(False)  # always frozen
+
+    @torch.no_grad()
+    def forward(self, images):
+        b, _, h, w = images.shape
+        if h % self.stride or w % self.stride:
+            raise ValueError(f'input {h}x{w} is not a multiple of stride {self.stride}')
+        gh, gw = h // self.stride, w // self.stride
+        x = (images.float() - self.mean) / self.std
+        x = F.interpolate(x, size=(gh * self.patch, gw * self.patch), mode='bicubic', align_corners=False,
+                          antialias=True)
+        tokens = self.model.forward_features(x)['x_norm_patchtokens']
+        if tokens.shape[1] != gh * gw:
+            raise ValueError(f'{tokens.shape[1]} patch tokens for a {gh}x{gw} grid')
+        return tokens.transpose(1, 2).reshape(b, -1, gh, gw)
+
+
+def gam_update(weight, percent, rho, delta):
+    """RT-DETRv4's epoch-end rule: new weight and reason, given the mean AIFI gradient share in percent."""
+    lower, upper = rho - delta, rho + delta
+    if not percent > 1e-6:
+        return weight, 'no_gradient'
+    if lower <= percent <= upper:
+        return weight, 'in_range'
+    target = upper if percent < lower else lower
+    p, r = target / 100.0, percent / 100.0
+    ratio = max(p * (1.0 - r) / (r * (1.0 - p)), 0.1)
+    new = min(max(weight * ratio, weight / 10.0), weight * 10.0)
+    return new, f'towards_{target:g}%'
+
+
 def cwd_loss(student, teacher, tau):
     """Channel-wise distillation for one level: [B, C, H, W] maps, mean over images and channels."""
     b, c, h, w = student.shape
@@ -97,6 +257,14 @@ def cwd_loss(student, teacher, tau):
     t = teacher.float().reshape(b * c, h * w) / tau
     p = F.softmax(t, dim=1)
     return (p * (F.log_softmax(t, dim=1) - F.log_softmax(s, dim=1))).sum(1).mean() * tau ** 2
+
+
+def dsi_loss(projected, teacher):
+    """1 - cosine similarity per position, averaged: projected [B, N, D], teacher [B, D, H, W] with N = HW."""
+    target = teacher.float().flatten(2).transpose(1, 2)
+    if projected.shape != target.shape:
+        raise ValueError(f'projected F5 {tuple(projected.shape)} != teacher tokens {tuple(target.shape)}')
+    return (1 - F.cosine_similarity(projected.float(), target, dim=-1)).mean()
 
 
 def sigmoid_kl(student_logits, teacher_prob):
@@ -155,13 +323,29 @@ def flatten_levels(maps):
     return torch.concat(flat, 1), shapes, starts[:-1]
 
 
+def decode_points(dec, memory_out, index, ref_unact, memory, shapes, starts):
+    """RT-DETR decoder on distillation points: content from memory_out at index (detached, as RT-DETR
+    does for its own queries), initial boxes ref_unact (inverse sigmoid). Returns stacked boxes, logits."""
+    content = gather_rows(memory_out, index).detach()
+    return dec.decoder(content, ref_unact, memory, shapes, starts, dec.dec_bbox_head, dec.dec_score_head,
+                       dec.query_pos_head, attn_mask=None)
+
+
 class Distiller:
-    def __init__(self, spec):
+    def __init__(self, spec, state_path=None):
         self.spec = check_spec(dict(spec))
-        self.feature_weight = float(spec['feature_weight'])
-        self.feature_tau = float(spec['feature_tau'])
-        self.logit_weight = float(spec['logit_weight'])
-        self.student = self.teacher = self.record = None
+        self.detector = 'teacher' in spec
+        self.feature_weight = float(spec.get('feature_weight', 0))
+        self.feature_tau = float(spec.get('feature_tau', 1.0))
+        self.logit_weight = float(spec.get('logit_weight', 0))
+        self.general_points = int(spec.get('general_points', 0))
+        self.vfm_spec = spec.get('vfm')
+        self.vfm_weight = float(self.vfm_spec['weight']) if self.vfm_spec else 0.0
+        self.gam = self.vfm_spec['gam'] if self.vfm_spec else None
+        self.gam_history, self.ratios = [], []
+        self._grad_total = self._grad_aifi = None
+        self.state_path = Path(state_path) if state_path else None
+        self.student = self.teacher = self.record = self.vfm = None
         self.s, self.t = {}, {}
         self.steps = 0
 
@@ -171,87 +355,164 @@ class Distiller:
             store[key] = output
         return hook
 
-    def _hook(self, model, store, with_projections):
+    def _hook(self, model, store):
         dec = model.decoder
         model.encoder.register_forward_hook(self._capture(store, 'feats'))
         dec.enc_output.register_forward_hook(self._capture(store, 'memory_out'))
         dec.enc_score_head.register_forward_hook(self._capture(store, 'enc_logits'))
         dec.enc_bbox_head.register_forward_hook(self._capture(store, 'enc_box'))
-        if with_projections:
-            for i, proj in enumerate(dec.input_proj):
-                proj.register_forward_hook(self._capture(store, f'proj{i}'))
+        for i, proj in enumerate(dec.input_proj):
+            proj.register_forward_hook(self._capture(store, f'proj{i}'))
+
+    def _grad_hook(self, aifi):
+        def hook(grad):
+            value = grad.detach().abs().sum().float()
+            self._grad_total = value if self._grad_total is None else self._grad_total + value
+            if aifi:
+                self._grad_aifi = value if self._grad_aifi is None else self._grad_aifi + value
+        return hook
 
     def attach(self, student, device):
-        """Hook the training model (never its EMA copy) and load the teacher, once."""
+        """Hook the training model (never its EMA copy) and load the teachers, once."""
         if self.student is student:
             return
         if self.student is not None:
             raise RuntimeError('distillation is attached to a different training model')
-        self.teacher, self.record = build_teacher(self.spec, device)
-        sd, td = student.decoder, self.teacher.decoder
-        if sd.num_queries != td.num_queries or sd.hidden_dim != td.hidden_dim:
-            raise ValueError('student and teacher need the same number of queries and hidden size')
-        if list(sd.feat_strides) != list(td.feat_strides) or sd.num_levels != td.num_levels:
-            raise ValueError('student and teacher need the same feature levels')
-        self._hook(student, self.s, with_projections=True)
-        self._hook(self.teacher, self.t, with_projections=False)
+        if self.detector:
+            self.teacher, self.record = build_teacher(self.spec, device)
+            sd, td = student.decoder, self.teacher.decoder
+            if sd.num_queries != td.num_queries or sd.hidden_dim != td.hidden_dim:
+                raise ValueError('student and teacher need the same number of queries and hidden size')
+            if list(sd.feat_strides) != list(td.feat_strides) or sd.num_levels != td.num_levels:
+                raise ValueError('student and teacher need the same feature levels')
+            self._hook(student, self.s)
+            self._hook(self.teacher, self.t)
+            print('DISTILL_TEACHER', json.dumps({**self.record, 'feature_weight': self.feature_weight,
+                                                 'feature_tau': self.feature_tau, 'logit_weight': self.logit_weight,
+                                                 'general_points': self.general_points}), flush=True)
+        if self.vfm_spec:
+            projector = getattr(student.encoder, PROJECTOR, None)
+            if projector is None:
+                raise RuntimeError('the model was built without the DSI projector (distill.attach_projector)')
+            self.vfm = VFMTeacher(self.vfm_spec, stride=student.encoder.feat_strides[-1]).to(device)
+            if projector.out_features != self.vfm.dim:
+                raise ValueError(f'projector width {projector.out_features} != teacher width {self.vfm.dim}')
+            if list(student.encoder.use_encoder_idx) != [len(student.encoder.in_channels) - 1]:
+                raise ValueError('DSI aligns the AIFI output of the last level (use_encoder_idx [2])')
+            student.encoder.encoder[-1].register_forward_hook(self._capture(self.s, 'aifi'))
+            if self.gam and self.state_path and self.state_path.is_file():  # resumed run: keep the adapted weight
+                state = json.loads(self.state_path.read_text())
+                self.vfm_weight, self.gam_history = float(state['weight']), list(state['history'])
+                print('DISTILL_GAM_RESUME', json.dumps({'weight': self.vfm_weight, 'epochs': len(self.gam_history)}),
+                      flush=True)
+            if self.gam:
+                for name, param in student.named_parameters():
+                    if param.requires_grad:
+                        param.register_hook(self._grad_hook(name.startswith(AIFI_PREFIX)))
+            print('DISTILL_VFM', json.dumps({**self.vfm.record, 'weight': self.vfm_weight, 'gam': self.gam}),
+                  flush=True)
         self.student = student
-        print('DISTILL_TEACHER', json.dumps({**self.record, 'feature_weight': self.feature_weight,
-                                             'feature_tau': self.feature_tau, 'logit_weight': self.logit_weight}),
-              flush=True)
+
+    def _close_step(self):
+        """Gradient share of AIFI for the backward pass that just finished (GAM)."""
+        if self._grad_total is not None:
+            total = float(self._grad_total)
+            aifi = float(self._grad_aifi) if self._grad_aifi is not None else 0.0
+            if total > 0 and torch.isfinite(torch.tensor([total, aifi])).all():
+                self.ratios.append(aifi / total)
+        self._grad_total = self._grad_aifi = None
+
+    def epoch_end(self):
+        """GAM: adapt the DSI weight from this epoch's mean AIFI gradient share (called before validation)."""
+        if not (self.gam and self.student is not None):
+            return
+        self._close_step()
+        if not self.ratios:
+            return  # nothing trained since the last call (e.g. a resumed pending validation)
+        percent = 100.0 * sum(self.ratios) / len(self.ratios)
+        new, reason = gam_update(self.vfm_weight, percent, float(self.gam['rho']), float(self.gam['delta']))
+        row = {'epoch': len(self.gam_history) + 1, 'steps': len(self.ratios), 'aifi_grad_percent': percent,
+               'weight_before': self.vfm_weight, 'weight_after': new, 'reason': reason}
+        self.gam_history.append(row)
+        self.vfm_weight, self.ratios = new, []
+        print('DISTILL_GAM', json.dumps(row), flush=True)
+        if self.state_path:
+            tmp = self.state_path.with_suffix('.tmp')
+            tmp.write_text(json.dumps({'weight': new, 'gam': self.gam, 'history': self.gam_history}, indent=2))
+            tmp.replace(self.state_path)
 
     def teacher_targets(self, images):
         """Run the frozen teacher; returns its encoder maps and, for query distillation, its selected
-        positions, initial boxes and final/encoder outputs at those positions."""
+        positions, initial boxes and final/encoder outputs at those positions (and at general points)."""
         with torch.no_grad():
             if self.logit_weight:
                 out = self.teacher(images)
             else:  # feature distillation only needs the teacher's encoder
                 self.teacher.encoder(self.teacher.backbone(images))
-        t = self.t
-        targets = {'t_feats': [f.detach() for f in t['feats']]}
-        if self.logit_weight:
-            dec = self.teacher.decoder
-            enc_logits = t['enc_logits']
-            _, topk = torch.topk(enc_logits.max(-1).values, dec.num_queries, dim=1)
-            anchors = dec.anchors.to(enc_logits.device)
-            ref_unact = gather_rows(t['enc_box'] + anchors, topk)
-            targets.update(topk=topk, ref_unact=ref_unact, valid=torch.isfinite(ref_unact).all(-1).float(),
-                           t_logits=out['pred_logits'].detach(), t_boxes=out['pred_boxes'].detach(),
-                           t_enc_logits=gather_rows(enc_logits, topk), t_enc_boxes=torch.sigmoid(ref_unact))
+            t = self.t
+            targets = {'t_feats': [f.detach() for f in t['feats']]}
+            if self.logit_weight:
+                dec = self.teacher.decoder
+                enc_logits = t['enc_logits']
+                _, topk = torch.topk(enc_logits.max(-1).values, dec.num_queries, dim=1)
+                anchors = dec.anchors.to(enc_logits.device)
+                proposals = t['enc_box'] + anchors
+                ref_unact = gather_rows(proposals, topk)
+                targets.update(topk=topk, ref_unact=ref_unact, valid=torch.isfinite(ref_unact).all(-1).float(),
+                               t_logits=out['pred_logits'].detach(), t_boxes=out['pred_boxes'].detach(),
+                               t_enc_logits=gather_rows(enc_logits, topk), t_enc_boxes=torch.sigmoid(ref_unact))
+                if self.general_points:
+                    usable = torch.isfinite(anchors).all(-1).float().reshape(1, -1).repeat(len(images), 1)
+                    gidx = torch.multinomial(usable, self.general_points, replacement=False)
+                    g_ref = gather_rows(proposals, gidx)
+                    memory, shapes, starts = flatten_levels([t[f'proj{i}'] for i in range(dec.num_levels)])
+                    boxes, logits = decode_points(dec, t['memory_out'], gidx, g_ref, memory, shapes, starts)
+                    targets.update(gidx=gidx, g_ref_unact=g_ref, g_valid=torch.isfinite(g_ref).all(-1).float(),
+                                   g_t_logits=logits[-1], g_t_boxes=boxes[-1],
+                                   g_t_enc_logits=gather_rows(enc_logits, gidx), g_t_enc_boxes=torch.sigmoid(g_ref))
         t.clear()
         return targets
 
-    def student_queries(self, kd):
-        """Second student decoder pass on the teacher's positions and initial boxes."""
+    def _student_pass(self, memory, shapes, starts, index, ref_unact):
         dec, s = self.student.decoder, self.s
-        projections = [s[f'proj{i}'] for i in range(len(s['feats']))]
-        memory, shapes, starts = flatten_levels(projections)
-        topk, ref_unact = kd['topk'], kd['ref_unact']
-        content = gather_rows(s['memory_out'], topk).detach()  # RT-DETR detaches the query content too
-        boxes, logits = dec.decoder(content, ref_unact, memory, shapes, starts, dec.dec_bbox_head,
-                                    dec.dec_score_head, dec.query_pos_head, attn_mask=None)
+        boxes, logits = decode_points(dec, s['memory_out'], index, ref_unact, memory, shapes, starts)
         anchors, _ = dec._generate_anchors(shapes, device=memory.device)
-        enc_logits = gather_rows(s['enc_logits'], topk)
-        enc_boxes = torch.sigmoid(gather_rows(s['enc_box'] + anchors, topk))
-        return {'s_logits': logits, 's_boxes': boxes, 's_enc_logits': enc_logits, 's_enc_boxes': enc_boxes}
+        return {'s_logits': logits, 's_boxes': boxes, 's_enc_logits': gather_rows(s['enc_logits'], index),
+                's_enc_boxes': torch.sigmoid(gather_rows(s['enc_box'] + anchors, index))}
+
+    def student_queries(self, kd):
+        """Extra student decoder passes on the teacher's distillation points (specific, then general)."""
+        s = self.s
+        memory, shapes, starts = flatten_levels([s[f'proj{i}'] for i in range(len(s['feats']))])
+        out = self._student_pass(memory, shapes, starts, kd['topk'], kd['ref_unact'])
+        if 'gidx' in kd:
+            g = self._student_pass(memory, shapes, starts, kd['gidx'], kd['g_ref_unact'])
+            out = {k: torch.concat([out[k], g[k]], dim=2 if k in ('s_logits', 's_boxes') else 1) for k in out}
+        return out
 
     def forward(self, model, images, targets):
         """Training forward of the student plus everything the distillation losses need (under the
         trainer's autocast); the extra tensors travel in outputs['kd']."""
         self.attach(model, images.device)
+        self._close_step()
         outputs = model(images, targets)
-        kd = self.teacher_targets(images)
-        kd['s_feats'] = list(self.s['feats'])
-        if self.logit_weight:
-            kd.update(self.student_queries(kd))
+        kd = {}
+        if self.detector:
+            kd.update(self.teacher_targets(images))
+            kd['s_feats'] = list(self.s['feats'])
+            if self.logit_weight:
+                kd.update(self.student_queries(kd))
+        if self.vfm is not None:
+            kd['vfm'] = self.vfm(images)
+            kd['s_aifi'] = self.s['aifi']
         self.s.clear()
         outputs['kd'] = kd
         return outputs
 
     def losses(self, kd):
         """Weighted distillation losses (fp32), added to the detection losses the trainer sums."""
-        with torch.autocast(device_type=kd['s_feats'][0].device.type, enabled=False):
+        device = next(iter(self.student.parameters())).device
+        with torch.autocast(device_type=device.type, enabled=False):
             out = {}
             if self.feature_weight:
                 pairs = list(zip(kd['s_feats'], kd['t_feats']))
@@ -260,16 +521,29 @@ class Distiller:
                         raise ValueError(f'student map {tuple(s.shape)} != teacher map {tuple(t.shape)}')
                 out['loss_kd_feat'] = self.feature_weight * sum(cwd_loss(s, t, self.feature_tau) for s, t in pairs)
             if self.logit_weight:
-                valid = kd['valid']
-                dec_cls, dec_box = query_losses(kd['s_logits'], kd['s_boxes'], kd['t_logits'], kd['t_boxes'], valid)
+                t_logits, t_boxes, valid = kd['t_logits'], kd['t_boxes'], kd['valid']
+                t_enc_logits, t_enc_boxes = kd['t_enc_logits'], kd['t_enc_boxes']
+                if 'gidx' in kd:
+                    t_logits = torch.concat([t_logits, kd['g_t_logits']], 1)
+                    t_boxes = torch.concat([t_boxes, kd['g_t_boxes']], 1)
+                    valid = torch.concat([valid, kd['g_valid']], 1)
+                    t_enc_logits = torch.concat([t_enc_logits, kd['g_t_enc_logits']], 1)
+                    t_enc_boxes = torch.concat([t_enc_boxes, kd['g_t_enc_boxes']], 1)
+                dec_cls, dec_box = query_losses(kd['s_logits'], kd['s_boxes'], t_logits, t_boxes, valid)
                 enc_cls, enc_box = query_losses(kd['s_enc_logits'][None], kd['s_enc_boxes'][None],
-                                                kd['t_enc_logits'], kd['t_enc_boxes'], valid)
+                                                t_enc_logits, t_enc_boxes, valid)
                 out['loss_kd_cls'] = self.logit_weight * (dec_cls + enc_cls)
                 out['loss_kd_box'] = self.logit_weight * (dec_box + enc_box)
+            if 'vfm' in kd:
+                projector = getattr(self.student.encoder, PROJECTOR)
+                projected = projector(kd['s_aifi'].float())
+                out['loss_kd_dsi'] = self.vfm_weight * dsi_loss(projected, kd['vfm'])
         self.steps += 1
         if self.steps % LOG_EVERY == 1:
-            print('DISTILL', self.steps, json.dumps({k: round(float(v.detach()), 5) for k, v in out.items()}),
-                  flush=True)
+            row = {k: round(float(v.detach()), 5) for k, v in out.items()}
+            if 'vfm' in kd:
+                row['dsi_weight'] = round(self.vfm_weight, 5)
+            print('DISTILL', self.steps, json.dumps(row), flush=True)
         return out
 
     def wrap_forward(self, base_forward):

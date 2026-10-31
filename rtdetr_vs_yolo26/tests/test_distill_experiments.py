@@ -1,9 +1,12 @@
-"""R18A, DF18, DQ18, DFQ18 and DFQ18K differ only where their entries say, the distillation losses vanish
-when the student matches the teacher, and on small real RT-DETR models the extra student pass reproduces
-the trainer's own decoding while gradients reach the student only."""
+"""The distillation entries differ only where they say, the distillation losses vanish when the student
+matches its target, and on small real RT-DETR models the extra student passes reproduce the trainer's own
+decoding, general distillation points are decoded by the teacher, the DSI projector trains with the model
+and GAM adapts its weight, while gradients reach the student only."""
 import copy
 import hashlib
 import importlib.util
+import json
+import os
 import sys
 import tempfile
 import unittest
@@ -16,7 +19,9 @@ sys.path.insert(0, str(HERE))
 import common  # noqa: E402
 
 DESCRIPTIVE = {'id', 'title', 'role', 'base', 'change'}
-STUDENTS = ['DF18', 'DQ18', 'DFQ18', 'DFQ18K']
+DETECTOR_STUDENTS = ['DF18', 'DQ18', 'DFQ18', 'DFQ18K', 'KDG18']
+STUDENTS = DETECTOR_STUDENTS + ['VD18']
+DINOV2_COMMIT = '7764ea0f912e53c92e82eb78a2a1631e92725fc8'
 
 
 def rtdetr_available():
@@ -51,14 +56,16 @@ class DefinitionTests(unittest.TestCase):
                                  {k: v for k, v in r18a.items() if k not in DESCRIPTIVE})
                 import distill as kd
                 kd.check_spec(distill)
-                self.assertEqual(distill['feature_tau'], 1.0)
+                if 'teacher' in distill:
+                    self.assertEqual(distill['feature_tau'], 1.0)
 
     def test_weights_and_teachers(self):
         got = {e: (common.experiment(e)['distill']['feature_weight'], common.experiment(e)['distill']['logit_weight'],
-                   common.experiment(e)['distill']['teacher']) for e in STUDENTS}
-        self.assertEqual(got, {'DF18': (5, 0, 'A6'), 'DQ18': (0, 1, 'A6'), 'DFQ18': (5, 1, 'A6'),
-                               'DFQ18K': (5, 1, 'V3K')})
-        for exp_id in STUDENTS:
+                   common.experiment(e)['distill']['teacher'], common.experiment(e)['distill'].get('general_points', 0))
+               for e in DETECTOR_STUDENTS}
+        self.assertEqual(got, {'DF18': (5, 0, 'A6', 0), 'DQ18': (0, 1, 'A6', 0), 'DFQ18': (5, 1, 'A6', 0),
+                               'DFQ18K': (5, 1, 'V3K', 0), 'KDG18': (0, 1, 'A6', 300)})
+        for exp_id in DETECTOR_STUDENTS:
             d = common.experiment(exp_id)['distill']
             teacher = common.experiment(d['teacher'])
             self.assertEqual(d['teacher_native_config'], teacher['native_config'])
@@ -78,14 +85,59 @@ class DefinitionTests(unittest.TestCase):
             for key in keys:
                 self.assertEqual(a6[block][key], r18[block][key], (block, key))
 
+    def test_kdg18_is_dq18_plus_general_points(self):
+        dq18, kdg18 = common.experiment('DQ18'), common.experiment('KDG18')
+        self.assertEqual(kdg18['distill'], {**dq18['distill'], 'general_points': 300})
+        self.assertEqual({k: v for k, v in kdg18.items() if k not in DESCRIPTIVE | {'distill'}},
+                         {k: v for k, v in dq18.items() if k not in DESCRIPTIVE | {'distill'}})
+
+    def test_vfm_entries(self):
+        a6, vda6, vd18 = common.experiment('A6'), common.experiment('VDA6'), common.experiment('VD18')
+        self.assertEqual(vda6['base'], 'A6')
+        self.assertEqual({k: v for k, v in vda6.items() if k not in DESCRIPTIVE | {'distill', 'early_stop_patience'}},
+                         {k: v for k, v in a6.items() if k not in DESCRIPTIVE})
+        self.assertEqual(vda6['early_stop_patience'], 20)
+        self.assertEqual(set(vd18['distill']), {'vfm'})
+        self.assertEqual(set(vda6['distill']), {'vfm'})
+        r18, r50 = vd18['distill']['vfm'], vda6['distill']['vfm']
+        same = {k: v for k, v in r18.items() if k not in ('weight', 'gam')}
+        self.assertEqual(same, {k: v for k, v in r50.items() if k not in ('weight', 'gam')})
+        self.assertEqual((same['model'], same['repo_commit'], same['weights_sha256']),
+                         ('dinov2_vitb14', DINOV2_COMMIT, None))
+        # RT-DETRv4's official GAM settings for the closest model size (configs/rtv4/*.yml): M for R18, L for R50
+        self.assertEqual((r18['weight'], r18['gam']), (5, {'rho': 3.5, 'delta': 0.25}))
+        self.assertEqual((r50['weight'], r50['gam']), (15, {'rho': 2.0, 'delta': 0.1}))
+        r18_native = yaml.safe_load(common.repo_path(vd18['native_config']).read_text())
+        self.assertEqual(r18_native['HybridEncoder']['use_encoder_idx'], [2])
+        self.assertEqual(r18_native['HybridEncoder']['feat_strides'][-1], 32)
+
+    @unittest.skipUnless(os.environ.get('DINOV2_REPO'), 'set DINOV2_REPO to a dinov2 checkout at the pinned commit')
+    def test_pinned_dinov2_source(self):
+        import distill
+        self.assertEqual(distill.source_digest(os.environ['DINOV2_REPO']),
+                         common.experiment('VD18')['distill']['vfm']['source_sha256'])
+
     def test_spec_checks(self):
         import distill as kd
         spec = dict(common.experiment('DFQ18')['distill'])
-        for bad in ({'feature_weight': 0, 'logit_weight': 0}, {'feature_weight': -1}, {'feature_tau': 0}):
+        for bad in ({'feature_weight': 0, 'logit_weight': 0}, {'feature_weight': -1}, {'feature_tau': 0},
+                    {'general_points': -1}, {'general_points': 1.5}, {'general_points': 300, 'logit_weight': 0}):
             with self.subTest(bad), self.assertRaises(ValueError):
                 kd.check_spec({**spec, **bad})
         with self.assertRaises(ValueError):
             kd.check_spec({**spec, 'extra': 1})
+        with self.assertRaises(ValueError):
+            kd.check_spec({k: v for k, v in spec.items() if k != 'teacher_weights'})
+        with self.assertRaises(ValueError):
+            kd.check_spec({})
+        vfm = dict(common.experiment('VD18')['distill']['vfm'])
+        kd.check_spec({'vfm': vfm})
+        kd.check_spec({**spec, 'vfm': vfm})  # both teachers at once
+        for bad in ({'model': 'dinov3_vitb16'}, {'weights_sha256': 'abc'}, {'source_sha256': None}, {'weight': 0},
+                    {'gam': {'rho': 2.0}}, {'gam': {'rho': 2.0, 'delta': 2.0}}):
+            with self.subTest(bad), self.assertRaises(ValueError):
+                kd.check_spec({'vfm': {**vfm, **bad}})
+        kd.check_spec({'vfm': {**vfm, 'gam': None, 'weights_sha256': 'a' * 64}})
 
 
 @unittest.skipUnless(importlib.util.find_spec('torch'), 'needs torch')
@@ -129,6 +181,33 @@ class LossTests(unittest.TestCase):
         pairwise = inter / union - (enclose - union) / enclose
         self.assertTrue(torch.allclose(self.kd.paired_giou(a, b), pairwise.diagonal(), atol=1e-6))
         self.assertTrue(torch.allclose(self.kd.paired_giou(a, a), torch.ones(20), atol=1e-6))
+
+    def test_gam_rule(self):
+        gam = self.kd.gam_update
+        self.assertEqual(gam(5.0, 3.6, 3.5, 0.25), (5.0, 'in_range'))
+        self.assertEqual(gam(5.0, 0.0, 3.5, 0.25), (5.0, 'no_gradient'))
+        # below the band: weight grows so that the share would move to the upper bound
+        new, reason = gam(5.0, 2.0, 3.5, 0.25)
+        self.assertAlmostEqual(new, 5.0 * (0.0375 * 0.98) / (0.02 * (1 - 0.0375)))
+        self.assertEqual(reason, 'towards_3.75%')
+        new, reason = gam(15.0, 4.0, 2.0, 0.1)
+        self.assertAlmostEqual(new, 15.0 * (0.019 * 0.96) / (0.04 * (1 - 0.019)))
+        self.assertEqual(reason, 'towards_1.9%')
+        self.assertAlmostEqual(gam(1.0, 0.01, 2.0, 0.1)[0], 10.0)   # at most 10x per epoch
+        self.assertAlmostEqual(gam(1.0, 90.0, 2.0, 0.1)[0], 0.1)    # at least 1/10 per epoch
+
+    def test_dsi_loss_is_one_minus_cosine(self):
+        torch = self.torch
+        t = torch.randn(2, 8, 3, 4)
+        flat = t.flatten(2).transpose(1, 2)
+        self.assertAlmostEqual(float(self.kd.dsi_loss(3 * flat, t)), 0.0, places=5)
+        self.assertAlmostEqual(float(self.kd.dsi_loss(-flat, t)), 2.0, places=5)
+        a = torch.zeros(1, 2, 1, 1)
+        a[0, 0] = 1
+        b = torch.tensor([[[0.0, 5.0]]])
+        self.assertAlmostEqual(float(self.kd.dsi_loss(b, a)), 1.0, places=6)
+        with self.assertRaises(ValueError):
+            self.kd.dsi_loss(flat[:, :-1], t)
 
     def test_query_losses_vanish_when_the_student_copies_the_teacher(self):
         torch = self.torch
@@ -194,13 +273,47 @@ class SmallModelTests(unittest.TestCase):
                    {'labels': torch.tensor([5]), 'boxes': torch.tensor([[0.5, 0.5, 0.4, 0.6]])}]
         return images, targets
 
-    def student(self):
+    def student(self, spec=None, state_path=None):
         import distill
         torch = self.torch
         torch.manual_seed(0)
+        spec = spec or self.spec
         model = copy.deepcopy(self.student_model).train()
+        if 'vfm' in spec:  # rtdetr_lib.configure does this when the trainer builds the model
+            distill.attach_projector(model, spec['vfm'])
         ema = copy.deepcopy(model).eval()  # the trainer copies the model before the first step
-        return model, ema, distill.Distiller(self.spec)
+        return model, ema, distill.Distiller(spec, state_path=state_path)
+
+    def vfm_spec(self, **detector):
+        vfm = dict(common.experiment('VD18')['distill']['vfm'])
+        return {**detector, 'vfm': {**vfm, 'repo': 'unused', 'weights': 'unused'}}
+
+    def stub_vfm(self):
+        """Stands in for DINOv2: a fixed random 1x1 convolution of the stride-32 average-pooled image."""
+        torch = self.torch
+        import distill
+
+        class StubVFM(torch.nn.Module):
+            def __init__(self, vfm, stride=32):
+                super().__init__()
+                torch.manual_seed(7)
+                self.stride, self.dim = stride, 768
+                self.proj = torch.nn.Conv2d(3, 768, 1).requires_grad_(False)
+                self.record = {'model': 'stub'}
+
+            def forward(self, images):
+                with torch.no_grad():
+                    return self.proj(torch.nn.functional.avg_pool2d(images, self.stride))
+        from unittest import mock
+        return mock.patch.object(distill, 'VFMTeacher', StubVFM)
+
+    def wrapped(self, d):
+        def base_forward(name, m, x, t, args, training):
+            return m(x, t if training else None), None
+
+        def base_loss_for(name, crit, outputs, t, extra):
+            return crit(outputs, t)
+        return d.wrap_forward(base_forward), d.wrap_loss(base_loss_for)
 
     def test_teacher_selection_matches_the_teachers_own_decoder_input(self):
         torch = self.torch
@@ -243,13 +356,7 @@ class SmallModelTests(unittest.TestCase):
         model, ema, d = self.student()
         criterion = self.criterion.train()
         images, targets = self.batch()
-
-        def base_forward(name, m, x, t, args, training):
-            return m(x, t if training else None), None
-
-        def base_loss_for(name, crit, outputs, t, extra):
-            return crit(outputs, t)
-        forward, loss_for = d.wrap_forward(base_forward), d.wrap_loss(base_loss_for)
+        forward, loss_for = self.wrapped(d)
         outputs, extra = forward('rtdetr', model, images, targets, None, True)
         self.assertIn('kd', outputs)
         losses = loss_for('rtdetr', criterion, outputs, targets, extra)
@@ -273,6 +380,115 @@ class SmallModelTests(unittest.TestCase):
         self.assertNotIn('teacher', dict(model.named_children()))
         with self.assertRaises(RuntimeError):
             d.attach(ema, images.device)
+
+    def test_general_points_are_decoded_by_the_teacher(self):
+        import distill
+        torch = self.torch
+        model, _, d = self.student({**self.spec, 'general_points': 40})
+        images, targets = self.batch()
+        d.attach(model, images.device)
+        kd = d.teacher_targets(images)
+        gidx = kd['gidx']
+        self.assertEqual(tuple(gidx.shape), (2, 40))
+        self.assertTrue(all(len(set(row.tolist())) == 40 for row in gidx))
+        t = d.teacher
+        dec = t.decoder
+        with torch.no_grad():
+            memory, shapes, starts = dec._get_encoder_input(t.encoder(t.backbone(images)))
+            anchors, valid_mask = dec.anchors, dec.valid_mask
+            out_memory = dec.enc_output(valid_mask.to(memory.dtype) * memory)
+            ref = distill.gather_rows(dec.enc_bbox_head(out_memory) + anchors, gidx)
+            boxes, logits = dec.decoder(distill.gather_rows(out_memory, gidx), ref, memory, shapes, starts,
+                                        dec.dec_bbox_head, dec.dec_score_head, dec.query_pos_head, attn_mask=None)
+        self.assertTrue(torch.isfinite(distill.gather_rows(anchors.repeat(2, 1, 1), gidx)).all())
+        self.assertTrue(torch.allclose(kd['g_ref_unact'], ref, atol=1e-6))
+        self.assertTrue(torch.allclose(kd['g_t_logits'], logits[-1], atol=1e-5))
+        self.assertTrue(torch.allclose(kd['g_t_boxes'], boxes[-1], atol=1e-5))
+        self.assertTrue(torch.equal(kd['g_valid'], torch.ones(2, 40)))
+        # the student decodes the same points: specific ones first, then the general ones
+        model(images, targets)
+        mine = d.student_queries(kd)
+        self.assertEqual(tuple(mine['s_logits'].shape), (3, 2, 340, 6))
+        self.assertEqual(tuple(mine['s_enc_boxes'].shape), (2, 340, 4))
+        d.s.clear()
+
+    def test_training_step_with_general_points_and_the_vfm_teacher(self):
+        torch = self.torch
+        with tempfile.TemporaryDirectory() as tmp, self.stub_vfm():
+            state = Path(tmp) / 'distill_gam.json'
+            spec = self.vfm_spec(**{**self.spec, 'general_points': 40})
+            model, ema, d = self.student(spec, state_path=state)
+            forward, loss_for = self.wrapped(d)
+            images, targets = self.batch()
+            outputs, extra = forward('rtdetr', model, images, targets, None, True)
+            kd = outputs['kd']
+            self.assertEqual(tuple(kd['vfm'].shape), (2, 768, 5, 5))
+            self.assertEqual(tuple(kd['s_aifi'].shape), (2, 25, 256))
+            losses = loss_for('rtdetr', self.criterion.train(), outputs, targets, extra)
+            for key in ('loss_kd_feat', 'loss_kd_cls', 'loss_kd_box', 'loss_kd_dsi'):
+                value = losses[key].detach()
+                self.assertTrue(torch.isfinite(value) and float(value) > 0, key)
+            self.assertLess(float(losses['loss_kd_dsi'].detach()), 5 * 2.0 + 1e-6)  # weight 5 times (1 - cos) <= 2
+            sum(losses.values()).backward()
+            grads = dict(model.named_parameters())
+            for name in ('encoder.dsi_projector.weight', 'encoder.encoder.0.layers.0.linear1.weight',
+                         'backbone.conv1.conv1_1.conv.weight', 'decoder.dec_score_head.0.weight'):
+                self.assertTrue(grads[name].grad is not None and grads[name].grad.abs().sum() > 0, name)
+            self.assertIn('encoder.dsi_projector.weight', ema.state_dict())  # the EMA and checkpoints carry it
+            # GAM: one step's AIFI gradient share, then the epoch-end update and its saved state
+            d.epoch_end()
+            self.assertEqual(len(d.gam_history), 1)
+            row = d.gam_history[0]
+            self.assertEqual(row['steps'], 1)
+            self.assertTrue(0 < row['aifi_grad_percent'] < 100)
+            import distill
+            expected, _ = distill.gam_update(5.0, row['aifi_grad_percent'], 3.5, 0.25)
+            self.assertAlmostEqual(d.vfm_weight, expected)
+            self.assertAlmostEqual(json.loads(state.read_text())['weight'], expected)
+            d.epoch_end()  # nothing trained since: no second row
+            self.assertEqual(len(d.gam_history), 1)
+            # a resumed run continues from the adapted weight
+            model2, _, d2 = self.student(spec, state_path=state)
+            d2.attach(model2, images.device)
+            self.assertAlmostEqual(d2.vfm_weight, expected)
+            self.assertEqual(len(d2.gam_history), 1)
+            # evaluation bypasses the teachers
+            with torch.no_grad():
+                evaluated, _ = forward('rtdetr', ema, images, None, None, False)
+            self.assertNotIn('kd', evaluated)
+
+    def test_vfm_only_needs_the_projector(self):
+        import distill
+        with self.stub_vfm():
+            spec = self.vfm_spec()
+            model, _, d = self.student(spec)
+            forward, loss_for = self.wrapped(d)
+            images, targets = self.batch()
+            outputs, extra = forward('rtdetr', model, images, targets, None, True)
+            losses = loss_for('rtdetr', self.criterion.train(), outputs, targets, extra)
+            self.assertEqual({k for k in losses if k.startswith('loss_kd')}, {'loss_kd_dsi'})
+            self.assertIsNone(d.teacher)
+            bare = copy.deepcopy(self.student_model).train()
+            with self.assertRaises(RuntimeError):
+                distill.Distiller(spec).attach(bare, images.device)
+
+    def test_coco_loading_leaves_only_the_projector_fresh(self):
+        torch = self.torch
+        try:
+            import rtdetr_lib
+        except Exception as error:  # the trainer's imports are not available here
+            self.skipTest(f'rtdetr_lib: {error}')
+        import distill
+        vfm = common.experiment('VD18')['distill']['vfm']
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / 'coco.pth'
+            torch.save({'model': self.student_model.state_dict()}, path)
+            model = distill.attach_projector(copy.deepcopy(self.student_model), vfm)
+            report = rtdetr_lib.load_coco_weights_from(path, fresh_prefixes=('encoder.dsi_projector.',))('rtdetr', model)
+            self.assertEqual(sorted(report['reinitialized_keys']),
+                             ['encoder.dsi_projector.bias', 'encoder.dsi_projector.weight'])
+            with self.assertRaises(AssertionError):
+                rtdetr_lib.load_coco_weights_from(path)('rtdetr', copy.deepcopy(model))
 
     def test_global_config_is_restored_after_building_the_teacher(self):
         from src.core import yaml_utils

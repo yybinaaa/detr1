@@ -228,11 +228,13 @@ def evaluate(name, model, post, loader, args, out, max_images):
     return evaluation['metrics'], len(ids)
 
 
-def load_coco_weights_from(path, init_remap=None):
+def load_coco_weights_from(path, init_remap=None, fresh_prefixes=()):
     """train.load_coco_weights with the experiment's checkpoint path. Only class-specific tensors
     (score heads, denoising class embedding) may be left unloaded (doc table 3 note on A2).
     init_remap 'stride4' (F4) first maps the three-level checkpoint onto the four-level model
-    (stride4_init.py); the new stride-4 modules are then the only other tensors left unloaded."""
+    (stride4_init.py); the new stride-4 modules are then the only other tensors left unloaded.
+    fresh_prefixes names further training-only modules that start from their own initialisation
+    (the DSI projector of the vfm distillation entries)."""
     path = Path(path)
     fresh = lambda key: False
     if init_remap == 'stride4':
@@ -240,6 +242,9 @@ def load_coco_weights_from(path, init_remap=None):
         fresh = stride4_init.is_fresh
     elif init_remap is not None:
         raise ValueError(f'unknown init_remap {init_remap}')
+    if fresh_prefixes:
+        remapped = fresh
+        fresh = lambda key: remapped(key) or key.startswith(tuple(fresh_prefixes))  # noqa: E731
 
     def load(name, model):
         ck = torch.load(path, map_location='cpu')
@@ -318,15 +323,34 @@ def configure(exp, cfg_dir, resume_config=None):
     weld_train.HERE = Path(cfg_dir)
     weld_train.WeldDataset = ComparisonDataset
     weld_train.evaluate = evaluate
-    weld_train.load_coco_weights = load_coco_weights_from(common.resolve(exp['weights']), exp.get('init_remap'))
-    # Distillation entries (DF18, DQ18, ...) add teacher losses to the training step; evaluation and every
-    # other experiment use the trainer's own forward and loss.
+    weld_train.build = build_with_extra_losses
+    vfm = (exp.get('distill') or {}).get('vfm')
+    fresh = ()
+    if vfm:
+        import distill
+        fresh = (f'encoder.{distill.PROJECTOR}.',)
+    weld_train.load_coco_weights = load_coco_weights_from(common.resolve(exp['weights']), exp.get('init_remap'),
+                                                          fresh_prefixes=fresh)
+    # Distillation entries (DF18, DQ18, KDG18, VD18, ...) add teacher losses to the training step; evaluation
+    # and every other experiment use the trainer's own forward and loss.
     weld_train.forward, weld_train.loss_for = _base_forward, _base_loss_for
     if exp.get('distill'):
         import distill
-        distiller = distill.Distiller(exp['distill'])
+        distiller = distill.Distiller(exp['distill'], state_path=Path(cfg_dir).parent / 'distill_gam.json')
         weld_train.forward = distiller.wrap_forward(_base_forward)
         weld_train.loss_for = distiller.wrap_loss(_base_loss_for)
+        if vfm:
+            # The DSI projector is part of the model in training and evaluation alike, so the optimizer,
+            # the EMA and every checkpoint carry it and strict reloads keep working.
+            def build(name):
+                model, criterion, post, args = build_with_extra_losses(name)
+                return distill.attach_projector(model, vfm), criterion, post, args
+            weld_train.build = build
+
+            def evaluate_after_gam(*args, **kwargs):
+                distiller.epoch_end()  # GAM adapts the DSI weight once per finished training epoch
+                return evaluate(*args, **kwargs)
+            weld_train.evaluate = evaluate_after_gam
     # Loading a scheduler checkpoint normally overwrites the newly requested milestone.
     # Only the entry point's validated, explicit future schedule extension may replace it.
     def preflight_output(out, resume, model_name, classes):
