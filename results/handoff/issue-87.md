@@ -1,3 +1,35 @@
+<!-- issue87_KG4_phase_result -->
+# Issue87：KG4 阶段结果（KC5保持已完成，其余三项尚待）
+
+KG4 以120轮上限和20轮早停在第 94 轮结束，first global best 为第 74 轮；实际未到第100轮降LR节点。seed42、1280 stretch、physical/effective batch6、grad1、weight_decay0.0001、完整1865train/349val六类、fresh完整COCO且无resume。每epoch原drop_last实际310批/1860样本，不将其称为每epoch全部1865样本。实际721/736权重键匹配，15个类别头参数键初始化，类别数仍六。固定执行源码 4f11ed56a50bec1e2a02b9c8d59b51a0bd30d655。
+
+本项基于V3K只将Hungarian matcher GIoU代价改为4；matcher分类代价1、criterion VFL权重3/alpha0.75/gamma2、DN100、decoder/postprocessor queries300及其余配方保持。未从V3K best或smoke权重初始化。
+
+|正式口径|epoch|AP50:95 (%)|AP50 (%)|AP75 (%)|
+|---|---:|---:|---:|---:|
+|best|74|49.322599|68.528246|48.856753|
+|last|94|49.045556|68.463072|48.373533|
+
+|类别|best AP50:95 (%)|last AP50:95 (%)|
+|---|---:|---:|
+|overlap|54.318056|53.939297|
+|porosity|13.002840|13.295762|
+|slag|26.963918|27.069620|
+|spatter|12.744136|12.035861|
+|undercut|94.885506|94.521389|
+|weld（合格焊缝）|94.021139|93.411405|
+
+原train/best/last及各独立CPU validator均实际RC0；checkpoint/model/EMA/实际1280缓冲、1..94逐轮连续有限指标、firstbest/last/早停、349unique IDs/12finite COCO及六类宏均值通过。训练期AP不替代上表独立正式重载评估。
+
+正式train/best/last命令秒：12162.134914577007, 33.336646558949724, 33.37603806494735；原smoke 49.08918076986447 秒已计入累计 12277.936779970769 秒，小于21600秒。CPU审计/guard/归档/等待另计。run_report内部耗时、allocated峰值与各阶段整卡采样峰值分别见evidence JSON，不混同口径。
+
+原COCO内部max_attempts3保持；完整console失败事件/真实RC/最长连续失败/recovered与attempt2+日志文件数量分别见evidence，不把内部尝试当外层独立重跑。只修改本项进程CPU允许集0..13,16..31，排除同核14/15，GPU OMP/MKL4；原logger与全局CPU配置不改。无证据不确定CPU硬件因果。
+
+归档 results/runs/rtdetr_vs_yolo26/KG4_s42；inspect complete，errors/warnings空，catalog旧75条和duplicates不变新增一条为76。console仅head200/tail5000进入Git，完整原件、权重/原预测保留服务器，后两者不称已下载或提交。科学解释与台账由Claude维护。KC5既有阶段已完成并保持原件；其余KD2/KL3/KQ2仅smoke已通过，尚未正式训练；最终CPU v3k_variants_errors与整个issue交付仍待。每款须正常push、官方原父图/tree/blob、本地原件及同一issue回报的四receipt强ACK后才下一款。
+
+
+## 既往阶段记录（旧待办以本节为准）
+
 # Issue87：KC5 阶段结果（其余四项尚待）
 
 KC5 以120轮上限和20轮早停在第 81 轮结束，first global best 为第 61 轮；实际未到第100轮降LR节点。seed42、1280 stretch、physical/effective batch6、grad1、weight_decay0.0001、完整1865train/349val六类、fresh完整COCO且无resume。每epoch原drop_last实际310批/1860样本，不将其称为每epoch全部1865样本。实际721/736权重键匹配，15个类别头参数键初始化，类别数仍六。固定执行源码 4f11ed56a50bec1e2a02b9c8d59b51a0bd30d655。
