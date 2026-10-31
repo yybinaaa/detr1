@@ -729,6 +729,21 @@ entries:
         last: results/runs/rtdetr_vs_yolo26/KG4_s42/eval/last_metrics.json
         curve: results/runs/rtdetr_vs_yolo26/KG4_s42/metrics.jsonl
 
+  - id: KD2
+    title: VFL 权重 3 + 匹配分类代价 1 + 去噪查询 200
+    category: 训练策略
+    change: 同 V3K（VFL 权重 3、匹配分类代价 1），去噪查询预算 num_denoising 100 改为 200；20 轮早停
+    retrain: true
+    issue: 87
+    date: 2026-10-31
+    report: results/handoff/issue-87.md
+    note: 第 87 轮最好，第 107 轮早停；比 V3K（50.63）低 0.78，两个单独有效的改动没有叠加，与 V3D（V3 加去噪查询 200，比 V3 低 0.16）一致，去噪查询加倍在 VFL 3 上没有用；overlap +3.6，其余五类合计 −0.47（气孔 −0.54、slag −0.77、spatter −1.33、weld −0.90）；避开 CPU 14/15 后 107 轮评分零崩溃
+    runs:
+      42:
+        best: results/runs/rtdetr_vs_yolo26/KD2_s42/eval/best_metrics.json
+        last: results/runs/rtdetr_vs_yolo26/KD2_s42/eval/last_metrics.json
+        curve: results/runs/rtdetr_vs_yolo26/KD2_s42/metrics.jsonl
+
 # 还没跑、讨论过的候选方向（跑完后移到 entries）
 planned:
   - title: D-FINE-X（约 62M 参数）
