@@ -4,7 +4,8 @@ The training loop itself is the existing benchmarks/weld_only/train.py. This mod
 the parts the design document changes:
   * A6  official augmentation: RandomZoomOut + RandomIoUCrop(p=0.8) before the A1 pipeline;
   * B2  letterbox: keep aspect ratio, pad to 1280x1280, and undo the padding in post-processing;
-  * per-run model config, COCO weights and the unified evaluator.
+  * per-run model config, COCO weights and the unified evaluator;
+  * distillation entries: a frozen teacher's losses added to the training step (distill.py).
 """
 import hashlib
 import json
@@ -42,6 +43,8 @@ def build_with_extra_losses(name):
 
 
 weld_train.build = build_with_extra_losses
+_base_forward = weld_train.forward
+_base_loss_for = weld_train.loss_for
 SCORE_THRESHOLD = 0.001
 MAX_DETECTIONS = 300
 PAD_VALUE = 114
@@ -316,6 +319,14 @@ def configure(exp, cfg_dir, resume_config=None):
     weld_train.WeldDataset = ComparisonDataset
     weld_train.evaluate = evaluate
     weld_train.load_coco_weights = load_coco_weights_from(common.resolve(exp['weights']), exp.get('init_remap'))
+    # Distillation entries (DF18, DQ18, ...) add teacher losses to the training step; evaluation and every
+    # other experiment use the trainer's own forward and loss.
+    weld_train.forward, weld_train.loss_for = _base_forward, _base_loss_for
+    if exp.get('distill'):
+        import distill
+        distiller = distill.Distiller(exp['distill'])
+        weld_train.forward = distiller.wrap_forward(_base_forward)
+        weld_train.loss_for = distiller.wrap_loss(_base_loss_for)
     # Loading a scheduler checkpoint normally overwrites the newly requested milestone.
     # Only the entry point's validated, explicit future schedule extension may replace it.
     def preflight_output(out, resume, model_name, classes):

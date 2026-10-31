@@ -65,6 +65,16 @@ bash rtdetr_vs_yolo26/run.sh checks
 | KL3 | 同 V3K，GIoU 损失权重 2 改为 3（`configs/rtdetr_native_vfl3_cls1_lgiou3.yml`），20 轮早停 | VFL 权重加到 3 后框损失在总损失里的占比下降，把 GIoU 部分补回一些 |
 | KQ2 | 同 V3K，解码器查询数 300 改为 200（`configs/rtdetr_native_vfl3_cls1_q200.yml`），20 轮早停 | Q5（A6 上 500 个查询）气孔 −1.87、其余五类合计 −1.20，看反方向 |
 
+**蒸馏到 RT-DETR-R18（轻量化部署）**：学生是 R18（20 M 参数，PyTorch 前向约为 R50 的 38%），先用 A6 的配方（官方增强、20 轮早停）跑学生基线 R18A，蒸馏实验再在 R18A 上加一个冻结的 R50 老师（`distill.py`），结论与 R18A 比。老师权重是服务器上老师 seed 42 的 `best.pth`，训练前校验 SHA256；老师只在训练时用，评估、EMA 和保存的权重里只有学生。
+
+| 编号 | 相对 R18A 的改动 | 针对的问题 |
+|---|---|---|
+| R18A | 学生基线：同 A2（R18，COCO 预训练），增强改为 A6 的官方增强，20 轮早停 | A2 只有颜色扰动和翻转，seed 42 best 46.21，比 A6 低 3.5 |
+| DF18 | A6 老师的编码器特征蒸馏：三层 256 通道特征逐通道做空间 softmax 的 KL（CWD，tau 1，权重 5） | 学生的特征图与老师同尺寸、同通道数，直接对齐 |
+| DQ18 | A6 老师的查询蒸馏：学生在老师选出的 300 个编码器位置、以老师的初始框再解码一次，各层分数对齐老师最后一层（sigmoid KL），框对齐老师（5 L1 + 2 GIoU，按老师最高分加权）；编码器头在同样位置对齐老师的编码器头（KD-DETR 的一致蒸馏点） | 匈牙利匹配下学生和老师的输出没有一一对应，用同一组查询位置让它们对应上 |
+| DFQ18 | DF18 与 DQ18 两种蒸馏同时加 | 看是否叠加 |
+| DFQ18K | 同 DFQ18，老师换成 V3K（seed 42 best 50.63） | 看更强的老师能否带来更好的学生 |
+
 ```bash
 bash rtdetr_vs_yolo26/run.sh train C1 --seed 42        # 训练、评估、归档命令与 A6 相同
 bash rtdetr_vs_yolo26/run.sh evaluate C1 --seed 42 --weights best
