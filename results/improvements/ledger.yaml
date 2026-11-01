@@ -774,6 +774,21 @@ entries:
         last: results/runs/rtdetr_vs_yolo26/KQ2_s42/eval/last_metrics.json
         curve: results/runs/rtdetr_vs_yolo26/KQ2_s42/metrics.jsonl
 
+  - id: R18A
+    title: RT-DETR-R18 + 官方增强（蒸馏的学生基线）
+    category: 学生基线
+    change: 骨干从 R50 换成 R18（COCO 预训练 rtdetr_r18vd_dec3_6x），其余同 A6；20 轮早停
+    retrain: true
+    issue: 89
+    date: 2026-11-01
+    report: results/handoff/issue-89.md
+    note: 跑满 120 轮没有早停，降学习率前最好 49.61（第 95 轮），best 在降学习率后的第 110 轮，last 49.51；同骨干、只有颜色扰动和翻转的 A2 是 46.21，官方增强让 R18 涨了 3.43；与 A6 总分只差 0.07，但这是 overlap +3.39 撑起来的，其余五类合计 −3.83（气孔 −1.78、spatter −1.31、weld −1.49，slag +0.14、undercut +0.60），气孔、spatter 的 AP50 分别低 5.4、6.5，R50 老师的优势在小缺陷的检出；它是 KDG18、DQ18、VD18 三个蒸馏学生的对照，那三个看的是与 R18A 的差和气孔、spatter 能不能补回来
+    runs:
+      42:
+        best: results/runs/rtdetr_vs_yolo26/R18A_s42/eval/best_metrics.json
+        last: results/runs/rtdetr_vs_yolo26/R18A_s42/eval/last_metrics.json
+        curve: results/runs/rtdetr_vs_yolo26/R18A_s42/metrics.jsonl
+
 # 还没跑、讨论过的候选方向（跑完后移到 entries）
 planned:
   - title: D-FINE-X（约 62M 参数）
