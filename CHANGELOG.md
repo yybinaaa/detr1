@@ -6,6 +6,9 @@
 
 ## [Unreleased]
 
+- 2026-11-02：如实封存VDA6因官方DINO源码下载RC16而按#89例外跳过，保留原RC/日志/null指标与未启动native事实；未创建complete run或catalog项，原81条bytes不变。逐本项证据/差异检查通过，后续DQ18与整项交付待续。
+
+
 - 2026-11-02：如实封存VD18因官方DINO源码下载RC16而按#89例外跳过，保留原RC/日志/null指标与未启动native事实；未创建complete run或catalog项，原81条bytes不变。逐本项证据/差异检查通过，后续DQ18与整项交付待续。
 
 
