@@ -1,155 +1,72 @@
-<!-- issue87_KQ2_phase_result -->
-# Issue87：KQ2 阶段结果（五款原生已完成，最终保护/CPU诊断/整项交付尚待）
+# Issue87：五项实验及七组气孔诊断回报
 
-KQ2 以120轮上限和20轮早停在第 104 轮结束，first global best 为第 84 轮；实际训练跨过计划第100轮降LR节点；原调度及配方保持。seed42、1280 stretch、physical/effective batch6、grad1、weight_decay0.0001、完整1865train/349val六类、fresh完整COCO且无resume。每epoch原drop_last实际310批/1860样本，不将其称为每epoch全部1865样本。实际721/736权重键匹配，15个类别头参数键初始化，类别数仍六。固定执行源码 4f11ed56a50bec1e2a02b9c8d59b51a0bd30d655。
+实现审核通过后按既定配方执行；五项均正常早停，独立正式best/last及CPU validators全部RC0，五份record complete且errors/warnings空，catalog旧79条及duplicates保持。执行源码冻结 4f11ed56a50bec1e2a02b9c8d59b51a0bd30d655，结果发布克隆另记，不混用二者。五项全部fresh完整COCO721/736匹配、15类别头初始化，seed42、1280 stretch、物理/有效batch6、120轮上限/100降LR/20轮早停。冒烟显式2轮/lr_drop1/40train batches/20val，未作为正式指标或重新归档。科学解释和台账由Claude负责。
 
-本项基于V3K只将decoder num_queries从300改为200，postprocessor top queries仍300且learnt_init_query=false；matcher分类代价1/GIoU代价2、criterion GIoU权重2及VFL权重3/alpha0.75/gamma2、DN100及其余配方保持。未从V3K/KC5/KG4/KD2/KL3 best或smoke权重初始化。
+## 正式best/last（AP为%，同一349图验证集）
 
-|正式口径|epoch|AP50:95 (%)|AP50 (%)|AP75 (%)|
+|运行|口径|epoch|停止轮|AP50:95|AP50|AP75|overlap|porosity|slag|spatter|undercut|weld 合格焊缝|
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+|A6|best|59|120|49.713577|71.106349|47.155754|51.223310|14.779020|28.316434|13.350316|94.634433|95.977948|
+|A6|last|120|120|48.721040|70.436593|45.001460|46.609820|14.533662|26.589730|14.136022|95.093352|95.363655|
+|V3K|best|63|83|50.628773|70.255434|50.123241|57.543429|14.499378|28.766634|14.333537|94.250360|94.379299|
+|V3K|last|83|83|50.391038|70.109282|49.943102|56.557074|14.372845|28.289981|14.667203|94.392915|94.066212|
+|KC5|best|61|81|49.175040|67.308159|48.742258|52.547913|12.515664|28.140614|12.567866|94.693107|94.585072|
+|KC5|last|81|81|48.941148|67.277119|48.611993|52.607644|12.468371|28.051302|11.927286|94.954195|93.638092|
+|KG4|best|74|94|49.322599|68.528246|48.856753|54.318056|13.002840|26.963918|12.744136|94.885506|94.021139|
+|KG4|last|94|94|49.045556|68.463072|48.373533|53.939297|13.295762|27.069620|12.035861|94.521389|93.411405|
+|KD2|best|87|107|49.846977|69.949559|48.001727|54.858373|14.242168|27.550790|12.018296|95.329660|95.082574|
+|KD2|last|107|107|49.260513|69.143316|47.641359|54.718259|13.909727|26.895506|11.542124|95.120234|93.377230|
+|KL3|best|47|67|49.646343|70.224976|48.634465|55.431221|13.946034|28.291730|13.644314|93.449041|93.115718|
+|KL3|last|67|67|49.105159|69.457754|47.102106|53.480605|14.275478|28.288122|11.839346|93.150355|93.597048|
+|KQ2|best|84|104|50.144567|70.549559|49.999410|55.726573|14.916075|28.000771|13.612279|94.814772|93.796933|
+|KQ2|last|104|104|50.128700|70.960580|49.656620|54.578661|14.995640|27.885253|14.441025|94.970335|93.901286|
+
+训练曲线仅核连续轮次及首次全局best，不替代上表重载权重后的正式AP；这是用于选best的原验证集，不声称独立测试集。A6原120轮/无早停，V3K和五新项按各自原报告早停。
+
+## 消耗与评分重试
+
+|运行|best/停止轮|原报告训练秒|正式三命令秒|含smoke累计秒|allocated峰值MiB|reserved峰值MiB|报告整卡采样峰值MiB|新train/best/last失败事件|attempt2+日志数|
+|---|---|---:|---:|---:|---:|---:|---:|---|---:|
+|A6|59/120|15974.054736803984|未测/不适用|未测/不适用|16718.8837890625|17854.0|18866.0|历史基线未重跑|未测/不适用|
+|V3K|63/83|10691.751560649835|未测/不适用|未测/不适用|16718.8837890625|17854.0|18947.0|历史基线未重跑|未测/不适用|
+|KC5|61/81|10479.800603516167|10554.073202094994|10603.680672356859|16718.8837890625|17854.0|18950.0|0/0/0|0|
+|KG4|74/94|12154.394861328881|12228.847599200904|12277.936779970769|16718.8837890625|17854.0|18950.0|0/0/0|0|
+|KD2|87/107|13986.650144777028|14060.51403405075|14109.67592111067|17318.49267578125|18258.0|19354.0|0/0/0|0|
+|KL3|47/67|8645.083336855052|8719.388903214829|8766.511375369737|16718.8837890625|17854.0|19412.0|0/0/0|0|
+|KQ2|84/104|13288.769823184004|13361.00710173091|13410.141022165772|16551.30126953125|17716.0|18931.0|0/0/0|0|
+
+五新项各含smoke原生命令累计均<21600秒；CPU审计/诊断/guard/等待另计。失败事件、实际RC、最长连续失败、recovered及attempt2+日志数量分别见evidence各stage，不把日志文件数当失败次数。原COCO内部max_attempts3保持，未控制器独立重试；A6/V3K不重训重评。allocated/reserved与整卡采样不同口径，未测推理延迟/FPS/FLOPs，也不从训练耗时推断。
+
+|冒烟|真实RC|秒|allocated MiB|reserved MiB|
 |---|---:|---:|---:|---:|
-|best|84|50.144567|70.549559|49.999410|
-|last|104|50.128700|70.960580|49.656620|
+|KC5|0|49.607470261864364|16724.3046875|17748.0|
+|KG4|0|49.08918076986447|16724.3046875|17748.0|
+|KD2|0|49.161887059919536|17102.65673828125|18244.0|
+|KL3|0|47.12247215490788|16724.3046875|17748.0|
+|KQ2|0|49.133920434862375|16549.93115234375|17726.0|
 
-|类别|best AP50:95 (%)|last AP50:95 (%)|
-|---|---:|---:|
-|overlap|55.726573|54.578661|
-|porosity|14.916075|14.995640|
-|slag|28.000771|27.885253|
-|spatter|13.612279|14.441025|
-|undercut|94.814772|94.970335|
-|weld（合格焊缝）|93.796933|93.901286|
+## 气孔CPU诊断
 
-原train/best/last及各独立CPU validator均实际RC0；checkpoint/model/EMA/实际1280缓冲、1..104逐轮连续有限指标、firstbest/last/早停、349unique IDs/12finite COCO及六类宏均值通过。训练期AP不替代上表独立正式重载评估。
+仅一次原error-breakdown，输入A6/V3K/KC5/KG4/KD2/KL3/KQ2已验证正式best原预测，逐SHA/bytes/349uniqueIDs/finite与annotation指纹前后核验。每运行阈值为原工具在0.05..0.95选F1最佳，非统一阈值。六互斥分类tp/low_score/grouped/loc/cls/missed完整保留；下列四项分母均为全部气孔GT，grouped/cls没有强行并入，四项无需加到100%。尺寸按1280长边缩放约定，各bin召回为该bin tp/GT。
 
-正式train/best/last命令秒：13296.757272646995, 31.888892324874178, 32.36093675903976；原smoke 49.133920434862375 秒已计入累计 13410.141022165772 秒，小于21600秒。CPU审计/guard/归档/等待另计。run_report内部耗时、allocated峰值与各阶段整卡采样峰值分别见evidence JSON，不混同口径。
+|运行|实际阈值|气孔GT|检对%|低分%|框不准%|完全没框%|<8召回%|8–16召回%|16–32召回%|
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+|A6/s42|0.5|1636|48.655257|26.283619|11.491443|11.552567|32.391304|55.948553|50.847458|
+|V3K/s42|0.5|1636|45.721271|34.046455|7.090465|10.819071|26.956522|53.590568|50.847458|
+|KC5/s42|0.45|1636|36.124694|45.843521|5.012225|11.613692|18.913043|41.479100|48.305085|
+|KG4/s42|0.45|1636|39.731051|42.787286|5.256724|11.308068|22.391304|45.230439|50.847458|
+|KD2/s42|0.5|1636|46.699267|32.762836|9.474328|9.352078|31.956522|53.376206|48.728814|
+|KL3/s42|0.5|1636|44.498778|35.757946|7.151589|11.124694|26.956522|52.411576|47.457627|
+|KQ2/s42|0.5|1636|46.271394|31.295844|9.290954|11.246944|28.043478|54.448017|49.152542|
 
-原COCO内部max_attempts3保持；完整console失败事件/真实RC/最长连续失败/recovered与attempt2+日志文件数量分别见evidence，不把内部尝试当外层独立重跑。只修改本项进程CPU允许集0..13,16..31，排除同核14/15，GPU OMP/MKL4；原logger与全局CPU配置不改。无证据不确定CPU硬件因果。
+原件归档 `results/rtdetr_vs_yolo26_v3k_variants_errors_2026-11-01`，完整六分类计数、三个bin的tp/GT和输入身份见 `issue-87.evidence.json`。诊断为CPU、CUDA空/线程2，继承本队列CPU排除计划；未改变数据、权重或预测。
 
-归档 results/runs/rtdetr_vs_yolo26/KQ2_s42；inspect complete，errors/warnings空，catalog旧78条和duplicates不变新增一条为79。console仅head200/tail5000进入Git，完整原件、权重/原预测保留服务器，后两者不称已下载或提交。科学解释与台账由Claude维护。KC5/KG4/KD2/KL3既有阶段已完成交付且保持原件；本项原生训练/正式best-last已通过。五款native均已完成，但本款正常push/官方原父图treeblob/本地原件/同一issue回报/四receipt强ACK、随后原全native保护及最终CPU v3k_variants_errors与整项交付仍待。
+## 亲和性和内核事实
 
+CPU型号、microcode、CPU14 thread_siblings_list、实际允许集合与taskset输出原件在evidence affinity_plan；使用CPUS=0,1,2,3,4,5,6,7,8,9,10,11,12,13,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31，排除14/15，CPU协议及观测后代继承通过。只读journalctl自队列原开始时间 2026-10-31 02:40:38 UTC 起一次，实际RC见kernel_observation原receipt；segfault CPU counts={}，machine-check匹配行数=0。权限不可用时计数null并保留原错误，不称无错误。跨时间/任务内核记录不能当本模型硬件因果或统计显著性证明。
 
-## 既往阶段记录（旧待办以本节为准）
+## 执行与交付边界
 
-<!-- issue87_KL3_phase_result -->
-# Issue87：KL3 阶段结果（KC5/KG4/KD2保持已完成，其余一项尚待）
+五项原train/evaluate各best-last、已有168checks/模型配置/五smokes、五份inspect和catalog原回执保持，未重跑成功阶段。每项源码/配置/完整console/nativeRC/CPUproof/seal及官方阶段发布均留原身份；log在Git按head200/tail5000，完整console服务器与本地原件包保留。权重/rawpred保持server-only，不提交Git或声称下载。R所有Git命令禁止且原元数据bytes保护；C87冻结4f11，Git仅P正常范围提交/非force推送，未改remote/known_hosts/环境/数据/logger。
 
-KL3 以120轮上限和20轮早停在第 67 轮结束，first global best 为第 47 轮；实际未达到计划第100轮降LR节点。seed42、1280 stretch、physical/effective batch6、grad1、weight_decay0.0001、完整1865train/349val六类、fresh完整COCO且无resume。每epoch原drop_last实际310批/1860样本，不将其称为每epoch全部1865样本。实际721/736权重键匹配，15个类别头参数键初始化，类别数仍六。固定执行源码 4f11ed56a50bec1e2a02b9c8d59b51a0bd30d655。
-
-本项基于V3K只将criterion loss GIoU权重改为3；matcher分类代价1/GIoU代价2、criterion VFL权重3/alpha0.75/gamma2、DN100、decoder/postprocessor queries300及其余配方保持。未从V3K/KC5/KG4/KD2 best或smoke权重初始化。
-
-|正式口径|epoch|AP50:95 (%)|AP50 (%)|AP75 (%)|
-|---|---:|---:|---:|---:|
-|best|47|49.646343|70.224976|48.634465|
-|last|67|49.105159|69.457754|47.102106|
-
-|类别|best AP50:95 (%)|last AP50:95 (%)|
-|---|---:|---:|
-|overlap|55.431221|53.480605|
-|porosity|13.946034|14.275478|
-|slag|28.291730|28.288122|
-|spatter|13.644314|11.839346|
-|undercut|93.449041|93.150355|
-|weld（合格焊缝）|93.115718|93.597048|
-
-原train/best/last及各独立CPU validator均实际RC0；checkpoint/model/EMA/实际1280缓冲、1..67逐轮连续有限指标、firstbest/last/早停、349unique IDs/12finite COCO及六类宏均值通过。训练期AP不替代上表独立正式重载评估。
-
-正式train/best/last命令秒：8653.110011555022, 33.37849367293529, 32.90039798687212；原smoke 47.12247215490788 秒已计入累计 8766.511375369737 秒，小于21600秒。CPU审计/guard/归档/等待另计。run_report内部耗时、allocated峰值与各阶段整卡采样峰值分别见evidence JSON，不混同口径。
-
-原COCO内部max_attempts3保持；完整console失败事件/真实RC/最长连续失败/recovered与attempt2+日志文件数量分别见evidence，不把内部尝试当外层独立重跑。只修改本项进程CPU允许集0..13,16..31，排除同核14/15，GPU OMP/MKL4；原logger与全局CPU配置不改。无证据不确定CPU硬件因果。
-
-归档 results/runs/rtdetr_vs_yolo26/KL3_s42；inspect complete，errors/warnings空，catalog旧77条和duplicates不变新增一条为78。console仅head200/tail5000进入Git，完整原件、权重/原预测保留服务器，后两者不称已下载或提交。科学解释与台账由Claude维护。KC5/KG4/KD2既有阶段已完成并保持原件；其余KQ2仅smoke已通过，尚未正式训练；最终CPU v3k_variants_errors与整个issue交付仍待。每款须正常push、官方原父图/tree/blob、本地原件及同一issue回报的四receipt强ACK后才下一款。
-
-
-## 既往阶段记录（旧待办以本节为准）
-
-<!-- issue87_KD2_phase_result -->
-# Issue87：KD2 阶段结果（KC5/KG4保持已完成，其余两项尚待）
-
-KD2 以120轮上限和20轮早停在第 107 轮结束，first global best 为第 87 轮；训练实际达到107轮，计划降LR节点为100轮。seed42、1280 stretch、physical/effective batch6、grad1、weight_decay0.0001、完整1865train/349val六类、fresh完整COCO且无resume。每epoch原drop_last实际310批/1860样本，不将其称为每epoch全部1865样本。实际721/736权重键匹配，15个类别头参数键初始化，类别数仍六。固定执行源码 4f11ed56a50bec1e2a02b9c8d59b51a0bd30d655。
-
-本项基于V3K只将DN去噪查询改为200；matcher分类代价1/GIoU代价2、criterion VFL权重3/alpha0.75/gamma2及loss GIoU2、decoder/postprocessor queries300及其余配方保持。未从V3K/KC5/KG4 best或smoke权重初始化。
-
-|正式口径|epoch|AP50:95 (%)|AP50 (%)|AP75 (%)|
-|---|---:|---:|---:|---:|
-|best|87|49.846977|69.949559|48.001727|
-|last|107|49.260513|69.143316|47.641359|
-
-|类别|best AP50:95 (%)|last AP50:95 (%)|
-|---|---:|---:|
-|overlap|54.858373|54.718259|
-|porosity|14.242168|13.909727|
-|slag|27.550790|26.895506|
-|spatter|12.018296|11.542124|
-|undercut|95.329660|95.120234|
-|weld（合格焊缝）|95.082574|93.377230|
-
-原train/best/last及各独立CPU validator均实际RC0；checkpoint/model/EMA/实际1280缓冲、1..107逐轮连续有限指标、firstbest/last/早停、349unique IDs/12finite COCO及六类宏均值通过。训练期AP不替代上表独立正式重载评估。
-
-正式train/best/last命令秒：13994.271829736885, 32.86202451703139, 33.380179796833545；原smoke 49.161887059919536 秒已计入累计 14109.67592111067 秒，小于21600秒。CPU审计/guard/归档/等待另计。run_report内部耗时、allocated峰值与各阶段整卡采样峰值分别见evidence JSON，不混同口径。
-
-原COCO内部max_attempts3保持；完整console失败事件/真实RC/最长连续失败/recovered与attempt2+日志文件数量分别见evidence，不把内部尝试当外层独立重跑。只修改本项进程CPU允许集0..13,16..31，排除同核14/15，GPU OMP/MKL4；原logger与全局CPU配置不改。无证据不确定CPU硬件因果。
-
-归档 results/runs/rtdetr_vs_yolo26/KD2_s42；inspect complete，errors/warnings空，catalog旧76条和duplicates不变新增一条为77。console仅head200/tail5000进入Git，完整原件、权重/原预测保留服务器，后两者不称已下载或提交。科学解释与台账由Claude维护。KC5/KG4既有阶段已完成并保持原件；其余KL3/KQ2仅smoke已通过，尚未正式训练；最终CPU v3k_variants_errors与整个issue交付仍待。每款须正常push、官方原父图/tree/blob、本地原件及同一issue回报的四receipt强ACK后才下一款。
-
-
-## 既往阶段记录（旧待办以本节为准）
-
-<!-- issue87_KG4_phase_result -->
-# Issue87：KG4 阶段结果（KC5保持已完成，其余三项尚待）
-
-KG4 以120轮上限和20轮早停在第 94 轮结束，first global best 为第 74 轮；实际未到第100轮降LR节点。seed42、1280 stretch、physical/effective batch6、grad1、weight_decay0.0001、完整1865train/349val六类、fresh完整COCO且无resume。每epoch原drop_last实际310批/1860样本，不将其称为每epoch全部1865样本。实际721/736权重键匹配，15个类别头参数键初始化，类别数仍六。固定执行源码 4f11ed56a50bec1e2a02b9c8d59b51a0bd30d655。
-
-本项基于V3K只将Hungarian matcher GIoU代价改为4；matcher分类代价1、criterion VFL权重3/alpha0.75/gamma2、DN100、decoder/postprocessor queries300及其余配方保持。未从V3K best或smoke权重初始化。
-
-|正式口径|epoch|AP50:95 (%)|AP50 (%)|AP75 (%)|
-|---|---:|---:|---:|---:|
-|best|74|49.322599|68.528246|48.856753|
-|last|94|49.045556|68.463072|48.373533|
-
-|类别|best AP50:95 (%)|last AP50:95 (%)|
-|---|---:|---:|
-|overlap|54.318056|53.939297|
-|porosity|13.002840|13.295762|
-|slag|26.963918|27.069620|
-|spatter|12.744136|12.035861|
-|undercut|94.885506|94.521389|
-|weld（合格焊缝）|94.021139|93.411405|
-
-原train/best/last及各独立CPU validator均实际RC0；checkpoint/model/EMA/实际1280缓冲、1..94逐轮连续有限指标、firstbest/last/早停、349unique IDs/12finite COCO及六类宏均值通过。训练期AP不替代上表独立正式重载评估。
-
-正式train/best/last命令秒：12162.134914577007, 33.336646558949724, 33.37603806494735；原smoke 49.08918076986447 秒已计入累计 12277.936779970769 秒，小于21600秒。CPU审计/guard/归档/等待另计。run_report内部耗时、allocated峰值与各阶段整卡采样峰值分别见evidence JSON，不混同口径。
-
-原COCO内部max_attempts3保持；完整console失败事件/真实RC/最长连续失败/recovered与attempt2+日志文件数量分别见evidence，不把内部尝试当外层独立重跑。只修改本项进程CPU允许集0..13,16..31，排除同核14/15，GPU OMP/MKL4；原logger与全局CPU配置不改。无证据不确定CPU硬件因果。
-
-归档 results/runs/rtdetr_vs_yolo26/KG4_s42；inspect complete，errors/warnings空，catalog旧75条和duplicates不变新增一条为76。console仅head200/tail5000进入Git，完整原件、权重/原预测保留服务器，后两者不称已下载或提交。科学解释与台账由Claude维护。KC5既有阶段已完成并保持原件；其余KD2/KL3/KQ2仅smoke已通过，尚未正式训练；最终CPU v3k_variants_errors与整个issue交付仍待。每款须正常push、官方原父图/tree/blob、本地原件及同一issue回报的四receipt强ACK后才下一款。
-
-
-## 既往阶段记录（旧待办以本节为准）
-
-# Issue87：KC5 阶段结果（其余四项尚待）
-
-KC5 以120轮上限和20轮早停在第 81 轮结束，first global best 为第 61 轮；实际未到第100轮降LR节点。seed42、1280 stretch、physical/effective batch6、grad1、weight_decay0.0001、完整1865train/349val六类、fresh完整COCO且无resume。每epoch原drop_last实际310批/1860样本，不将其称为每epoch全部1865样本。实际721/736权重键匹配，15个类别头参数键初始化，类别数仍六。固定执行源码 4f11ed56a50bec1e2a02b9c8d59b51a0bd30d655。
-
-本项基于V3K只将Hungarian matcher cost_class从1改为0.5；criterion VFL权重3/alpha0.75/gamma2、DN100、decoder/postprocessor queries300及其余配方保持。未从V3K best或smoke权重初始化。
-
-|正式口径|epoch|AP50:95 (%)|AP50 (%)|AP75 (%)|
-|---|---:|---:|---:|---:|
-|best|61|49.175040|67.308159|48.742258|
-|last|81|48.941148|67.277119|48.611993|
-
-|类别|best AP50:95 (%)|last AP50:95 (%)|
-|---|---:|---:|
-|overlap|52.547913|52.607644|
-|porosity|12.515664|12.468371|
-|slag|28.140614|28.051302|
-|spatter|12.567866|11.927286|
-|undercut|94.693107|94.954195|
-|weld（合格焊缝）|94.585072|93.638092|
-
-原train/best/last及各独立CPU validator均实际RC0；checkpoint/model/EMA/实际1280缓冲、1..81逐轮连续有限指标、firstbest/last/早停、349unique IDs/12finite COCO及六类宏均值通过。训练期AP不替代上表独立正式重载评估。
-
-正式train/best/last命令秒：10487.79002568894, 33.35909861396067, 32.92407779209316；原smoke 49.607470261864364 秒已计入累计 10603.680672356859 秒，小于21600秒。CPU审计/guard/归档/等待另计。run_report内部耗时、allocated峰值与各阶段整卡采样峰值分别见evidence JSON，不混同口径。
-
-原COCO内部max_attempts3保持；完整console失败事件/真实RC/最长连续失败/recovered与attempt2+日志文件数量分别见evidence，不把内部尝试当外层独立重跑。只修改本项进程CPU允许集0..13,16..31，排除同核14/15，GPU OMP/MKL4；原logger与全局CPU配置不改。无证据不确定CPU硬件因果。
-
-归档 results/runs/rtdetr_vs_yolo26/KC5_s42；inspect complete，errors/warnings空，catalog旧74条和duplicates不变新增一条为75。console仅head200/tail5000进入Git，完整原件、权重/原预测保留服务器，后两者不称已下载或提交。科学解释与台账由Claude维护。其余KG4/KD2/KL3/KQ2仅smoke已通过，尚未正式训练；最终CPU v3k_variants_errors与整个issue交付仍待。每款须正常push、官方原父图/tree/blob、本地原件及同一issue回报的四receipt强ACK后才下一款。
+本提交完成诊断归档和最终事实回报，最终正常push/官方父链-tree-blob、本地完整原件强绑定、原core最后guard/delivered/实际退出十锁和独立closure须后续真实验收，尚不称整项交付完成；全部适用交付后才处理下一个合理新issue。此前各阶段回报保留在历史版本和原issue评论。
