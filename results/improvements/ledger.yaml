@@ -789,6 +789,21 @@ entries:
         last: results/runs/rtdetr_vs_yolo26/R18A_s42/eval/last_metrics.json
         curve: results/runs/rtdetr_vs_yolo26/R18A_s42/metrics.jsonl
 
+  - id: KDG18
+    title: R18 学生 + A6 老师的查询蒸馏（KD-DETR，专用点加通用点）
+    category: 蒸馏
+    change: 同 R18A，加冻结的 A6（seed 42 best）做老师：学生在老师 top-300 编码器位置（专用点）和每步随机抽的 300 个位置（通用点）上再解码一次，分数逐类 KL 加框 5 L1 + 2 GIoU，每个点按老师最高分加权，解码器和编码器头都蒸馏，权重 1；推理结构与 R18 相同；20 轮早停
+    retrain: true
+    issue: 89
+    date: 2026-11-01
+    report: results/handoff/issue-89.md
+    note: 第 116 轮最好，跑满 120 轮没有早停，last 50.92 与 best 几乎一样；R18 学生超过了 R50 老师 A6（49.71），也超过之前单种子最好的 V3K（50.63）；与学生基线 R18A（49.64）比 +1.33，六类全涨：spatter +3.57（AP50 +8.3）、overlap +1.67、slag +1.21、undercut +0.75、weld +0.42、气孔 +0.37；与 A6 比，除 overlap 外五类合计 +2.49（spatter +2.26、slag +1.35、undercut +1.35），气孔 −1.41、weld −1.07 仍低于老师；收敛明显加快，第 10 轮 40.7（R18A 34.2），第 30 轮 48.2（R18A 45.1）；训练时间是 R18A 的 1.76 倍（14154 秒对 8051 秒），显存峰值 10.6 GB 对 7.3 GB
+    runs:
+      42:
+        best: results/runs/rtdetr_vs_yolo26/KDG18_s42/eval/best_metrics.json
+        last: results/runs/rtdetr_vs_yolo26/KDG18_s42/eval/last_metrics.json
+        curve: results/runs/rtdetr_vs_yolo26/KDG18_s42/metrics.jsonl
+
 # 还没跑、讨论过的候选方向（跑完后移到 entries）
 planned:
   - title: D-FINE-X（约 62M 参数）
