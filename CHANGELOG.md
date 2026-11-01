@@ -6,6 +6,10 @@
 
 ## [Unreleased]
 
+### 新增
+
+- 2026-11-02：蒸馏跟进实验 KDG50 和 KDGK18（`rtdetr_vs_yolo26/experiments.yaml`）。KDG18 的 R18 学生超过了 A6 老师，KDG50 把学生换回 R50、其余同 KDG18，看蒸馏能否直接抬高 A6；KDGK18 把老师换成 V3K，看学生跟老师强弱的关系。只新增条目，已有实验不变。
+
 - 2026-11-02：如实封存VDA6因官方DINO源码下载RC16而按#89例外跳过，保留原RC/日志/null指标与未启动native事实；未创建complete run或catalog项，原81条bytes不变。逐本项证据/差异检查通过，后续DQ18与整项交付待续。
 
 

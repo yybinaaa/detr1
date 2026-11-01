@@ -19,7 +19,7 @@ sys.path.insert(0, str(HERE))
 import common  # noqa: E402
 
 DESCRIPTIVE = {'id', 'title', 'role', 'base', 'change'}
-DETECTOR_STUDENTS = ['DF18', 'DQ18', 'DFQ18', 'DFQ18K', 'KDG18']
+DETECTOR_STUDENTS = ['DF18', 'DQ18', 'DFQ18', 'DFQ18K', 'KDG18', 'KDGK18']
 STUDENTS = DETECTOR_STUDENTS + ['VD18']
 DINOV2_COMMIT = '7764ea0f912e53c92e82eb78a2a1631e92725fc8'
 
@@ -64,8 +64,8 @@ class DefinitionTests(unittest.TestCase):
                    common.experiment(e)['distill']['teacher'], common.experiment(e)['distill'].get('general_points', 0))
                for e in DETECTOR_STUDENTS}
         self.assertEqual(got, {'DF18': (5, 0, 'A6', 0), 'DQ18': (0, 1, 'A6', 0), 'DFQ18': (5, 1, 'A6', 0),
-                               'DFQ18K': (5, 1, 'V3K', 0), 'KDG18': (0, 1, 'A6', 300)})
-        for exp_id in DETECTOR_STUDENTS:
+                               'DFQ18K': (5, 1, 'V3K', 0), 'KDG18': (0, 1, 'A6', 300), 'KDGK18': (0, 1, 'V3K', 300)})
+        for exp_id in DETECTOR_STUDENTS + ['KDG50']:
             d = common.experiment(exp_id)['distill']
             teacher = common.experiment(d['teacher'])
             self.assertEqual(d['teacher_native_config'], teacher['native_config'])
@@ -90,6 +90,22 @@ class DefinitionTests(unittest.TestCase):
         self.assertEqual(kdg18['distill'], {**dq18['distill'], 'general_points': 300})
         self.assertEqual({k: v for k, v in kdg18.items() if k not in DESCRIPTIVE | {'distill'}},
                          {k: v for k, v in dq18.items() if k not in DESCRIPTIVE | {'distill'}})
+
+    def test_kdg18_follow_ups_change_one_thing_each(self):
+        a6, kdg18 = common.experiment('A6'), common.experiment('KDG18')
+        kdg50, kdgk18 = common.experiment('KDG50'), common.experiment('KDGK18')
+        # KDG50: A6 itself as the student, with KDG18's teacher and distillation unchanged
+        self.assertEqual(kdg50['base'], 'A6')
+        self.assertEqual(kdg50['distill'], kdg18['distill'])
+        self.assertEqual({k: v for k, v in kdg50.items() if k not in DESCRIPTIVE | {'distill', 'early_stop_patience'}},
+                         {k: v for k, v in a6.items() if k not in DESCRIPTIVE})
+        self.assertEqual(kdg50['early_stop_patience'], 20)
+        # KDGK18: KDG18 with the V3K teacher DFQ18K already pinned
+        teacher = {k: common.experiment('DFQ18K')['distill'][k]
+                   for k in ('teacher', 'teacher_native_config', 'teacher_weights', 'teacher_weights_sha256')}
+        self.assertEqual(kdgk18['distill'], {**kdg18['distill'], **teacher})
+        self.assertEqual({k: v for k, v in kdgk18.items() if k not in DESCRIPTIVE | {'distill'}},
+                         {k: v for k, v in kdg18.items() if k not in DESCRIPTIVE | {'distill'}})
 
     def test_vfm_entries(self):
         a6, vda6, vd18 = common.experiment('A6'), common.experiment('VDA6'), common.experiment('VD18')
