@@ -8,6 +8,11 @@
 
 ### 实验结果
 
+- 2026-11-02：KDG18 seed42完整120轮、best116/last120独立正式评估与CPU核验通过，机械归档/inspect complete/catalog旧记录保持新增一项。记录实际R18 COCO455/464、native累计含smoke、显存和冻结评分器默认8次内部门槛；DQ18正式阶段和最终诊断交付待续，VD18/VDA6按官方源码下载失败例外跳过，科学解释留Claude。
+
+
+### 实验结果
+
 - 2026-11-02：R18A seed42完整120轮、best110/last120独立正式评估与CPU核验通过，机械归档/inspect complete/catalog旧记录保持新增一项。记录实际R18 COCO455/464、native累计含smoke、显存和冻结评分器默认8次内部门槛；KDG18/DQ18正式阶段和最终诊断交付待续，VD18/VDA6按官方源码下载失败例外跳过，科学解释留Claude。
 
 
