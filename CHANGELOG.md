@@ -6,6 +6,9 @@
 
 ## [Unreleased]
 
+- 2026-11-02：如实封存VD18因官方DINO源码下载RC16而按#89例外跳过，保留原RC/日志/null指标与未启动native事实；未创建complete run或catalog项，原81条bytes不变。逐本项证据/差异检查通过，后续DQ18与整项交付待续。
+
+
 ### 实验结果
 
 - 2026-11-02：KDG18 seed42完整120轮、best116/last120独立正式评估与CPU核验通过，机械归档/inspect complete/catalog旧记录保持新增一项。记录实际R18 COCO455/464、native累计含smoke、显存和冻结评分器默认8次内部门槛；DQ18正式阶段和最终诊断交付待续，VD18/VDA6按官方源码下载失败例外跳过，科学解释留Claude。

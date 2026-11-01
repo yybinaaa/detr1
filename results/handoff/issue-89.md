@@ -1,3 +1,12 @@
+<!-- issue89_VD18_skip_result -->
+# Issue89：VD18 按原例外跳过
+
+官方DINOv2源码唯一外层下载命令实际RC16/90.49953274894506秒，原日志 curl: (16) Error in the HTTP2 framing layer。没有源码包、源码提取、DINO权重下载或VFM forward；不把原curl参数--retry3当实际三次尝试。本项未运行smoke/train/best/last，native累计0秒，正式best/last AP、DINO源码和权重身份均null，原因保留在本项skip JSON及原下载receipt/log。遵循#89原下载失败例外，不换源、不额外独立重试、不改batch。未来#92的新获取授权仅用于#92。
+
+本项状态skipped；没有训练输出可inspect，不创建complete run或catalog记录，catalog81条原bytes保持。原R18A/KDG18成功阶段不重跑；DQ18正式训练和最终CPU诊断/比较/全交付仍待原控制器继续。源码 0aea250a1d8f1f22b51caebaeac16b427d6a6aa2 冻结，科学解释留Claude。不称五组实验成功。
+
+## 既往阶段（以最新事实覆盖旧待办）
+
 <!-- issue89_KDG18_phase_result -->
 # Issue89：KDG18 阶段结果（其余适用阶段尚待）
 
