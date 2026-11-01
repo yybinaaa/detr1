@@ -21,8 +21,13 @@ RT-DETR-R50 (A6 or V3K, seed 42 best EMA) distilled into an RT-DETR-R18 student.
   Every student decoder layer is pulled towards the teacher's final-layer scores (Bernoulli KL of the
   sigmoid scores, all six classes) and boxes (5 L1 + 2 GIoU), each point weighted by the teacher's top
   score (the paper's foreground rebalance weight); the student's encoder head at the same positions is
-  pulled towards the teacher's encoder head the same way. The sums run over all points and are divided
-  by the summed weight, which plays the role of the number of boxes in the detection losses.
+  pulled towards the teacher's encoder head the same way, weighted by the teacher's encoder-head top
+  score. The sums run over all points and are divided by the summed weight, which plays the role of the
+  number of boxes in the detection losses. This adapts the paper to RT-DETR and is not its exact
+  formulas or settings: the score term is our choice of a per-class Bernoulli KL on RT-DETR's sigmoid
+  scores; the specific points are the teacher's own top-k encoder positions with its initial boxes; the
+  normalisation is ours; and the encoder-head term has no counterpart in the paper's DAB/Deformable-DETR
+  setting.
 
 Vision foundation model (`vfm`; VD18, VDA6): the Deep Semantic Injector of RT-DETRv4 (Liao et al.,
 2025). A training-only linear projector (`encoder.dsi_projector`, 256 -> 768, attached to the model when
@@ -295,12 +300,14 @@ def paired_giou(a, b):
 
 def query_losses(s_logits, s_boxes, t_logits, t_boxes, valid):
     """Score and box distillation for stacked student layers [L, B, Q, *] against one teacher output
-    [B, Q, *]; queries with valid False (teacher box at an invalid anchor) are ignored."""
+    [B, Q, *]. Both terms weight every point by the teacher's top score (KD-DETR's foreground rebalance,
+    so random background points count little) and are divided by the summed weight, at least 1; queries
+    with valid False (teacher box at an invalid anchor) get weight 0."""
     t_prob = torch.sigmoid(t_logits.float())
     weight = t_prob.max(-1).values * valid
     norm = weight.sum().clamp(min=1.0)
     s_logits, s_boxes, t_boxes = s_logits.float(), s_boxes.float(), t_boxes.float()
-    cls = (sigmoid_kl(s_logits, t_prob.expand_as(s_logits)).sum(-1) * valid).sum() / norm
+    cls = (weight * sigmoid_kl(s_logits, t_prob.expand_as(s_logits)).sum(-1)).sum() / norm
     l1 = (s_boxes - t_boxes).abs().sum(-1)
     giou = 1 - paired_giou(s_boxes, t_boxes.expand_as(s_boxes))
     box = (weight * (BOX_L1_WEIGHT * l1 + BOX_GIOU_WEIGHT * giou)).sum() / norm

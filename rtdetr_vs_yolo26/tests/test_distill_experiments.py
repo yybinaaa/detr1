@@ -223,6 +223,51 @@ class LossTests(unittest.TestCase):
         cls0, box0 = self.kd.query_losses(t_logits[None], s_boxes, t_logits, t_boxes, torch.zeros(2, 7))
         self.assertEqual((float(cls0), float(box0)), (0.0, 0.0))
 
+    def test_query_losses_weight_each_point_by_the_teachers_top_score(self):
+        """Issue #89 review: the score term once only divided by the summed weight. Two valid points with
+        teacher top scores 0.01 and 0.99 and an error on each must not count as two whole points, and an
+        error on the low-score point alone must count about 0.01 of it; the invalid third point never counts."""
+        torch = self.torch
+        top = torch.tensor([0.01, 0.99, 0.5], dtype=torch.float64)
+        t_logits = torch.full((1, 3, 6), -30.0)
+        t_logits[0, torch.arange(3), torch.tensor([1, 2, 3])] = torch.logit(top).float()
+        t_boxes = torch.tensor([[[0.3, 0.3, 0.2, 0.2], [0.6, 0.6, 0.2, 0.2], [0.5, 0.5, 0.3, 0.3]]])
+        valid = torch.tensor([[1.0, 1.0, 0.0]])
+        weight = torch.tensor([0.01, 0.99, 0.0], dtype=torch.float64)
+
+        def reference(s_logits, s_boxes):
+            """Float64 sum over layers and points of weight times per-point loss, over the summed weight."""
+            t, s = torch.sigmoid(t_logits.double()), torch.sigmoid(s_logits.double())
+            kl = (torch.xlogy(t, t) - torch.xlogy(t, s) + torch.xlogy(1 - t, 1 - t) - torch.xlogy(1 - t, 1 - s)).sum(-1)
+            giou = self.kd.paired_giou(s_boxes.double(), t_boxes.double().expand_as(s_boxes))
+            per_box = 5 * (s_boxes.double() - t_boxes.double()).abs().sum(-1) + 2 * (1 - giou)
+            norm = max(float(weight.sum()), 1.0)
+            return (float((weight * kl).sum() / norm), float((weight * per_box).sum() / norm),
+                    float((valid.double() * kl).sum() / norm))
+
+        # an error on every point, in two decoder layers; the invalid point's error is large
+        g = torch.Generator().manual_seed(5)
+        s_logits = t_logits[None].repeat(2, 1, 1, 1) + torch.randn(2, 1, 3, 6, generator=g)
+        s_logits[:, 0, 2] += 20
+        s_boxes = (t_boxes + 0.03)[None].repeat(2, 1, 1, 1)
+        s_boxes[:, 0, 2] = torch.tensor([0.9, 0.1, 0.05, 0.05])
+        cls, box = self.kd.query_losses(s_logits, s_boxes, t_logits, t_boxes, valid)
+        want_cls, want_box, unweighted_cls = reference(s_logits, s_boxes)
+        self.assertAlmostEqual(float(cls), want_cls, places=4)
+        self.assertAlmostEqual(float(box), want_box, places=4)
+        self.assertGreater(abs(unweighted_cls - want_cls), 0.1 * want_cls)  # the two readings really differ
+
+        # an error on the low-score point only: about 0.01 of that point's loss, not all of it
+        s_logits = t_logits[None].clone()
+        s_logits[0, 0, 0, 1] += 3.0
+        s_boxes = t_boxes[None].clone()
+        s_boxes[0, 0, 0] += 0.05
+        cls, box = self.kd.query_losses(s_logits, s_boxes, t_logits, t_boxes, valid)
+        want_cls, want_box, unweighted_cls = reference(s_logits, s_boxes)
+        self.assertAlmostEqual(float(cls), want_cls, places=5)
+        self.assertAlmostEqual(float(box), want_box, places=5)
+        self.assertAlmostEqual(float(cls), 0.01 * unweighted_cls, places=5)
+
 
 @unittest.skipUnless(rtdetr_available(), 'needs torch and rtdetr_pytorch')
 class SmallModelTests(unittest.TestCase):
@@ -411,6 +456,48 @@ class SmallModelTests(unittest.TestCase):
         self.assertEqual(tuple(mine['s_logits'].shape), (3, 2, 340, 6))
         self.assertEqual(tuple(mine['s_enc_boxes'].shape), (2, 340, 4))
         d.s.clear()
+
+    def test_query_distillation_weights_specific_and_general_points_in_both_heads(self):
+        """loss_kd_cls and loss_kd_box equal a float64 reference that weights every specific and general
+        point by the teacher's top score, in the decoder (teacher's final-layer scores) and in the encoder
+        head (teacher's encoder-head scores), with points at invalid anchors left out."""
+        torch = self.torch
+        model, _, d = self.student({**self.spec, 'general_points': 40})
+        forward, loss_for = self.wrapped(d)
+        images, targets = self.batch()
+        outputs, extra = forward('rtdetr', model, images, targets, None, True)
+        kd = outputs['kd']
+        kd['valid'][:, :5] = 0  # as if five of the teacher's specific points sat at invalid anchors
+        ref = {k: v.detach().double() for k, v in kd.items() if torch.is_tensor(v) and v.is_floating_point()}
+        losses = loss_for('rtdetr', self.criterion.train(), outputs, targets, extra)
+        import distill as d_mod
+
+        def reference(s_logits, s_boxes, t_logits, t_boxes, valid, weighted=True):
+            t, s = torch.sigmoid(t_logits), torch.sigmoid(s_logits)
+            kl = (torch.xlogy(t, t) - torch.xlogy(t, s) + torch.xlogy(1 - t, 1 - t) - torch.xlogy(1 - t, 1 - s)).sum(-1)
+            weight = t.max(-1).values * valid
+            norm = weight.sum().clamp(min=1.0)
+            per_box = 5 * (s_boxes - t_boxes).abs().sum(-1) + 2 * (1 - d_mod.paired_giou(s_boxes, t_boxes.expand_as(s_boxes)))
+            return (((weight if weighted else valid) * kl).sum() / norm, (weight * per_box).sum() / norm)
+        cat = lambda a, b: torch.concat([ref[a], ref[b]], 1)
+        valid = cat('valid', 'g_valid')
+        self.assertEqual(tuple(ref['s_logits'].shape), (3, 2, 340, 6))
+        self.assertEqual(float(valid.sum()), 2 * 340 - 2 * 5)
+        dec = reference(ref['s_logits'], ref['s_boxes'], cat('t_logits', 'g_t_logits'), cat('t_boxes', 'g_t_boxes'), valid)
+        enc = reference(ref['s_enc_logits'][None], ref['s_enc_boxes'][None], cat('t_enc_logits', 'g_t_enc_logits'),
+                        cat('t_enc_boxes', 'g_t_enc_boxes'), valid)
+        logit_weight = float(self.spec['logit_weight'])
+        want_cls = logit_weight * float(dec[0] + enc[0])
+        self.assertAlmostEqual(float(losses['loss_kd_cls'].detach()), want_cls, delta=1e-4 * want_cls)
+        want_box = logit_weight * float(dec[1] + enc[1])
+        self.assertAlmostEqual(float(losses['loss_kd_box'].detach()), want_box, delta=1e-4 * want_box)
+        # dividing by the summed weight without weighting each point would be a different number
+        unweighted = logit_weight * float(
+            reference(ref['s_logits'], ref['s_boxes'], cat('t_logits', 'g_t_logits'), cat('t_boxes', 'g_t_boxes'),
+                      valid, weighted=False)[0]
+            + reference(ref['s_enc_logits'][None], ref['s_enc_boxes'][None], cat('t_enc_logits', 'g_t_enc_logits'),
+                        cat('t_enc_boxes', 'g_t_enc_boxes'), valid, weighted=False)[0])
+        self.assertGreater(unweighted, 2 * want_cls)
 
     def test_training_step_with_general_points_and_the_vfm_teacher(self):
         torch = self.torch
