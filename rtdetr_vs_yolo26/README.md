@@ -83,6 +83,13 @@ bash rtdetr_vs_yolo26/run.sh checks
 | VD18 | 同 R18A，加语义注入（DSI）：AIFI 输出 F5 经训练期线性投影（256→768）与冻结 DINOv2 ViT-B/14 的 patch 特征逐位置对齐（1 − 余弦）；GAM 每轮按 AIFI 梯度占比调整权重（初始 5，目标 3.5% ± 0.25%） | RT-DETRv4（ECCV 2026）；老师是视觉大模型，带来检测器老师没有的语义信息 |
 | VDA6 | 同 A6，加同样的语义注入（GAM 初始 15，目标 2% ± 0.1%） | 看能否抬高 R50 本身；与 A6 配对登记台账，有效的话它也是更强的蒸馏老师 |
 
+**KDG18 之后的跟进**：KDG18 的 R18 学生 seed 42 best 50.97，比学生基线 R18A 高 1.33，也超过了老师 A6（49.71）。下面两组各只改一处：
+
+| 编号 | 改动 | 看什么 |
+|---|---|---|
+| KDG50 | 学生换回 R50（与 A6 完全相同的配方），老师和蒸馏同 KDG18 | 同尺寸自蒸馏能否直接抬高 A6；与 A6 配对登记 |
+| KDGK18 | 同 KDG18，老师换成 V3K（seed 42 best 50.63） | 老师强 0.9 时学生能跟着涨多少；与 KDG18 比 |
+
 - RT-DETRv4 官方用 DINOv3 ViT-B/16，DINOv3 权重需要向 Meta 申请许可；这里用权重公开的 DINOv2 ViT-B/14（官方代码同样支持），输入缩放到 patch 网格与 F5 相同（1280 输入时 560×560、40×40 个 patch）。GAM 的目标按参数量取官方最接近的档：R18（20 M）对应 RT-DETRv4-M，R50（43 M）对应 RT-DETRv4-L。
 - 投影层是训练用模块，挂在 `encoder.dsi_projector`，随模型进优化器、EMA 和检查点（约 20 万参数），前向不调用；GAM 的权重历史写在输出目录的 `distill_gam.json`，续训时接着用。
 - DINOv2 源码放在服务器的 `weights/dinov2_src_7764ea0/`（官方仓库 commit 7764ea0 的源码包解压），训练前校验构建 ViT 用到的源文件的 SHA256；权重放在 `weights/dinov2_vitb14_pretrain.pth`，首次运行把 SHA256 写进 `DISTILL_VFM` 日志行，之后再钉进 `experiments.yaml`。

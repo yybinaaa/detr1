@@ -691,6 +691,61 @@ improvements:
         gam: {rho: 2.0, delta: 0.1}
     role: 看视觉大模型能否抬高 R50 本身；有效的话它也是更强的蒸馏老师
 
+  # Follow-ups to KDG18 (seed 42 best 50.97, +1.33 over R18A and above its teacher A6, 2026-11-02).
+  # KDG50 keeps the student at R50 (A6's recipe) with the same A6 teacher and distillation, so it asks whether
+  # the gain is a regulariser that also lifts A6 itself; KDGK18 swaps the teacher for V3K (50.63) to see how
+  # much the student follows the teacher's strength.
+  KDG50:
+    family: rtdetr
+    title: RT-DETR-R50 + 官方增强 + A6 查询蒸馏（KD-DETR，同尺寸自蒸馏）
+    scale: r50
+    base: A6
+    change: 同 A6（R50 学生，COCO 预训练），加 KDG18 同样的 A6 老师查询蒸馏（专用点加 300 个通用点，权重 1）；推理结构与 A6 相同；20 轮早停
+    train_config: rtdetr_vs_yolo26/configs/rtdetr_r50.json
+    native_config: benchmarks/weld_only/configs/rtdetr_native.yml
+    weights: weights/rtdetr_r50vd_coco.pth
+    weights_sha256: dfaafa5a3d29958a360c35f1fad553a6f287bfae9967e8ee007e65cff21ddf45
+    resize: stretch
+    augment: official
+    epochs: 120
+    lr_drop: 100
+    early_stop_patience: 20
+    distill:
+      teacher: A6
+      teacher_native_config: benchmarks/weld_only/configs/rtdetr_native.yml
+      teacher_weights: outputs/rtdetr_vs_yolo26/A6_s42/best.pth
+      teacher_weights_sha256: 48ae4d391d07ddeb10473d606b721481ddab917df4c8894975e9a29eb7308c28
+      feature_weight: 0
+      feature_tau: 1.0
+      logit_weight: 1
+      general_points: 300
+    role: KDG18 的 R18 学生超过了 A6 老师；同尺寸的 R50 学生能否同样超过 A6，看蒸馏是否也能直接抬高 A6
+  KDGK18:
+    family: rtdetr
+    title: RT-DETR-R18 + 官方增强 + V3K 查询蒸馏（KD-DETR 通用加专用蒸馏点）
+    base: R18A
+    change: 同 KDG18，老师从 A6（49.71）换成 V3K（50.63）；20 轮早停
+    scale: r18
+    train_config: rtdetr_vs_yolo26/configs/rtdetr_r18.json
+    native_config: rtdetr_vs_yolo26/configs/rtdetr_r18_native.yml
+    weights: weights/rtdetr_r18vd_dec3_6x_coco.pth
+    weights_sha256: 3ba8b5c909c9a1c4f21e96d0a7251ab1a485093955ca327d0061fef8d33c66f0
+    resize: stretch
+    augment: official
+    epochs: 120
+    lr_drop: 100
+    early_stop_patience: 20
+    distill:
+      teacher: V3K
+      teacher_native_config: rtdetr_vs_yolo26/configs/rtdetr_native_vfl3_cls1.yml
+      teacher_weights: outputs/rtdetr_vs_yolo26/V3K_s42/best.pth
+      teacher_weights_sha256: 6d57a7284acb5e9b5dd7edde92c00fa7f880103cedf19e97c3741aa4eadf8873
+      feature_weight: 0
+      feature_tau: 1.0
+      logit_weight: 1
+      general_points: 300
+    role: 与 KDG18 比，看老师强 0.9 时学生能跟着涨多少
+
 # Section 4.1: each scale enters the main table with its better recipe (mean AP50:95 over seeds).
 main_table:
   RT-DETR-R18: [A2]
