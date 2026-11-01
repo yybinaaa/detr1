@@ -6,6 +6,11 @@
 
 ## [Unreleased]
 
+### 实验结果
+
+- 2026-10-31：KL3 seed42按原20轮早停在67轮结束，best47；正式best/last与独立CPU验证通过，机械归档/inspect complete/catalog旧记录保持新增一项。核对本款criterion loss GIoU3、原COCO内部重试及实际训练/显存消耗；其余一款正式阶段和最终诊断交付仍待，科学解释与台账交Claude。
+
+
 ### 2026-10-31 — 复现 KD-DETR 与 RT-DETRv4 的蒸馏
 
 - 查询蒸馏支持 KD-DETR 的通用蒸馏点（`general_points`）：每步在特征图有效位置上均匀随机抽点，老师再解码一次作为目标，与老师选出的专用点一起蒸馏。新增 KDG18（DQ18 加 300 个通用点）。
