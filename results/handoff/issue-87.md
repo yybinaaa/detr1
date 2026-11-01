@@ -1,3 +1,35 @@
+<!-- issue87_KQ2_phase_result -->
+# Issue87：KQ2 阶段结果（五款原生已完成，最终保护/CPU诊断/整项交付尚待）
+
+KQ2 以120轮上限和20轮早停在第 104 轮结束，first global best 为第 84 轮；实际训练跨过计划第100轮降LR节点；原调度及配方保持。seed42、1280 stretch、physical/effective batch6、grad1、weight_decay0.0001、完整1865train/349val六类、fresh完整COCO且无resume。每epoch原drop_last实际310批/1860样本，不将其称为每epoch全部1865样本。实际721/736权重键匹配，15个类别头参数键初始化，类别数仍六。固定执行源码 4f11ed56a50bec1e2a02b9c8d59b51a0bd30d655。
+
+本项基于V3K只将decoder num_queries从300改为200，postprocessor top queries仍300且learnt_init_query=false；matcher分类代价1/GIoU代价2、criterion GIoU权重2及VFL权重3/alpha0.75/gamma2、DN100及其余配方保持。未从V3K/KC5/KG4/KD2/KL3 best或smoke权重初始化。
+
+|正式口径|epoch|AP50:95 (%)|AP50 (%)|AP75 (%)|
+|---|---:|---:|---:|---:|
+|best|84|50.144567|70.549559|49.999410|
+|last|104|50.128700|70.960580|49.656620|
+
+|类别|best AP50:95 (%)|last AP50:95 (%)|
+|---|---:|---:|
+|overlap|55.726573|54.578661|
+|porosity|14.916075|14.995640|
+|slag|28.000771|27.885253|
+|spatter|13.612279|14.441025|
+|undercut|94.814772|94.970335|
+|weld（合格焊缝）|93.796933|93.901286|
+
+原train/best/last及各独立CPU validator均实际RC0；checkpoint/model/EMA/实际1280缓冲、1..104逐轮连续有限指标、firstbest/last/早停、349unique IDs/12finite COCO及六类宏均值通过。训练期AP不替代上表独立正式重载评估。
+
+正式train/best/last命令秒：13296.757272646995, 31.888892324874178, 32.36093675903976；原smoke 49.133920434862375 秒已计入累计 13410.141022165772 秒，小于21600秒。CPU审计/guard/归档/等待另计。run_report内部耗时、allocated峰值与各阶段整卡采样峰值分别见evidence JSON，不混同口径。
+
+原COCO内部max_attempts3保持；完整console失败事件/真实RC/最长连续失败/recovered与attempt2+日志文件数量分别见evidence，不把内部尝试当外层独立重跑。只修改本项进程CPU允许集0..13,16..31，排除同核14/15，GPU OMP/MKL4；原logger与全局CPU配置不改。无证据不确定CPU硬件因果。
+
+归档 results/runs/rtdetr_vs_yolo26/KQ2_s42；inspect complete，errors/warnings空，catalog旧78条和duplicates不变新增一条为79。console仅head200/tail5000进入Git，完整原件、权重/原预测保留服务器，后两者不称已下载或提交。科学解释与台账由Claude维护。KC5/KG4/KD2/KL3既有阶段已完成交付且保持原件；本项原生训练/正式best-last已通过。五款native均已完成，但本款正常push/官方原父图treeblob/本地原件/同一issue回报/四receipt强ACK、随后原全native保护及最终CPU v3k_variants_errors与整项交付仍待。
+
+
+## 既往阶段记录（旧待办以本节为准）
+
 <!-- issue87_KL3_phase_result -->
 # Issue87：KL3 阶段结果（KC5/KG4/KD2保持已完成，其余一项尚待）
 

@@ -8,6 +8,11 @@
 
 ### 实验结果
 
+- 2026-11-01：KQ2 seed42按原20轮早停在104轮结束，best84；正式best/last与独立CPU验证通过，机械归档/inspect complete/catalog旧记录保持新增一项。核对本款decoder queries200/postprocessor300、原COCO内部重试及实际训练/显存消耗；五款原生完成，最终保护与CPU诊断/交付仍待，科学解释与台账交Claude。
+
+
+### 实验结果
+
 - 2026-10-31：KL3 seed42按原20轮早停在67轮结束，best47；正式best/last与独立CPU验证通过，机械归档/inspect complete/catalog旧记录保持新增一项。核对本款criterion loss GIoU3、原COCO内部重试及实际训练/显存消耗；其余一款正式阶段和最终诊断交付仍待，科学解释与台账交Claude。
 
 
