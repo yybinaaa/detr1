@@ -19,7 +19,7 @@ sys.path.insert(0, str(HERE))
 import common  # noqa: E402
 
 DESCRIPTIVE = {'id', 'title', 'role', 'base', 'change'}
-DETECTOR_STUDENTS = ['DF18', 'DQ18', 'DFQ18', 'DFQ18K', 'KDG18', 'KDGK18']
+DETECTOR_STUDENTS = ['DF18', 'DQ18', 'DFQ18', 'DFQ18K', 'KDG18', 'KDGK18', 'KDS18', 'KDGF18']
 STUDENTS = DETECTOR_STUDENTS + ['VD18']
 DINOV2_COMMIT = '7764ea0f912e53c92e82eb78a2a1631e92725fc8'
 
@@ -64,7 +64,8 @@ class DefinitionTests(unittest.TestCase):
                    common.experiment(e)['distill']['teacher'], common.experiment(e)['distill'].get('general_points', 0))
                for e in DETECTOR_STUDENTS}
         self.assertEqual(got, {'DF18': (5, 0, 'A6', 0), 'DQ18': (0, 1, 'A6', 0), 'DFQ18': (5, 1, 'A6', 0),
-                               'DFQ18K': (5, 1, 'V3K', 0), 'KDG18': (0, 1, 'A6', 300), 'KDGK18': (0, 1, 'V3K', 300)})
+                               'DFQ18K': (5, 1, 'V3K', 0), 'KDG18': (0, 1, 'A6', 300), 'KDGK18': (0, 1, 'V3K', 300),
+                               'KDS18': (0, 1, 'A6', 300), 'KDGF18': (5, 1, 'A6', 300)})
         for exp_id in DETECTOR_STUDENTS + ['KDG50']:
             d = common.experiment(exp_id)['distill']
             teacher = common.experiment(d['teacher'])
@@ -107,6 +108,16 @@ class DefinitionTests(unittest.TestCase):
         self.assertEqual({k: v for k, v in kdgk18.items() if k not in DESCRIPTIVE | {'distill'}},
                          {k: v for k, v in kdg18.items() if k not in DESCRIPTIVE | {'distill'}})
 
+    def test_porosity_follow_ups_change_one_thing_each(self):
+        kdg18, kds18, kdgf18 = (common.experiment(e) for e in ('KDG18', 'KDS18', 'KDGF18'))
+        self.assertEqual(kds18['distill'], {**kdg18['distill'], 'small_boost': 4})
+        self.assertEqual(kdgf18['distill'], {**kdg18['distill'], 'feature_weight': 5})
+        self.assertEqual(kdgf18['distill']['feature_tau'], common.experiment('DF18')['distill']['feature_tau'])
+        for e in (kds18, kdgf18):
+            self.assertEqual({k: v for k, v in e.items() if k not in DESCRIPTIVE | {'distill'}},
+                             {k: v for k, v in kdg18.items() if k not in DESCRIPTIVE | {'distill'}})
+        self.assertNotIn('small_boost', kdg18['distill'])
+
     def test_vfm_entries(self):
         a6, vda6, vd18 = common.experiment('A6'), common.experiment('VDA6'), common.experiment('VD18')
         self.assertEqual(vda6['base'], 'A6')
@@ -137,9 +148,14 @@ class DefinitionTests(unittest.TestCase):
         import distill as kd
         spec = dict(common.experiment('DFQ18')['distill'])
         for bad in ({'feature_weight': 0, 'logit_weight': 0}, {'feature_weight': -1}, {'feature_tau': 0},
-                    {'general_points': -1}, {'general_points': 1.5}, {'general_points': 300, 'logit_weight': 0}):
+                    {'general_points': -1}, {'general_points': 1.5}, {'general_points': 300, 'logit_weight': 0},
+                    {'small_boost': 0.5}, {'small_boost': True}, {'small_boost': '4'}, {'small_boost': float('nan')},
+                    {'small_boost': 4, 'logit_weight': 0}):
             with self.subTest(bad), self.assertRaises(ValueError):
                 kd.check_spec({**spec, **bad})
+        for good in (1, 1.0, 4, 2.5):
+            kd.check_spec({**spec, 'small_boost': good})
+        kd.check_spec({**spec, 'small_boost': 1, 'logit_weight': 0})  # 1 is the default, off
         with self.assertRaises(ValueError):
             kd.check_spec({**spec, 'extra': 1})
         with self.assertRaises(ValueError):
@@ -283,6 +299,46 @@ class LossTests(unittest.TestCase):
         self.assertAlmostEqual(float(cls), want_cls, places=5)
         self.assertAlmostEqual(float(box), want_box, places=5)
         self.assertAlmostEqual(float(cls), 0.01 * unweighted_cls, places=5)
+
+    def test_small_boost_multiplies_the_weight_of_points_on_small_boxes(self):
+        """KDS18: same teacher score 0.8 on four points whose teacher boxes have sides of 128, 32, 16 and 4 px
+        at 1280 (normalised 0.1, 1/40, 1/80, 1/320): with small_boost 4 they count 1, 1, 2 and 4 times, with
+        small_boost 2 the last one is capped at 2, and small_boost 1 is the plain top-score weight."""
+        torch = self.torch
+        sides = torch.tensor([0.1, 1 / 40, 1 / 80, 1 / 320], dtype=torch.float64)
+        t_logits = torch.full((1, 4, 6), -30.0)
+        t_logits[0, :, 1] = float(torch.logit(torch.tensor(0.8)))
+        t_boxes = torch.stack([torch.full((4,), 0.5, dtype=torch.float64), torch.full((4,), 0.5, dtype=torch.float64),
+                               sides, sides], -1)[None].float()
+        valid = torch.ones(1, 4)
+        g = torch.Generator().manual_seed(9)
+        s_logits = t_logits[None].repeat(2, 1, 1, 1) + torch.randn(2, 1, 4, 6, generator=g)
+        s_boxes = (t_boxes * torch.tensor([1.0, 1.0, 1.3, 0.8]))[None].repeat(2, 1, 1, 1)
+
+        def reference(factors):
+            t, s = torch.sigmoid(t_logits.double()), torch.sigmoid(s_logits.double())
+            kl = (torch.xlogy(t, t) - torch.xlogy(t, s) + torch.xlogy(1 - t, 1 - t) - torch.xlogy(1 - t, 1 - s)).sum(-1)
+            giou = self.kd.paired_giou(s_boxes.double(), t_boxes.double().expand_as(s_boxes))
+            per_box = 5 * (s_boxes.double() - t_boxes.double()).abs().sum(-1) + 2 * (1 - giou)
+            weight = 0.8 * torch.tensor(factors, dtype=torch.float64)
+            norm = max(float(weight.sum()), 1.0)
+            return float((weight * kl).sum() / norm), float((weight * per_box).sum() / norm)
+
+        for boost, factors in ((1, [1, 1, 1, 1]), (4, [1, 1, 2, 4]), (2, [1, 1, 2, 2])):
+            with self.subTest(boost=boost):
+                cls, box = self.kd.query_losses(s_logits, s_boxes, t_logits, t_boxes, valid, small_boost=boost)
+                want_cls, want_box = reference(factors)
+                self.assertAlmostEqual(float(cls), want_cls, places=4)
+                self.assertAlmostEqual(float(box), want_box, places=4)
+        plain = self.kd.query_losses(s_logits, s_boxes, t_logits, t_boxes, valid)
+        self.assertEqual([float(v) for v in plain],
+                         [float(v) for v in self.kd.query_losses(s_logits, s_boxes, t_logits, t_boxes, valid, 1.0)])
+        self.assertNotAlmostEqual(reference([1, 1, 2, 4])[0], reference([1, 1, 1, 1])[0], places=3)
+        # a degenerate (zero-area) box at a valid point gets the full boost, at an invalid one nothing
+        t_boxes0 = t_boxes.clone()
+        t_boxes0[0, 3, 2:] = 0
+        cls, box = self.kd.query_losses(s_logits, s_boxes, t_logits, t_boxes0, torch.tensor([[1.0, 1.0, 1.0, 0.0]]), 4)
+        self.assertTrue(torch.isfinite(cls) and torch.isfinite(box))
 
 
 @unittest.skipUnless(rtdetr_available(), 'needs torch and rtdetr_pytorch')
@@ -477,21 +533,34 @@ class SmallModelTests(unittest.TestCase):
         """loss_kd_cls and loss_kd_box equal a float64 reference that weights every specific and general
         point by the teacher's top score, in the decoder (teacher's final-layer scores) and in the encoder
         head (teacher's encoder-head scores), with points at invalid anchors left out."""
+        self.check_query_weights(1)
+
+    def test_small_boost_reaches_both_heads(self):
+        """KDS18: the same reference with every weight also times clamp((1/40) / side, 1, 4) of the
+        teacher's box at the point (final box in the decoder term, encoder box in the encoder-head term)."""
+        self.check_query_weights(4)
+
+    def check_query_weights(self, boost):
         torch = self.torch
-        model, _, d = self.student({**self.spec, 'general_points': 40})
+        spec = {**self.spec, 'general_points': 40, **({'small_boost': boost} if boost != 1 else {})}
+        model, _, d = self.student(spec)
         forward, loss_for = self.wrapped(d)
         images, targets = self.batch()
         outputs, extra = forward('rtdetr', model, images, targets, None, True)
         kd = outputs['kd']
         kd['valid'][:, :5] = 0  # as if five of the teacher's specific points sat at invalid anchors
+        # the untrained teacher's boxes are all large; shrink some, as on porosity (factors 2.5 and 4)
+        kd['t_boxes'][:, 5:15, 2:] = 0.01
+        kd['g_t_enc_boxes'][:, :10, 2:] = 0.004
         ref = {k: v.detach().double() for k, v in kd.items() if torch.is_tensor(v) and v.is_floating_point()}
         losses = loss_for('rtdetr', self.criterion.train(), outputs, targets, extra)
         import distill as d_mod
 
-        def reference(s_logits, s_boxes, t_logits, t_boxes, valid, weighted=True):
+        def reference(s_logits, s_boxes, t_logits, t_boxes, valid, weighted=True, boost=boost):
             t, s = torch.sigmoid(t_logits), torch.sigmoid(s_logits)
             kl = (torch.xlogy(t, t) - torch.xlogy(t, s) + torch.xlogy(1 - t, 1 - t) - torch.xlogy(1 - t, 1 - s)).sum(-1)
-            weight = t.max(-1).values * valid
+            side = (t_boxes[..., 2] * t_boxes[..., 3]).sqrt()
+            weight = t.max(-1).values * valid * ((1 / 40) / side).clamp(1.0, float(boost))
             norm = weight.sum().clamp(min=1.0)
             per_box = 5 * (s_boxes - t_boxes).abs().sum(-1) + 2 * (1 - d_mod.paired_giou(s_boxes, t_boxes.expand_as(s_boxes)))
             return (((weight if weighted else valid) * kl).sum() / norm, (weight * per_box).sum() / norm)
@@ -514,6 +583,14 @@ class SmallModelTests(unittest.TestCase):
             + reference(ref['s_enc_logits'][None], ref['s_enc_boxes'][None], cat('t_enc_logits', 'g_t_enc_logits'),
                         cat('t_enc_boxes', 'g_t_enc_boxes'), valid, weighted=False)[0])
         self.assertGreater(unweighted, 2 * want_cls)
+        if boost != 1:  # without the boost both losses are ten times the tolerance above away from these
+            plain = [logit_weight * float(a + b) for a, b in zip(
+                reference(ref['s_logits'], ref['s_boxes'], cat('t_logits', 'g_t_logits'), cat('t_boxes', 'g_t_boxes'),
+                          valid, boost=1),
+                reference(ref['s_enc_logits'][None], ref['s_enc_boxes'][None], cat('t_enc_logits', 'g_t_enc_logits'),
+                          cat('t_enc_boxes', 'g_t_enc_boxes'), valid, boost=1))]
+            self.assertGreater(abs(plain[0] - want_cls), 1e-3 * want_cls)
+            self.assertGreater(abs(plain[1] - want_box), 1e-3 * want_box)
 
     def test_training_step_with_general_points_and_the_vfm_teacher(self):
         torch = self.torch

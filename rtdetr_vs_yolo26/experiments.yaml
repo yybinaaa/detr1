@@ -746,6 +746,63 @@ improvements:
       general_points: 300
     role: 与 KDG18 比，看老师强 0.9 时学生能跟着涨多少
 
+  # After the #89 porosity diagnosis (2026-11-02): KDG18 raised every class over R18A, yet at the 0.5 threshold
+  # it found as much porosity as R18A did (43.2% vs 43.5%; A6 48.7%), the gap to A6 being low scores (31.0% vs
+  # 26.3%) and the smallest boxes (recall below 8 px 26.5% vs 32.4%). KDS18 boosts the points on small boxes,
+  # which the top-score weight counts little; KDGF18 adds the encoder-feature distillation of DF18, since tiny
+  # porosity depends on the student's fine features that output-level distillation does not reach.
+  KDS18:
+    family: rtdetr
+    title: RT-DETR-R18 + 官方增强 + A6 查询蒸馏（KD-DETR，小目标蒸馏点加权）
+    base: R18A
+    change: 同 KDG18，每个蒸馏点的前景权重再乘 clamp(32 px ÷ 老师框边长, 1, 4)（1280 下边长 16 px 的框 2 倍、8 px 及以下 4 倍），仍按权重之和归一化；20 轮早停
+    scale: r18
+    train_config: rtdetr_vs_yolo26/configs/rtdetr_r18.json
+    native_config: rtdetr_vs_yolo26/configs/rtdetr_r18_native.yml
+    weights: weights/rtdetr_r18vd_dec3_6x_coco.pth
+    weights_sha256: 3ba8b5c909c9a1c4f21e96d0a7251ab1a485093955ca327d0061fef8d33c66f0
+    resize: stretch
+    augment: official
+    epochs: 120
+    lr_drop: 100
+    early_stop_patience: 20
+    distill:
+      teacher: A6
+      teacher_native_config: benchmarks/weld_only/configs/rtdetr_native.yml
+      teacher_weights: outputs/rtdetr_vs_yolo26/A6_s42/best.pth
+      teacher_weights_sha256: 48ae4d391d07ddeb10473d606b721481ddab917df4c8894975e9a29eb7308c28
+      feature_weight: 0
+      feature_tau: 1.0
+      logit_weight: 1
+      general_points: 300
+      small_boost: 4
+    role: 气孔诊断显示 KDG18 没把老师对小气孔的检出传给学生；与 KDG18 比，看提高小目标蒸馏点的权重能否补上
+  KDGF18:
+    family: rtdetr
+    title: RT-DETR-R18 + 官方增强 + A6 查询蒸馏加特征蒸馏（KD-DETR + CWD）
+    base: R18A
+    change: 同 KDG18，另加编码器三层输出的 CWD 特征蒸馏（tau 1，权重 5，同 DF18）；20 轮早停
+    scale: r18
+    train_config: rtdetr_vs_yolo26/configs/rtdetr_r18.json
+    native_config: rtdetr_vs_yolo26/configs/rtdetr_r18_native.yml
+    weights: weights/rtdetr_r18vd_dec3_6x_coco.pth
+    weights_sha256: 3ba8b5c909c9a1c4f21e96d0a7251ab1a485093955ca327d0061fef8d33c66f0
+    resize: stretch
+    augment: official
+    epochs: 120
+    lr_drop: 100
+    early_stop_patience: 20
+    distill:
+      teacher: A6
+      teacher_native_config: benchmarks/weld_only/configs/rtdetr_native.yml
+      teacher_weights: outputs/rtdetr_vs_yolo26/A6_s42/best.pth
+      teacher_weights_sha256: 48ae4d391d07ddeb10473d606b721481ddab917df4c8894975e9a29eb7308c28
+      feature_weight: 5
+      feature_tau: 1.0
+      logit_weight: 1
+      general_points: 300
+    role: 查询蒸馏只对齐输出；与 KDG18 比，看再对齐编码器特征能否把老师对小气孔的细节也传过来
+
 # Section 4.1: each scale enters the main table with its better recipe (mean AP50:95 over seeds).
 main_table:
   RT-DETR-R18: [A2]

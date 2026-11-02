@@ -3,8 +3,9 @@
 Entries in experiments.yaml with a `distill` block train with the usual detection losses plus, on every
 training step, losses that pull the model towards frozen teachers run on the same augmented batch.
 
-Detector teacher (`teacher` and the keys next to it; DF18, DQ18, DFQ18, DFQ18K, KDG18): a trained
-RT-DETR-R50 (A6 or V3K, seed 42 best EMA) distilled into an RT-DETR-R18 student.
+Detector teacher (`teacher` and the keys next to it; DF18, DQ18, DFQ18, DFQ18K, KDG18, KDGK18, KDS18, KDGF18
+and KDG50): a trained RT-DETR-R50 (A6 or V3K, seed 42 best EMA) distilled into an RT-DETR-R18 student (an
+R50 one in KDG50).
 
 * feature distillation (`feature_weight` > 0): channel-wise distillation (CWD, Shu et al., ICCV 2021)
   between the student's and the teacher's HybridEncoder outputs. Both encoders emit 256 channels at
@@ -28,6 +29,14 @@ RT-DETR-R50 (A6 or V3K, seed 42 best EMA) distilled into an RT-DETR-R18 student.
   scores; the specific points are the teacher's own top-k encoder positions with its initial boxes; the
   normalisation is ours; and the encoder-head term has no counterpart in the paper's DAB/Deformable-DETR
   setting.
+* small-box boost (`small_boost` > 1; KDS18, our addition): every point's weight is further multiplied by
+  clamp(SMALL_SIDE / sqrt(w h), 1, small_boost), with w, h the teacher's box at that point (its final box in
+  the decoder term, its encoder box in the encoder-head term), normalised to the image, so SMALL_SIDE =
+  1/40 is 32 px at 1280: with small_boost 4 a point on a 16 px box counts twice and one on a box of 8 px
+  or less four times as much as before. The top-score weight counts the weld's small, low-confidence
+  defects little (porosity: median 10 px at 1280, and A6 itself scores a quarter of them below 0.5), and
+  the #89 diagnosis found KDG18 left porosity recall where R18A had it. The sums are still divided by the
+  summed weight, so the boost moves weight between points rather than scaling the loss.
 
 Vision foundation model (`vfm`; VD18, VDA6): the Deep Semantic Injector of RT-DETRv4 (Liao et al.,
 2025). A training-only linear projector (`encoder.dsi_projector`, 256 -> 768, attached to the model when
@@ -56,7 +65,7 @@ import common
 
 DETECTOR_KEYS = {'teacher', 'teacher_native_config', 'teacher_weights', 'teacher_weights_sha256',
                  'feature_weight', 'feature_tau', 'logit_weight'}
-OPTIONAL_DETECTOR_KEYS = {'general_points'}
+OPTIONAL_DETECTOR_KEYS = {'general_points', 'small_boost'}
 VFM_KEYS = {'model', 'repo', 'repo_commit', 'source_sha256', 'weights', 'weights_sha256', 'weight', 'gam'}
 GAM_KEYS = {'rho', 'delta'}
 # torch.hub constructor arguments of dinov2_vitb14 (dinov2/hub/backbones.py), built without torch.hub
@@ -67,6 +76,7 @@ VFM_MODELS = {'dinov2_vitb14': {'arch': 'vit_base', 'dim': 768,
 PROJECTOR = 'dsi_projector'  # attribute of model.encoder
 AIFI_PREFIX = 'encoder.encoder.'  # parameter names of the HybridEncoder's transformer layer (AIFI)
 IMAGENET_MEAN, IMAGENET_STD = (0.485, 0.456, 0.406), (0.229, 0.224, 0.225)
+SMALL_SIDE = 1 / 40     # small_boost: boxes with a side (sqrt of the area) below this fraction count more
 BOX_L1_WEIGHT = 5.0    # same weights as the detection loss (loss_bbox 5, loss_giou 2)
 BOX_GIOU_WEIGHT = 2.0
 LOG_EVERY = 50
@@ -97,6 +107,11 @@ def check_spec(spec):
             raise ValueError('general_points must be a nonnegative integer')
         if general and not lw:
             raise ValueError('general_points are distillation points for the query losses (logit_weight > 0)')
+        boost = spec.get('small_boost', 1)
+        if isinstance(boost, bool) or not isinstance(boost, (int, float)) or not boost >= 1:
+            raise ValueError('small_boost must be a number >= 1 (1 leaves the weights as they are)')
+        if boost != 1 and not lw:
+            raise ValueError('small_boost weights the points of the query losses (logit_weight > 0)')
     if 'vfm' in spec:
         check_vfm(spec['vfm'])
     return spec
@@ -298,15 +313,21 @@ def paired_giou(a, b):
     return iou - (enclose - union) / enclose.clamp(min=1e-7)
 
 
-def query_losses(s_logits, s_boxes, t_logits, t_boxes, valid):
+def query_losses(s_logits, s_boxes, t_logits, t_boxes, valid, small_boost=1.0):
     """Score and box distillation for stacked student layers [L, B, Q, *] against one teacher output
     [B, Q, *]. Both terms weight every point by the teacher's top score (KD-DETR's foreground rebalance,
-    so random background points count little) and are divided by the summed weight, at least 1; queries
-    with valid False (teacher box at an invalid anchor) get weight 0."""
+    so random background points count little), times the small-box factor when small_boost > 1, and are
+    divided by the summed weight, at least 1; queries with valid False (teacher box at an invalid anchor)
+    get weight 0."""
     t_prob = torch.sigmoid(t_logits.float())
-    weight = t_prob.max(-1).values * valid
-    norm = weight.sum().clamp(min=1.0)
     s_logits, s_boxes, t_boxes = s_logits.float(), s_boxes.float(), t_boxes.float()
+    weight = t_prob.max(-1).values
+    if small_boost > 1:
+        side = (t_boxes[..., 2] * t_boxes[..., 3]).clamp(min=0).sqrt()
+        factor = (SMALL_SIDE / side.clamp(min=1e-12)).clamp(1.0, float(small_boost))
+        weight = weight * torch.nan_to_num(factor, nan=1.0)
+    weight = weight * valid
+    norm = weight.sum().clamp(min=1.0)
     cls = (weight * sigmoid_kl(s_logits, t_prob.expand_as(s_logits)).sum(-1)).sum() / norm
     l1 = (s_boxes - t_boxes).abs().sum(-1)
     giou = 1 - paired_giou(s_boxes, t_boxes.expand_as(s_boxes))
@@ -346,6 +367,7 @@ class Distiller:
         self.feature_tau = float(spec.get('feature_tau', 1.0))
         self.logit_weight = float(spec.get('logit_weight', 0))
         self.general_points = int(spec.get('general_points', 0))
+        self.small_boost = float(spec.get('small_boost', 1))
         self.vfm_spec = spec.get('vfm')
         self.vfm_weight = float(self.vfm_spec['weight']) if self.vfm_spec else 0.0
         self.gam = self.vfm_spec['gam'] if self.vfm_spec else None
@@ -394,9 +416,11 @@ class Distiller:
                 raise ValueError('student and teacher need the same feature levels')
             self._hook(student, self.s)
             self._hook(self.teacher, self.t)
-            print('DISTILL_TEACHER', json.dumps({**self.record, 'feature_weight': self.feature_weight,
-                                                 'feature_tau': self.feature_tau, 'logit_weight': self.logit_weight,
-                                                 'general_points': self.general_points}), flush=True)
+            line = {**self.record, 'feature_weight': self.feature_weight, 'feature_tau': self.feature_tau,
+                    'logit_weight': self.logit_weight, 'general_points': self.general_points}
+            if self.small_boost != 1:  # runs without the boost keep the line they have always had
+                line['small_boost'] = self.small_boost
+            print('DISTILL_TEACHER', json.dumps(line), flush=True)
         if self.vfm_spec:
             projector = getattr(student.encoder, PROJECTOR, None)
             if projector is None:
@@ -536,9 +560,10 @@ class Distiller:
                     valid = torch.concat([valid, kd['g_valid']], 1)
                     t_enc_logits = torch.concat([t_enc_logits, kd['g_t_enc_logits']], 1)
                     t_enc_boxes = torch.concat([t_enc_boxes, kd['g_t_enc_boxes']], 1)
-                dec_cls, dec_box = query_losses(kd['s_logits'], kd['s_boxes'], t_logits, t_boxes, valid)
+                dec_cls, dec_box = query_losses(kd['s_logits'], kd['s_boxes'], t_logits, t_boxes, valid,
+                                                self.small_boost)
                 enc_cls, enc_box = query_losses(kd['s_enc_logits'][None], kd['s_enc_boxes'][None],
-                                                t_enc_logits, t_enc_boxes, valid)
+                                                t_enc_logits, t_enc_boxes, valid, self.small_boost)
                 out['loss_kd_cls'] = self.logit_weight * (dec_cls + enc_cls)
                 out['loss_kd_box'] = self.logit_weight * (dec_box + enc_box)
             if 'vfm' in kd:
