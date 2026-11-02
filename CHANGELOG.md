@@ -8,6 +8,11 @@
 
 ### 实验结果
 
+- 2026-11-02：完成#89四组正式best气孔CPU诊断28原文件归档及A6/A2/五新实验最终事实表；三项成功与两项DINO下载RC16真实skip、实际轮次/独立best-last/蒸馏首末行/耗时显存/COCO重试/亲和性和一次kernel分别如实记录。保持三complete records及82条catalog，不重复旧阶段；最终push与本地完整交付/ACK/guard/退出十一锁仍由后续真实回执验收，科学解释与台账Claude。
+
+
+### 实验结果
+
 - 2026-11-02：DQ18 seed42按patience20早停于62轮、best42/last62独立正式评估与CPU核验通过，机械归档/inspect complete/catalog旧记录保持新增一项。记录实际R18 COCO455/464、native累计含smoke、显存和冻结评分器默认8次内部门槛；最终CPU诊断及全交付待续，VD18/VDA6按官方源码下载失败例外跳过，科学解释留Claude。
 
 

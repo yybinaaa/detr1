@@ -1,109 +1,75 @@
-<!-- issue89_DQ18_phase_result -->
-# Issue89：DQ18 阶段结果（其余适用阶段尚待）
+# Issue89：蒸馏队列最终事实与四组气孔诊断
 
-DQ18 为 R18 完整COCO学生与官方增强、使用原A6正式best老师进行查询蒸馏；仅查询专用蒸馏点、general_points0按原配置执行，feature_weight0，无DSI/GAM；分类项使用已审核PR91逐点老师前景权重，未改变配方。seed42、1280 stretch、physical/effective batch6、grad1、完整1865train/349val六类、fresh COCO无resume，120轮上限/第100轮降LR/patience20；实际早停于62轮、first global best42、last62；patience20连续20轮未刷新，未到第100轮降LR。原drop_last每轮310批/1860样本，不冒称每轮取完1865。执行源码 0aea250a1d8f1f22b51caebaeac16b427d6a6aa2。实际R18 COCO匹配455/source464，模型state533键，原报告列明9个类别头键初始化，其余初始化/缓冲来源按原报告和模型协议保留，不套用R50的721/736。
+R18A、KDG18、DQ18三项正式train及独立best/last均RC0，选定CPU validator/proof/seal通过；原DISTILL解析失败与独立新CPU修正/强ACK保留，没有native重跑。VD18/VDA6因原官方DINO源码下载RC16按issue例外真实skip；没有DINO权重、forward或GAM结果，不称五项全成功。三项fresh完整COCO R18匹配455/464、533模型state/9分类头初始化，seed42、1280stretch、物理/有效batch6、120轮上限/100降LR/patience20。R18A120/best110、KDG18120/best116、DQ18早停62/best42，DQ18未到100降LR。源码冻结 0aea250a1d8f1f22b51caebaeac16b427d6a6aa2，P发布版本另记；科学解释与台账Claude。
 
-|正式口径|epoch|AP50:95 (%)|AP50 (%)|AP75 (%)|
-|---|---:|---:|---:|---:|
-|best|42|50.023942|70.030730|49.443306|
-|last|62|50.010781|70.722288|49.113329|
+## 正式best/last（同一349图验证集，AP为%）
 
-|类别|best AP50:95 (%)|last AP50:95 (%)|
-|---|---:|---:|
-|overlap|57.778357|56.363269|
-|porosity|12.696083|13.026678|
-|slag|28.100518|28.825591|
-|spatter|13.622511|13.652624|
-|undercut|93.808684|93.790151|
-|weld（合格焊缝）|94.137497|94.406370|
+|运行|口径|epoch|停止轮|AP50:95|AP50|AP75|overlap|porosity|slag|spatter|undercut|weld 合格焊缝|
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+|A6|best|59|120|49.713577|71.106349|47.155754|51.223310|14.779020|28.316434|13.350316|94.634433|95.977948|
+|A6|last|120|120|48.721040|70.436593|45.001460|46.609820|14.533662|26.589730|14.136022|95.093352|95.363655|
+|A2|best|65|120|46.213569|64.920791|44.516845|49.144867|11.592779|21.870517|10.097586|91.977055|92.598612|
+|A2|last|120|120|45.583034|63.463732|44.457256|48.355415|10.284251|22.386239|9.402179|91.026906|92.043213|
+|R18A|best|110|120|49.640455|69.278022|48.816514|54.614628|12.999012|28.457259|12.040922|95.238705|94.492204|
+|R18A|last|120|120|49.511639|69.588934|48.527980|53.989959|13.006939|28.153941|12.502371|95.214931|94.201691|
+|KDG18|best|116|120|50.971005|71.610187|49.708260|56.282033|13.366050|29.668915|15.611866|95.988939|94.908223|
+|KDG18|last|120|120|50.916932|71.553255|49.293850|56.282364|13.343252|29.513457|15.538261|96.033884|94.790373|
+|VD18|best|null|null|null|null|null|null|null|null|null|null|null|
+|VD18|last|null|null|null|null|null|null|null|null|null|null|null|
+|VDA6|best|null|null|null|null|null|null|null|null|null|null|null|
+|VDA6|last|null|null|null|null|null|null|null|null|null|null|null|
+|DQ18|best|42|62|50.023942|70.030730|49.443306|57.778357|12.696083|28.100518|13.622511|93.808684|94.137497|
+|DQ18|last|62|62|50.010781|70.722288|49.113329|56.363269|13.026678|28.825591|13.652624|93.790151|94.406370|
 
-原train/best/last均实际RC0；三原validate89_v1均因已证实DISTILL数字步数解析RC1保留，新validate89_v2独立CPU真实RC0/原失败强绑定并由原core消费ACK；1..62连续finite、model/EMA严格reload、firstbest42/last62、实际1280buffer、正式349unique IDs/12finite COCO/六类宏均值通过。表中是同验证集独立重载best/last，不冒充独立测试集或训练期AP。
+VD18/VDA6所有null均因原官方源码下载失败、未启动native，真实skip记录不创建complete record/catalog。A6/A2为原历史正式best/last，只读原数据，未重训/重评；两者原120轮基线与新patience20条件分开，A2增强条件按原config。表格为重载权重的正式评估，不用训练AP代替，不称独立测试集。
 
-原native train/best/last命令秒：6784.881265523145, 31.42079876596108, 31.82444667792879；smoke 40.54308736813255秒计入累计 6888.669598335167秒<25200。run_report内部计时、allocated峰值与各阶段整卡采样峰值单列于evidence，CPU审计/guard/下载/归档/等待不计入native。
+## 耗时、显存、评分失败
 
-冻结COCO评分器当前默认max_attempts8，原native环境无该覆盖；完整console失败事件/真实RC分布/最长连续失败/recovered见evidence，不把内部子尝试当外层独立重训或重评。无证据不确定硬件因果，不造FPS/FLOPs/时延。
+|运行|原报告训练秒|原报告平均轮秒（含验证）|含smoke原命令累计秒|allocated MiB|reserved MiB|原报告整卡采样峰MiB|新train/best/last失败事件|
+|---|---:|---:|---:|---:|---:|---:|---|
+|A6|15974.054736803984|133.11712280669988|null|16718.8837890625|17854.0|18866.0|历史基线未重跑|
+|A2|7937.577996438951|66.14648330365793|null|7295.923828125|8416.0|9428.0|历史基线未重跑|
+|R18A|8043.168091409141|67.02640076174285|8144.328622380039|7295.9228515625|8416.0|9629.0|0/0/0|
+|KDG18|14145.536487972131|117.87947073310109|14261.758937747916|10588.54052734375|12058.0|13273.0|0/0/0|
+|VD18|null|null|null|null|null|null|未启动，原下载RC16|
+|VDA6|null|null|null|null|null|null|未启动，原下载RC16|
+|DQ18|6776.741970106959|109.30228984043482|6888.669598335167|10587.75537109375|12000.0|13217.0|0/0/0|
 
-归档 results/runs/rtdetr_vs_yolo26/DQ18_s42；inspect complete，errors/warnings空。catalog旧81条和duplicates不变，新增为82。Git console按head200/tail5000，完整原件服务器保留；权重/原预测不提交，实体未下载。科学解释与改进台账交Claude。
+平均轮秒由原报告总秒/完成轮数计算，并非逐轮计时序列（原metrics无每轮秒字段）。原native三个命令秒、每阶段整卡采样峰、内部失败RC分布/最长连续失败/recovered均独立保存在evidence。三新项每项25200秒预算包含smoke与train/best/last，CPU审计/诊断/guard/下载/等待另计；实际均未超限。冻结COCO max_attempts默认8，实际失败事件不以配置8替代；无外层独立重试。allocated/reserved与整卡采样不同，无FPS/FLOPs/推理时延测量或统计显著性推断。历史baseline缺当前controller计时为null+原因，不冒称新执行。
 
-R18A/KDG18阶段已真实发布并适用验收通过，其旧原件和结果保持；DQ18三项原生阶段与CPU核验已完成；VD18/VDA6因官方DINO源码实际RC16按issue例外跳过，DINO身份/正式指标null+原因，无换源或独立重试。新distill_r18_errors CPU诊断、最终比较/全交付仍待。原core持queue/runner两锁等待本款正常push、官方原父链/tree/blob、本地原件、同一issue正文和四强回执后，才自行执行post-all-native保护核验并等待最终CPU诊断和全交付，不把本款完成说五项成功。
+## 冒烟与蒸馏原日志
 
+- R18A：{"actual_RC": 0, "elapsed_seconds": 30.479136974085122, "peak_allocated_MiB": 7295.32080078125, "peak_reserved_MiB": 8416.0, "DISTILL_TEACHER_count": 0, "DISTILL_VFM_count": 0, "DISTILL_GAM_count": 0, "first_DISTILL": null, "last_DISTILL": null, "formal_performance": false}
+- KDG18：{"actual_RC": 0, "elapsed_seconds": 44.59511877899058, "peak_allocated_MiB": 10587.24267578125, "peak_reserved_MiB": 12058.0, "DISTILL_TEACHER_count": 1, "DISTILL_VFM_count": 0, "DISTILL_GAM_count": 0, "first_DISTILL": "DISTILL 1 {\"loss_kd_cls\": 3.01563, \"loss_kd_box\": 8.69256}", "last_DISTILL": "DISTILL 51 {\"loss_kd_cls\": 2.91826, \"loss_kd_box\": 6.20864}", "formal_performance": false}
+- DQ18：{"actual_RC": 0, "elapsed_seconds": 40.54308736813255, "peak_allocated_MiB": 10590.419921875, "peak_reserved_MiB": 12000.0, "DISTILL_TEACHER_count": 1, "DISTILL_VFM_count": 0, "DISTILL_GAM_count": 0, "first_DISTILL": "DISTILL 1 {\"loss_kd_cls\": 3.22681, \"loss_kd_box\": 8.01717}", "last_DISTILL": "DISTILL 51 {\"loss_kd_cls\": 3.22007, \"loss_kd_box\": 5.39059}", "formal_performance": false}
 
-## 既往阶段（旧待办以最新一节为准）
+冒烟固定2轮/lr_drop1/40train batches/20val，仅协议验证、未当正式性能或重复归档。VD18/VDA6冒烟/GAM为空：原下载失败导致实际skip。
 
-<!-- issue89_VDA6_skip_result -->
-# Issue89：VDA6 按原例外跳过
+- R18A 正式首次/末次DISTILL：{"first": null, "last": null, "event_count": 0, "reason": "R18A is undistilled baseline; no DISTILL line"}
+- KDG18 正式首次/末次DISTILL：{"first": "DISTILL 1 {\"loss_kd_cls\": 2.86475, \"loss_kd_box\": 10.72003}", "last": "DISTILL 37151 {\"loss_kd_cls\": 0.18057, \"loss_kd_box\": 2.87204}", "event_count": 744, "reason": null}
+- DQ18 正式首次/末次DISTILL：{"first": "DISTILL 1 {\"loss_kd_cls\": 3.33272, \"loss_kd_box\": 10.26551}", "last": "DISTILL 19201 {\"loss_kd_cls\": 0.18427, \"loss_kd_box\": 2.38372}", "event_count": 385, "reason": null}
 
-官方DINOv2源码唯一外层下载命令实际RC16/90.49953274894506秒，原日志 curl: (16) Error in the HTTP2 framing layer。没有源码包、源码提取、DINO权重下载或VFM forward；不把原curl参数--retry3当实际三次尝试。本项未运行smoke/train/best/last，native累计0秒，正式best/last AP、DINO源码和权重身份均null，原因保留在本项skip JSON及原下载receipt/log。遵循#89原下载失败例外，不换源、不额外独立重试、不改batch。未来#92的新获取授权仅用于#92。
+KDG18专用点+general300、DQ18仅专用点/general0；原A6老师只读冻结，feature0/logit1与PR91逐点前景权重不改。两DSI/GAM项未执行，首轮/末轮/最大GAM权重与比例均null+同一skip原因。
 
-本项状态skipped；没有训练输出可inspect，不创建complete run或catalog记录，catalog81条原bytes保持。原R18A/KDG18成功阶段不重跑；DQ18正式训练和最终CPU诊断/比较/全交付仍待原控制器继续。源码 0aea250a1d8f1f22b51caebaeac16b427d6a6aa2 冻结，科学解释留Claude。不称五组实验成功。
+## 气孔CPU诊断
 
-## 既往阶段（以最新事实覆盖旧待办）
+仅一次原error-breakdown，输入A6/R18A/KDG18/DQ18已验证正式best原预测，逐SHA/bytes/349uniqueIDs/annotation前后核验。四组各自F1最优阈值在0.05..0.95选取；六互斥tp/low_score/grouped/loc/cls/missed完整保留。所请求四项均用全部气孔GT分母，不强行加到100%；三个尺寸bin按1280长边缩放，每bin召回tp/GT。
 
-<!-- issue89_VD18_skip_result -->
-# Issue89：VD18 按原例外跳过
+|运行|实际阈值|气孔GT|检对%|低分%|框不准%|完全没框%|<8召回%|8–16召回%|16–32召回%|
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+|A6/s42|0.5|1636|48.655257|26.283619|11.491443|11.552567|32.391304|55.948553|50.847458|
+|R18A/s42|0.5|1636|43.520782|32.640587|9.535452|12.041565|25.000000|51.661308|46.610169|
+|KDG18/s42|0.5|1636|43.215159|30.990220|11.246944|11.491443|26.521739|50.589496|46.610169|
+|DQ18/s42|0.5|1636|38.141809|35.513447|7.334963|16.687042|17.608696|47.052519|42.372881|
 
-官方DINOv2源码唯一外层下载命令实际RC16/90.49953274894506秒，原日志 curl: (16) Error in the HTTP2 framing layer。没有源码包、源码提取、DINO权重下载或VFM forward；不把原curl参数--retry3当实际三次尝试。本项未运行smoke/train/best/last，native累计0秒，正式best/last AP、DINO源码和权重身份均null，原因保留在本项skip JSON及原下载receipt/log。遵循#89原下载失败例外，不换源、不额外独立重试、不改batch。未来#92的新获取授权仅用于#92。
+诊断28原文件已逐字节机械归档至 results/rtdetr_vs_yolo26_distill_r18_errors_2026-11-02；CPU CUDA空/线程2、无新GPU训练或重复正式评估，六分类计数/各bin tp与GT/输入SHA见evidence。
 
-本项状态skipped；没有训练输出可inspect，不创建complete run或catalog记录，catalog81条原bytes保持。原R18A/KDG18成功阶段不重跑；DQ18正式训练和最终CPU诊断/比较/全交付仍待原控制器继续。源码 0aea250a1d8f1f22b51caebaeac16b427d6a6aa2 冻结，科学解释留Claude。不称五组实验成功。
+## 亲和性与一次内核观察
 
-## 既往阶段（以最新事实覆盖旧待办）
+CPUS=0,1,2,3,4,5,6,7,8,9,10,11,12,13,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31；CPU14及同核15排除，原taskset/后代观测/CPU协议及logger亲和性不变，完整计划见evidence。只读journalctl自原队列起点 2026-11-01 15:10:04 UTC 一次，原receipt绑定；segfault CPU计数={}，machine-check匹配行数=0，不可用原因=None。仅记录本时间窗可读事实，不推断硬件因果。
 
-<!-- issue89_KDG18_phase_result -->
-# Issue89：KDG18 阶段结果（其余适用阶段尚待）
+## 保护与最终交付
 
-KDG18 为 R18 完整COCO学生与官方增强、使用原A6正式best老师进行查询蒸馏；KD-DETR通用300点与专用蒸馏点按原配置执行，feature_weight0，无DSI/GAM；分类项使用已审核PR91逐点老师前景权重，未改变配方。seed42、1280 stretch、physical/effective batch6、grad1、完整1865train/349val六类、fresh COCO无resume，120轮上限/第100轮降LR/patience20；实际完整120轮结束、未早停，first global best116、last120。原drop_last每轮310批/1860样本，不冒称每轮取完1865。执行源码 0aea250a1d8f1f22b51caebaeac16b427d6a6aa2。实际R18 COCO匹配455/source464，模型state533键，原报告列明9个类别头键初始化，其余初始化/缓冲来源按原报告和模型协议保留，不套用R50的721/736。
+三份complete records/errors-warnings空及catalog82原bytes保持，两skip不伪建complete记录。原所有helper/maps/失败RC/log/proof/closed包和历史成功阶段保持，不重跑。权重/rawpred实体server-only，不提交Git、不声称下载；完整console服务器与已验本地阶段包保留，Git按head200/tail5000。R不执行任何Git，原元文件/源/环境/数据/旧输出/老师保护；C89冻结0aea，Git仅P精确本项路径正常提交/非force推送，无remote/known_hosts/环境/logger变更。旧74具名未批补包不包含在本项授权或数据中。
 
-|正式口径|epoch|AP50:95 (%)|AP50 (%)|AP75 (%)|
-|---|---:|---:|---:|---:|
-|best|116|50.971005|71.610187|49.708260|
-|last|120|50.916932|71.553255|49.293850|
-
-|类别|best AP50:95 (%)|last AP50:95 (%)|
-|---|---:|---:|
-|overlap|56.282033|56.282364|
-|porosity|13.366050|13.343252|
-|slag|29.668915|29.513457|
-|spatter|15.611866|15.538261|
-|undercut|95.988939|96.033884|
-|weld（合格焊缝）|94.908223|94.790373|
-
-原train/best/last均实际RC0；三原validate89_v1均因已证实DISTILL数字步数解析RC1保留，新validate89_v2独立CPU真实RC0/原失败强绑定并由原core消费ACK；1..120连续finite、model/EMA严格reload、firstbest116/last120、实际1280buffer、正式349unique IDs/12finite COCO/六类宏均值通过。表中是同验证集独立重载best/last，不冒充独立测试集或训练期AP。
-
-原native train/best/last命令秒：14154.020741340937, 31.34176590689458, 31.801311721093953；smoke 44.59511877899058秒计入累计 14261.758937747916秒<25200。run_report内部计时、allocated峰值与各阶段整卡采样峰值单列于evidence，CPU审计/guard/下载/归档/等待不计入native。
-
-冻结COCO评分器当前默认max_attempts8，原native环境无该覆盖；完整console失败事件/真实RC分布/最长连续失败/recovered见evidence，不把内部子尝试当外层独立重训或重评。无证据不确定硬件因果，不造FPS/FLOPs/时延。
-
-归档 results/runs/rtdetr_vs_yolo26/KDG18_s42；inspect complete，errors/warnings空。catalog旧80条和duplicates不变，新增为81。Git console按head200/tail5000，完整原件服务器保留；权重/原预测不提交，实体未下载。科学解释与改进台账交Claude。
-
-R18A阶段已真实发布并适用验收通过，其旧原件和结果保持；DQ18仅原smoke已通过，正式阶段未开始；VD18/VDA6因官方DINO源码实际RC16按issue例外跳过，DINO身份/正式指标null+原因，无换源或独立重试。新distill_r18_errors CPU诊断、最终比较/全交付仍待。原core持queue/runner两锁等待本款正常push、官方原父链/tree/blob、本地原件、同一issue正文和四强回执后才下一正式实验，不把本款完成说五项成功。
-
-
-## 既往R18A阶段（旧待办以最新一节为准）
-
-# Issue89：R18A 阶段结果（其余适用阶段尚待）
-
-R18A 为 R18 完整COCO学生与官方增强基线，本项无蒸馏老师/DSI/GAM。seed42、1280 stretch、physical/effective batch6、grad1、完整1865train/349val六类、fresh COCO无resume，120轮上限/第100轮降LR/patience20；实际完整120轮结束、未早停，first global best110、last120。原drop_last每轮310批/1860样本，不冒称每轮取完1865。执行源码 0aea250a1d8f1f22b51caebaeac16b427d6a6aa2。实际R18 COCO匹配455/source464，模型state533键，原报告列明9个类别头键初始化，其余初始化/缓冲来源按原报告和模型协议保留，不套用R50的721/736。
-
-|正式口径|epoch|AP50:95 (%)|AP50 (%)|AP75 (%)|
-|---|---:|---:|---:|---:|
-|best|110|49.640455|69.278022|48.816514|
-|last|120|49.511639|69.588934|48.527980|
-
-|类别|best AP50:95 (%)|last AP50:95 (%)|
-|---|---:|---:|
-|overlap|54.614628|53.989959|
-|porosity|12.999012|13.006939|
-|slag|28.457259|28.153941|
-|spatter|12.040922|12.502371|
-|undercut|95.238705|95.214931|
-|weld（合格焊缝）|94.492204|94.201691|
-
-原train/best/last与三独立CPU validator均实际RC0；1..120连续finite、model/EMA严格reload、firstbest110/last120、实际1280buffer、正式349unique IDs/12finite COCO/六类宏均值通过。表中是同验证集独立重载best/last，不冒充独立测试集或训练期AP。
-
-原native train/best/last命令秒：8051.184412037954, 31.335480882087722, 31.329592485912144；smoke 30.479136974085122秒计入累计 8144.328622380039秒<25200。run_report内部计时、allocated峰值与各阶段整卡采样峰值单列于evidence，CPU审计/guard/下载/归档/等待不计入native。
-
-冻结COCO评分器当前默认max_attempts8，原native环境无该覆盖；完整console失败事件/真实RC分布/最长连续失败/recovered见evidence，不把内部子尝试当外层独立重训或重评。无证据不确定硬件因果，不造FPS/FLOPs/时延。
-
-归档 results/runs/rtdetr_vs_yolo26/R18A_s42；inspect complete，errors/warnings空。catalog旧79条和duplicates不变，新增为80。Git console按head200/tail5000，完整原件服务器保留；权重/原预测不提交，实体未下载。科学解释与改进台账交Claude。
-
-KDG18/DQ18仅各原smoke已通过，正式阶段未开始；VD18/VDA6因官方DINO源码实际RC16按issue例外跳过，DINO身份/正式指标null+原因，无换源或独立重试。新distill_r18_errors CPU诊断、最终比较/全交付仍待。原core持queue/runner两锁等待本款正常push、官方原父链/tree/blob、本地原件、同一issue正文和四强回执后才下一正式实验，不把本款完成说五项成功。
+本提交是最终事实及诊断归档；实际最终push/官方父链-tree-blob/本地完整原件与本地远端issue强绑定/四强ACK、原core最后guard与delivered、core和解析sidecar OS实际退出及十一锁释放仍需后续真实回执，不提前称整项交付；完成后才92，再94。
