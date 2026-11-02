@@ -6,6 +6,11 @@
 
 ## [Unreleased]
 
+### 实验结果
+
+- 2026-11-02：DQ18 seed42按patience20早停于62轮、best42/last62独立正式评估与CPU核验通过，机械归档/inspect complete/catalog旧记录保持新增一项。记录实际R18 COCO455/464、native累计含smoke、显存和冻结评分器默认8次内部门槛；最终CPU诊断及全交付待续，VD18/VDA6按官方源码下载失败例外跳过，科学解释留Claude。
+
+
 ### 新增
 
 - 2026-11-02：蒸馏跟进实验 KDG50 和 KDGK18（`rtdetr_vs_yolo26/experiments.yaml`）。KDG18 的 R18 学生超过了 A6 老师，KDG50 把学生换回 R50、其余同 KDG18，看蒸馏能否直接抬高 A6；KDGK18 把老师换成 V3K，看学生跟老师强弱的关系。只新增条目，已有实验不变。
