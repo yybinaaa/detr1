@@ -22,6 +22,7 @@ DESCRIPTIVE = {'id', 'title', 'role', 'base', 'change'}
 DETECTOR_STUDENTS = ['DF18', 'DQ18', 'DFQ18', 'DFQ18K', 'KDG18', 'KDGK18', 'KDS18', 'KDGF18']
 STUDENTS = DETECTOR_STUDENTS + ['VD18']
 DINOV2_COMMIT = '7764ea0f912e53c92e82eb78a2a1631e92725fc8'
+DINOV2_WEIGHTS_SHA256 = '0b8b82f85de91b424aded121c7e1dcc2b7bc6d0adeea651bf73a13307fad8c73'  # reported in issue 92
 
 
 def rtdetr_available():
@@ -130,7 +131,7 @@ class DefinitionTests(unittest.TestCase):
         same = {k: v for k, v in r18.items() if k not in ('weight', 'gam')}
         self.assertEqual(same, {k: v for k, v in r50.items() if k not in ('weight', 'gam')})
         self.assertEqual((same['model'], same['repo_commit'], same['weights_sha256']),
-                         ('dinov2_vitb14', DINOV2_COMMIT, None))
+                         ('dinov2_vitb14', DINOV2_COMMIT, DINOV2_WEIGHTS_SHA256))
         # RT-DETRv4's official GAM settings for the closest model size (configs/rtv4/*.yml): M for R18, L for R50
         self.assertEqual((r18['weight'], r18['gam']), (5, {'rho': 3.5, 'delta': 0.25}))
         self.assertEqual((r50['weight'], r50['gam']), (15, {'rho': 2.0, 'delta': 0.1}))
