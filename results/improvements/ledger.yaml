@@ -818,6 +818,20 @@ entries:
         best: results/runs/rtdetr_vs_yolo26/DQ18_s42/eval/best_metrics.json
         last: results/runs/rtdetr_vs_yolo26/DQ18_s42/eval/last_metrics.json
         curve: results/runs/rtdetr_vs_yolo26/DQ18_s42/metrics.jsonl
+  - id: VD18
+    title: R18 学生 + DINOv2 语义注入（RT-DETRv4 的 DSI 与 GAM）
+    category: 蒸馏
+    change: R18A 上加 RT-DETRv4 的语义注入：冻结的 DINOv2 ViT-B/14 作老师，AIFI 输出经线性投影与其 patch 特征做余弦对齐，GAM 按 AIFI 梯度占比调权重（初始 5，目标 3.5% ± 0.25%）；推理结构不变；20 轮早停
+    retrain: true
+    issue: 92
+    date: 2026-11-03
+    report: results/handoff/issue-92.md
+    note: 第 96 轮最好，第 116 轮早停，last 48.92；比 R18A（49.64）低 0.11，属于噪声范围；六类有升有降（overlap +0.68、weld +0.53、气孔 +0.14，slag −0.65、spatter −0.68、undercut −0.65）；比 KDG18 低 1.44；到第 96 轮逐轮曲线与 R18A 几乎重合（第 50 轮 47.9 对 47.3，第 90 轮 49.3 对 49.3），降学习率后 R18A 还在涨到第 110 轮，VD18 反而从 49.5 降到 48.9；GAM 按设计工作，AIFI 梯度占比前 10 轮升到 3.6% 后一直在目标区间，权重从 5 升到 28 再回落并稳定在 12.9；推测原因（未验证）：语义注入只作用在 stride 32 的 AIFI 特征上，1280 输入下验证集 74% 的框面积小于 32²（气孔占大头），在这一层不到一个格子，DINOv2 的自然图像语义帮不到小目标
+    runs:
+      42:
+        best: results/runs/rtdetr_vs_yolo26/VD18_s42/eval/best_metrics.json
+        last: results/runs/rtdetr_vs_yolo26/VD18_s42/eval/last_metrics.json
+        curve: results/runs/rtdetr_vs_yolo26/VD18_s42/metrics.jsonl
 
 # 还没跑、讨论过的候选方向（跑完后移到 entries）
 planned:
