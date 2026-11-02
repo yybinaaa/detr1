@@ -8,6 +8,11 @@
 
 ### 实验结果
 
+- 2026-11-03（11-02UTC）：#92 VD18 seed42按patience20在116轮正常早停，best96/last116独立正式评估与专项CPU核验通过；原脚本机械归档、inspect complete、catalog旧条目保留新增一项。记录DINO完整SHA外部pin、DSI/GAM和实际native累计含smoke；VDA6正式/新诊断/最终交付待续，旧#89 skip保持，科学解释交Claude。
+
+
+### 实验结果
+
 - 2026-11-02：完成#89四组正式best气孔CPU诊断28原文件归档及A6/A2/五新实验最终事实表；三项成功与两项DINO下载RC16真实skip、实际轮次/独立best-last/蒸馏首末行/耗时显存/COCO重试/亲和性和一次kernel分别如实记录。保持三complete records及82条catalog，不重复旧阶段；最终push与本地完整交付/ACK/guard/退出十一锁仍由后续真实回执验收，科学解释与台账Claude。
 
 
