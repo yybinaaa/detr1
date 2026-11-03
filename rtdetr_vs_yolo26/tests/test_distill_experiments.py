@@ -19,7 +19,10 @@ sys.path.insert(0, str(HERE))
 import common  # noqa: E402
 
 DESCRIPTIVE = {'id', 'title', 'role', 'base', 'change'}
-DETECTOR_STUDENTS = ['DF18', 'DQ18', 'DFQ18', 'DFQ18K', 'KDG18', 'KDGK18', 'KDS18', 'KDGF18']
+DETECTOR_STUDENTS = ['DF18', 'DQ18', 'DFQ18', 'DFQ18K', 'KDG18', 'KDGK18', 'KDS18', 'KDGF18',
+                     'KDP18', 'KDM18', 'KDR18', 'KDA18']
+GT_AWARE = {'KDP18': {'gt_points': 10}, 'KDM18': {'matched_iou_weight': True}, 'KDR18': {'matched_iou_target': True},
+            'KDA18': {'gt_points': 10, 'matched_iou_weight': True, 'matched_iou_target': True}}
 STUDENTS = DETECTOR_STUDENTS + ['VD18']
 DINOV2_COMMIT = '7764ea0f912e53c92e82eb78a2a1631e92725fc8'
 DINOV2_WEIGHTS_SHA256 = '0b8b82f85de91b424aded121c7e1dcc2b7bc6d0adeea651bf73a13307fad8c73'  # reported in issue 92
@@ -66,7 +69,8 @@ class DefinitionTests(unittest.TestCase):
                for e in DETECTOR_STUDENTS}
         self.assertEqual(got, {'DF18': (5, 0, 'A6', 0), 'DQ18': (0, 1, 'A6', 0), 'DFQ18': (5, 1, 'A6', 0),
                                'DFQ18K': (5, 1, 'V3K', 0), 'KDG18': (0, 1, 'A6', 300), 'KDGK18': (0, 1, 'V3K', 300),
-                               'KDS18': (0, 1, 'A6', 300), 'KDGF18': (5, 1, 'A6', 300)})
+                               'KDS18': (0, 1, 'A6', 300), 'KDGF18': (5, 1, 'A6', 300),
+                               **{e: (0, 1, 'A6', 300) for e in GT_AWARE}})
         for exp_id in DETECTOR_STUDENTS + ['KDG50']:
             d = common.experiment(exp_id)['distill']
             teacher = common.experiment(d['teacher'])
@@ -119,6 +123,18 @@ class DefinitionTests(unittest.TestCase):
                              {k: v for k, v in kdg18.items() if k not in DESCRIPTIVE | {'distill'}})
         self.assertNotIn('small_boost', kdg18['distill'])
 
+    def test_ground_truth_aware_follow_ups_change_one_thing_each(self):
+        """KDP18, KDM18 and KDR18 each add one ground-truth option to KDG18, KDA18 all three."""
+        kdg18 = common.experiment('KDG18')
+        for exp_id, extra in GT_AWARE.items():
+            with self.subTest(exp_id):
+                e = common.experiment(exp_id)
+                self.assertEqual(e['distill'], {**kdg18['distill'], **extra})
+                self.assertEqual({k: v for k, v in e.items() if k not in DESCRIPTIVE | {'distill'}},
+                                 {k: v for k, v in kdg18.items() if k not in DESCRIPTIVE | {'distill'}})
+        for key in ('gt_points', 'matched_iou_weight', 'matched_iou_target'):
+            self.assertNotIn(key, kdg18['distill'])
+
     def test_vfm_entries(self):
         a6, vda6, vd18 = common.experiment('A6'), common.experiment('VDA6'), common.experiment('VD18')
         self.assertEqual(vda6['base'], 'A6')
@@ -151,12 +167,18 @@ class DefinitionTests(unittest.TestCase):
         for bad in ({'feature_weight': 0, 'logit_weight': 0}, {'feature_weight': -1}, {'feature_tau': 0},
                     {'general_points': -1}, {'general_points': 1.5}, {'general_points': 300, 'logit_weight': 0},
                     {'small_boost': 0.5}, {'small_boost': True}, {'small_boost': '4'}, {'small_boost': float('nan')},
-                    {'small_boost': 4, 'logit_weight': 0}):
+                    {'small_boost': 4, 'logit_weight': 0}, {'gt_points': -1}, {'gt_points': 1.5},
+                    {'gt_points': True}, {'gt_points': 10, 'logit_weight': 0}, {'matched_iou_weight': 1},
+                    {'matched_iou_target': 'yes'}, {'matched_iou_weight': True, 'logit_weight': 0},
+                    {'matched_iou_target': True, 'logit_weight': 0}):
             with self.subTest(bad), self.assertRaises(ValueError):
                 kd.check_spec({**spec, **bad})
         for good in (1, 1.0, 4, 2.5):
             kd.check_spec({**spec, 'small_boost': good})
         kd.check_spec({**spec, 'small_boost': 1, 'logit_weight': 0})  # 1 is the default, off
+        kd.check_spec({**spec, 'gt_points': 0, 'matched_iou_weight': False, 'matched_iou_target': False,
+                       'logit_weight': 0})  # the defaults, off
+        kd.check_spec({**spec, 'gt_points': 10, 'matched_iou_weight': True, 'matched_iou_target': True})
         with self.assertRaises(ValueError):
             kd.check_spec({**spec, 'extra': 1})
         with self.assertRaises(ValueError):
@@ -340,6 +362,88 @@ class LossTests(unittest.TestCase):
         t_boxes0[0, 3, 2:] = 0
         cls, box = self.kd.query_losses(s_logits, s_boxes, t_logits, t_boxes0, torch.tensor([[1.0, 1.0, 1.0, 0.0]]), 4)
         self.assertTrue(torch.isfinite(cls) and torch.isfinite(box))
+
+    def test_pairwise_iou(self):
+        torch = self.torch
+        a = torch.tensor([[0.5, 0.5, 0.2, 0.2], [0.1, 0.1, 0.1, 0.1]])
+        b = torch.tensor([[0.5, 0.5, 0.2, 0.2], [0.55, 0.5, 0.2, 0.2], [0.9, 0.9, 0.1, 0.1]])
+        want = torch.tensor([[1.0, 0.15 / 0.25, 0.0], [0.0, 0.0, 0.0]])  # overlap 0.15x0.2 of 0.04+0.04-0.03
+        self.assertTrue(torch.allclose(self.kd.pairwise_iou(a, b), want, atol=1e-6))
+        self.assertTrue(torch.allclose(self.kd.pairwise_iou(a, b).diagonal(), self.kd.paired_giou(a, b[:2]).clamp(min=0)))
+
+    def test_matched_points_take_the_iou_as_weight_and_target_floor(self):
+        """KDM18/KDR18: four points with teacher top scores 0.3, 0.9, 0.2, 0.6 (classes 1, 2, 3, 1); the
+        first two are matched to ground truth of classes 1 and 0 with IoU 0.8 and 0.5. With iou_weight
+        the weights are 0.8, 0.5, 0.2, 0.6; with iou_target the target for class 1 of point 1 becomes 0.8
+        and for class 0 of point 2 (teacher score ~0) 0.5, nothing else changes; without either, or
+        without a match, the losses are the plain ones."""
+        torch = self.torch
+        top = torch.tensor([0.3, 0.9, 0.2, 0.6])
+        t_logits = torch.full((1, 4, 6), -30.0)
+        t_logits[0, torch.arange(4), torch.tensor([1, 2, 3, 1])] = torch.logit(top)
+        t_boxes = torch.tensor([[[0.3, 0.3, 0.02, 0.02], [0.6, 0.6, 0.2, 0.2], [0.5, 0.5, 0.3, 0.3],
+                                 [0.2, 0.7, 0.1, 0.1]]])
+        valid = torch.ones(1, 4)
+        matched = (torch.tensor([[1, 0, -1, -1]]), torch.tensor([[0.8, 0.5, 0.0, 0.0]]))
+        g = torch.Generator().manual_seed(11)
+        s_logits = t_logits[None].repeat(2, 1, 1, 1) + torch.randn(2, 1, 4, 6, generator=g)
+        s_boxes = (t_boxes * torch.tensor([1.0, 1.0, 1.2, 0.9]))[None].repeat(2, 1, 1, 1)
+
+        def reference(weight, target):
+            t, s = target.double(), torch.sigmoid(s_logits.double())
+            kl = (torch.xlogy(t, t) - torch.xlogy(t, s) + torch.xlogy(1 - t, 1 - t) - torch.xlogy(1 - t, 1 - s)).sum(-1)
+            giou = self.kd.paired_giou(s_boxes.double(), t_boxes.double().expand_as(s_boxes))
+            per_box = 5 * (s_boxes.double() - t_boxes.double()).abs().sum(-1) + 2 * (1 - giou)
+            w = torch.tensor(weight, dtype=torch.float64)
+            norm = max(float(w.sum()), 1.0)
+            return float((w * kl).sum() / norm), float((w * per_box).sum() / norm)
+        plain_target = torch.sigmoid(t_logits.double())
+        floored = plain_target.clone()
+        floored[0, 0, 1], floored[0, 1, 0] = 0.8, 0.5
+        cases = {(False, False): ([0.3, 0.9, 0.2, 0.6], plain_target), (True, False): ([0.8, 0.5, 0.2, 0.6], plain_target),
+                 (False, True): ([0.3, 0.9, 0.2, 0.6], floored), (True, True): ([0.8, 0.5, 0.2, 0.6], floored)}
+        results = {}
+        for (iou_weight, iou_target), (weight, target) in cases.items():
+            with self.subTest(iou_weight=iou_weight, iou_target=iou_target):
+                cls, box = self.kd.query_losses(s_logits, s_boxes, t_logits, t_boxes, valid, matched=matched,
+                                                iou_weight=iou_weight, iou_target=iou_target)
+                want = reference(weight, target)
+                self.assertAlmostEqual(float(cls), want[0], places=4)
+                self.assertAlmostEqual(float(box), want[1], places=4)
+                results[iou_weight, iou_target] = (float(cls), float(box))
+        self.assertEqual(len({v[0] for v in results.values()}), 4)  # the four readings really differ
+        plain = [float(v) for v in self.kd.query_losses(s_logits, s_boxes, t_logits, t_boxes, valid)]
+        self.assertEqual(plain, list(results[False, False]))
+        none = (torch.full((1, 4), -1), torch.zeros(1, 4))  # nothing matched: the plain losses
+        self.assertEqual(plain, [float(v) for v in self.kd.query_losses(
+            s_logits, s_boxes, t_logits, t_boxes, valid, matched=none, iou_weight=True, iou_target=True)])
+        # a teacher score above the IoU is kept: the target is a floor, not a replacement
+        high = (torch.tensor([[1, -1, -1, -1]]), torch.tensor([[0.1, 0.0, 0.0, 0.0]]))
+        self.assertEqual(plain[0], float(self.kd.query_losses(s_logits, s_boxes, t_logits, t_boxes, valid,
+                                                              matched=high, iou_target=True)[0]))
+
+    def test_gt_points_follow_each_box_rank_by_rank(self):
+        """gt_point_index: six positions, two ground-truth boxes; each box's best position comes before
+        either box's second best, a position shared by both boxes is taken once, invalid positions never,
+        and the cap keeps the first ones."""
+        torch = self.torch
+        inf = float('inf')
+        boxes = torch.tensor([[0.3, 0.3, 0.1, 0.1], [0.31, 0.3, 0.1, 0.1], [0.7, 0.7, 0.2, 0.2],
+                              [0.72, 0.7, 0.2, 0.2], [0.5, 0.5, 0.9, 0.9], [0.3, 0.3, 0.1, 0.1]])
+        proposals = torch.logit(boxes)
+        proposals[5] = inf  # an invalid anchor with the best possible box for the first ground truth
+        gt = torch.tensor([[0.3, 0.3, 0.1, 0.1], [0.7, 0.7, 0.2, 0.2]])
+        self.assertEqual(self.kd.gt_point_index(proposals, gt, 1).tolist(), [0, 2])
+        self.assertEqual(self.kd.gt_point_index(proposals, gt, 2).tolist(), [0, 2, 1, 3])
+        self.assertEqual(self.kd.gt_point_index(proposals, gt, 2, cap=3).tolist(), [0, 2, 1])
+        # both boxes' third best is the big box 4: taken once
+        self.assertEqual(self.kd.gt_point_index(proposals, gt, 3).tolist(), [0, 2, 1, 3, 4])
+        self.assertEqual(self.kd.gt_point_index(proposals, gt[:0], 3).tolist(), [])
+        index, mask = self.kd.gt_point_batch(proposals[None].repeat(2, 1, 1), [{'boxes': gt}, {'boxes': gt[:0]}], 2, pad=4)
+        self.assertEqual(index.tolist(), [[0, 2, 1, 3], [4, 4, 4, 4]])
+        self.assertEqual(mask.tolist(), [[1, 1, 1, 1], [0, 0, 0, 0]])
+        index, mask = self.kd.gt_point_batch(proposals[None], [{'boxes': gt[:0]}], 2, pad=4)
+        self.assertEqual((index.tolist(), mask.tolist()), ([[4]], [[0.0]]))
 
 
 @unittest.skipUnless(rtdetr_available(), 'needs torch and rtdetr_pytorch')
@@ -597,6 +701,137 @@ class SmallModelTests(unittest.TestCase):
                           cat('t_enc_boxes', 'g_t_enc_boxes'), valid, boost=1))]
             self.assertGreater(abs(plain[0] - want_cls), 1e-3 * want_cls)
             self.assertGreater(abs(plain[1] - want_box), 1e-3 * want_box)
+
+    def test_gt_points_are_decoded_by_the_teacher(self):
+        """KDP18: for every ground-truth box the 3 positions whose teacher proposal overlaps it most, rank by
+        rank, padded per batch (image 0 has two boxes, image 1 one), decoded by the teacher like the general
+        points; the student decodes specific, general and ground-truth points in that order."""
+        import distill
+        torch = self.torch
+        model, _, d = self.student({**self.spec, 'general_points': 40, 'gt_points': 3})
+        images, targets = self.batch()
+        d.attach(model, images.device)
+        with self.assertRaises(ValueError):
+            d.teacher_targets(images)  # the ground-truth points need the targets
+        kd = d.teacher_targets(images, targets)
+        t = d.teacher
+        dec = t.decoder
+        with torch.no_grad():
+            memory, shapes, starts = dec._get_encoder_input(t.encoder(t.backbone(images)))
+            anchors, valid_mask = dec.anchors, dec.valid_mask
+            out_memory = dec.enc_output(valid_mask.to(memory.dtype) * memory)
+            proposals = dec.enc_bbox_head(out_memory) + anchors
+        finite = torch.isfinite(anchors[0]).all(-1)
+        for b, target in enumerate(targets):
+            iou = distill.pairwise_iou(torch.sigmoid(proposals[b]), target['boxes'])
+            iou[~finite] = -1
+            ranked = [iou[:, j].argsort(descending=True)[:3].tolist() for j in range(len(target['boxes']))]
+            want = []
+            for r in range(3):
+                for column in ranked:
+                    if column[r] not in want:
+                        want.append(column[r])
+            row = kd['oidx'][b][kd['o_valid'][b] > 0].tolist()
+            self.assertEqual(row, want)
+        self.assertEqual(tuple(kd['oidx'].shape), (2, 6))
+        self.assertEqual(kd['o_valid'].sum(1).tolist(), [6.0, 3.0])
+        self.assertTrue(torch.isfinite(distill.gather_rows(anchors.repeat(2, 1, 1), kd['oidx'])).all())
+        ref = distill.gather_rows(proposals, kd['oidx'])
+        with torch.no_grad():
+            boxes, logits = dec.decoder(distill.gather_rows(out_memory, kd['oidx']), ref, memory, shapes, starts,
+                                        dec.dec_bbox_head, dec.dec_score_head, dec.query_pos_head, attn_mask=None)
+        self.assertTrue(torch.allclose(kd['o_ref_unact'], ref, atol=1e-6))
+        self.assertTrue(torch.allclose(kd['o_t_logits'], logits[-1], atol=1e-5))
+        self.assertTrue(torch.allclose(kd['o_t_boxes'], boxes[-1], atol=1e-5))
+        model(images, targets)
+        mine = d.student_queries(kd)
+        self.assertEqual(tuple(mine['s_logits'].shape), (3, 2, 346, 6))
+        self.assertEqual(tuple(mine['s_enc_boxes'].shape), (2, 346, 4))
+        d.s.clear()
+
+    def test_matching_never_takes_points_at_invalid_anchors(self):
+        torch = self.torch
+        model, _, d = self.student({**self.spec, 'logit_weight': 1, 'matched_iou_weight': True})
+        images, targets = self.batch()
+        d.attach(model, images.device)
+        t_logits = torch.full((2, 5, 6), -5.0)
+        t_logits[0, 0, 1] = t_logits[0, 1, 4] = t_logits[1, 0, 5] = 3.0
+        t_boxes = torch.tensor([[0.5, 0.5, 0.2, 0.2]]).repeat(2, 5, 1)
+        t_boxes[0, 0], t_boxes[0, 1], t_boxes[1, 0] = targets[0]['boxes'][0], targets[0]['boxes'][1], targets[1]['boxes'][0]
+        valid = torch.ones(2, 5)
+        valid[0, 0] = 0  # the perfect prediction for image 0's first box sits at an invalid anchor
+        (cls, dec_iou), (enc_cls, enc_iou) = d.match(t_logits, t_boxes, t_boxes * 1.1, valid, targets)
+        self.assertTrue(torch.equal(cls, enc_cls))
+        self.assertEqual(int(cls[0, 0]), -1)
+        self.assertEqual((cls >= 0).sum(1).tolist(), [2, 1])  # every box still matched, at valid points
+        self.assertEqual((int(cls[0, 1]), int(cls[1, 0])), (4, 5))
+        self.assertAlmostEqual(float(dec_iou[0, 1]), 1.0, places=5)
+        self.assertLess(float(enc_iou[0, 1]), 1.0)
+        self.assertEqual(d.match_stats['matched'], 3)
+
+    def test_ground_truth_aware_losses_reach_both_heads(self):
+        """KDA18: with ground-truth points, IoU weights and IoU target floors, loss_kd_cls and loss_kd_box equal
+        a float64 reference built from an independent Hungarian matching (A6's costs) of the teacher's final
+        predictions at all points: matched points weighted by the IoU of the teacher's box (final box in the
+        decoder term, encoder box in the encoder-head term) and their class target floored at it; and the
+        student, not the teacher, gets the gradients."""
+        torch = self.torch
+        import distill as d_mod
+        from src.zoo.rtdetr.matcher import HungarianMatcher
+        spec = {**self.spec, 'general_points': 40, 'gt_points': 3, 'matched_iou_weight': True,
+                'matched_iou_target': True}
+        model, _, d = self.student(spec)
+        forward, loss_for = self.wrapped(d)
+        images, targets = self.batch()
+        outputs, extra = forward('rtdetr', model, images, targets, None, True)
+        kd = outputs['kd']
+        ref = {k: v.detach().double() for k, v in kd.items() if torch.is_tensor(v) and v.is_floating_point()}
+        losses = loss_for('rtdetr', self.criterion.train(), outputs, targets, extra)
+        cat = lambda *keys: torch.concat([ref[k] for k in keys], 1)
+        t_logits, t_boxes = cat('t_logits', 'g_t_logits', 'o_t_logits'), cat('t_boxes', 'g_t_boxes', 'o_t_boxes')
+        t_enc_logits = cat('t_enc_logits', 'g_t_enc_logits', 'o_t_enc_logits')
+        t_enc_boxes = cat('t_enc_boxes', 'g_t_enc_boxes', 'o_t_enc_boxes')
+        valid = cat('valid', 'g_valid', 'o_valid')
+        self.assertEqual(tuple(ref['s_logits'].shape), (3, 2, 346, 6))
+        self.assertEqual(float(valid.sum()), 2 * 340 + 9)  # image 1's padding does not count
+        matcher = HungarianMatcher({'cost_class': 2, 'cost_bbox': 5, 'cost_giou': 2}, use_focal_loss=True)
+        pairs = matcher({'pred_logits': t_logits.float(), 'pred_boxes': t_boxes.float()}, targets)
+        m_class = torch.full(valid.shape, -1, dtype=torch.long)
+        dec_iou, enc_iou = torch.zeros(valid.shape, dtype=torch.float64), torch.zeros(valid.shape, dtype=torch.float64)
+        for b, (i, j) in enumerate(pairs):
+            self.assertTrue(bool((valid[b, i] > 0).all()))  # untouched validity: the matching is the plain one
+            m_class[b, i] = targets[b]['labels'][j]
+            for q, g in zip(i.tolist(), j.tolist()):
+                box = targets[b]['boxes'][g].double()[None]
+                dec_iou[b, q] = d_mod.pairwise_iou(t_boxes[b, q][None], box)[0, 0]
+                enc_iou[b, q] = d_mod.pairwise_iou(t_enc_boxes[b, q][None], box)[0, 0]
+        hit = m_class >= 0
+        self.assertEqual(int(hit.sum()), 3)
+        self.assertEqual(d.match_stats['matched'], 3)
+
+        def reference(s_logits, s_boxes, t_logits, t_boxes, iou):
+            t = torch.sigmoid(t_logits)
+            weight = torch.where(hit, iou, t.max(-1).values) * valid
+            own = torch.nn.functional.one_hot(m_class.clamp(min=0), 6).bool() & hit[..., None]
+            t = torch.where(own, torch.maximum(t, iou[..., None]), t)
+            s = torch.sigmoid(s_logits)
+            kl = (torch.xlogy(t, t) - torch.xlogy(t, s) + torch.xlogy(1 - t, 1 - t) - torch.xlogy(1 - t, 1 - s)).sum(-1)
+            norm = weight.sum().clamp(min=1.0)
+            per_box = 5 * (s_boxes - t_boxes).abs().sum(-1) + 2 * (1 - d_mod.paired_giou(s_boxes, t_boxes.expand_as(s_boxes)))
+            return (weight * kl).sum() / norm, (weight * per_box).sum() / norm
+        dec = reference(ref['s_logits'], ref['s_boxes'], t_logits, t_boxes, dec_iou)
+        enc = reference(ref['s_enc_logits'][None], ref['s_enc_boxes'][None], t_enc_logits, t_enc_boxes, enc_iou)
+        want_cls, want_box = float(dec[0] + enc[0]), float(dec[1] + enc[1])
+        self.assertAlmostEqual(float(losses['loss_kd_cls'].detach()), want_cls, delta=1e-4 * want_cls)
+        self.assertAlmostEqual(float(losses['loss_kd_box'].detach()), want_box, delta=1e-4 * want_box)
+        # the plain KD-DETR weights on the same points give other numbers
+        plain_cls = d_mod.query_losses(ref['s_logits'].float(), ref['s_boxes'].float(), t_logits.float(),
+                                       t_boxes.float(), valid.float())[0]
+        self.assertGreater(abs(float(plain_cls) - float(dec[0])), 1e-3 * float(dec[0]))
+        (losses['loss_kd_cls'] + losses['loss_kd_box']).backward()
+        grad = dict(model.named_parameters())['decoder.dec_score_head.0.weight'].grad
+        self.assertTrue(grad is not None and grad.abs().sum() > 0)
+        self.assertFalse(any(p.requires_grad or p.grad is not None for p in d.teacher.parameters()))
 
     def test_training_step_with_general_points_and_the_vfm_teacher(self):
         torch = self.torch
