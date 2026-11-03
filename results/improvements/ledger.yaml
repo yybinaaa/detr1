@@ -832,6 +832,20 @@ entries:
         best: results/runs/rtdetr_vs_yolo26/VD18_s42/eval/best_metrics.json
         last: results/runs/rtdetr_vs_yolo26/VD18_s42/eval/last_metrics.json
         curve: results/runs/rtdetr_vs_yolo26/VD18_s42/metrics.jsonl
+  - id: VDA6
+    title: RT-DETR-R50 + 官方增强 + DINOv2 语义注入（RT-DETRv4 的 DSI 与 GAM）
+    category: 蒸馏
+    change: 同 A6，加 RT-DETRv4 的语义注入（同 VD18，GAM 初始 15，目标 2% ± 0.1%）；推理结构不变；20 轮早停
+    retrain: true
+    issue: 92
+    date: 2026-11-03
+    report: results/handoff/issue-92.md
+    note: 第 73 轮最好，第 93 轮早停，没到第 100 轮降学习率，last 50.00；比 A6 seed 42 高 0.76，比 A6 三种子均值 50.03 高 0.45；但提升全部来自 overlap（+5.64），其余五类合计 −1.07（spatter +1.21、undercut +0.40，slag −0.58、气孔 −0.92、weld −1.18）；A6 seed 42 的 overlap 51.2 是所有运行里最低的（其他运行在 54.6 到 57.8），大部分差值是 overlap 回到常见水平；逐轮曲线前 30 轮与 A6 重合，A6 在第 59 轮到顶后回落（第 93 轮 49.37），VDA6 一直涨到第 73 轮，语义注入推迟了 R50 后期的过拟合；GAM 按设计工作，AIFI 梯度占比第 5 轮起稳定在 2% 左右，权重在 30 到 43 之间；气孔诊断（阈值 0.5）检对 49.0% 对 A6 48.7%，完全没框 9.6% 对 11.6%，<8 px 召回 34% 对 32%，但框不准的误检 494 对 436，气孔 AP −0.92、AP50 −2.14；与 VD18 合起来看，DINOv2 语义注入没有稳定提升缺陷类，不再沿这条线加实验
+    runs:
+      42:
+        best: results/runs/rtdetr_vs_yolo26/VDA6_s42/eval/best_metrics.json
+        last: results/runs/rtdetr_vs_yolo26/VDA6_s42/eval/last_metrics.json
+        curve: results/runs/rtdetr_vs_yolo26/VDA6_s42/metrics.jsonl
 
 # 还没跑、讨论过的候选方向（跑完后移到 entries）
 planned:
