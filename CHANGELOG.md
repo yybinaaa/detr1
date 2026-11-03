@@ -8,6 +8,11 @@
 
 ### 实验结果
 
+- 2026-11-03：#94 KDG50 seed42按patience20在58轮正常早停，best38/last58独立正式评估与专项CPU核验通过；使用原脚本机械归档、inspect complete、catalog保留旧条目新增一项。记录原COCO/A6教师pin、runtime15d8与发布基线PR99测试修正区别、native含smoke累计；KDGK18正式与新CPU诊断/最终交付待续，科学解释交Claude。
+
+
+### 实验结果
+
 - 2026-11-03：完成#92两语义注入实验与A6/R18A的8行正式best-last表、首次四组气孔CPU诊断原件归档；如实披露116/best96及93/best73正常早停、DSI/GAM首末最大值、耗时显存/实际0内部评分失败、亲和性和一次kernel观察。保持两complete记录/catalog84/历史所有结果；最终push、原件验收/强ACK/guard/退出锁释放待后续真实回执，科学解释与台账Claude。
 
 
