@@ -356,12 +356,7 @@ class SmallModelTests(unittest.TestCase):
         tmp = Path(cls.tmp.name)
 
         def small(exp_id):
-            cfg = yaml.safe_load(common.repo_path(common.experiment(exp_id)['native_config']).read_text())
-            for block in ('HybridEncoder', 'RTDETRTransformer'):
-                cfg[block]['eval_spatial_size'] = [cls.SIZE, cls.SIZE]
-            path = tmp / f'{exp_id}.yml'
-            path.write_text(yaml.safe_dump(cfg))
-            return path
+            return cls.small_config(common.experiment(exp_id)['native_config'], exp_id)
         teacher_cfg = small('A6')
         torch.manual_seed(1)
         teacher = YAMLConfig(str(teacher_cfg)).model
@@ -378,6 +373,16 @@ class SmallModelTests(unittest.TestCase):
         cls.spec = {'teacher': 'A6', 'teacher_native_config': str(teacher_cfg), 'teacher_weights': str(weights),
                     'teacher_weights_sha256': hashlib.sha256(weights.read_bytes()).hexdigest(),
                     'feature_weight': 5, 'feature_tau': 1.0, 'logit_weight': 1}
+
+    @classmethod
+    def small_config(cls, native_config, name):
+        """A native config at SIZE x SIZE, written to the class's temporary folder."""
+        cfg = yaml.safe_load(common.repo_path(native_config).read_text())
+        for block in ('HybridEncoder', 'RTDETRTransformer'):
+            cfg[block]['eval_spatial_size'] = [cls.SIZE, cls.SIZE]
+        path = Path(cls.tmp.name) / f'{name}.yml'
+        path.write_text(yaml.safe_dump(cfg))
+        return path
 
     @classmethod
     def tearDownClass(cls):
@@ -681,6 +686,37 @@ class SmallModelTests(unittest.TestCase):
                                 if isinstance(v, dict) and 'depth' in v})
         self.assertEqual(before, after)
         self.assertEqual(yaml_utils.GLOBAL_CONFIG['PResNet']['depth'], 18)
+
+    def test_a_teacher_with_other_losses_leaves_the_student_alone(self):
+        """Issue 94: KDGK18's V3K teacher (VFL weight 3, class matching cost 1, same network as A6) turned
+        the R18 student's VFL weight from 1 into 3. rtdetr_pytorch merges configs into shared dicts in place
+        and the built criterion keeps a reference to its weight_dict."""
+        from src.core import yaml_utils
+        exp = common.experiment('KDGK18')
+        v3k = self.small_config(exp['distill']['teacher_native_config'], 'V3K')
+        spec = {**self.spec, 'teacher': 'V3K', 'teacher_native_config': str(v3k)}
+
+        def settings(c):
+            m = c.matcher
+            return {'weight_dict': dict(c.weight_dict), 'losses': list(c.losses), 'alpha': c.alpha,
+                    'gamma': c.gamma, 'num_classes': c.num_classes, 'empty_weight': c.empty_weight.tolist(),
+                    'matcher': [m.cost_class, m.cost_bbox, m.cost_giou, m.use_focal_loss, m.alpha, m.gamma]}
+        before = settings(self.criterion)
+        self.assertEqual(before['weight_dict'], {'loss_vfl': 1, 'loss_bbox': 5, 'loss_giou': 2})
+        self.assertEqual(before['matcher'][:3], [2, 5, 2])
+        registry = dict(yaml_utils.GLOBAL_CONFIG)
+        values = copy.deepcopy({k: v for k, v in registry.items() if isinstance(v, dict)},
+                               memo={id(v['_pymodule']): v['_pymodule'] for v in registry.values()
+                                     if isinstance(v, dict) and '_pymodule' in v})
+        model, _, d = self.student(spec)
+        d.attach(model, self.torch.device('cpu'))
+        self.assertEqual(d.record['teacher'], 'V3K')  # the checkpoint loaded strictly into V3K's network
+        self.assertEqual(settings(self.criterion), before)
+        # The registry is back to the very objects it held, with the values they had.
+        self.assertEqual(set(yaml_utils.GLOBAL_CONFIG), set(registry))
+        for key, entry in registry.items():
+            self.assertIs(yaml_utils.GLOBAL_CONFIG[key], entry, key)
+        self.assertEqual({k: v for k, v in yaml_utils.GLOBAL_CONFIG.items() if isinstance(v, dict)}, values)
 
     def test_wrong_teacher_hash_stops_before_training(self):
         import distill
