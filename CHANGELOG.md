@@ -8,6 +8,11 @@
 
 ### 实验结果
 
+- 2026-11-03：#94 KDGK18 seed42按patience20在96轮正常早停，best76/last96正式评估和三独立CPU验证通过；原脚本机械归档/inspect complete、catalog保留旧85条新增为86。记录R18 COCO455/464与V3K教师pin、runtime15d8、含smoke native预算及未测字段；独立P保留Claude七台账，最终新CPU诊断/全项交付待续，科学解释交Claude。
+
+
+### 实验结果
+
 - 2026-11-03：#94 KDG50 seed42按patience20在58轮正常早停，best38/last58独立正式评估与专项CPU核验通过；使用原脚本机械归档、inspect complete、catalog保留旧条目新增一项。记录原COCO/A6教师pin、runtime15d8与发布基线PR99测试修正区别、native含smoke累计；KDGK18正式与新CPU诊断/最终交付待续，科学解释交Claude。
 
 
