@@ -180,21 +180,28 @@ def verify_vfm(vfm):
 def build_teacher(spec, device):
     """The teacher from its native config with the checkpoint's EMA weights (the evaluated ones), frozen.
 
-    rtdetr_pytorch's YAMLConfig merges every config into one module-level dict; that dict is restored
-    afterwards so the student's settings stay what the trainer built them from."""
-    from src.core import YAMLConfig
+    rtdetr_pytorch merges configs into shared dicts in place: every YAMLConfig starts from load_config's one
+    default dict, merge_config updates the nested dicts of the module-level GLOBAL_CONFIG, and the student's
+    built criterion keeps a reference to its weight_dict. Merging a teacher config with other loss weights
+    therefore rewrote the student's (issue 94: the V3K teacher turned the R18 student's VFL weight from 1
+    into 3). The teacher is read into a fresh dict and created against copies of the registry entries, and
+    the original entries are put back, so nothing the student was built from or still holds changes."""
     from src.core import yaml_utils
 
     path, digest = verify_teacher(spec)
 
     def copy_dicts(value):
         return {k: copy_dicts(v) for k, v in value.items()} if isinstance(value, dict) else value
-    saved = copy_dicts(yaml_utils.GLOBAL_CONFIG)
+    registry = yaml_utils.GLOBAL_CONFIG
+    originals = dict(registry)
+    registry.update(copy_dicts(originals))
     try:
-        teacher = YAMLConfig(str(common.repo_path(spec['teacher_native_config']))).model
+        cfg = yaml_utils.load_config(str(common.repo_path(spec['teacher_native_config'])), dict())
+        yaml_utils.merge_config(cfg)  # what YAMLConfig(...).model does, without the shared default dict
+        teacher = yaml_utils.create(cfg['model'])
     finally:
-        yaml_utils.GLOBAL_CONFIG.clear()
-        yaml_utils.GLOBAL_CONFIG.update(saved)
+        registry.clear()
+        registry.update(originals)
     checkpoint = torch.load(path, map_location='cpu', weights_only=False)
     state = checkpoint['ema'] if isinstance(checkpoint, dict) and 'ema' in checkpoint else checkpoint
     teacher.load_state_dict(state, strict=True)
