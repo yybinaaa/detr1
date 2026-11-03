@@ -846,6 +846,20 @@ entries:
         best: results/runs/rtdetr_vs_yolo26/VDA6_s42/eval/best_metrics.json
         last: results/runs/rtdetr_vs_yolo26/VDA6_s42/eval/last_metrics.json
         curve: results/runs/rtdetr_vs_yolo26/VDA6_s42/metrics.jsonl
+  - id: KDG50
+    title: RT-DETR-R50 + 官方增强 + A6 查询蒸馏（KD-DETR，同尺寸自蒸馏）
+    category: 蒸馏
+    change: 同 A6（R50 学生，COCO 预训练），加 KDG18 同样的 A6 老师查询蒸馏（专用点加 300 个通用点，权重 1）；推理结构与 A6 相同；20 轮早停
+    retrain: true
+    issue: 94
+    date: 2026-11-03
+    report: results/handoff/issue-94.md
+    note: 第 38 轮最好，第 58 轮早停，没到第 100 轮降学习率，last 50.11（A6 seed 42 的 last 48.72）；比 A6 seed 42 高 0.75，比 A6 三种子均值 50.03 高 0.43；与 VDA6 一样，提升集中在 overlap（比 seed 42 +5.25，比三种子均值 +2.93），其余五类比 seed 42 合计 −0.74、比三种子均值合计 −0.34：spatter +2.22（均值 +1.07），slag −1.33（均值 −1.52，A6 三种子标准差只有 0.19），weld −1.02，气孔 −0.49，undercut −0.12；收敛明显更快，第 5 轮 42.06 对 A6 的 38.50，第 36 轮 50.05 对 48.75，之后在 50.0 到 50.3 之间横盘到早停；同一个老师，R18 学生 KDG18 比 R18A 高 1.33、六类全涨，R50 学生的同尺寸自蒸馏只比三种子均值高 0.43 且缺陷类没有整体提升，推测老师与学生同容量时学生能学到的少（未验证）；KDG18 50.97 仍是最好
+    runs:
+      42:
+        best: results/runs/rtdetr_vs_yolo26/KDG50_s42/eval/best_metrics.json
+        last: results/runs/rtdetr_vs_yolo26/KDG50_s42/eval/last_metrics.json
+        curve: results/runs/rtdetr_vs_yolo26/KDG50_s42/metrics.jsonl
 
 # 还没跑、讨论过的候选方向（跑完后移到 entries）
 planned:
