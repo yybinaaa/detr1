@@ -97,6 +97,17 @@ bash rtdetr_vs_yolo26/run.sh checks
 | KDS18 | 同 KDG18，每个蒸馏点的权重再乘 clamp(32 px ÷ 老师框边长, 1, 4)：1280 下边长 16 px 的框 2 倍、8 px 及以下 4 倍，32 px 以上不变；仍按权重之和归一化（`distill.small_boost: 4`，我们新加的） | 提高小目标蒸馏点的权重能否把老师对小气孔的检出传过来 |
 | KDGF18 | 同 KDG18，另加编码器三层输出的 CWD 特征蒸馏（tau 1，权重 5，同 DF18） | 查询蒸馏只对齐输出；再对齐编码器特征能否把小气孔依赖的细节特征也传过来 |
 
+**真值感知的查询蒸馏**：#94 的诊断（`results/rtdetr_vs_yolo26_distill_kd_followup_errors_2026-11-03/`）显示，学生丢掉的气孔大多是框对了但分数低（低分占全部气孔：KDG18 31.0%、KDGK18 36.7%、A6 26.3%），KDGK18 还把 V3K 老师的低分学了过去。KD-DETR 的采样和加权都跟着老师的置信度走：老师给低分的气孔很少被采到，采到了权重也小，还把低分教给学生。下面四组各用训练真值改其中一处（KDA18 三处都改），都与 KDG18 比：
+
+| 编号 | 改动 | 看什么 |
+|---|---|---|
+| KDP18 | 同 KDG18，另为每个真值框加 10 个蒸馏点：老师编码器建议框与它 IoU 最高的 10 个位置，逐名次轮流取，每张图最多 300 个；由老师第二次解码，权重仍按老师最高分（`distill.gt_points: 10`） | 采样：在真值位置补点能否把老师对气孔的判断传过来（参考 KD-DETR 异构蒸馏的 IoU 采样、CLoCKDistill 的真值查询） |
+| KDM18 | 同 KDG18，老师在全部蒸馏点上的预测与真值一对一匈牙利匹配（代价同 A6），匹配上的点权重由老师最高分改为老师框与真值的 IoU（`distill.matched_iou_weight: true`） | 加权：按定位质量给“框对分低”的点足够权重（参考 D-FINE 的 DDF 解耦加权、DETRDistill 的质量分） |
+| KDR18 | 同 KDG18，匹配同 KDM18，匹配上的点在真值类别上的分数目标取 max(老师分数, IoU)，权重不变（`distill.matched_iou_target: true`） | 目标：不再把老师的低分教给学生（RT-DETR 自己的 VFL 目标就是 IoU） |
+| KDA18 | 同 KDG18，三项合用 | 总效果；与前三组一起构成消融 |
+
+三个选项默认关闭，已有实验的计算和 `DISTILL_TEACHER` 日志不变；开了匹配时 `DISTILL` 行多出本批匹配点的数量 `matched`、平均 IoU `matched_iou` 和老师平均最高分 `matched_score`。
+
 - RT-DETRv4 官方用 DINOv3 ViT-B/16，DINOv3 权重需要向 Meta 申请许可；这里用权重公开的 DINOv2 ViT-B/14（官方代码同样支持），输入缩放到 patch 网格与 F5 相同（1280 输入时 560×560、40×40 个 patch）。GAM 的目标按参数量取官方最接近的档：R18（20 M）对应 RT-DETRv4-M，R50（43 M）对应 RT-DETRv4-L。
 - 投影层是训练用模块，挂在 `encoder.dsi_projector`，随模型进优化器、EMA 和检查点（约 20 万参数），前向不调用；GAM 的权重历史写在输出目录的 `distill_gam.json`，续训时接着用。
 - DINOv2 源码放在服务器的 `weights/dinov2_src_7764ea0/`（官方仓库 commit 7764ea0 的源码包解压），训练前校验构建 ViT 用到的源文件的 SHA256；权重放在 `weights/dinov2_vitb14_pretrain.pth`，SHA256 已钉进 `experiments.yaml`（#92 从官方地址首次下载得到 `0b8b82f8…`，346378731 字节），训练前校验。

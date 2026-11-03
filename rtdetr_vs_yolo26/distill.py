@@ -3,8 +3,8 @@
 Entries in experiments.yaml with a `distill` block train with the usual detection losses plus, on every
 training step, losses that pull the model towards frozen teachers run on the same augmented batch.
 
-Detector teacher (`teacher` and the keys next to it; DF18, DQ18, DFQ18, DFQ18K, KDG18, KDGK18, KDS18, KDGF18
-and KDG50): a trained RT-DETR-R50 (A6 or V3K, seed 42 best EMA) distilled into an RT-DETR-R18 student (an
+Detector teacher (`teacher` and the keys next to it; DF18, DQ18, DFQ18, DFQ18K, KDG18, KDGK18, KDS18, KDGF18,
+KDP18, KDM18, KDR18, KDA18 and KDG50): a trained RT-DETR-R50 (A6 or V3K, seed 42 best EMA) distilled into an RT-DETR-R18 student (an
 R50 one in KDG50).
 
 * feature distillation (`feature_weight` > 0): channel-wise distillation (CWD, Shu et al., ICCV 2021)
@@ -37,6 +37,29 @@ R50 one in KDG50).
   defects little (porosity: median 10 px at 1280, and A6 itself scores a quarter of them below 0.5), and
   the #89 diagnosis found KDG18 left porosity recall where R18A had it. The sums are still divided by the
   summed weight, so the boost moves weight between points rather than scaling the loss.
+* ground-truth-aware points (KDP18, KDM18, KDR18, KDA18; our additions, each against KDG18). The #94 diagnosis
+  found most of the porosity the students lose to be found at the right place with a low score (KDG18 31.0%
+  of porosity, KDGK18 36.7%, A6 itself 26.3%), and KDGK18 copied its teacher's low scores. KD-DETR's points
+  and weights both follow the teacher's confidence, so a pore the teacher scores low is rarely sampled,
+  counts little when it is, and teaches the student that low score. Three options use the training
+  ground truth, one for each of these:
+  - sampling (`gt_points` = k > 0): for every ground-truth box, the k encoder positions whose teacher
+    proposal (initial box) overlaps it most (IoU), taken rank by rank over the boxes up to
+    GT_POINTS_PER_IMAGE per image, are added as a third set of points, decoded by the teacher like the
+    general ones and weighted the same way. KD-DETR samples heterogeneous distillation points by anchor
+    IoU with the ground truth (k = 10); CLoCKDistill (Lan et al., WACV 2026) builds its distillation
+    queries from the ground-truth boxes.
+  - weighting (`matched_iou_weight`): the teacher's final predictions at all points are matched one to one
+    with the ground truth (Hungarian, A6's matcher costs); a matched point is weighted by the IoU of the
+    teacher's box with its ground truth instead of the teacher's top score (in the encoder-head term the
+    teacher's encoder box), the other points as before. This is the decoupled weighting of D-FINE's DDF
+    loss (Peng et al., ICLR 2025), there for "high-IoU but low-confidence predictions"; DETRDistill (Chang
+    et al., ICCV 2023) weights its teacher queries by a ground-truth quality score in the same spirit.
+  - target (`matched_iou_target`): with the same matching, a matched point's teacher score for the ground
+    truth's class is raised to at least that IoU (RT-DETR's own VFL target for a matched query is the IoU),
+    so the student is not taught to score a well-placed box on a real object lower than its overlap; the
+    other classes, the unmatched points (the teacher's suppressed duplicates among them) and the weights
+    are unchanged.
 
 Vision foundation model (`vfm`; VD18, VDA6): the Deep Semantic Injector of RT-DETRv4 (Liao et al.,
 2025). A training-only linear projector (`encoder.dsi_projector`, 256 -> 768, attached to the model when
@@ -65,7 +88,7 @@ import common
 
 DETECTOR_KEYS = {'teacher', 'teacher_native_config', 'teacher_weights', 'teacher_weights_sha256',
                  'feature_weight', 'feature_tau', 'logit_weight'}
-OPTIONAL_DETECTOR_KEYS = {'general_points', 'small_boost'}
+OPTIONAL_DETECTOR_KEYS = {'general_points', 'small_boost', 'gt_points', 'matched_iou_weight', 'matched_iou_target'}
 VFM_KEYS = {'model', 'repo', 'repo_commit', 'source_sha256', 'weights', 'weights_sha256', 'weight', 'gam'}
 GAM_KEYS = {'rho', 'delta'}
 # torch.hub constructor arguments of dinov2_vitb14 (dinov2/hub/backbones.py), built without torch.hub
@@ -79,6 +102,10 @@ IMAGENET_MEAN, IMAGENET_STD = (0.485, 0.456, 0.406), (0.229, 0.224, 0.225)
 SMALL_SIDE = 1 / 40     # small_boost: boxes with a side (sqrt of the area) below this fraction count more
 BOX_L1_WEIGHT = 5.0    # same weights as the detection loss (loss_bbox 5, loss_giou 2)
 BOX_GIOU_WEIGHT = 2.0
+GT_POINTS_PER_IMAGE = 300  # gt_points: at most this many ground-truth points per image
+# matched_iou_weight / matched_iou_target: one-to-one matching with A6's matcher (rtdetr_native.yml)
+MATCH_COSTS = {'cost_class': 2, 'cost_bbox': 5, 'cost_giou': 2}
+MATCH_ALPHA, MATCH_GAMMA = 0.25, 2.0
 LOG_EVERY = 50
 
 
@@ -112,6 +139,16 @@ def check_spec(spec):
             raise ValueError('small_boost must be a number >= 1 (1 leaves the weights as they are)')
         if boost != 1 and not lw:
             raise ValueError('small_boost weights the points of the query losses (logit_weight > 0)')
+        gt = spec.get('gt_points', 0)
+        if not isinstance(gt, int) or isinstance(gt, bool) or gt < 0:
+            raise ValueError('gt_points must be a nonnegative integer')
+        if gt and not lw:
+            raise ValueError('gt_points are distillation points for the query losses (logit_weight > 0)')
+        for key in ('matched_iou_weight', 'matched_iou_target'):
+            if not isinstance(spec.get(key, False), bool):
+                raise ValueError(f'{key} must be true or false')
+            if spec.get(key, False) and not lw:
+                raise ValueError(f'{key} changes the query losses (logit_weight > 0)')
     if 'vfm' in spec:
         check_vfm(spec['vfm'])
     return spec
@@ -320,15 +357,37 @@ def paired_giou(a, b):
     return iou - (enclose - union) / enclose.clamp(min=1e-7)
 
 
-def query_losses(s_logits, s_boxes, t_logits, t_boxes, valid, small_boost=1.0):
+def pairwise_iou(a, b):
+    """IoU of every row of a [N, 4] with every row of b [M, 4], cxcywh -> [N, M]."""
+    a, b = box_cxcywh_to_xyxy(a)[:, None], box_cxcywh_to_xyxy(b)[None]
+    area_a = (a[..., 2] - a[..., 0]).clamp(min=0) * (a[..., 3] - a[..., 1]).clamp(min=0)
+    area_b = (b[..., 2] - b[..., 0]).clamp(min=0) * (b[..., 3] - b[..., 1]).clamp(min=0)
+    lt, rb = torch.maximum(a[..., :2], b[..., :2]), torch.minimum(a[..., 2:], b[..., 2:])
+    inter = (rb - lt).clamp(min=0).prod(-1)
+    return inter / (area_a + area_b - inter).clamp(min=1e-7)
+
+
+def query_losses(s_logits, s_boxes, t_logits, t_boxes, valid, small_boost=1.0, matched=None,
+                 iou_weight=False, iou_target=False):
     """Score and box distillation for stacked student layers [L, B, Q, *] against one teacher output
     [B, Q, *]. Both terms weight every point by the teacher's top score (KD-DETR's foreground rebalance,
     so random background points count little), times the small-box factor when small_boost > 1, and are
     divided by the summed weight, at least 1; queries with valid False (teacher box at an invalid anchor)
-    get weight 0."""
+    get weight 0. matched = (class [B, Q], iou [B, Q]) gives each point's matched ground-truth class (-1
+    for none) and the IoU of the teacher's box with that ground truth; with iou_weight a matched point is
+    weighted by that IoU instead of the top score, with iou_target its target score for that class is at
+    least the IoU (the weights still come from the teacher's own scores)."""
     t_prob = torch.sigmoid(t_logits.float())
     s_logits, s_boxes, t_boxes = s_logits.float(), s_boxes.float(), t_boxes.float()
     weight = t_prob.max(-1).values
+    if matched is not None and (iou_weight or iou_target):
+        m_class, m_iou = matched[0], matched[1].float()
+        hit = m_class >= 0
+        if iou_weight:
+            weight = torch.where(hit, m_iou, weight)
+        if iou_target:
+            own = F.one_hot(m_class.clamp(min=0), t_prob.shape[-1]).bool() & hit[..., None]
+            t_prob = torch.where(own, torch.maximum(t_prob, m_iou[..., None]), t_prob)
     if small_boost > 1:
         side = (t_boxes[..., 2] * t_boxes[..., 3]).clamp(min=0).sqrt()
         factor = (SMALL_SIDE / side.clamp(min=1e-12)).clamp(1.0, float(small_boost))
@@ -358,6 +417,35 @@ def flatten_levels(maps):
     return torch.concat(flat, 1), shapes, starts[:-1]
 
 
+def gt_point_index(proposals, gt_boxes, k, cap=GT_POINTS_PER_IMAGE):
+    """One image's ground-truth points: proposals [N, 4] (inverse sigmoid, non-finite at invalid anchors),
+    gt_boxes [M, 4] cxcywh. The k positions whose proposal overlaps each ground-truth box most, rank by rank
+    over the boxes (every box's best position before any box's second), each position once, at most cap."""
+    if len(gt_boxes) == 0 or k == 0:
+        return torch.zeros(0, dtype=torch.long, device=proposals.device)
+    finite = torch.isfinite(proposals).all(-1)
+    iou = pairwise_iou(torch.sigmoid(proposals.float()), gt_boxes.float().to(proposals.device))
+    iou = torch.where(finite[:, None], iou, torch.full_like(iou, -1.0))
+    flat = torch.topk(iou, min(k, int(finite.sum())), dim=0).indices.reshape(-1)  # row r: every box's rank r
+    unique, inverse = torch.unique(flat, return_inverse=True)
+    order = torch.arange(len(flat), device=flat.device)
+    first = torch.full((len(unique),), len(flat), dtype=torch.long, device=flat.device)
+    first = first.scatter_reduce(0, inverse, order, reduce='amin')
+    return unique[first.argsort()][:cap]
+
+
+def gt_point_batch(proposals, gt, k, pad):
+    """[B, K] indices and a [B, K] 0/1 mask of every image's ground-truth points, padded with the valid
+    position pad (so the padding decodes to finite values) up to the batch's largest count, at least 1."""
+    rows = [gt_point_index(proposals[b], t['boxes'], k) for b, t in enumerate(gt)]
+    width = max([1] + [len(r) for r in rows])
+    index = torch.full((len(rows), width), pad, dtype=torch.long, device=proposals.device)
+    mask = torch.zeros(len(rows), width, device=proposals.device)
+    for b, r in enumerate(rows):
+        index[b, :len(r)], mask[b, :len(r)] = r, 1.0
+    return index, mask
+
+
 def decode_points(dec, memory_out, index, ref_unact, memory, shapes, starts):
     """RT-DETR decoder on distillation points: content from memory_out at index (detached, as RT-DETR
     does for its own queries), initial boxes ref_unact (inverse sigmoid). Returns stacked boxes, logits."""
@@ -375,6 +463,10 @@ class Distiller:
         self.logit_weight = float(spec.get('logit_weight', 0))
         self.general_points = int(spec.get('general_points', 0))
         self.small_boost = float(spec.get('small_boost', 1))
+        self.gt_points = int(spec.get('gt_points', 0))
+        self.iou_weight = bool(spec.get('matched_iou_weight', False))
+        self.iou_target = bool(spec.get('matched_iou_target', False))
+        self.matcher, self.match_stats = None, None
         self.vfm_spec = spec.get('vfm')
         self.vfm_weight = float(self.vfm_spec['weight']) if self.vfm_spec else 0.0
         self.gam = self.vfm_spec['gam'] if self.vfm_spec else None
@@ -427,6 +519,13 @@ class Distiller:
                     'logit_weight': self.logit_weight, 'general_points': self.general_points}
             if self.small_boost != 1:  # runs without the boost keep the line they have always had
                 line['small_boost'] = self.small_boost
+            for key, value in (('gt_points', self.gt_points), ('matched_iou_weight', self.iou_weight),
+                               ('matched_iou_target', self.iou_target)):
+                if value:  # likewise only when set
+                    line[key] = value
+            if self.iou_weight or self.iou_target:
+                from src.zoo.rtdetr.matcher import HungarianMatcher
+                self.matcher = HungarianMatcher(MATCH_COSTS, use_focal_loss=True, alpha=MATCH_ALPHA, gamma=MATCH_GAMMA)
             print('DISTILL_TEACHER', json.dumps(line), flush=True)
         if self.vfm_spec:
             projector = getattr(student.encoder, PROJECTOR, None)
@@ -479,9 +578,10 @@ class Distiller:
             tmp.write_text(json.dumps({'weight': new, 'gam': self.gam, 'history': self.gam_history}, indent=2))
             tmp.replace(self.state_path)
 
-    def teacher_targets(self, images):
+    def teacher_targets(self, images, gt=None):
         """Run the frozen teacher; returns its encoder maps and, for query distillation, its selected
-        positions, initial boxes and final/encoder outputs at those positions (and at general points)."""
+        positions, initial boxes and final/encoder outputs at those positions (and at general points and
+        the ground-truth points of gt, the batch's targets)."""
         with torch.no_grad():
             if self.logit_weight:
                 out = self.teacher(images)
@@ -499,15 +599,26 @@ class Distiller:
                 targets.update(topk=topk, ref_unact=ref_unact, valid=torch.isfinite(ref_unact).all(-1).float(),
                                t_logits=out['pred_logits'].detach(), t_boxes=out['pred_boxes'].detach(),
                                t_enc_logits=gather_rows(enc_logits, topk), t_enc_boxes=torch.sigmoid(ref_unact))
-                if self.general_points:
-                    usable = torch.isfinite(anchors).all(-1).float().reshape(1, -1).repeat(len(images), 1)
-                    gidx = torch.multinomial(usable, self.general_points, replacement=False)
-                    g_ref = gather_rows(proposals, gidx)
+                if self.general_points or self.gt_points:
                     memory, shapes, starts = flatten_levels([t[f'proj{i}'] for i in range(dec.num_levels)])
+                    usable = torch.isfinite(anchors).all(-1).float().reshape(1, -1)
+                if self.general_points:
+                    gidx = torch.multinomial(usable.repeat(len(images), 1), self.general_points, replacement=False)
+                    g_ref = gather_rows(proposals, gidx)
                     boxes, logits = decode_points(dec, t['memory_out'], gidx, g_ref, memory, shapes, starts)
                     targets.update(gidx=gidx, g_ref_unact=g_ref, g_valid=torch.isfinite(g_ref).all(-1).float(),
                                    g_t_logits=logits[-1], g_t_boxes=boxes[-1],
                                    g_t_enc_logits=gather_rows(enc_logits, gidx), g_t_enc_boxes=torch.sigmoid(g_ref))
+                if self.gt_points:
+                    if gt is None:
+                        raise ValueError('gt_points need the batch targets')
+                    oidx, present = gt_point_batch(proposals, gt, self.gt_points, int(usable[0].argmax()))
+                    o_ref = gather_rows(proposals, oidx)
+                    boxes, logits = decode_points(dec, t['memory_out'], oidx, o_ref, memory, shapes, starts)
+                    targets.update(oidx=oidx, o_ref_unact=o_ref,
+                                   o_valid=present * torch.isfinite(o_ref).all(-1).float(),
+                                   o_t_logits=logits[-1], o_t_boxes=boxes[-1],
+                                   o_t_enc_logits=gather_rows(enc_logits, oidx), o_t_enc_boxes=torch.sigmoid(o_ref))
         t.clear()
         return targets
 
@@ -519,13 +630,15 @@ class Distiller:
                 's_enc_boxes': torch.sigmoid(gather_rows(s['enc_box'] + anchors, index))}
 
     def student_queries(self, kd):
-        """Extra student decoder passes on the teacher's distillation points (specific, then general)."""
+        """Extra student decoder passes on the teacher's distillation points (specific, general, then
+        ground-truth points)."""
         s = self.s
         memory, shapes, starts = flatten_levels([s[f'proj{i}'] for i in range(len(s['feats']))])
         out = self._student_pass(memory, shapes, starts, kd['topk'], kd['ref_unact'])
-        if 'gidx' in kd:
-            g = self._student_pass(memory, shapes, starts, kd['gidx'], kd['g_ref_unact'])
-            out = {k: torch.concat([out[k], g[k]], dim=2 if k in ('s_logits', 's_boxes') else 1) for k in out}
+        for index, ref in (('gidx', 'g_ref_unact'), ('oidx', 'o_ref_unact')):
+            if index in kd:
+                g = self._student_pass(memory, shapes, starts, kd[index], kd[ref])
+                out = {k: torch.concat([out[k], g[k]], dim=2 if k in ('s_logits', 's_boxes') else 1) for k in out}
         return out
 
     def forward(self, model, images, targets):
@@ -536,8 +649,10 @@ class Distiller:
         outputs = model(images, targets)
         kd = {}
         if self.detector:
-            kd.update(self.teacher_targets(images))
+            kd.update(self.teacher_targets(images, targets))
             kd['s_feats'] = list(self.s['feats'])
+            if self.matcher is not None:
+                kd['gt'] = [{'labels': t['labels'], 'boxes': t['boxes']} for t in targets]
             if self.logit_weight:
                 kd.update(self.student_queries(kd))
         if self.vfm is not None:
@@ -546,6 +661,39 @@ class Distiller:
         self.s.clear()
         outputs['kd'] = kd
         return outputs
+
+    @torch.no_grad()
+    def match(self, t_logits, t_boxes, t_enc_boxes, valid, gt):
+        """One-to-one matching of the teacher's final predictions at all distillation points [B, Q] with the
+        ground truth (points at invalid anchors take no part). Returns (class, IoU of the teacher's final
+        box) for the decoder term and (class, IoU of its encoder box) for the encoder-head term; class is
+        -1 and IoU 0 at unmatched points."""
+        t_logits, t_boxes, t_enc_boxes = t_logits.float(), t_boxes.float(), t_enc_boxes.float()
+        off = (valid <= 0)[..., None]
+        logits = torch.where(off, torch.full_like(t_logits, -30.0), torch.nan_to_num(t_logits))
+        far = t_boxes.new_tensor([2.0, 2.0, 1e-3, 1e-3]).expand_as(t_boxes)
+        boxes = torch.where(off, far, torch.nan_to_num(t_boxes).clamp(0.0, 1.0))
+        targets = [{'labels': g['labels'].to(valid.device), 'boxes': g['boxes'].float().to(valid.device)} for g in gt]
+        pairs = self.matcher({'pred_logits': logits, 'pred_boxes': boxes}, targets)
+        cls = torch.full(valid.shape, -1, dtype=torch.long, device=valid.device)
+        dec_iou, enc_iou = torch.zeros_like(valid, dtype=torch.float32), torch.zeros_like(valid, dtype=torch.float32)
+        for b, (i, j) in enumerate(pairs):
+            i, j = i.to(valid.device), j.to(valid.device)
+            keep = valid[b, i] > 0
+            i, j = i[keep], j[keep]
+            if len(i) == 0:
+                continue
+            gt_boxes = targets[b]['boxes'][j]
+            cls[b, i] = targets[b]['labels'][j]
+            dec_iou[b, i] = pairwise_iou(t_boxes[b, i], gt_boxes).diagonal()
+            enc_iou[b, i] = pairwise_iou(t_enc_boxes[b, i], gt_boxes).diagonal()
+        hit = cls >= 0
+        count = int(hit.sum())
+        top = torch.sigmoid(t_logits).max(-1).values
+        self.match_stats = {'matched': count,
+                            'matched_iou': round(float(dec_iou[hit].mean()), 5) if count else None,
+                            'matched_score': round(float(top[hit].mean()), 5) if count else None}
+        return (cls, dec_iou), (cls, enc_iou)
 
     def losses(self, kd):
         """Weighted distillation losses (fp32), added to the detection losses the trainer sums."""
@@ -561,16 +709,21 @@ class Distiller:
             if self.logit_weight:
                 t_logits, t_boxes, valid = kd['t_logits'], kd['t_boxes'], kd['valid']
                 t_enc_logits, t_enc_boxes = kd['t_enc_logits'], kd['t_enc_boxes']
-                if 'gidx' in kd:
-                    t_logits = torch.concat([t_logits, kd['g_t_logits']], 1)
-                    t_boxes = torch.concat([t_boxes, kd['g_t_boxes']], 1)
-                    valid = torch.concat([valid, kd['g_valid']], 1)
-                    t_enc_logits = torch.concat([t_enc_logits, kd['g_t_enc_logits']], 1)
-                    t_enc_boxes = torch.concat([t_enc_boxes, kd['g_t_enc_boxes']], 1)
+                for p in ('g_', 'o_'):
+                    if f'{p}t_logits' in kd:
+                        t_logits = torch.concat([t_logits, kd[f'{p}t_logits']], 1)
+                        t_boxes = torch.concat([t_boxes, kd[f'{p}t_boxes']], 1)
+                        valid = torch.concat([valid, kd[f'{p}valid']], 1)
+                        t_enc_logits = torch.concat([t_enc_logits, kd[f'{p}t_enc_logits']], 1)
+                        t_enc_boxes = torch.concat([t_enc_boxes, kd[f'{p}t_enc_boxes']], 1)
+                dec_match = enc_match = None
+                if self.matcher is not None:
+                    dec_match, enc_match = self.match(t_logits, t_boxes, t_enc_boxes, valid, kd['gt'])
+                options = dict(small_boost=self.small_boost, iou_weight=self.iou_weight, iou_target=self.iou_target)
                 dec_cls, dec_box = query_losses(kd['s_logits'], kd['s_boxes'], t_logits, t_boxes, valid,
-                                                self.small_boost)
+                                                matched=dec_match, **options)
                 enc_cls, enc_box = query_losses(kd['s_enc_logits'][None], kd['s_enc_boxes'][None],
-                                                t_enc_logits, t_enc_boxes, valid, self.small_boost)
+                                                t_enc_logits, t_enc_boxes, valid, matched=enc_match, **options)
                 out['loss_kd_cls'] = self.logit_weight * (dec_cls + enc_cls)
                 out['loss_kd_box'] = self.logit_weight * (dec_box + enc_box)
             if 'vfm' in kd:
@@ -582,6 +735,8 @@ class Distiller:
             row = {k: round(float(v.detach()), 5) for k, v in out.items()}
             if 'vfm' in kd:
                 row['dsi_weight'] = round(self.vfm_weight, 5)
+            if self.match_stats is not None:  # this batch's matched points: count, mean IoU, mean teacher top score
+                row.update(self.match_stats)
             print('DISTILL', self.steps, json.dumps(row), flush=True)
         return out
 
