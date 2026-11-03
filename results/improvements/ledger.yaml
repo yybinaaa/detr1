@@ -860,6 +860,20 @@ entries:
         best: results/runs/rtdetr_vs_yolo26/KDG50_s42/eval/best_metrics.json
         last: results/runs/rtdetr_vs_yolo26/KDG50_s42/eval/last_metrics.json
         curve: results/runs/rtdetr_vs_yolo26/KDG50_s42/metrics.jsonl
+  - id: KDGK18
+    title: R18 学生 + V3K 老师的查询蒸馏（KD-DETR，换更强的老师）
+    category: 蒸馏
+    change: 同 KDG18（R18 学生，专用点加 300 个通用点，权重 1），只把老师从 A6 换成 V3K（seed 42 best，单种子 50.63）；学生自己的检测损失与 KDG18 相同（VFL 权重 1）；推理结构与 R18 相同；20 轮早停
+    retrain: true
+    issue: 94
+    date: 2026-11-03
+    report: results/handoff/issue-94.md
+    note: 第 76 轮最好，第 96 轮早停，没到第 100 轮降学习率，last 50.85；比 A6 seed 42 高 1.20，比 A6 三种子均值 50.03 高 0.88，比学生基线 R18A（49.64）高 1.28；与 KDG18（50.97）只差 −0.06，老师从 A6（49.71）换成更强的 V3K 没有带来额外收益；逐轮曲线与 KDG18 几乎重合（第 30 轮 48.13 对 48.23，第 60 轮 50.37 对 50.11，第 96 轮都是 50.85）；KDG18 降学习率后训练中的验证 AP 只从 50.86 涨到 50.97，所以 KDGK18 早停没赶上降学习率对比较影响不大；比 R18A 六类里五类涨：spatter +3.31、overlap +3.13、slag +1.07、气孔 +0.22、undercut +0.02，weld −0.10；比 KDG18 只有 overlap 高（+1.47），其余五类合计 −1.81（undercut −0.74、weld −0.51、spatter −0.27、气孔 −0.15、slag −0.14）；气孔诊断（阈值 0.5，results/rtdetr_vs_yolo26_distill_kd_followup_errors_2026-11-03/）检对 41.4%，六组里最低（KDG18 43.2%、A6 48.7%），低分 36.7%（KDG18 31.0%），框不准 6.8%（KDG18 11.2%），<8 px 召回 23.7%；这与老师 V3K 的模式相同（低分 34.0%、框不准 7.1%），V3K 的 VFL 权重 3 把框不准转成低分，这一点也传给了学生；与 KDG50 合起来看，推测（未验证）查询蒸馏的收益主要来自通用点提供的稠密监督，老师精度高一点影响不大
+    runs:
+      42:
+        best: results/runs/rtdetr_vs_yolo26/KDGK18_s42/eval/best_metrics.json
+        last: results/runs/rtdetr_vs_yolo26/KDGK18_s42/eval/last_metrics.json
+        curve: results/runs/rtdetr_vs_yolo26/KDGK18_s42/metrics.jsonl
 
 # 还没跑、讨论过的候选方向（跑完后移到 entries）
 planned:
