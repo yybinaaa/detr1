@@ -705,9 +705,16 @@ class SmallModelTests(unittest.TestCase):
         self.assertEqual(before['weight_dict'], {'loss_vfl': 1, 'loss_bbox': 5, 'loss_giou': 2})
         self.assertEqual(before['matcher'][:3], [2, 5, 2])
         registry = dict(yaml_utils.GLOBAL_CONFIG)
-        values = copy.deepcopy({k: v for k, v in registry.items() if isinstance(v, dict)},
-                               memo={id(v['_pymodule']): v['_pymodule'] for v in registry.values()
-                                     if isinstance(v, dict) and '_pymodule' in v})
+
+        def snapshot(value):
+            # Copies of the dicts and lists, the very same leaf objects: a deep copy would also copy
+            # sentinels such as torch.optim's `required` (older SGD's lr default), which then compare unequal.
+            if isinstance(value, dict):
+                return {k: snapshot(v) for k, v in value.items()}
+            if isinstance(value, list):
+                return [snapshot(v) for v in value]
+            return value
+        values = snapshot({k: v for k, v in registry.items() if isinstance(v, dict)})
         model, _, d = self.student(spec)
         d.attach(model, self.torch.device('cpu'))
         self.assertEqual(d.record['teacher'], 'V3K')  # the checkpoint loaded strictly into V3K's network
