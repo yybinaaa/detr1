@@ -8,6 +8,11 @@
 
 ### 实验结果
 
+- 2026-11-03：完成#92两语义注入实验与A6/R18A的8行正式best-last表、首次四组气孔CPU诊断原件归档；如实披露116/best96及93/best73正常早停、DSI/GAM首末最大值、耗时显存/实际0内部评分失败、亲和性和一次kernel观察。保持两complete记录/catalog84/历史所有结果；最终push、原件验收/强ACK/guard/退出锁释放待后续真实回执，科学解释与台账Claude。
+
+
+### 实验结果
+
 - 2026-11-03（11-02UTC）：#92 VDA6 seed42在93轮按patience20正常早停，best73/last93独立正式评估与DSI/VFM/GAM专项CPU验证通过；原autogit机械归档/inspect complete/catalog保留83条新增84。保留VD18已有发布及Claude台账七路径子提交，冻结a78不变；实际累计含smoke/资源与内层评分次数如实记录，新CPU诊断和最终交付待续，科研解释留Claude。
 
 
