@@ -8,6 +8,11 @@
 
 ### 实验结果
 
+- 2026-11-04：#96 KDS18 seed42按patience20在92轮正常早停，best72/last92独立正式评估与专项CPU核验通过；使用原脚本机械归档、inspect complete、catalog保留旧条目新增一项。记录原COCO/A6教师pin、运行与发布基线d6f一致及独立归档提交、native含smoke累计；KDGF18正式与新CPU诊断/最终交付待续，科学解释交Claude。
+
+
+### 实验结果
+
 - 2026-11-03：完成#94蒸馏跟进两新实验与四历史基线的12行正式best/last表、首次六组气孔CPU诊断原件归档。真实58/best38及96/best76早停、teacher/DISTILL首末、耗时与实际显存采样/评分失败、亲和性和一次kernel观察如实记录；保持两complete记录/catalog86/旧结果，最终强ACK/保护/退出验收待续，科研解释与台账Claude。
 
 
