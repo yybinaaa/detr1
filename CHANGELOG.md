@@ -8,6 +8,11 @@
 
 ### 实验结果
 
+- 2026-11-04：#96 KDGF18 seed42完成120轮，best104/last120独立正式评估及专项CPU核验通过；原脚本机械归档、inspect complete、catalog旧条目保持新增一项。保留原COCO/A6教师pin、运行冻结d6f与发布基线13704区别，真实native含smoke累计14468.46秒；新CPU气孔诊断/整项比较与最终交付待续，科学解释交Claude。
+
+
+### 实验结果
+
 - 2026-11-04：#96 KDS18 seed42按patience20在92轮正常早停，best72/last92独立正式评估与专项CPU核验通过；使用原脚本机械归档、inspect complete、catalog保留旧条目新增一项。记录原COCO/A6教师pin、运行与发布基线d6f一致及独立归档提交、native含smoke累计；KDGF18正式与新CPU诊断/最终交付待续，科学解释交Claude。
 
 
