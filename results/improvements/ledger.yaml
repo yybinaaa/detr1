@@ -888,6 +888,20 @@ entries:
         best: results/runs/rtdetr_vs_yolo26/KDS18_s42/eval/best_metrics.json
         last: results/runs/rtdetr_vs_yolo26/KDS18_s42/eval/last_metrics.json
         curve: results/runs/rtdetr_vs_yolo26/KDS18_s42/metrics.jsonl
+  - id: KDGF18
+    title: R18 学生 + A6 老师的查询蒸馏加编码器特征蒸馏（KD-DETR + CWD）
+    category: 蒸馏
+    change: 同 KDG18（R18 学生，A6 老师，专用点加 300 个通用点，权重 1），另加编码器三层输出的 CWD 特征蒸馏（tau 1，权重 5，同 DF18）；推理结构与 R18 相同；20 轮早停
+    retrain: true
+    issue: 96
+    date: 2026-11-04
+    report: results/handoff/issue-96.md
+    note: 第 104 轮最好，跑满 120 轮没有早停，last 50.91；比 A6 seed 42 高 1.29，比学生基线 R18A 高 1.36，但与 KDG18（50.97）只差 +0.03，加特征蒸馏没有额外收益；逐轮曲线与 KDG18 几乎重合（第 30 轮 48.12 对 48.23，第 60 轮 50.08 对 50.11，第 120 轮 50.90 对 50.92）；比 KDG18 spatter +1.16、weld +0.48、AP75 +0.63，slag −1.01、overlap −0.46，气孔 +0.06；气孔诊断（阈值 0.5，results/rtdetr_vs_yolo26_distill_kd_porosity_errors_2026-11-04/）检对 42.6%、低分 32.2%、框不准 10.0%、完全没框 12.4%，<8 px 召回 22.4%，都不如 KDG18（43.2%、31.0%、11.2%、11.5%、26.5%）；同一诊断里 KDS18 检对 41.3%、低分 32.0%、完全没框 14.1%、<8 px 召回 22.4%，也比 KDG18 差；两组都没有把老师对小气孔的检出传给学生，说明按老师框大小加权和加特征蒸馏都不是办法，问题在老师置信度主导了蒸馏点的选取、权重和目标，留给真值感知的 KDP18、KDM18、KDR18、KDA18（issue 101）检验
+    runs:
+      42:
+        best: results/runs/rtdetr_vs_yolo26/KDGF18_s42/eval/best_metrics.json
+        last: results/runs/rtdetr_vs_yolo26/KDGF18_s42/eval/last_metrics.json
+        curve: results/runs/rtdetr_vs_yolo26/KDGF18_s42/metrics.jsonl
 
 # 还没跑、讨论过的候选方向（跑完后移到 entries）
 planned:
