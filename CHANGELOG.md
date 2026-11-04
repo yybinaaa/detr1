@@ -8,6 +8,11 @@
 
 ### 实验结果
 
+- 2026-11-04：完成#96两新实验与三历史基线的10行正式best/last表、首次五组气孔CPU诊断原件归档。KDS18真实92/best72早停与KDGF18完整120/best104、teacher/DISTILL首末、耗时与实际显存采样/评分失败、亲和性和一次kernel观察如实记录；保持两complete记录/catalog88/旧结果，最终强ACK/保护/退出验收待续，科研解释与台账Claude。
+
+
+### 实验结果
+
 - 2026-11-04：#96 KDGF18 seed42完成120轮，best104/last120独立正式评估及专项CPU核验通过；原脚本机械归档、inspect complete、catalog旧条目保持新增一项。保留原COCO/A6教师pin、运行冻结d6f与发布基线13704区别，真实native含smoke累计14468.46秒；新CPU气孔诊断/整项比较与最终交付待续，科学解释交Claude。
 
 

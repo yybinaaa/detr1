@@ -1,54 +1,66 @@
-# Issue96：KDS18阶段结果（KDGF18与最终交付尚待）
+# Issue96：KDS18/KDGF18与三组历史基线、首次五组气孔诊断
 
-KDS18是fresh完整COCO R18学生加A6 best EMA查询蒸馏，feature_weight0/logit_weight1/general_points300，small_boost=4.0；无VFM/DSI/GAM。seed42、1280stretch、physical/effective batch6、grad1、官方增强、完整1865train/349val六类、无resume。120max/100降LR/patience20；实际第92轮正常早停，first global best72、last92，未执行到第100轮降LR。drop_last每轮310批/1860样本，不冒称每轮取完1865。执行冻结源 d6f30f8b359cc819859d5ef1e752a6ed63996b2a，发布基线 d6f30f8b359cc819859d5ef1e752a6ed63996b2a 与运行源相同；归档提交另列。
+两新实验的正式train/best/last与六独立CPU validator均实际RC0。KDS18按pat20在92轮正常早停、best72/last92，未到100轮降LR；KDGF18完成120轮、best104/last120，未触发早停。seed42、1280stretch、物理/有效batch6、grad1、官方增强、完整1865train/349val六类，drop_last每轮310批实际取1860，fresh完整COCO、无resume、无外层独立重试。冻结执行源 d6f30f8b359cc819859d5ef1e752a6ed63996b2a，发布仅独立P，R所有Git禁止；两R18学生COCO455/464、模型533含默认buffer、9类头初始化，原pin不变。A6老师为已pin正式best EMA；KDS18 feature0/logit1/general300/small_boost4；KDGF18 feature5/tau1/logit1/general300/small_boost默认1、原teacher日志无该字段，无VFM/DSI/GAM，推理结构不变。科学解释与台账留Claude。
 
-学生COCO与A6 teacher pin、真实CPU协议、model/EMA、criterion loss_vfl1/matcher2/5/2、实际optimizer组和1280buffer均有原proof；本项额外synthetic CPU辅助的原RC1及独立v4修正RC0/强ACK原件保持，207成功checks及两个smoke/正式原生阶段不重跑。科学解释与台账由Claude处理。
+## 正式best/last（同一349图验证集，AP为%）
 
-|正式口径|epoch|AP50:95 (%)|AP50 (%)|AP75 (%)|
-|---|---:|---:|---:|---:|
-|best|72|50.530116|70.381485|49.342073|
-|last|92|50.460988|70.668813|49.672457|
+|运行|口径|epoch|停止轮|AP50:95|AP50|AP75|overlap|porosity|slag|spatter|undercut|weld 合格焊缝|
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+|A6|best|59|120|49.713577|71.106349|47.155754|51.223310|14.779020|28.316434|13.350316|94.634433|95.977948|
+|A6|last|120|120|48.721040|70.436593|45.001460|46.609820|14.533662|26.589730|14.136022|95.093352|95.363655|
+|R18A|best|110|120|49.640455|69.278022|48.816514|54.614628|12.999012|28.457259|12.040922|95.238705|94.492204|
+|R18A|last|120|120|49.511639|69.588934|48.527980|53.989959|13.006939|28.153941|12.502371|95.214931|94.201691|
+|KDG18|best|116|120|50.971005|71.610187|49.708260|56.282033|13.366050|29.668915|15.611866|95.988939|94.908223|
+|KDG18|last|120|120|50.916932|71.553255|49.293850|56.282364|13.343252|29.513457|15.538261|96.033884|94.790373|
+|KDS18|best|72|92|50.530116|70.381485|49.342073|56.027457|12.847454|28.982229|14.453002|96.046276|94.824279|
+|KDS18|last|92|92|50.460988|70.668813|49.672457|56.030257|13.157539|28.827161|14.567271|95.664412|94.519291|
+|KDGF18|best|104|120|51.000977|71.647187|50.342816|55.824417|13.424481|28.656265|16.768079|95.939637|95.392985|
+|KDGF18|last|120|120|50.905360|71.686335|50.361337|54.605396|13.538543|28.707398|17.620657|95.487156|95.473012|
 
-|类别|best AP50:95 (%)|last AP50:95 (%)|
-|---|---:|---:|
-|overlap|56.027457|56.030257|
-|porosity|12.847454|13.157539|
-|slag|28.982229|28.827161|
-|spatter|14.453002|14.567271|
-|undercut|96.046276|95.664412|
-|weld（合格焊缝）|94.824279|94.519291|
+A6/R18A/KDG18均只读已有正式best/last、原report和曲线，未重训重评或重复归档。各原训练配置与停止条件保留于evidence，旧固定120与早停条件不混淆。正式AP取eval，训练AP只用于选best epoch；不称独立测试集或统计显著性。
 
-原train/best/last及三独立CPU validator实际RC0；1..92连续finite、checkpoint0..91/modelEMA/firstbest72/last92/patience20、正式349unique IDs/104700detections/12finiteCOCO/六类宏均值核验通过。这里是同验证集独立重载best/last，不是独立测试集，训练AP不替代正式AP。
+## 时间与资源
 
-原native train/best/last秒：10883.017709248932, 31.399319824995473, 31.812855938915163；smoke 45.02723814104684秒计入总 10991.25712315389秒<25200。CPU审计/保护/归档/等待不计native，内部report计时与allocated、整卡采样分列evidence。未测推理延迟/FPS/FLOPs等null+原因，不推测统计显著性。冻结COCO内部max_attempts默认8，实际失败/恢复事件见evidence；原生外层每stage仅1次，不据内部尝试声称独立重训重评或硬件因果。
+|运行|原报告训练秒|报告平均轮秒（含验证）|含smoke原命令累计秒|allocated MiB|reserved MiB|报告整卡采样峰MiB|本队列train/best/last内部失败数|
+|---|---:|---:|---:|---:|---:|---:|---|
+|A6|15974.054736803984|133.11712280669988|null|16718.8837890625|17854.0|18866.0|历史基线，未重跑|
+|R18A|8043.168091409141|67.02640076174285|null|7295.9228515625|8416.0|9629.0|历史基线，未重跑|
+|KDG18|14145.536487972131|117.87947073310109|null|10588.54052734375|12058.0|13273.0|历史基线，未重跑|
+|KDS18|10875.10894126189|118.2077058832814|10991.25712315389|10588.54052734375|12058.0|13273.0|0/0/0|
+|KDGF18|14352.700709477067|119.60583924564223|14468.463344759773|10588.541015625|12058.0|13276.0|0/0/0|
 
-机械归档 results/runs/rtdetr_vs_yolo26/KDS18_s42；inspect complete/errors-warnings空，catalog旧86条与duplicates不变，新增为87。Git console=head200/tail5000，完整原console服务器保留，权重/原预测/数据/env/凭据不提交。KDGF18 formal仅在本阶段正常push、官方父图/tree/blob原bytes、本地原件与同一issue正文/四强receipt验收后由唯一原core继续；最终CPU诊断、整项比较/保护guard/退出锁释放仍待，不能称96全交付。旧#74具体补包不含本次任何传输。
+报告平均轮秒=原report elapsed/实际完成轮数（含验证），不是原日志没有的逐轮计时序列。原train/best/last各command秒、整卡采样按stage列于evidence；allocated/reserved与整卡采样分开，缺字段null+原因不代表零显存或没蒸馏。每项25200秒包含本项smoke+train+best+last，CPU审计/保护/诊断/归档/等待不计native。冻结COCO默认max_attempts8，实际失败、RC、恢复与完整事件保留，不把默认8称实际尝试8次；外层每stage一次。无FPS/FLOPs/推理延迟或显著性测量，不推断硬件因果。
 
+## 两smoke与正式DISTILL
 
-## KDGF18阶段正式结果（最终诊断与整项交付尚待）
+- KDS18 smoke：{"actual_RC": 0, "elapsed_seconds": 45.02723814104684, "peak_allocated_MiB": 10587.24267578125, "peak_reserved_MiB": 12058.0, "DISTILL_VFM_count": 0, "DISTILL_GAM_count": 0, "first_DISTILL": "DISTILL 1 {\"loss_kd_cls\": 2.79472, \"loss_kd_box\": 8.02587}", "last_DISTILL": "DISTILL 51 {\"loss_kd_cls\": 2.62528, \"loss_kd_box\": 5.51021}", "formal_performance": false, "whole_card_sample_peak_MiB": 13273.0, "missing_allocated_reserved_reason": "Null means absent at original report top, not zero; whole-card sample peak separately measured"}
+- KDGF18 smoke：{"actual_RC": 0, "elapsed_seconds": 45.01307500596158, "peak_allocated_MiB": 10587.2431640625, "peak_reserved_MiB": 12058.0, "DISTILL_VFM_count": 0, "DISTILL_GAM_count": 0, "first_DISTILL": "DISTILL 1 {\"loss_kd_feat\": 115.75174, \"loss_kd_cls\": 3.01481, \"loss_kd_box\": 8.69314}", "last_DISTILL": "DISTILL 51 {\"loss_kd_feat\": 56.8376, \"loss_kd_cls\": 3.02857, \"loss_kd_box\": 6.5144}", "formal_performance": false, "whole_card_sample_peak_MiB": 13273.0, "missing_allocated_reserved_reason": "Null means absent at original report top, not zero; whole-card sample peak separately measured"}
 
-KDGF18是fresh完整COCO R18学生加A6 best EMA查询蒸馏与三层编码器CWD特征蒸馏；feature_weight5/feature_tau1/logit_weight1/general_points300，small_boost默认1、原DISTILL_TEACHER没有该字段。无VFM/DSI/GAM，推理为原R18学生。seed42、1280stretch、physical/effective batch6、grad1、官方增强、完整1865train/349val六类、无resume。120max/100降LR/patience20；实际完成120轮、first global best104、last120，early_stopped=false。drop_last每轮310批/1860样本，不能称每轮取完1865。
+smoke仅2epochs/lr_drop1/40train批/20val，未Git归档或用作正式AP。整卡为实际采样峰，allocated/reserved缺失写null。
 
-运行冻结源 d6f30f8b359cc819859d5ef1e752a6ed63996b2a；独立发布克隆只fast-forward到 13704b54672b92b59207d6f7eaee3e28be9c34b3，其直接父为KDS18阶段c653，外部仅Claude七个台账文件且前后官方blob已核验，未更新运行源。学生COCO SHA3ba8、A6 teacher SHA48ae，实际455/464载入与9类别头新初始化、model/EMA、criterion loss_vfl1/matcher2/5/2、optimizer组及1280buffer均按原CPU证明。科学解释和台账由Claude处理。
+- KDS18 正式首次/末次DISTILL：{"first": "DISTILL 1 {\"loss_kd_cls\": 2.8085, \"loss_kd_box\": 10.83206}", "last": "DISTILL 28501 {\"loss_kd_cls\": 0.18396, \"loss_kd_box\": 2.43811}", "event_count": 571, "original_log": {"sha256": "d50c225ed3b90130075a9f2e611966ee9561ac2fce6ca41a424c64030006c077", "bytes": 321017}}
+- KDS18 原teacher与DISTILL专项证据：{"original_log": {"sha256": "d50c225ed3b90130075a9f2e611966ee9561ac2fce6ca41a424c64030006c077", "bytes": 321017}, "teacher_count": 1, "VFM_count": 0, "GAM_count": 0, "DISTILL_count": 571, "DISTILL_first": {"loss_kd_cls": 2.8085, "loss_kd_box": 10.83206, "logged_step": 1}, "DISTILL_last": {"loss_kd_cls": 0.18396, "loss_kd_box": 2.43811, "logged_step": 28501}, "teacher": {"teacher": "A6", "path": "/home/seu/Desktop/detr/outputs/rtdetr_vs_yolo26/A6_s42/best.pth", "sha256": "48ae4d391d07ddeb10473d606b721481ddab917df4c8894975e9a29eb7308c28", "epoch": 58, "best_ap": 0.49711823378768444, "parameters": 42739302, "feature_weight": 0.0, "feature_tau": 1.0, "logit_weight": 1.0, "general_points": 300, "small_boost": 4.0}, "no_teacher_model_load_or_forward_in_this_validator": true}
+- KDGF18 正式首次/末次DISTILL：{"first": "DISTILL 1 {\"loss_kd_feat\": 112.69352, \"loss_kd_cls\": 2.86507, \"loss_kd_box\": 10.71937}", "last": "DISTILL 37151 {\"loss_kd_feat\": 31.59334, \"loss_kd_cls\": 0.20127, \"loss_kd_box\": 2.93177}", "event_count": 744, "original_log": {"sha256": "70d074c2b5634f35f9ef5f3193ddfa41bde07a6a6c0d9423d51efba8db1fccac", "bytes": 428150}}
+- KDGF18 原teacher与DISTILL专项证据：{"original_log": {"sha256": "70d074c2b5634f35f9ef5f3193ddfa41bde07a6a6c0d9423d51efba8db1fccac", "bytes": 428150}, "teacher_count": 1, "VFM_count": 0, "GAM_count": 0, "DISTILL_count": 744, "DISTILL_first": {"loss_kd_feat": 112.69352, "loss_kd_cls": 2.86507, "loss_kd_box": 10.71937, "logged_step": 1}, "DISTILL_last": {"loss_kd_feat": 31.59334, "loss_kd_cls": 0.20127, "loss_kd_box": 2.93177, "logged_step": 37151}, "teacher": {"teacher": "A6", "path": "/home/seu/Desktop/detr/outputs/rtdetr_vs_yolo26/A6_s42/best.pth", "sha256": "48ae4d391d07ddeb10473d606b721481ddab917df4c8894975e9a29eb7308c28", "epoch": 58, "best_ap": 0.49711823378768444, "parameters": 42739302, "feature_weight": 5.0, "feature_tau": 1.0, "logit_weight": 1.0, "general_points": 300}, "no_teacher_model_load_or_forward_in_this_validator": true}
 
-|正式口径|epoch|AP50:95 (%)|AP50 (%)|AP75 (%)|
-|---|---:|---:|---:|---:|
-|best|104|51.000977|71.647187|50.342816|
-|last|120|50.905360|71.686335|50.361337|
+## 新CPU气孔诊断
 
-|类别|best AP50:95 (%)|last AP50:95 (%)|
-|---|---:|---:|
-|overlap|55.824417|54.605396|
-|porosity|13.424481|13.538543|
-|slag|28.656265|28.707398|
-|spatter|16.768079|17.620657|
-|undercut|95.939637|95.487156|
-|weld（合格焊缝）|95.392985|95.473012|
+仅首次error-breakdown，读取五组已验证正式best原预测；执行前后逐SHA/bytes/349uniqueIDs/finite detections/annotation核。每运行F1最优阈值搜索0.05..0.95，各自实际阈值列下表。tp/low_score/grouped/loc/cls/missed六互斥保留；所请求四项都用全部气孔GT为分母，不强行加到100%。尺寸按1280长边换算，各bin召回tp/GT。
 
-原train/best/last与三独立CPU均实际RC0，1..120连续finite、checkpoint0..119、firstglobalbest104/last120、modelEMA、正式349unique IDs/104700detections/12finiteCOCO/六类宏均值及原seal通过。同验证集独立重载best/last，不是独立测试集；训练AP不替代正式AP。
+|运行|实际阈值|气孔GT|检对%|低分%|框不准%|完全没框%|<8召回%|8–16召回%|16–32召回%|
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+|A6|0.5|1636|48.655257|26.283619|11.491443|11.552567|32.391304|55.948553|50.847458|
+|R18A|0.5|1636|43.520782|32.640587|9.535452|12.041565|25.000000|51.661308|46.610169|
+|KDG18|0.5|1636|43.215159|30.990220|11.246944|11.491443|26.521739|50.589496|46.610169|
+|KDS18|0.5|1636|41.259169|32.029340|10.146699|14.119804|22.391304|49.732047|44.491525|
+|KDGF18|0.5|1636|42.603912|32.151589|10.024450|12.408313|22.391304|51.446945|46.610169|
 
-原native train/best/last秒：14360.706173003884, 31.37218830198981, 31.37190844793804；smoke 45.01307500596158秒计入总 14468.463344759773秒<25200。CPU/保护/归档/等待不计native。原report内部train 14352.700709477067秒，allocated 10588.541015625MiB/reserved 12058.0MiB；整卡5秒采样各stage最大值 {'train': 13276.0, 'best': 2949.0, 'last': 2949.0}MiB，仅采样值不是连续峰值。每轮耗时在最终整项回报中仅按现有逐轮日志列出；未记录的字段为null并注明原因。推理延迟/FPS/FLOPs未测；冻结COCO默认max_attempts8，原实际失败/恢复事件见evidence，每native外层1次。
+原诊断34项按原autogit逐bytes归档至 results/rtdetr_vs_yolo26_distill_kd_porosity_errors_2026-11-04。CPU CUDA空/线程2/排除14-15，不运行GPU或正式重评，旧原预测只读。
 
-首末DISTILL原字段：{"DISTILL_first": {"loss_kd_feat": 112.69352, "loss_kd_cls": 2.86507, "loss_kd_box": 10.71937, "logged_step": 1}, "DISTILL_last": {"loss_kd_feat": 31.59334, "loss_kd_cls": 0.20127, "loss_kd_box": 2.93177, "logged_step": 37151}, "DISTILL_count": 744}。
+## 亲和性与唯一kernel观察
 
-机械归档 results/runs/rtdetr_vs_yolo26/KDGF18_s42；inspect complete/errors-warnings空，catalog旧87条及duplicates不变新增88。Git console=head200/tail5000，完整原console服务器保留，权重/rawpred/data/env/credentials不提交。KDS18原阶段不重跑；当前KDGF18阶段本地/官方/同一issue与四强ACK、原post_all_native guard/kernel、新CPU气孔诊断/最终比较/整项发布全包/最后guard与退出锁释放仍待，不能称整个96已交付。旧74具名补包不含在本次范围。
+CPUS=0,1,2,3,4,5,6,7,8,9,10,11,12,13,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31；原taskset/后代亲和性记录和logger亲和性保持，排除CPU14及同核15。原core末尾仅一次journalctl，从 2026-11-03 17:26:46 UTC 起：segfault CPU计数={}；machine-check匹配行=0；不可用原因=None。完整匹配行、命令与真实RC保留evidence，仅描述原可读事实，不进行第二次kernel审查或因果推断。
+
+## 归档与待收尾交付
+
+两运行complete记录/errors-warnings空、catalog88原bytes保持；所有旧档案/原helper/maps/失败RC/proof/log/closed包保留，R不执行任何Git，C96冻结d6f，Git仅独立P精确本项路径和正常SSH443非force推送。权重/rawpred/data/env/凭据不Git、仍server-only；console Git仅head200/tail5000，完整原件在服务器与阶段本地包。原publisher收尾FileExistsError实际1与独立新源repair-v3实际0/强绑定均保存，成功native/CPU/归档不重跑；未执行诊断v1候选在实查EMA字段后由v2首次执行，不称v1失败。旧74具名补包不包含或重试。最终push/官方原blob/本地完整原件/真实issue正文与四强ACK、原core最后guard/delivered/实际退出锁释放仍待真实验收；本提交不等于全部交付，101仍排后未派发，102仅研究方向。
