@@ -930,6 +930,20 @@ entries:
         best: results/runs/rtdetr_vs_yolo26/KDM18_s42/eval/best_metrics.json
         last: results/runs/rtdetr_vs_yolo26/KDM18_s42/eval/last_metrics.json
         curve: results/runs/rtdetr_vs_yolo26/KDM18_s42/metrics.jsonl
+  - id: KDR18
+    title: R18 学生 + A6 老师的查询蒸馏加匹配分数目标修正（KD-DETR + 真值匹配软目标）
+    category: 蒸馏
+    change: 同 KDG18（R18 学生，A6 老师，专用点加 300 个通用点，权重 1），另把老师最终框与训练真值按 A6 的匈牙利代价（分类 2、L1 5、GIoU 2）一对一匹配，匹配上的点在真值类别上的分数目标取老师分数与老师框 IoU 中较大的一个（只抬高不压低），权重不变；真值只在训练蒸馏里用，推理结构与 R18 相同；20 轮早停
+    retrain: true
+    issue: 101
+    date: 2026-11-05
+    report: results/handoff/issue-101.md
+    note: 第 80 轮最好，第 100 轮早停，正好停在第 100 轮降学习率之前，last 50.75；比 A6 seed 42 高 1.11，比学生基线 R18A 高 1.18，比 KDG18（50.97）低 0.15，算持平；前期明显更快，按到同一轮的最好值第 10 轮 42.40 对 40.72、第 60 轮 50.62 对 50.11、第 90 轮 50.83 对 50.69，第 80 轮就到了 KDG18 第 110 轮左右的水平，但 KDG18 第 100 轮降学习率后又涨到 50.97，KDR18 没跑到降学习率；比 KDG18 overlap +0.95、气孔 +0.05（13.42）、slag +0.04、weld +0.08，spatter −1.37、undercut −0.66，AP50 −0.21、AP75 −0.04，小目标 AP（1280 长边）32.4 与 KDG18 相同；与 A6 比除 overlap 外气孔 −1.36、weld −0.99，slag +1.40、spatter +0.90、undercut +0.70；四组里修正分数目标是唯一比 KDG18 收敛更快的改动，与 KDM18（只加权，−0.72）对照，说明匹配点的问题出在分数目标偏低而不是权重；推测（未验证）20 轮早停加第 100 轮降学习率的配方会让最好值出现在第 80 轮以前的组拿不到降学习率的收益，KDR18 与 KDS18（第 92 轮停）都属于这种情况；气孔仍没有改善，误差分解等 issue 101 四组跑完后的诊断
+    runs:
+      42:
+        best: results/runs/rtdetr_vs_yolo26/KDR18_s42/eval/best_metrics.json
+        last: results/runs/rtdetr_vs_yolo26/KDR18_s42/eval/last_metrics.json
+        curve: results/runs/rtdetr_vs_yolo26/KDR18_s42/metrics.jsonl
 
 # 还没跑、讨论过的候选方向（跑完后移到 entries）
 planned:
