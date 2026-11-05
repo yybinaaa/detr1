@@ -916,6 +916,20 @@ entries:
         best: results/runs/rtdetr_vs_yolo26/KDP18_s42/eval/best_metrics.json
         last: results/runs/rtdetr_vs_yolo26/KDP18_s42/eval/last_metrics.json
         curve: results/runs/rtdetr_vs_yolo26/KDP18_s42/metrics.jsonl
+  - id: KDM18
+    title: R18 学生 + A6 老师的查询蒸馏加匹配 IoU 加权（KD-DETR + 真值匹配加权）
+    category: 蒸馏
+    change: 同 KDG18（R18 学生，A6 老师，专用点加 300 个通用点，权重 1），另把老师最终框与训练真值按 A6 的匈牙利代价（分类 2、L1 5、GIoU 2）一对一匹配，匹配上的蒸馏点权重改为老师框与真值的 IoU，没匹配上的仍按老师最高分；真值只在训练蒸馏里用，推理结构与 R18 相同；20 轮早停
+    retrain: true
+    issue: 101
+    date: 2026-11-05
+    report: results/handoff/issue-101.md
+    note: 跑满 120 轮没有早停，第 120 轮最好，last 与 best 相同；比 A6 seed 42 高 0.54，比学生基线 R18A 高 0.61，但比 KDG18（50.97）低 0.72，也比 KDP18（50.99）低；从第 30 轮起一直落后 KDG18 约 0.3 到 0.7（按到同一轮的最好值，第 60 轮 49.54 对 50.11，第 90 轮 50.08 对 50.69，第 120 轮 50.25 对 50.97）；比 KDG18 六类全降：slag −1.53、overlap −1.11、spatter −1.03、weld −0.49、气孔 −0.11（13.25），undercut −0.03，AP50 −0.99、AP75 −0.26，小目标 AP（1280 长边）32.0 对 32.4；与 A6 比除 overlap 外气孔 −1.52、weld −1.55、slag −0.18，spatter +1.23、undercut +1.32；训练最后一步记录的匹配点 IoU 0.78、老师分数 0.60（单步值），匹配点权重按 IoU 算比按分数高；推测（未验证）匹配点的分数目标仍是老师偏低的分数，加大这些点的权重等于更用力地教学生在真目标上给低分，所以单独加权反而变差，要看 KDR18 修正分数目标和 KDA18 两者合用能否把方向扳回；气孔误差分解等 issue 101 四组跑完后的诊断
+    runs:
+      42:
+        best: results/runs/rtdetr_vs_yolo26/KDM18_s42/eval/best_metrics.json
+        last: results/runs/rtdetr_vs_yolo26/KDM18_s42/eval/last_metrics.json
+        curve: results/runs/rtdetr_vs_yolo26/KDM18_s42/metrics.jsonl
 
 # 还没跑、讨论过的候选方向（跑完后移到 entries）
 planned:
