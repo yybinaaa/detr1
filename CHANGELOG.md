@@ -8,6 +8,11 @@
 
 ### 实验结果
 
+- 2026-11-06：#101 KDA18 seed42按patience20在118轮正常早停、firstbest98/last118正式评估及独立CPU核验通过；机械归档与inspect complete、catalog保留旧记录新增一项，记明真实GT10采样与匹配IoU加权软目标蒸馏、原权重来源、native含本项smoke累计及分列实测显存。四项原生正式已完成，新CPU诊断与整项交付待续，科学解释交Claude。
+
+
+### 实验结果
+
 - 2026-11-06：#101 KDR18 seed42按patience20在100轮正常早停、firstbest80/last100正式评估及独立CPU核验通过；机械归档与inspect complete、catalog保留旧记录新增一项，记明真实匹配IoU软目标蒸馏、原权重来源、native含本项smoke累计及分列实测显存。KDA18与新CPU诊断、整项交付待续，科学解释交Claude。
 
 
