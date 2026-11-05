@@ -96,6 +96,7 @@
 
 ### 新增
 
+- 2026-11-06：老师质量下限 TQI18、TQS18、TQIF18、FLI18、FLS18（`rtdetr_vs_yolo26/experiments.yaml`）。#101 的诊断显示 KD 学生框对分低的气孔比例都停在 R18A 的水平，查询蒸馏的各种改法只作用于额外蒸馏点。新办法让学生自己 VFL 的目标不低于老师在同一真值上的匹配 IoU 或分数，分别加在 KDG18、KDGF18 上，以及不做查询蒸馏单独用。蒸馏配置新增可选项 `score_floor`，默认关闭，已有实验的计算和日志不变。
 - 2026-11-03：真值感知的查询蒸馏 KDP18、KDM18、KDR18、KDA18（`rtdetr_vs_yolo26/experiments.yaml`）。#94 的诊断显示学生丢的气孔大多是框对但分数低，KD-DETR 的采样、加权和目标都跟着老师的置信度。四组分别用训练真值补蒸馏点、按 IoU 给匹配点加权、把匹配点的分数目标抬到 IoU，以及三项合用，都与 KDG18 比。蒸馏配置新增 `gt_points`、`matched_iou_weight`、`matched_iou_target` 三个可选项，默认关闭，已有实验的计算和日志不变。
 - 2026-11-02：针对气孔的两组蒸馏实验 KDS18 和 KDGF18（`rtdetr_vs_yolo26/experiments.yaml`）。#89 的诊断显示 KDG18 没把 A6 老师对小气孔的检出传给学生。KDS18 给小目标上的蒸馏点加权，用的是蒸馏配置新增的可选项 `small_boost`（默认关闭，已有实验的计算和日志不变）；KDGF18 在 KDG18 上再加编码器特征蒸馏。
 - 2026-11-02：蒸馏跟进实验 KDG50 和 KDGK18（`rtdetr_vs_yolo26/experiments.yaml`）。KDG18 的 R18 学生超过了 A6 老师，KDG50 把学生换回 R50、其余同 KDG18，看蒸馏能否直接抬高 A6；KDGK18 把老师换成 V3K，看学生跟老师强弱的关系。只新增条目，已有实验不变。

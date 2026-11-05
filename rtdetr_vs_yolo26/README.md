@@ -108,6 +108,18 @@ bash rtdetr_vs_yolo26/run.sh checks
 
 三个选项默认关闭，已有实验的计算和 `DISTILL_TEACHER` 日志不变；开了匹配时 `DISTILL` 行多出本批匹配点的数量 `matched`、平均 IoU `matched_iou` 和老师平均最高分 `matched_score`。
 
+**老师质量下限**：#101 的四组都没把气孔的低分比例从 R18A 的水平拉下来（九组诊断 `results/rtdetr_vs_yolo26_distill_gt_aware_errors_2026-11-06/`：低分占全部气孔，R18A 32.6%，七个 KD 学生 31.0%–32.9%，A6 26.3%）。这些改动都只作用在额外的蒸馏点上，学生自己检测头的分数由 VFL 训练，匹配查询的目标是学生自己框的 IoU；我们推测（未验证）：十个像素左右的气孔，框偏几个像素 IoU 就掉很多，学生于是被教成给找到的气孔打低分。下限让学生的 VFL 目标（VFL 按目标给正样本加权，所以权重也一起）不低于老师在同一个真值上的质量：老师 300 个查询的最终预测与真值一对一匈牙利匹配（代价同 A6），每个真值框的下限取老师匹配框与它的 IoU（`distill.score_floor: teacher_iou`）或老师在那里对该类别的分数（`teacher_score`）。下限作用于判据算 VFL 的所有地方（最终层、辅助层、编码器头、去噪查询），其余不变。
+
+| 编号 | 改动 | 看什么 |
+|---|---|---|
+| TQI18 | 同 KDG18，加老师 IoU 下限 | 把学生对真值框的分数目标抬到老师的定位质量，能否减少框对分低的气孔 |
+| TQS18 | 同 KDG18，加老师分数下限 | 下限取老师的定位质量还是老师的分数 |
+| TQIF18 | 同 KDGF18，加老师 IoU 下限 | 下限加在目前最好的组合（KDGF18 51.00）上是否仍有用 |
+| FLI18 | 同 R18A，只加老师 IoU 下限，不做查询蒸馏和特征蒸馏 | 下限本身的作用；与 TQI18 比看能否与查询蒸馏叠加 |
+| FLS18 | 同 FLI18，下限换成老师分数 | 与 FLI18、TQS18 一起构成“下限类型 × 是否查询蒸馏”的消融 |
+
+`score_floor` 默认关闭，已有实验的计算和日志不变。FLI18、FLS18 的 `feature_weight`、`logit_weight` 都是 0，老师只前向一次给出下限，学生不做额外解码。开了下限时 `DISTILL` 行多出本批真值框数 `floor_boxes`、平均下限 `floor_mean`，以及最终层匹配查询的平均 IoU `vfl_iou`、下限后的平均目标 `vfl_target` 和被抬高的比例 `vfl_raised`。#101 的日志里，训练批上老师匹配框的 IoU 约 0.8、分数约 0.6–0.7（单步记录值），所以 `teacher_iou` 的下限比 `teacher_score` 高。
+
 - RT-DETRv4 官方用 DINOv3 ViT-B/16，DINOv3 权重需要向 Meta 申请许可；这里用权重公开的 DINOv2 ViT-B/14（官方代码同样支持），输入缩放到 patch 网格与 F5 相同（1280 输入时 560×560、40×40 个 patch）。GAM 的目标按参数量取官方最接近的档：R18（20 M）对应 RT-DETRv4-M，R50（43 M）对应 RT-DETRv4-L。
 - 投影层是训练用模块，挂在 `encoder.dsi_projector`，随模型进优化器、EMA 和检查点（约 20 万参数），前向不调用；GAM 的权重历史写在输出目录的 `distill_gam.json`，续训时接着用。
 - DINOv2 源码放在服务器的 `weights/dinov2_src_7764ea0/`（官方仓库 commit 7764ea0 的源码包解压），训练前校验构建 ViT 用到的源文件的 SHA256；权重放在 `weights/dinov2_vitb14_pretrain.pth`，SHA256 已钉进 `experiments.yaml`（#92 从官方地址首次下载得到 `0b8b82f8…`，346378731 字节），训练前校验。

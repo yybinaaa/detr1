@@ -20,9 +20,15 @@ import common  # noqa: E402
 
 DESCRIPTIVE = {'id', 'title', 'role', 'base', 'change'}
 DETECTOR_STUDENTS = ['DF18', 'DQ18', 'DFQ18', 'DFQ18K', 'KDG18', 'KDGK18', 'KDS18', 'KDGF18',
-                     'KDP18', 'KDM18', 'KDR18', 'KDA18']
+                     'KDP18', 'KDM18', 'KDR18', 'KDA18', 'TQI18', 'TQS18', 'TQIF18', 'FLI18', 'FLS18']
 GT_AWARE = {'KDP18': {'gt_points': 10}, 'KDM18': {'matched_iou_weight': True}, 'KDR18': {'matched_iou_target': True},
             'KDA18': {'gt_points': 10, 'matched_iou_weight': True, 'matched_iou_target': True}}
+# teacher quality floor: (base, its distill block changed to) -- FLI18 and FLS18 keep only KDG18's teacher
+FLOORS = {'TQI18': ('KDG18', {'score_floor': 'teacher_iou'}), 'TQS18': ('KDG18', {'score_floor': 'teacher_score'}),
+          'TQIF18': ('KDGF18', {'score_floor': 'teacher_iou'}),
+          'FLI18': (None, {'feature_weight': 0, 'feature_tau': 1.0, 'logit_weight': 0, 'score_floor': 'teacher_iou'}),
+          'FLS18': (None, {'feature_weight': 0, 'feature_tau': 1.0, 'logit_weight': 0, 'score_floor': 'teacher_score'})}
+TEACHER_KEYS = ('teacher', 'teacher_native_config', 'teacher_weights', 'teacher_weights_sha256')
 STUDENTS = DETECTOR_STUDENTS + ['VD18']
 DINOV2_COMMIT = '7764ea0f912e53c92e82eb78a2a1631e92725fc8'
 DINOV2_WEIGHTS_SHA256 = '0b8b82f85de91b424aded121c7e1dcc2b7bc6d0adeea651bf73a13307fad8c73'  # reported in issue 92
@@ -70,7 +76,9 @@ class DefinitionTests(unittest.TestCase):
         self.assertEqual(got, {'DF18': (5, 0, 'A6', 0), 'DQ18': (0, 1, 'A6', 0), 'DFQ18': (5, 1, 'A6', 0),
                                'DFQ18K': (5, 1, 'V3K', 0), 'KDG18': (0, 1, 'A6', 300), 'KDGK18': (0, 1, 'V3K', 300),
                                'KDS18': (0, 1, 'A6', 300), 'KDGF18': (5, 1, 'A6', 300),
-                               **{e: (0, 1, 'A6', 300) for e in GT_AWARE}})
+                               **{e: (0, 1, 'A6', 300) for e in GT_AWARE},
+                               'TQI18': (0, 1, 'A6', 300), 'TQS18': (0, 1, 'A6', 300), 'TQIF18': (5, 1, 'A6', 300),
+                               'FLI18': (0, 0, 'A6', 0), 'FLS18': (0, 0, 'A6', 0)})
         for exp_id in DETECTOR_STUDENTS + ['KDG50']:
             d = common.experiment(exp_id)['distill']
             teacher = common.experiment(d['teacher'])
@@ -135,6 +143,23 @@ class DefinitionTests(unittest.TestCase):
         for key in ('gt_points', 'matched_iou_weight', 'matched_iou_target'):
             self.assertNotIn(key, kdg18['distill'])
 
+    def test_teacher_floor_follow_ups_change_one_thing_each(self):
+        """TQI18, TQS18 and TQIF18 add a floor to KDG18 or KDGF18; FLI18 and FLS18 keep KDG18's teacher for the
+        floor alone, without query or feature distillation."""
+        kdg18 = common.experiment('KDG18')
+        for exp_id, (base, change) in FLOORS.items():
+            with self.subTest(exp_id):
+                e = common.experiment(exp_id)
+                if base:
+                    self.assertEqual(e['distill'], {**common.experiment(base)['distill'], **change})
+                else:
+                    self.assertEqual(e['distill'], {**{k: kdg18['distill'][k] for k in TEACHER_KEYS}, **change})
+                self.assertEqual({k: v for k, v in e.items() if k not in DESCRIPTIVE | {'distill'}},
+                                 {k: v for k, v in kdg18.items() if k not in DESCRIPTIVE | {'distill'}})
+        for exp_id in DETECTOR_STUDENTS + ['KDG50']:
+            if exp_id not in FLOORS:
+                self.assertNotIn('score_floor', common.experiment(exp_id)['distill'])
+
     def test_vfm_entries(self):
         a6, vda6, vd18 = common.experiment('A6'), common.experiment('VDA6'), common.experiment('VD18')
         self.assertEqual(vda6['base'], 'A6')
@@ -170,7 +195,10 @@ class DefinitionTests(unittest.TestCase):
                     {'small_boost': 4, 'logit_weight': 0}, {'gt_points': -1}, {'gt_points': 1.5},
                     {'gt_points': True}, {'gt_points': 10, 'logit_weight': 0}, {'matched_iou_weight': 1},
                     {'matched_iou_target': 'yes'}, {'matched_iou_weight': True, 'logit_weight': 0},
-                    {'matched_iou_target': True, 'logit_weight': 0}):
+                    {'matched_iou_target': True, 'logit_weight': 0}, {'score_floor': 'iou'},
+                    {'score_floor': None}, {'score_floor': True},
+                    {'score_floor': 'teacher_iou', 'feature_weight': 0, 'logit_weight': 0, 'general_points': 300},
+                    {'score_floor': 'teacher_iou', 'feature_weight': -1}):
             with self.subTest(bad), self.assertRaises(ValueError):
                 kd.check_spec({**spec, **bad})
         for good in (1, 1.0, 4, 2.5):
@@ -179,6 +207,9 @@ class DefinitionTests(unittest.TestCase):
         kd.check_spec({**spec, 'gt_points': 0, 'matched_iou_weight': False, 'matched_iou_target': False,
                        'logit_weight': 0})  # the defaults, off
         kd.check_spec({**spec, 'gt_points': 10, 'matched_iou_weight': True, 'matched_iou_target': True})
+        for floor in ('teacher_iou', 'teacher_score'):  # a floor is a use of the teacher on its own
+            kd.check_spec({**spec, 'score_floor': floor})
+            kd.check_spec({**spec, 'score_floor': floor, 'feature_weight': 0, 'logit_weight': 0})
         with self.assertRaises(ValueError):
             kd.check_spec({**spec, 'extra': 1})
         with self.assertRaises(ValueError):
@@ -832,6 +863,143 @@ class SmallModelTests(unittest.TestCase):
         grad = dict(model.named_parameters())['decoder.dec_score_head.0.weight'].grad
         self.assertTrue(grad is not None and grad.abs().sum() > 0)
         self.assertFalse(any(p.requires_grad or p.grad is not None for p in d.teacher.parameters()))
+
+    def vfl_case(self):
+        """Student outputs for the criterion's VFL: two images, five queries, six classes, three
+        ground-truth boxes, matched as indices say."""
+        torch = self.torch
+        g = torch.Generator().manual_seed(5)
+        outputs = {'pred_logits': torch.randn(2, 5, 6, generator=g),
+                   'pred_boxes': torch.rand(2, 5, 4, generator=g) * 0.3 + 0.2}
+        _, targets = self.batch()
+        indices = [(torch.tensor([3, 0]), torch.tensor([1, 0])), (torch.tensor([2]), torch.tensor([0]))]
+        return outputs, targets, indices
+
+    def test_floored_vfl_is_rtdetrs_vfl_with_the_target_raised(self):
+        """Without a floor, or with a floor of 0, floored_vfl gives RT-DETR's own loss_labels_vfl exactly;
+        with one, a float64 reference of the VFL whose matched target (and positive weight) is
+        max(IoU, floor), so a floor below the IoU changes nothing."""
+        torch = self.torch
+        import distill
+        from src.zoo.rtdetr.box_ops import box_cxcywh_to_xyxy, box_iou
+        criterion = copy.deepcopy(self.criterion)
+        outputs, targets, indices = self.vfl_case()
+        plain = criterion.loss_labels_vfl(outputs, targets, indices, 3.0)['loss_vfl']
+        for floors in (None, [torch.zeros(2), torch.zeros(1)]):
+            t = targets if floors is None else [{**x, 'score_floor': f} for x, f in zip(targets, floors)]
+            loss, stats = distill.floored_vfl(criterion, outputs, t, indices, 3.0)
+            self.assertTrue(torch.equal(loss, plain))
+            self.assertEqual(stats['vfl_raised'], 0.0)
+        idx = criterion._get_src_permutation_idx(indices)
+        boxes = torch.cat([x['boxes'][j] for x, (_, j) in zip(targets, indices)])
+        iou = box_iou(box_cxcywh_to_xyxy(outputs['pred_boxes'][idx]), box_cxcywh_to_xyxy(boxes))[0].diagonal()
+        labels = torch.cat([x['labels'][j] for x, (_, j) in zip(targets, indices)])
+
+        def reference(target_iou):
+            x = outputs['pred_logits'].double()
+            onehot = torch.zeros_like(x)
+            onehot[idx[0], idx[1], labels] = 1.0
+            score = torch.zeros_like(x)
+            score[idx[0], idx[1], labels] = target_iou.double()
+            p = torch.sigmoid(x)
+            weight = criterion.alpha * p.pow(criterion.gamma) * (1 - onehot) + score
+            bce = -(score * torch.log(p) + (1 - score) * torch.log(1 - p))
+            return float((weight * bce).mean(1).sum() * x.shape[1] / 3.0)
+        self.assertAlmostEqual(float(plain), reference(iou), places=5)
+        # image 0: box 0 (query 0) floor 0.9, box 1 (query 3) floor 0; image 1: box 0 (query 2) floor 0.95
+        floors = [torch.tensor([0.9, 0.0]), torch.tensor([0.95])]
+        loss, stats = distill.floored_vfl(criterion, outputs, [{**x, 'score_floor': f} for x, f in zip(targets, floors)],
+                                          indices, 3.0)
+        floor = torch.cat([f[j] for f, (_, j) in zip(floors, indices)])
+        self.assertTrue(bool((floor > iou)[[1, 2]].all()) and float(floor[0]) == 0.0)  # two of three raised
+        self.assertAlmostEqual(float(loss), reference(torch.maximum(iou, floor)), places=5)
+        self.assertNotAlmostEqual(float(loss), float(plain), places=3)
+        self.assertEqual(stats['vfl_raised'], round(2 / 3, 5))
+        self.assertAlmostEqual(stats['vfl_target'], float(torch.maximum(iou, floor).mean()), places=4)
+        self.assertAlmostEqual(stats['vfl_iou'], float(iou.mean()), places=4)
+
+    def test_floors_come_from_the_teachers_matched_predictions(self):
+        """Each ground-truth box's floor is the IoU of the teacher prediction matched to it (A6's costs) or
+        the teacher's score for its class there; a perfect prediction at an invalid anchor is not used."""
+        torch = self.torch
+        images, targets = self.batch()
+        t_logits = torch.full((2, 5, 6), -5.0)
+        t_logits[0, 0, 1], t_logits[0, 1, 4], t_logits[1, 0, 5], t_logits[1, 3, 5] = 2.0, 1.0, 3.0, 4.0
+        t_boxes = torch.tensor([[0.5, 0.5, 0.2, 0.2]]).repeat(2, 5, 1)
+        t_boxes[0, 0] = targets[0]['boxes'][0] * torch.tensor([1.0, 1.0, 1.2, 1.0])  # IoU 1 / 1.2
+        t_boxes[0, 1] = targets[0]['boxes'][1]
+        t_boxes[1, 0], t_boxes[1, 3] = targets[1]['boxes'][0], targets[1]['boxes'][0] * torch.tensor([1.0, 1.0, 0.5, 1.0])
+        valid = torch.ones(2, 5)
+        valid[1, 0] = 0  # image 1's perfect box sits at an invalid anchor: the half-width one is matched instead
+        kd = {'t_logits': t_logits, 't_boxes': t_boxes, 'valid': valid,
+              'gt': [{'labels': t['labels'], 'boxes': t['boxes']} for t in targets]}
+        want = {'teacher_iou': [[1 / 1.2, 1.0], [0.5]],
+                'teacher_score': [[float(torch.sigmoid(torch.tensor(2.0))), float(torch.sigmoid(torch.tensor(1.0)))],
+                                  [float(torch.sigmoid(torch.tensor(4.0)))]]}
+        for floor, expected in want.items():
+            with self.subTest(floor):
+                model, _, d = self.student({**self.spec, 'feature_weight': 0, 'logit_weight': 0, 'score_floor': floor})
+                d.attach(model, images.device)
+                got = d.floors(kd)
+                self.assertEqual([len(f) for f in got], [2, 1])
+                for f, e in zip(got, expected):
+                    self.assertTrue(torch.allclose(f, torch.tensor(e), atol=1e-5), (floor, f, e))
+                self.assertEqual(d.floor_stats['floor_boxes'], 3)
+
+    def test_a_floor_alone_floors_every_vfl_term_and_nothing_else(self):
+        """FLI18: no query or feature distillation, so no distillation loss; the teacher still decodes
+        the batch, and with floors above every IoU each VFL term of the criterion (final layer, auxiliary
+        layers, encoder head, denoising) differs from the plain criterion's on the same outputs, while the
+        box terms are the same. A run without a floor leaves its criterion as it was."""
+        torch = self.torch
+        from unittest import mock
+        images, targets = self.batch()
+        model, _, plain_d = self.student({**self.spec, 'logit_weight': 1, 'general_points': 40})
+        criterion = copy.deepcopy(self.criterion).train()
+        forward, loss_for = self.wrapped(plain_d)
+        outputs, extra = forward('rtdetr', model, images, targets, None, True)
+        loss_for('rtdetr', criterion, outputs, targets, extra)
+        self.assertNotIn('loss_labels_vfl', criterion.__dict__)  # KDG18 and the other runs: RT-DETR's own VFL
+
+        spec = {**self.spec, 'feature_weight': 0, 'logit_weight': 0, 'score_floor': 'teacher_iou'}
+        model, _, d = self.student(spec)
+        forward, loss_for = self.wrapped(d)
+        outputs, extra = forward('rtdetr', model, images, targets, None, True)
+        self.assertEqual(tuple(outputs['kd']['t_logits'].shape), (2, 300, 6))
+        self.assertNotIn('s_logits', outputs['kd'])  # no extra student pass without query distillation
+        plain = copy.deepcopy(self.criterion).train()({k: v for k, v in outputs.items() if k != 'kd'}, targets)
+        floored = copy.deepcopy(self.criterion).train()
+        high = [torch.full((len(t['labels']),), 0.999) for t in targets]
+
+        def floors(kd):
+            d.floor_stats = {'floor_boxes': 3}
+            return high
+        with mock.patch.object(d, 'floors', side_effect=floors):
+            losses = loss_for('rtdetr', floored, outputs, targets, extra)
+        self.assertEqual(set(losses), set(plain))
+        self.assertFalse(any(k.startswith('loss_kd') for k in losses))
+        vfl = [k for k in plain if k.startswith('loss_vfl')]
+        self.assertEqual(len(vfl), 1 + 3 + 3)  # final layer; two auxiliary layers and the encoder head; denoising
+        for k in plain:
+            with self.subTest(k):
+                if k in vfl:
+                    self.assertGreater(abs(float(losses[k].detach()) - float(plain[k].detach())), 1e-4)
+                else:
+                    self.assertEqual(float(losses[k].detach()), float(plain[k].detach()))
+        self.assertEqual(d.floor_stats['vfl_raised'], 1.0)
+        self.assertEqual(targets[0].keys(), {'labels', 'boxes'})  # the batch's own targets are left as they were
+        # the real floors: the same plumbing, the teacher's own matching
+        outputs, extra = forward('rtdetr', model, images, targets, None, True)
+        losses = loss_for('rtdetr', floored, outputs, targets, extra)
+        self.assertEqual(d.floor_stats['floor_boxes'], 3)
+        self.assertTrue(torch.isfinite(sum(losses.values())))
+        sum(losses.values()).backward()
+        self.assertFalse(any(p.requires_grad or p.grad is not None for p in d.teacher.parameters()))
+        # a criterion without VFL cannot take a floor
+        other = copy.deepcopy(self.criterion)
+        other.losses = ['focal', 'boxes']
+        with self.assertRaises(ValueError):
+            d.install_floor(other)
 
     def test_training_step_with_general_points_and_the_vfm_teacher(self):
         torch = self.torch

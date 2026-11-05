@@ -914,6 +914,134 @@ improvements:
       matched_iou_weight: true
       matched_iou_target: true
     role: 与 KDG18 比，看三项合用的总效果；与 KDP18、KDM18、KDR18 一起构成消融
+  TQI18:
+    family: rtdetr
+    title: RT-DETR-R18 + 官方增强 + A6 查询蒸馏（KD-DETR）+ 老师 IoU 下限
+    base: R18A
+    change: 同 KDG18，学生自己的 VFL 目标不低于老师的匹配 IoU：老师 300 个查询的最终预测与真值一对一匹配（A6 的匹配代价），每个真值框的下限是老师匹配框与它的 IoU；20 轮早停
+    scale: r18
+    train_config: rtdetr_vs_yolo26/configs/rtdetr_r18.json
+    native_config: rtdetr_vs_yolo26/configs/rtdetr_r18_native.yml
+    weights: weights/rtdetr_r18vd_dec3_6x_coco.pth
+    weights_sha256: 3ba8b5c909c9a1c4f21e96d0a7251ab1a485093955ca327d0061fef8d33c66f0
+    resize: stretch
+    augment: official
+    epochs: 120
+    lr_drop: 100
+    early_stop_patience: 20
+    distill:
+      teacher: A6
+      teacher_native_config: benchmarks/weld_only/configs/rtdetr_native.yml
+      teacher_weights: outputs/rtdetr_vs_yolo26/A6_s42/best.pth
+      teacher_weights_sha256: 48ae4d391d07ddeb10473d606b721481ddab917df4c8894975e9a29eb7308c28
+      feature_weight: 0
+      feature_tau: 1.0
+      logit_weight: 1
+      general_points: 300
+      score_floor: teacher_iou
+    role: 与 KDG18 比，看把学生对真值框的分数目标抬到老师的定位质量，能否减少找对位置但分数低的气孔
+  TQS18:
+    family: rtdetr
+    title: RT-DETR-R18 + 官方增强 + A6 查询蒸馏（KD-DETR）+ 老师分数下限
+    base: R18A
+    change: 同 TQI18，下限换成老师在匹配查询上对该真值类别的分数；20 轮早停
+    scale: r18
+    train_config: rtdetr_vs_yolo26/configs/rtdetr_r18.json
+    native_config: rtdetr_vs_yolo26/configs/rtdetr_r18_native.yml
+    weights: weights/rtdetr_r18vd_dec3_6x_coco.pth
+    weights_sha256: 3ba8b5c909c9a1c4f21e96d0a7251ab1a485093955ca327d0061fef8d33c66f0
+    resize: stretch
+    augment: official
+    epochs: 120
+    lr_drop: 100
+    early_stop_patience: 20
+    distill:
+      teacher: A6
+      teacher_native_config: benchmarks/weld_only/configs/rtdetr_native.yml
+      teacher_weights: outputs/rtdetr_vs_yolo26/A6_s42/best.pth
+      teacher_weights_sha256: 48ae4d391d07ddeb10473d606b721481ddab917df4c8894975e9a29eb7308c28
+      feature_weight: 0
+      feature_tau: 1.0
+      logit_weight: 1
+      general_points: 300
+      score_floor: teacher_score
+    role: 与 TQI18 比，看下限取老师的定位质量还是老师的分数
+  TQIF18:
+    family: rtdetr
+    title: RT-DETR-R18 + 官方增强 + A6 查询蒸馏加编码器特征蒸馏（KD-DETR + CWD）+ 老师 IoU 下限
+    base: R18A
+    change: 同 KDGF18，加 TQI18 的老师 IoU 下限；20 轮早停
+    scale: r18
+    train_config: rtdetr_vs_yolo26/configs/rtdetr_r18.json
+    native_config: rtdetr_vs_yolo26/configs/rtdetr_r18_native.yml
+    weights: weights/rtdetr_r18vd_dec3_6x_coco.pth
+    weights_sha256: 3ba8b5c909c9a1c4f21e96d0a7251ab1a485093955ca327d0061fef8d33c66f0
+    resize: stretch
+    augment: official
+    epochs: 120
+    lr_drop: 100
+    early_stop_patience: 20
+    distill:
+      teacher: A6
+      teacher_native_config: benchmarks/weld_only/configs/rtdetr_native.yml
+      teacher_weights: outputs/rtdetr_vs_yolo26/A6_s42/best.pth
+      teacher_weights_sha256: 48ae4d391d07ddeb10473d606b721481ddab917df4c8894975e9a29eb7308c28
+      feature_weight: 5
+      feature_tau: 1.0
+      logit_weight: 1
+      general_points: 300
+      score_floor: teacher_iou
+    role: 与 KDGF18 比，看下限加在目前最好的蒸馏组合上是否仍有用
+  FLI18:
+    family: rtdetr
+    title: RT-DETR-R18 + 官方增强 + 老师 IoU 下限（不做查询蒸馏）
+    base: R18A
+    change: 同 R18A，只加 TQI18 的老师 IoU 下限，不做查询蒸馏和特征蒸馏，老师只用来给出下限；20 轮早停
+    scale: r18
+    train_config: rtdetr_vs_yolo26/configs/rtdetr_r18.json
+    native_config: rtdetr_vs_yolo26/configs/rtdetr_r18_native.yml
+    weights: weights/rtdetr_r18vd_dec3_6x_coco.pth
+    weights_sha256: 3ba8b5c909c9a1c4f21e96d0a7251ab1a485093955ca327d0061fef8d33c66f0
+    resize: stretch
+    augment: official
+    epochs: 120
+    lr_drop: 100
+    early_stop_patience: 20
+    distill:
+      teacher: A6
+      teacher_native_config: benchmarks/weld_only/configs/rtdetr_native.yml
+      teacher_weights: outputs/rtdetr_vs_yolo26/A6_s42/best.pth
+      teacher_weights_sha256: 48ae4d391d07ddeb10473d606b721481ddab917df4c8894975e9a29eb7308c28
+      feature_weight: 0
+      feature_tau: 1.0
+      logit_weight: 0
+      score_floor: teacher_iou
+    role: 与 R18A 比看下限本身，与 TQI18 比看下限和查询蒸馏能否叠加
+  FLS18:
+    family: rtdetr
+    title: RT-DETR-R18 + 官方增强 + 老师分数下限（不做查询蒸馏）
+    base: R18A
+    change: 同 FLI18，下限换成老师的分数；20 轮早停
+    scale: r18
+    train_config: rtdetr_vs_yolo26/configs/rtdetr_r18.json
+    native_config: rtdetr_vs_yolo26/configs/rtdetr_r18_native.yml
+    weights: weights/rtdetr_r18vd_dec3_6x_coco.pth
+    weights_sha256: 3ba8b5c909c9a1c4f21e96d0a7251ab1a485093955ca327d0061fef8d33c66f0
+    resize: stretch
+    augment: official
+    epochs: 120
+    lr_drop: 100
+    early_stop_patience: 20
+    distill:
+      teacher: A6
+      teacher_native_config: benchmarks/weld_only/configs/rtdetr_native.yml
+      teacher_weights: outputs/rtdetr_vs_yolo26/A6_s42/best.pth
+      teacher_weights_sha256: 48ae4d391d07ddeb10473d606b721481ddab917df4c8894975e9a29eb7308c28
+      feature_weight: 0
+      feature_tau: 1.0
+      logit_weight: 0
+      score_floor: teacher_score
+    role: 与 FLI18、TQS18 一起，构成下限类型（IoU、分数）乘是否查询蒸馏的消融
 
 # Section 4.1: each scale enters the main table with its better recipe (mean AP50:95 over seeds).
 main_table:
