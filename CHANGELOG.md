@@ -8,6 +8,11 @@
 
 ### 实验结果
 
+- 2026-11-06：#101 KDR18 seed42按patience20在100轮正常早停、firstbest80/last100正式评估及独立CPU核验通过；机械归档与inspect complete、catalog保留旧记录新增一项，记明真实匹配IoU软目标蒸馏、原权重来源、native含本项smoke累计及分列实测显存。KDA18与新CPU诊断、整项交付待续，科学解释交Claude。
+
+
+### 实验结果
+
 - 2026-11-05：#101 KDM18 seed42完成120轮、firstbest120/last120正式评估及独立CPU核验通过；机械归档与inspect complete、catalog保留旧记录新增一项，记明真实匹配IoU加权蒸馏、原权重来源、native含本项smoke累计及分列实测显存。KDR18/KDA18与新CPU诊断、整项交付待续，科学解释交Claude。
 
 

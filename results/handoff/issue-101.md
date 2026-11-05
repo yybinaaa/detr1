@@ -54,3 +54,32 @@ KDM18为fresh完整COCO R18学生与A6 best严格EMA教师匹配IoU加权查询�
 DISTILL共744条，首尾原值 {"loss_kd_cls": 2.93819, "loss_kd_box": 10.74475, "matched": 10, "matched_iou": 0.88834, "matched_score": 0.83458, "logged_step": 1} / {"loss_kd_cls": 0.18731, "loss_kd_box": 2.81345, "matched": 23, "matched_iou": 0.78231, "matched_score": 0.60291, "logged_step": 37151}。KDM按冻结logger实际打印matched_iou_weight=true，gt_points0/target=false默认省略。首末匹配计数、IoU/score与有效flags见专项proof；matched为实际匹配点数，不断言等于GT总量。COCO内部冻结默认max_attempts8，原生外层每stage仅一次；实际内部失败/恢复事件 {"train": {"failed_attempt_events": 0, "failed_RC_counts": {}, "recovered_events": 0, "recovered_attempt_numbers": []}, "best": {"failed_attempt_events": 0, "failed_RC_counts": {}, "recovered_events": 0, "recovered_attempt_numbers": []}, "last": {"failed_attempt_events": 0, "failed_RC_counts": {}, "recovered_events": 0, "recovered_attempt_numbers": []}}，完整事件见evidence。
 
 机械归档 results/runs/rtdetr_vs_yolo26/KDM18_s42；inspect complete/errors-warnings空，catalog旧89条与duplicates不变，新增为90。Git日志head200/tail5000，完整console保留服务器；不提交权重/原预测/数据/env/凭据。后续KDR18→KDA18仅在本项正常push、官方父链/tree/blob原bytes、本地原件与同一issue正文/四强receipt验收后由唯一原core继续。最终新CPU诊断distill_gt_aware_errors、整项比较/最后保护/退出锁释放待续，不能称101全交付；旧#74具名补包不含本次传输。
+
+
+# Issue101：KDR18阶段结果（后续KDA18一项与最终交付尚待）
+
+KDR18为fresh完整COCO R18学生与A6 best严格EMA教师匹配IoU软目标查询蒸馏：feature_weight0、feature_tau1、logit_weight1、general_points300、gt_points0、small_boost默认1，matched_iou_weight=false、matched_iou_target=true，无VFM/DSI/GAM。GT仅训练使用，正式evaluate为裸模型。seed42、1280stretch、physical/effective batch6、grad1、官方增强、完整1865train/349val六类、无resume；drop_last每轮310批/1860训练样本。120max/100降LR/patience20，实际按patience20在100轮正常早停，early_stopped=true、首次全局best80、last100。
+
+冻结运行源为 5d316e21bcde73daa34e95a857e6543fc66eed1c，独立发布基线为 3ab996f76b572f67db826adf3e0999dc8d4307cb；仅在既有P fast-forward一个外部Claude七台账文件提交，运行源不更新，KDP18与KDM18旧归档保持原bytes。学生R18COCO SHA3ba8b5c909c9a1c4f21e96d0a7251ab1a485093955ca327d0061fef8d33c66f0，实际455/source464/model533、9类别头初始化；A6 teacher SHA48ae4d391d07ddeb10473d606b721481ddab917df4c8894975e9a29eb7308c28。严格CPU模型协议、criterion与optimizer不变、model/EMA及1280buffer/原权重来源均有proof；科学解释与台账留Claude。
+
+|正式口径|epoch|AP50:95 (%)|AP50 (%)|AP75 (%)|
+|---|---:|---:|---:|---:|
+|best|80|50.821139|71.395845|49.668931|
+|last|100|50.746679|71.614203|49.590794|
+
+|类别|best AP50:95 (%)|last AP50:95 (%)|
+|---|---:|---:|
+|overlap|57.231867|56.122814|
+|porosity|13.417429|13.644605|
+|slag|29.711949|29.653081|
+|spatter|14.246536|14.506737|
+|undercut|95.331997|95.884962|
+|weld（合格焊缝）|94.987054|94.667878|
+
+原train/best/last与三独立CPU validator实际RC0；metrics1..100连续有限、checkpoint0..99、firstbest80、last100、patience20、严格EMA/model/实际1280buffer与正式349uniqueIDs/104700detections/non_finite0/12COCO有限/六类宏均值通过。这是同验证集独立重载best/last，不是独立测试集；训练AP不替代正式AP。
+
+原native train/best/last秒：11895.03977957787, 31.317754537798464, 31.362407113891095；本项smoke 43.0396571229212秒计入总 12000.75959835248秒<25200。CPU审计、保护、归档、等待不计native。原run_report内部训练秒 11886.949757684022；allocated/reserved MiB 10588.54052734375/12066.0；整卡nvidia-smi采样最大MiB按train/best/last为 13280.0, 2943.0, 2943.0，各口径分列。未测推理延迟/FPS/FLOPs，null并给原因，不推测统计显著性或硬件因果。
+
+DISTILL共620条，首尾原值 {"loss_kd_cls": 3.05295, "loss_kd_box": 10.72224, "matched": 10, "matched_iou": 0.8883, "matched_score": 0.83461, "logged_step": 1} / {"loss_kd_cls": 0.25088, "loss_kd_box": 2.59306, "matched": 31, "matched_iou": 0.8099, "matched_score": 0.69789, "logged_step": 30951}。KDR按冻结logger实际打印matched_iou_target=true，gt_points0/weight=false默认省略。首末匹配计数、IoU/score与有效flags见专项proof；matched为实际匹配点数，不断言等于GT总量。COCO内部冻结默认max_attempts8，原生外层每stage仅一次；实际内部失败/恢复事件 {"train": {"failed_attempt_events": 0, "failed_RC_counts": {}, "recovered_events": 0, "recovered_attempt_numbers": []}, "best": {"failed_attempt_events": 0, "failed_RC_counts": {}, "recovered_events": 0, "recovered_attempt_numbers": []}, "last": {"failed_attempt_events": 0, "failed_RC_counts": {}, "recovered_events": 0, "recovered_attempt_numbers": []}}，完整事件见evidence。
+
+机械归档 results/runs/rtdetr_vs_yolo26/KDR18_s42；inspect complete/errors-warnings空，catalog旧90条与duplicates不变，新增为91。Git日志head200/tail5000，完整console保留服务器；不提交权重/原预测/数据/env/凭据。后续KDA18仅在本项正常push、官方父链/tree/blob原bytes、本地原件与同一issue正文/四强receipt验收后由唯一原core继续。最终新CPU诊断distill_gt_aware_errors、整项比较/最后保护/退出锁释放待续，不能称101全交付；旧#74具名补包不含本次传输。
