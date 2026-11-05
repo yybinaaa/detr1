@@ -8,6 +8,11 @@
 
 ### 实验结果
 
+- 2026-11-06：完成#101四组GT感知查询蒸馏与五组历史基线的18行正式best/last/AP及六类比较、首次九组气孔CPU诊断并机械归档；真实KDP119/best99、KDM120/best120、KDR100/best80、KDA118/best98，DISTILL首末/耗时/原轮均秒/显存分列/实际内部评分事件/亲和性与一次kernel事实如实记录。保持四complete记录/catalog92/旧结果，最终强ACK/最后保护/退出验收待续，科学解释与台账Claude。
+
+
+### 实验结果
+
 - 2026-11-06：#101 KDA18 seed42按patience20在118轮正常早停、firstbest98/last118正式评估及独立CPU核验通过；机械归档与inspect complete、catalog保留旧记录新增一项，记明真实GT10采样与匹配IoU加权软目标蒸馏、原权重来源、native含本项smoke累计及分列实测显存。四项原生正式已完成，新CPU诊断与整项交付待续，科学解释交Claude。
 
 
