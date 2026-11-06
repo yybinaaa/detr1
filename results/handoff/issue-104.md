@@ -27,3 +27,34 @@ DISTILL共379条，首/末原值 {"loss_kd_cls": 2.86395, "loss_kd_box": 10.7213
 原冻结COCO内部默认max_attempts8，外部每stage仅1次；实际内部失败/恢复事件 {"train": {"failed_attempt_events": 0, "failed_RC_counts": {}, "recovered_events": 0, "recovered_attempt_numbers": []}, "best": {"failed_attempt_events": 0, "failed_RC_counts": {}, "recovered_events": 0, "recovered_attempt_numbers": []}, "last": {"failed_attempt_events": 0, "failed_RC_counts": {}, "recovered_events": 0, "recovered_attempt_numbers": []}}，完整事件保留evidence和原console，不把内部上限当实际尝试次数。
 
 机械归档 results/runs/rtdetr_vs_yolo26/TQI18_s42；inspect complete/errors-warnings空，catalog旧92条与duplicates逐条保持，新增到93。Git仅合约head200/tail5000完整console服务器留，不提交权重/原预测/数据/env/凭据。其余TQS18→TQIF18→FLI18→FLS18须本项正常push、官方父链/tree/blob原bytes、本地原件、同一issue及四强receipt验收后才由原唯一core继续。最后新CPU distill_teacher_floor_errors/九模型18行表/整项最后保护及退出锁释放尚待，不称104全交付，旧74具名补包不含本项传输。
+
+
+## 2026-11-07：TQS18阶段正式结果（尚余三项与最终诊断交付）
+
+TQS18按冻结源码 13364bdc53ee4bcea484161f1c82c322966e0f92 fresh完整COCO R18学生与严格A6 best EMA教师运行；feature_weight0、feature_tau1、logit_weight1、general_points300、score_floor=teacher_score，small_boost默认1；GT points/匹配IoU蒸馏加权/target flags关闭，无VFM/DSI/GAM，box损失不改。教师300查询与增强训练GT按冻结matcher契约配对，VFL target下限来自对应教师分数；正式evaluate不做训练教师forward。seed42、1280stretch、物理6/有效6/grad1、官方增强、1865train/349val六类、drop_last每轮310batch/1860图，无resume；120最大轮/100降LR/patience20，实际120轮完成未早停，首次全局best117、last120。
+
+发布父 f50665145e209072d64b017abc1235bc147f4aa7 的直接父为上一TQI结果提交685f7286a058ab0aa20a57d30da268a963cccce5；期间外部Claude只改七项results/improvements台账/看板文件，官方原父图/diff逐项核验并在既有P104中正常ff保留，C104未更新。运行与发布代码身份分列；归档脚本/AGENTS/recorder合同仍与冻结C逐bytes相同。完整R18COCO SHA3ba8b5c909c9a1c4f21e96d0a7251ab1a485093955ca327d0061fef8d33c66f0；A6 teacher SHA48ae4d391d07ddeb10473d606b721481ddab917df4c8894975e9a29eb7308c28。前一TQI阶段文本完整保留，科研解释和台账由Claude负责。
+
+|正式口径|epoch|AP50:95 (%)|AP50 (%)|AP75 (%)|
+|---|---:|---:|---:|---:|
+|best|117|50.808175|71.075822|49.654529|
+|last|120|50.729995|70.936150|49.176546|
+
+|类别|best AP50:95 (%)|last AP50:95 (%)|
+|---|---:|---:|
+|overlap|57.378994|57.124926|
+|porosity|13.560146|13.567439|
+|slag|28.430708|28.306489|
+|spatter|14.324201|14.337769|
+|undercut|95.720051|95.737965|
+|weld（合格焊缝）|95.434951|95.305385|
+
+原native train/best/last与三独立CPU validator均实际RC0；metrics1..120连续有限、checkpoint0..119、firstbest117/last120、model/EMA/1280buffer与正式349uniqueIDs/104700detections/non_finite0/12COCO有限及六类宏均值通过。这是同验证集独立重载best/last评估，训练AP未冒充正式AP。
+
+原train/best/last命令秒 {"train": 14236.265126992017, "best": 31.305124941747636, "last": 31.848741494119167}；本项smoke 45.13114320905879秒，累计 14344.550136636943<25200。CPU审计/保护/归档/等待不计native。run_report内部训练秒 14228.161761184223，原train命令平均秒/轮（含验证和启动开销）118.63554272493347，run_report内部平均秒/轮 118.56801467653519。allocated/reserved MiB 10588.54052734375/12058.0；整卡采样最大MiB分stage {"train": 13267.0, "best": 2943.0, "last": 2943.0}，非连续峰值，和PyTorch指标分列。推理延迟/FPS/FLOPs未测，null+原因。
+
+DISTILL共744条，首/末原值 {"loss_kd_cls": 2.86477, "loss_kd_box": 10.71995, "floor_boxes": 10, "floor_mean": 0.83457, "vfl_iou": 0.30121, "vfl_target": 0.83457, "vfl_raised": 1.0, "logged_step": 1} / {"loss_kd_cls": 0.19406, "loss_kd_box": 2.88463, "floor_boxes": 23, "floor_mean": 0.60288, "vfl_iou": 0.75222, "vfl_target": 0.76582, "vfl_raised": 0.21739, "logged_step": 37151}。最后实际120轮记录 6个打印step [36901, 36951, 37001, 37051, 37101, 37151]，四字段采样均值 {"floor_mean": 0.66158, "vfl_iou": 0.723105, "vfl_target": 0.7500249999999999, "vfl_raised": 0.29948}，缺值原因 {"floor_mean": null, "vfl_iou": null, "vfl_target": null, "vfl_raised": null}；这些是LOG_EVERY50实际采样行均值，不是全310batch平均，不强凑预测的floor范围。
+
+冻结COCO内部默认max_attempts8，外部各stage仅一次，实际内部失败/恢复事件 {"train": {"failed_attempt_events": 0, "failed_RC_counts": {}, "recovered_events": 0, "recovered_attempt_numbers": []}, "best": {"failed_attempt_events": 0, "failed_RC_counts": {}, "recovered_events": 0, "recovered_attempt_numbers": []}, "last": {"failed_attempt_events": 0, "failed_RC_counts": {}, "recovered_events": 0, "recovered_attempt_numbers": []}}；上限不冒充实际尝试次数，完整console服务器保留。
+
+机械归档 results/runs/rtdetr_vs_yolo26/TQS18_s42，inspect complete/errors-warnings空，catalog旧93条和duplicates逐条保持，新增到94条；Git仅head200/tail5000，不提交权重/原预测/数据/env/凭据。TQS正常push/官方父链tree原blob/本地原件/同一issue正文和四强receipt验收后，原唯一core才继续fresh TQIF18→FLI18→FLS18。最终新CPU distill_teacher_floor_errors、九模型18行表、整项最后guard/退出锁释放尚待，当前不称104全交付；旧74拒绝补包单列且不含本项传输。
