@@ -8,6 +8,11 @@
 
 ### 实验结果
 
+- 2026-11-07：#104 TQI18 seed42按patience20在61轮正常早停，best41/last61独立正式评估与CPU核验通过；机械归档、inspect complete、catalog旧92条保持新增一条，记录实际teacher_iou下限、日志采样和含本项smoke的真实耗时/分列显存。其余四组、新CPU诊断和整项交付待续，科学解释台账交Claude。
+
+
+### 实验结果
+
 - 2026-11-06：完成#101四组GT感知查询蒸馏与五组历史基线的18行正式best/last/AP及六类比较、首次九组气孔CPU诊断并机械归档；真实KDP119/best99、KDM120/best120、KDR100/best80、KDA118/best98，DISTILL首末/耗时/原轮均秒/显存分列/实际内部评分事件/亲和性与一次kernel事实如实记录。保持四complete记录/catalog92/旧结果，最终强ACK/最后保护/退出验收待续，科学解释与台账Claude。
 
 
