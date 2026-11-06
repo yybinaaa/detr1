@@ -972,6 +972,20 @@ entries:
         best: results/runs/rtdetr_vs_yolo26/TQI18_s42/eval/best_metrics.json
         last: results/runs/rtdetr_vs_yolo26/TQI18_s42/eval/last_metrics.json
         curve: results/runs/rtdetr_vs_yolo26/TQI18_s42/metrics.jsonl
+  - id: TQS18
+    title: R18 学生 + A6 老师的查询蒸馏加老师分数下限（KD-DETR + 学生 VFL 目标不低于老师匹配分数）
+    category: 蒸馏
+    change: 同 TQI18，下限换成老师匹配查询在该真值类别上的分数（score_floor teacher_score）；其余同 KDG18（R18 学生，A6 老师，专用点加 300 个通用点，权重 1），框损失不变，真值只在训练里用，推理结构与 R18 相同；20 轮早停
+    retrain: true
+    issue: 104
+    date: 2026-11-06
+    report: results/handoff/issue-104.md
+    note: 第 117 轮最好，跑满 120 轮没有早停，last 50.73；比 A6 seed 42 高 1.09，比学生基线 R18A 高 1.17，比 KDG18（50.97）低 0.16，算持平，比 TQI18（49.88）高 0.92；按到同一轮的最好值从第 30 轮起一直略落后 KDG18（第 61 轮 49.83 对 50.11，第 80 轮 50.03 对 50.64，第 100 轮 50.51 对 50.86）；比 KDG18 overlap +1.10、weld +0.53、气孔 +0.19（13.56），spatter −1.29、slag −1.24、undercut −0.27，AP50 −0.53、AP75 −0.05，小目标 AP（1280 长边）28.8 对 32.4；与 A6 比除 overlap 外气孔 −1.22、weld −0.54，slag +0.11、spatter +0.97、undercut +1.09；比 TQI18 六类全高（气孔 +1.07、slag +0.87、weld +0.83）；最后一轮 6 个采样步平均下限 0.662、学生 IoU 0.723、VFL 目标 0.750，只有 30% 的匹配框目标被抬高（TQI18 是 63%），老师分数作下限比老师 IoU 低，后期很少起作用，所以结果接近 KDG18；两种下限都没有提高气孔，说明从学生自己的 VFL 目标入手也没把老师的小气孔检出传过来；FLI18、FLS18（只有下限、不做查询蒸馏）和气孔诊断等 issue 104 后续
+    runs:
+      42:
+        best: results/runs/rtdetr_vs_yolo26/TQS18_s42/eval/best_metrics.json
+        last: results/runs/rtdetr_vs_yolo26/TQS18_s42/eval/last_metrics.json
+        curve: results/runs/rtdetr_vs_yolo26/TQS18_s42/metrics.jsonl
 
 # 还没跑、讨论过的候选方向（跑完后移到 entries）
 planned:
