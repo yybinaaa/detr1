@@ -20,7 +20,8 @@ import common  # noqa: E402
 
 DESCRIPTIVE = {'id', 'title', 'role', 'base', 'change'}
 DETECTOR_STUDENTS = ['DF18', 'DQ18', 'DFQ18', 'DFQ18K', 'KDG18', 'KDGK18', 'KDS18', 'KDGF18',
-                     'KDP18', 'KDM18', 'KDR18', 'KDA18', 'TQI18', 'TQS18', 'TQIF18', 'FLI18', 'FLS18']
+                     'KDP18', 'KDM18', 'KDR18', 'KDA18', 'TQI18', 'TQS18', 'TQIF18', 'FLI18', 'FLS18',
+                     'DW18', 'DWC18', 'FGD18', 'FGDS18']
 GT_AWARE = {'KDP18': {'gt_points': 10}, 'KDM18': {'matched_iou_weight': True}, 'KDR18': {'matched_iou_target': True},
             'KDA18': {'gt_points': 10, 'matched_iou_weight': True, 'matched_iou_target': True}}
 # teacher quality floor: (base, its distill block changed to) -- FLI18 and FLS18 keep only KDG18's teacher
@@ -29,6 +30,11 @@ FLOORS = {'TQI18': ('KDG18', {'score_floor': 'teacher_iou'}), 'TQS18': ('KDG18',
           'FLI18': (None, {'feature_weight': 0, 'feature_tau': 1.0, 'logit_weight': 0, 'score_floor': 'teacher_iou'}),
           'FLS18': (None, {'feature_weight': 0, 'feature_tau': 1.0, 'logit_weight': 0, 'score_floor': 'teacher_score'})}
 TEACHER_KEYS = ('teacher', 'teacher_native_config', 'teacher_weights', 'teacher_weights_sha256')
+# from the small-defect literature (BCKD point weights, FGD focal distillation): (base, its distill block changed to)
+LITERATURE = {'DW18': ('KDG18', {'point_weight': 'difference'}), 'DWC18': ('KDG18', {'point_weight': 'difference_cls'}),
+              'FGD18': ('KDGF18', {'feature_weight': 1, 'feature_tau': 0.5, 'feature_loss': 'fgd'}),
+              'FGDS18': ('KDGF18', {'feature_weight': 1, 'feature_tau': 0.5, 'feature_loss': 'fgd',
+                                    'feature_levels': [0]})}
 STUDENTS = DETECTOR_STUDENTS + ['VD18']
 DINOV2_COMMIT = '7764ea0f912e53c92e82eb78a2a1631e92725fc8'
 DINOV2_WEIGHTS_SHA256 = '0b8b82f85de91b424aded121c7e1dcc2b7bc6d0adeea651bf73a13307fad8c73'  # reported in issue 92
@@ -66,8 +72,8 @@ class DefinitionTests(unittest.TestCase):
                                  {k: v for k, v in r18a.items() if k not in DESCRIPTIVE})
                 import distill as kd
                 kd.check_spec(distill)
-                if 'teacher' in distill:
-                    self.assertEqual(distill['feature_tau'], 1.0)
+                if 'teacher' in distill:  # FGD's temperature is 0.5
+                    self.assertEqual(distill['feature_tau'], 0.5 if distill.get('feature_loss') == 'fgd' else 1.0)
 
     def test_weights_and_teachers(self):
         got = {e: (common.experiment(e)['distill']['feature_weight'], common.experiment(e)['distill']['logit_weight'],
@@ -78,7 +84,9 @@ class DefinitionTests(unittest.TestCase):
                                'KDS18': (0, 1, 'A6', 300), 'KDGF18': (5, 1, 'A6', 300),
                                **{e: (0, 1, 'A6', 300) for e in GT_AWARE},
                                'TQI18': (0, 1, 'A6', 300), 'TQS18': (0, 1, 'A6', 300), 'TQIF18': (5, 1, 'A6', 300),
-                               'FLI18': (0, 0, 'A6', 0), 'FLS18': (0, 0, 'A6', 0)})
+                               'FLI18': (0, 0, 'A6', 0), 'FLS18': (0, 0, 'A6', 0),
+                               'DW18': (0, 1, 'A6', 300), 'DWC18': (0, 1, 'A6', 300),
+                               'FGD18': (1, 1, 'A6', 300), 'FGDS18': (1, 1, 'A6', 300)})
         for exp_id in DETECTOR_STUDENTS + ['KDG50']:
             d = common.experiment(exp_id)['distill']
             teacher = common.experiment(d['teacher'])
@@ -160,6 +168,21 @@ class DefinitionTests(unittest.TestCase):
             if exp_id not in FLOORS:
                 self.assertNotIn('score_floor', common.experiment(exp_id)['distill'])
 
+    def test_literature_follow_ups_change_one_thing_each(self):
+        """DW18 and DWC18 change KDG18's point weights; FGD18 and FGDS18 swap KDGF18's CWD for FGD (with FGD's
+        temperature and weight 1, which keeps FGD's own balance weights), FGDS18 at stride 8 only."""
+        kdg18 = common.experiment('KDG18')
+        for exp_id, (base, change) in LITERATURE.items():
+            with self.subTest(exp_id):
+                e = common.experiment(exp_id)
+                self.assertEqual(e['distill'], {**common.experiment(base)['distill'], **change})
+                self.assertEqual({k: v for k, v in e.items() if k not in DESCRIPTIVE | {'distill'}},
+                                 {k: v for k, v in kdg18.items() if k not in DESCRIPTIVE | {'distill'}})
+        for exp_id in DETECTOR_STUDENTS + ['KDG50']:
+            if exp_id not in LITERATURE:
+                d = common.experiment(exp_id)['distill']
+                self.assertFalse({'point_weight', 'feature_loss', 'feature_levels'} & set(d), exp_id)
+
     def test_vfm_entries(self):
         a6, vda6, vd18 = common.experiment('A6'), common.experiment('VDA6'), common.experiment('VD18')
         self.assertEqual(vda6['base'], 'A6')
@@ -198,9 +221,20 @@ class DefinitionTests(unittest.TestCase):
                     {'matched_iou_target': True, 'logit_weight': 0}, {'score_floor': 'iou'},
                     {'score_floor': None}, {'score_floor': True},
                     {'score_floor': 'teacher_iou', 'feature_weight': 0, 'logit_weight': 0, 'general_points': 300},
-                    {'score_floor': 'teacher_iou', 'feature_weight': -1}):
+                    {'score_floor': 'teacher_iou', 'feature_weight': -1}, {'point_weight': 'diff'},
+                    {'point_weight': None}, {'point_weight': 'difference', 'logit_weight': 0},
+                    {'point_weight': 'difference', 'small_boost': 4},
+                    {'point_weight': 'difference_cls', 'matched_iou_weight': True}, {'feature_loss': 'mse'},
+                    {'feature_loss': 'fgd', 'feature_weight': 0}, {'feature_loss': 'cwd', 'feature_weight': 0},
+                    {'feature_levels': []}, {'feature_levels': [1, 0]}, {'feature_levels': [0, 0]},
+                    {'feature_levels': [-1]}, {'feature_levels': [True]}, {'feature_levels': 0},
+                    {'feature_levels': [0], 'feature_weight': 0}):
             with self.subTest(bad), self.assertRaises(ValueError):
                 kd.check_spec({**spec, **bad})
+        for good in ({'point_weight': 'teacher_score', 'small_boost': 4}, {'point_weight': 'difference'},
+                     {'point_weight': 'difference_cls', 'matched_iou_target': True}, {'feature_loss': 'cwd'},
+                     {'feature_loss': 'fgd', 'feature_levels': [0]}, {'feature_levels': [0, 2]}):
+            kd.check_spec({**spec, **good})
         for good in (1, 1.0, 4, 2.5):
             kd.check_spec({**spec, 'small_boost': good})
         kd.check_spec({**spec, 'small_boost': 1, 'logit_weight': 0})  # 1 is the default, off
@@ -452,6 +486,140 @@ class LossTests(unittest.TestCase):
         high = (torch.tensor([[1, -1, -1, -1]]), torch.tensor([[0.1, 0.0, 0.0, 0.0]]))
         self.assertEqual(plain[0], float(self.kd.query_losses(s_logits, s_boxes, t_logits, t_boxes, valid,
                                                               matched=high, iou_target=True)[0]))
+
+    def test_difference_weights_follow_the_score_gap(self):
+        """DW18, DWC18 (BCKD): every class of every point in the score term is weighted by |teacher score -
+        student score| of that layer, the box term by the largest of those (difference) or still by the teacher's
+        top score (difference_cls); the divisor stays the summed top-score weight, the weights carry no
+        gradient, and a student that scores like the teacher gets no score term and, with difference, no box
+        term either."""
+        torch = self.torch
+        g = torch.Generator().manual_seed(11)
+        t_logits = torch.randn(2, 5, 6, generator=g) * 2
+        t_boxes = torch.rand(2, 5, 4, generator=g) * 0.4 + 0.1
+        valid = torch.ones(2, 5)
+        valid[1, 4] = 0
+        s_logits = (t_logits[None] + torch.randn(3, 2, 5, 6, generator=g)).requires_grad_()
+        s_boxes = t_boxes[None] + 0.02 * torch.randn(3, 2, 5, 4, generator=g)
+        t, s = torch.sigmoid(t_logits.double()), torch.sigmoid(s_logits.detach().double())
+        kl = torch.xlogy(t, t) - torch.xlogy(t, s) + torch.xlogy(1 - t, 1 - t) - torch.xlogy(1 - t, 1 - s)
+        diff = (s - t).abs() * valid.double()[..., None]
+        top = t.max(-1).values * valid.double()
+        norm = max(float(top.sum()), 1.0)
+        giou = self.kd.paired_giou(s_boxes.double(), t_boxes.double().expand_as(s_boxes))
+        per_box = 5 * (s_boxes.double() - t_boxes.double()).abs().sum(-1) + 2 * (1 - giou)
+        for mode, box_weight in (('difference', diff.amax(-1)), ('difference_cls', top)):
+            with self.subTest(mode):
+                cls, box = self.kd.query_losses(s_logits, s_boxes, t_logits, t_boxes, valid, point_weight=mode)
+                self.assertAlmostEqual(float(cls.detach()), float((diff * kl).sum() / norm), places=5)
+                self.assertAlmostEqual(float(box), float((box_weight * per_box).sum() / norm), places=5)
+                grad, = torch.autograd.grad(cls, s_logits)  # the weight is a constant: w (sigmoid(s) - t) / norm
+                self.assertTrue(torch.allclose(grad.double(), diff * (s - t) / norm, atol=1e-6))
+        same = t_logits[None].repeat(3, 1, 1, 1)
+        cls, box = self.kd.query_losses(same, s_boxes, t_logits, t_boxes, valid, point_weight='difference')
+        self.assertAlmostEqual(float(cls), 0.0, places=6)
+        self.assertAlmostEqual(float(box), 0.0, places=6)
+        _, box = self.kd.query_losses(same, s_boxes, t_logits, t_boxes, valid, point_weight='difference_cls')
+        self.assertGreater(float(box), 0.01)
+        plain = self.kd.query_losses(s_logits.detach(), s_boxes, t_logits, t_boxes, valid)
+        named = self.kd.query_losses(s_logits.detach(), s_boxes, t_logits, t_boxes, valid, point_weight='teacher_score')
+        self.assertEqual([float(v) for v in plain], [float(v) for v in named])
+        self.assertGreater(abs(float(plain[0]) - float((diff * kl).sum() / norm)), 1e-3)
+        with self.assertRaises(ValueError):
+            self.kd.query_losses(s_logits, s_boxes, t_logits, t_boxes, valid, point_weight='other')
+
+    def test_fgd_masks_give_every_box_the_same_weight(self):
+        """FGD's scale mask on a 40 x 40 map: a 3 x 3-cell box has 1/9 on each of its cells (sum 1), a
+        21 x 21-cell one 1/441, the smaller box wins where they overlap, the background shares 1, and an
+        image without boxes is all background. Box edges sit at half cells so floor/ceil are unambiguous."""
+        torch = self.torch
+        c = 1 / 40
+        boxes = torch.tensor([[4 * c, 4 * c, c, c],             # edges 3.5 and 4.5: cells 3..5
+                              [24 * c, 24 * c, 19 * c, 19 * c],   # edges 14.5 and 33.5: cells 14..34
+                              [24 * c, 24 * c, c, c]])            # inside the large one: cells 23..25
+        fg, bg = self.kd.fgd_masks(boxes, 40, 40)
+        self.assertTrue(torch.allclose(fg[3:6, 3:6], torch.full((3, 3), 1 / 9)))
+        self.assertAlmostEqual(float(fg[:10, :10].sum()), 1.0, places=6)
+        self.assertTrue(torch.allclose(fg[23:26, 23:26], torch.full((3, 3), 1 / 9)))
+        self.assertAlmostEqual(float(fg[14, 14]), 1 / 441, places=8)
+        self.assertAlmostEqual(float(fg[34, 34]), 1 / 441, places=8)
+        self.assertEqual(float(fg[35, 35]), 0.0)
+        self.assertEqual(int((fg > 0).sum()), 9 + 21 * 21)
+        self.assertAlmostEqual(float(bg.sum()), 1.0, places=5)
+        self.assertTrue(torch.equal(bg > 0, fg == 0))
+        fg, bg = self.kd.fgd_masks(torch.zeros(0, 4), 8, 5)
+        self.assertEqual(float(fg.abs().sum()), 0.0)
+        self.assertTrue(torch.allclose(bg, torch.full((8, 5), 1 / 40)))
+
+    @staticmethod
+    def released_fgd(preds_S, preds_T, gt_bboxes, img_hw, temp):
+        """FeatureLoss.forward of yzd-v/FGD (mmdet/distillation/losses/fgd.py) line for line, without the
+        adapter (same widths) and the relation term: (fg_loss, bg_loss, mask_loss); gt_bboxes in pixels, xyxy."""
+        import torch
+        import torch.nn.functional as F
+
+        def get_attention(preds, temp):
+            N, C, H, W = preds.shape
+            value = torch.abs(preds)
+            fea_map = value.mean(axis=1, keepdim=True)
+            S_attention = (H * W * F.softmax((fea_map / temp).view(N, -1), dim=1)).view(N, H, W)
+            channel_map = value.mean(axis=2, keepdim=False).mean(axis=2, keepdim=False)
+            C_attention = C * F.softmax(channel_map / temp, dim=1)
+            return S_attention, C_attention
+
+        N, C, H, W = preds_S.shape
+        S_attention_t, C_attention_t = get_attention(preds_T, temp)
+        S_attention_s, C_attention_s = get_attention(preds_S, temp)
+        Mask_fg = torch.zeros_like(S_attention_t)
+        Mask_bg = torch.ones_like(S_attention_t)
+        for i in range(N):
+            new_boxxes = torch.ones_like(gt_bboxes[i])
+            new_boxxes[:, 0] = gt_bboxes[i][:, 0] / img_hw[1] * W
+            new_boxxes[:, 2] = gt_bboxes[i][:, 2] / img_hw[1] * W
+            new_boxxes[:, 1] = gt_bboxes[i][:, 1] / img_hw[0] * H
+            new_boxxes[:, 3] = gt_bboxes[i][:, 3] / img_hw[0] * H
+            wmin, wmax = torch.floor(new_boxxes[:, 0]).int(), torch.ceil(new_boxxes[:, 2]).int()
+            hmin, hmax = torch.floor(new_boxxes[:, 1]).int(), torch.ceil(new_boxxes[:, 3]).int()
+            area = 1.0 / (hmax.view(1, -1) + 1 - hmin.view(1, -1)) / (wmax.view(1, -1) + 1 - wmin.view(1, -1))
+            for j in range(len(gt_bboxes[i])):
+                Mask_fg[i][hmin[j]:hmax[j] + 1, wmin[j]:wmax[j] + 1] = \
+                    torch.maximum(Mask_fg[i][hmin[j]:hmax[j] + 1, wmin[j]:wmax[j] + 1], area[0][j])
+            Mask_bg[i] = torch.where(Mask_fg[i] > 0, 0, 1)
+            if torch.sum(Mask_bg[i]):
+                Mask_bg[i] /= torch.sum(Mask_bg[i])
+        loss_mse = torch.nn.MSELoss(reduction='sum')
+        Mask_fg, Mask_bg = Mask_fg.unsqueeze(dim=1), Mask_bg.unsqueeze(dim=1)
+        C_t, S_t = C_attention_t.unsqueeze(dim=-1).unsqueeze(dim=-1), S_attention_t.unsqueeze(dim=1)
+        fea_t = torch.mul(torch.mul(preds_T, torch.sqrt(S_t)), torch.sqrt(C_t))
+        fea_s = torch.mul(torch.mul(preds_S, torch.sqrt(S_t)), torch.sqrt(C_t))
+        fg_loss = loss_mse(torch.mul(fea_s, torch.sqrt(Mask_fg)), torch.mul(fea_t, torch.sqrt(Mask_fg))) / len(Mask_fg)
+        bg_loss = loss_mse(torch.mul(fea_s, torch.sqrt(Mask_bg)), torch.mul(fea_t, torch.sqrt(Mask_bg))) / len(Mask_bg)
+        mask_loss = (torch.sum(torch.abs(C_attention_s - C_attention_t)) / len(C_attention_s)
+                     + torch.sum(torch.abs(S_attention_s - S_attention_t)) / len(S_attention_s))
+        return fg_loss, bg_loss, mask_loss
+
+    def test_fgd_loss_is_the_released_code(self):
+        """fgd_masks + fgd_loss give the released FeatureLoss's three terms on a batch with a pore-sized box, a
+        large box around another small one, a box at the image edge and an image without boxes; equal maps give
+        zero."""
+        torch = self.torch
+        g = torch.Generator().manual_seed(4)
+        size, h, w = 1280, 20, 20  # a stride-64-like map keeps the test small; the mapping is size-free
+        cell = size / w
+        px = [torch.tensor([[2.5, 2.5, 4.5, 4.5], [7.5, 7.5, 15.5, 13.5], [9.5, 9.5, 10.5, 10.5],
+                            [16.5, 0.5, 20.0, 3.5]]) * cell, torch.zeros(0, 4)]
+        norm = [torch.stack([(b[:, 0] + b[:, 2]) / 2, (b[:, 1] + b[:, 3]) / 2, b[:, 2] - b[:, 0], b[:, 3] - b[:, 1]], 1)
+                / size for b in px]
+        s, t = torch.randn(2, 8, h, w, generator=g), torch.randn(2, 8, h, w, generator=g)
+        masks = [self.kd.fgd_masks(b, h, w) for b in norm]
+        fg, bg = torch.stack([m[0] for m in masks]), torch.stack([m[1] for m in masks])
+        for temp in (0.5, 1.0):
+            with self.subTest(temp=temp):
+                got = self.kd.fgd_loss(s, t, fg, bg, temp)
+                want = self.released_fgd(s, t, px, (size, size), temp)
+                for a, b in zip(got, want):
+                    self.assertAlmostEqual(float(a), float(b), delta=1e-5 * abs(float(b)) + 1e-7)
+        self.assertTrue(all(float(v) == 0.0 for v in self.kd.fgd_loss(t, t, fg, bg, 0.5)))
 
     def test_gt_points_follow_each_box_rank_by_rank(self):
         """gt_point_index: six positions, two ground-truth boxes; each box's best position comes before
@@ -732,6 +900,79 @@ class SmallModelTests(unittest.TestCase):
                           cat('t_enc_boxes', 'g_t_enc_boxes'), valid, boost=1))]
             self.assertGreater(abs(plain[0] - want_cls), 1e-3 * want_cls)
             self.assertGreater(abs(plain[1] - want_box), 1e-3 * want_box)
+
+    def test_difference_weights_reach_both_heads(self):
+        """DW18: loss_kd_cls and loss_kd_box equal a float64 reference with BCKD's weights in the decoder term
+        (every layer against the teacher's final scores) and in the encoder-head term, points at invalid
+        anchors left out, divided by the summed top-score weight as in KDG18."""
+        torch = self.torch
+        import distill as d_mod
+        model, _, d = self.student({**self.spec, 'general_points': 40, 'point_weight': 'difference'})
+        forward, loss_for = self.wrapped(d)
+        images, targets = self.batch()
+        outputs, extra = forward('rtdetr', model, images, targets, None, True)
+        kd = outputs['kd']
+        kd['valid'][:, :5] = 0
+        ref = {k: v.detach().double() for k, v in kd.items() if torch.is_tensor(v) and v.is_floating_point()}
+        losses = loss_for('rtdetr', self.criterion.train(), outputs, targets, extra)
+
+        def reference(s_logits, s_boxes, t_logits, t_boxes, valid):
+            t, s = torch.sigmoid(t_logits), torch.sigmoid(s_logits)
+            kl = torch.xlogy(t, t) - torch.xlogy(t, s) + torch.xlogy(1 - t, 1 - t) - torch.xlogy(1 - t, 1 - s)
+            diff = (s - t).abs() * valid[..., None]
+            norm = (t.max(-1).values * valid).sum().clamp(min=1.0)
+            giou = d_mod.paired_giou(s_boxes, t_boxes.expand_as(s_boxes))
+            per_box = 5 * (s_boxes - t_boxes).abs().sum(-1) + 2 * (1 - giou)
+            return (diff * kl).sum() / norm, (diff.amax(-1) * per_box).sum() / norm
+        cat = lambda a, b: torch.concat([ref[a], ref[b]], 1)  # noqa: E731
+        valid = cat('valid', 'g_valid')
+        dec = reference(ref['s_logits'], ref['s_boxes'], cat('t_logits', 'g_t_logits'), cat('t_boxes', 'g_t_boxes'), valid)
+        enc = reference(ref['s_enc_logits'][None], ref['s_enc_boxes'][None], cat('t_enc_logits', 'g_t_enc_logits'),
+                        cat('t_enc_boxes', 'g_t_enc_boxes'), valid)
+        want_cls, want_box = float(dec[0] + enc[0]), float(dec[1] + enc[1])
+        self.assertAlmostEqual(float(losses['loss_kd_cls'].detach()), want_cls, delta=1e-4 * want_cls)
+        self.assertAlmostEqual(float(losses['loss_kd_box'].detach()), want_box, delta=1e-4 * want_box)
+
+    def test_fgd_uses_the_batch_boxes_and_reaches_the_student(self):
+        """FGD18 / FGDS18: loss_kd_feat is FGD's alpha, beta, gamma combination of the released code's terms
+        on the encoder maps and the batch's boxes, summed over the chosen levels; the batch boxes travel in
+        kd['gt']; the gradient reaches the student's encoder and backbone; the log row carries the terms."""
+        torch = self.torch
+        import distill as d_mod
+        for levels in (None, [0]):
+            with self.subTest(levels=levels):
+                spec = {**self.spec, 'feature_weight': 1, 'feature_tau': 0.5, 'feature_loss': 'fgd',
+                        **({'feature_levels': levels} if levels else {})}
+                model, _, d = self.student(spec)
+                forward, loss_for = self.wrapped(d)
+                images, _ = self.batch()
+                # box edges 4 px off a multiple of 8, so no edge falls on a cell border at stride 8, 16 or 32
+                px = [torch.tensor([[20.0, 36.0, 44.0, 60.0], [60.0, 20.0, 124.0, 100.0]]),
+                      torch.tensor([[36.0, 44.0, 100.0, 124.0]])]
+                targets = [{'labels': torch.tensor(labels),
+                            'boxes': torch.stack([(b[:, 0] + b[:, 2]) / 2, (b[:, 1] + b[:, 3]) / 2,
+                                                  b[:, 2] - b[:, 0], b[:, 3] - b[:, 1]], 1) / self.SIZE}
+                           for labels, b in zip(([1, 4], [5]), px)]
+                outputs, extra = forward('rtdetr', model, images, targets, None, True)
+                kd = outputs['kd']
+                self.assertEqual([g['boxes'].tolist() for g in kd['gt']], [t['boxes'].tolist() for t in targets])
+                pairs = [(s.detach(), t) for s, t in zip(kd['s_feats'], kd['t_feats'])]
+                losses = loss_for('rtdetr', self.criterion.train(), outputs, targets, extra)
+                want = 0.0
+                for i in (levels or range(len(pairs))):
+                    fg, bg, att = LossTests.released_fgd(*pairs[i], px, (self.SIZE, self.SIZE), 0.5)
+                    want += float(d_mod.FGD_ALPHA * fg + d_mod.FGD_BETA * bg + d_mod.FGD_GAMMA * att)
+                got = losses['loss_kd_feat']
+                self.assertAlmostEqual(float(got.detach()), want, delta=1e-4 * want)
+                self.assertEqual(set(d.fgd_stats), {'fgd_fg', 'fgd_bg', 'fgd_att'})
+                got.backward()
+                for name in ('backbone.conv1.conv1_1.conv.weight', 'encoder.input_proj.0.0.weight'):
+                    grad = dict(model.named_parameters())[name].grad
+                    self.assertTrue(grad is not None and grad.abs().sum() > 0, name)
+                self.assertFalse(any(p.grad is not None for p in d.teacher.parameters()))
+        with self.assertRaises(ValueError):  # a level the encoder does not have
+            model, _, d = self.student({**spec, 'feature_levels': [3]})
+            d.attach(model, images.device)
 
     def test_gt_points_are_decoded_by_the_teacher(self):
         """KDP18: for every ground-truth box the 3 positions whose teacher proposal overlaps it most, rank by

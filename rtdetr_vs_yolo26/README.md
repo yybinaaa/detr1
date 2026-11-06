@@ -120,6 +120,20 @@ bash rtdetr_vs_yolo26/run.sh checks
 
 `score_floor` 默认关闭，已有实验的计算和日志不变。FLI18、FLS18 的 `feature_weight`、`logit_weight` 都是 0，老师只前向一次给出下限，学生不做额外解码。开了下限时 `DISTILL` 行多出本批真值框数 `floor_boxes`、平均下限 `floor_mean`，以及最终层匹配查询的平均 IoU `vfl_iou`、下限后的平均目标 `vfl_target` 和被抬高的比例 `vfl_raised`。#101 的日志里，训练批上老师匹配框的 IoU 约 0.8、分数约 0.6–0.7（单步记录值），所以 `teacher_iou` 的下限比 `teacher_score` 高。
 
+**文献里的两种蒸馏改法**：从论文仓库 `literature_small_defects/`（2026-11-04 整理的 65 篇小缺陷文献）里，排除已经跑过的路线（NWD 框损失 N1/N2、stride 4 层 F4、切片推理 SL2/SL3、全图 CWD KDGF18、按框尺寸加权 KDS18）后选了两种，都针对“老师信心决定蒸馏什么”（#102）：
+
+| 编号 | 改动 | 看什么 |
+|---|---|---|
+| DW18 | 同 KDG18，蒸馏点权重从老师最高分改为 BCKD 的师生分数差：分数项逐类按 \|老师分数 − 学生分数\| 加权，框项按各类差值的最大值加权 | 老师打 0.3、学生打 0.05 的小气孔不再因老师分数低而权重小 |
+| DWC18 | 同 DW18，只改分数项，框项仍按老师最高分 | 收益或损失来自分数项还是框项 |
+| FGD18 | 同 KDGF18，CWD 换成 FGD 的前景/背景分离蒸馏：真值框内每格按 1/框格子数加权（每个框分量相同），老师的空间与通道注意力加权，另加注意力 L1 项 | 让一个气孔与一条焊缝分量相同的特征蒸馏，能否传过老师对小气孔的特征 |
+| FGDS18 | 同 FGD18，只蒸馏 stride 8 | 只蒸馏气孔所在的高分辨率层是否更好 |
+
+- BCKD（Yang 等，ICCV 2023）的权重 |p_t − p_s| 不回传梯度；Cao 等（Sci. Rep. 2026）的 DW-BCDL 是同一个权重带指数（实验取 1）。分母仍是老师最高分之和（我们的做法；BCKD 除以计数），所以只改哪些点、哪些类算得多。
+- FGD（Yang 等，CVPR 2022）的掩码、求和与按图平均照官方代码 `mmdet/distillation/losses/fgd.py` 的 `FeatureLoss`，测试里逐行移植了官方代码对照；权重用官方无锚单阶段配置（RepPoints：alpha 0.0016、beta 0.0008、gamma 0.0008、温度 0.5，论文正文把 gamma 印成 8e-3），`feature_weight: 1` 即原样使用。全局关系项（GcBlock）没做：它要训练额外模块，论文表 4 里加在前景项之上只多 0.2 mAP（RetinaNet，40.2→40.4）。
+- 只蒸馏 stride 8 参考了《Model Scaling Degrades Small-Object Detection in PCB Inspection》（FAIA 2026，只读到摘要）加大 P3 层蒸馏权重的做法。
+- 开 FGD 时 `DISTILL` 行多出本批未加权的前景项 `fgd_fg`、背景项 `fgd_bg`、注意力项 `fgd_att`（各层相加），可以核对三项量级。FGD 用训练批增强后的真值框，只在训练蒸馏里用。
+
 - RT-DETRv4 官方用 DINOv3 ViT-B/16，DINOv3 权重需要向 Meta 申请许可；这里用权重公开的 DINOv2 ViT-B/14（官方代码同样支持），输入缩放到 patch 网格与 F5 相同（1280 输入时 560×560、40×40 个 patch）。GAM 的目标按参数量取官方最接近的档：R18（20 M）对应 RT-DETRv4-M，R50（43 M）对应 RT-DETRv4-L。
 - 投影层是训练用模块，挂在 `encoder.dsi_projector`，随模型进优化器、EMA 和检查点（约 20 万参数），前向不调用；GAM 的权重历史写在输出目录的 `distill_gam.json`，续训时接着用。
 - DINOv2 源码放在服务器的 `weights/dinov2_src_7764ea0/`（官方仓库 commit 7764ea0 的源码包解压），训练前校验构建 ViT 用到的源文件的 SHA256；权重放在 `weights/dinov2_vitb14_pretrain.pth`，SHA256 已钉进 `experiments.yaml`（#92 从官方地址首次下载得到 `0b8b82f8…`，346378731 字节），训练前校验。

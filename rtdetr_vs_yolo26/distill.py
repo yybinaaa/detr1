@@ -4,14 +4,14 @@ Entries in experiments.yaml with a `distill` block train with the usual detectio
 training step, losses that pull the model towards frozen teachers run on the same augmented batch.
 
 Detector teacher (`teacher` and the keys next to it; DF18, DQ18, DFQ18, DFQ18K, KDG18, KDGK18, KDS18, KDGF18,
-KDP18, KDM18, KDR18, KDA18, KDG50, TQI18, TQS18, TQIF18, FLI18 and FLS18): a trained RT-DETR-R50 (A6 or V3K,
-seed 42 best EMA) distilled into an RT-DETR-R18 student (an R50 one in KDG50).
+KDP18, KDM18, KDR18, KDA18, KDG50, TQI18, TQS18, TQIF18, FLI18, FLS18, DW18, DWC18, FGD18 and FGDS18): a
+trained RT-DETR-R50 (A6 or V3K, seed 42 best EMA) distilled into an RT-DETR-R18 student (an R50 one in KDG50).
 
 * feature distillation (`feature_weight` > 0): channel-wise distillation (CWD, Shu et al., ICCV 2021)
   between the student's and the teacher's HybridEncoder outputs. Both encoders emit 256 channels at
   strides 8/16/32, so the maps are compared directly, without an adapter. For every channel the spatial
   softmax of teacher/tau is the target for the student's (KL, times tau^2), averaged over images and
-  channels and summed over the three levels.
+  channels and summed over the three levels (`feature_levels`, e.g. [0] for stride 8 only, picks some).
 * query distillation (`logit_weight` > 0): KD-DETR (Wang et al., CVPR 2024), consistent distillation
   points in RT-DETR form. Both models have the same feature-map sizes, so an encoder position is a valid
   index into either memory; a distillation point is a position plus the teacher's initial box there, and
@@ -73,6 +73,30 @@ seed 42 best EMA) distilled into an RT-DETR-R18 student (an R50 one in KDG50).
   score for the box's class there (`teacher_score`). The floor applies wherever the criterion computes VFL
   (final and auxiliary decoder layers, the encoder head, the denoising queries) and changes nothing else; a
   floor of 0 is RT-DETR's own VFL. It needs no query distillation (FLI18 and FLS18 have only the floor).
+* difference-aware point weights (`point_weight`; DW18, DWC18). KD-DETR's top-score weight is largest on the
+  large, clear objects the student already scores like the teacher, and smallest on the pores the teacher
+  scores low (#102). BCKD (Yang et al., ICCV 2023, "Bridging Cross-task Protocol Inconsistency for
+  Distillation in Dense Object Detection", Sec. 3.2-3.3) weights its binary classification distillation of each
+  class at each point by |teacher score - student score| and its localization distillation by the largest of
+  those over the classes; the difference-aware weighted BCDL of Cao et al. (Sci. Rep. 16, 25700, 2026) is the
+  same weight with an exponent (1 in their experiments). `difference` uses both weights in our score and box
+  terms (the score term's per-class Bernoulli KL has the gradient of BCKD's binary cross entropy),
+  `difference_cls` only the first. The weights carry no gradient and the divisor is still the summed
+  top-score weight (ours; BCKD divides by a count), so only which points and classes count changes.
+* FGD focal distillation (`feature_loss: fgd`; FGD18, FGDS18). Focal and Global Distillation (Yang et al.,
+  CVPR 2022) compares the encoder maps inside the training ground-truth boxes and outside them separately:
+  every cell of a box gets 1 / (the box's number of cells), the smallest box's where boxes overlap, so a pore
+  of a few cells counts as much as a whole weld bead, and the background shares a weight of 1; the teacher's
+  spatial and channel attention (softmax of the mean |feature| over channels / positions, temperature T =
+  feature_tau) weight the squared differences, and an L1 term pulls the student's attention to the
+  teacher's. CWD (KDGF18) instead normalises each channel over the whole map, where pores are a few of
+  25600 cells. The masks and sums follow the released code (mmdet/distillation/losses/fgd.py, FeatureLoss),
+  with the released weights for anchor-free one-stage detectors (FGD_ALPHA, FGD_BETA, FGD_GAMMA, T = 0.5;
+  feature_weight 1 keeps them as they are). The global (GcBlock relation) term is left out: it trains
+  extra modules, and on top of the focal term it adds 0.2 mAP in the paper's Table 4 (RetinaNet, 40.2 to
+  40.4). "Model Scaling Degrades Small-Object Detection in PCB Inspection" (FAIA, 2026; read from its
+  abstract only) raises the P3 weight of the feature distillation for small defects; FGDS18 distils stride
+  8 only.
 
 Vision foundation model (`vfm`; VD18, VDA6): the Deep Semantic Injector of RT-DETRv4 (Liao et al.,
 2025). A training-only linear projector (`encoder.dsi_projector`, 256 -> 768, attached to the model when
@@ -102,8 +126,15 @@ import common
 DETECTOR_KEYS = {'teacher', 'teacher_native_config', 'teacher_weights', 'teacher_weights_sha256',
                  'feature_weight', 'feature_tau', 'logit_weight'}
 OPTIONAL_DETECTOR_KEYS = {'general_points', 'small_boost', 'gt_points', 'matched_iou_weight', 'matched_iou_target',
-                          'score_floor'}
+                          'score_floor', 'point_weight', 'feature_loss', 'feature_levels'}
 SCORE_FLOORS = ('teacher_iou', 'teacher_score')
+POINT_WEIGHTS = ('teacher_score', 'difference', 'difference_cls')  # the first is KD-DETR's, the default
+FEATURE_LOSSES = ('cwd', 'fgd')  # the first is the default
+# feature_loss fgd: FGD's released balance weights for anchor-free one-stage detectors (yzd-v/FGD,
+# configs/distillers/fgd/fgd_reppoints_rx101_64x4d_distill_reppoints_r50_fpn_2x_coco.py: alpha_fgd, beta_fgd,
+# gamma_fgd; its temp 0.5 is feature_tau). The paper's Sec. 4.1 prints gamma 8e-3 for these; the configs use
+# 8e-4. The global (GcBlock relation) term and its lambda are left out.
+FGD_ALPHA, FGD_BETA, FGD_GAMMA = 1.6e-3, 8e-4, 8e-4
 VFM_KEYS = {'model', 'repo', 'repo_commit', 'source_sha256', 'weights', 'weights_sha256', 'weight', 'gam'}
 GAM_KEYS = {'rho', 'delta'}
 # torch.hub constructor arguments of dinov2_vitb14 (dinov2/hub/backbones.py), built without torch.hub
@@ -168,6 +199,26 @@ def check_spec(spec):
                 raise ValueError(f'{key} must be true or false')
             if spec.get(key, False) and not lw:
                 raise ValueError(f'{key} changes the query losses (logit_weight > 0)')
+        point_weight = spec.get('point_weight', POINT_WEIGHTS[0])
+        if point_weight not in POINT_WEIGHTS:
+            raise ValueError(f'point_weight must be one of {list(POINT_WEIGHTS)}')
+        if point_weight != POINT_WEIGHTS[0]:
+            if not lw:
+                raise ValueError('point_weight weights the points of the query losses (logit_weight > 0)')
+            if boost != 1 or spec.get('matched_iou_weight', False):
+                raise ValueError('point_weight difference replaces the teacher-score weight that small_boost and '
+                                 'matched_iou_weight change')
+        if spec.get('feature_loss', FEATURE_LOSSES[0]) not in FEATURE_LOSSES:
+            raise ValueError(f'feature_loss must be one of {list(FEATURE_LOSSES)}')
+        if 'feature_loss' in spec and not fw:
+            raise ValueError('feature_loss chooses the feature distillation (feature_weight > 0)')
+        if 'feature_levels' in spec:
+            levels = spec['feature_levels']
+            if (not isinstance(levels, list) or not levels or levels != sorted(set(levels))
+                    or not all(isinstance(i, int) and not isinstance(i, bool) and i >= 0 for i in levels)):
+                raise ValueError('feature_levels must be a nonempty increasing list of encoder level indices')
+            if not fw:
+                raise ValueError('feature_levels choose the levels of the feature distillation (feature_weight > 0)')
     if 'vfm' in spec:
         check_vfm(spec['vfm'])
     return spec
@@ -342,6 +393,51 @@ def cwd_loss(student, teacher, tau):
     return (p * (F.log_softmax(t, dim=1) - F.log_softmax(s, dim=1))).sum(1).mean() * tau ** 2
 
 
+def fgd_masks(boxes, h, w):
+    """FGD's masks for one image on an h x w map (official mmdet code, FeatureLoss.forward): boxes [K, 4]
+    normalised cxcywh cover the cells floor(x0 w)..ceil(x1 w) and floor(y0 h)..ceil(y1 h), both ends
+    included; a covered cell takes 1 / (number of cells of the box), the smallest box's where boxes overlap
+    (foreground scale mask M * S), and the other cells share 1 (background scale mask (1 - M) * S)."""
+    fg = torch.zeros(h, w, device=boxes.device)
+    if len(boxes):
+        b = box_cxcywh_to_xyxy(boxes.float()).clamp(0.0, 1.0)
+        x0, x1 = torch.floor(b[:, 0] * w), torch.ceil(b[:, 2] * w)
+        y0, y1 = torch.floor(b[:, 1] * h), torch.ceil(b[:, 3] * h)
+        area = 1.0 / ((y1 + 1 - y0) * (x1 + 1 - x0))
+        ys = torch.arange(h, device=boxes.device, dtype=torch.float32)[None, :, None]
+        xs = torch.arange(w, device=boxes.device, dtype=torch.float32)[None, None, :]
+        inside = ((ys >= y0[:, None, None]) & (ys <= y1[:, None, None]) &
+                  (xs >= x0[:, None, None]) & (xs <= x1[:, None, None]))
+        fg = (inside * area[:, None, None]).amax(0)
+    bg = (fg == 0).float()
+    return fg, bg / bg.sum().clamp(min=1.0)
+
+
+def fgd_attention(f, temp):
+    """FGD's spatial [N, H, W] and channel [N, C] attention masks (Eq. 5-8) of a [N, C, H, W] map."""
+    n, c, h, w = f.shape
+    value = f.abs()
+    spatial = h * w * F.softmax((value.mean(1) / temp).reshape(n, -1), dim=1).reshape(n, h, w)
+    channel = c * F.softmax(value.mean((2, 3)) / temp, dim=1)
+    return spatial, channel
+
+
+def fgd_loss(student, teacher, fg, bg, temp):
+    """Focal distillation of FGD for one level, unweighted: (foreground, background, attention) losses, each
+    summed over the map and averaged over the N images like the official code. fg, bg [N, H, W] from
+    fgd_masks; the teacher's attention weights the squared differences (Eq. 9), and the student's attention
+    is pulled to the teacher's by L1 (Eq. 10). The maps have the same width, so there is no adapter."""
+    s, t = student.float(), teacher.float()
+    n = len(s)
+    s_spatial, s_channel = fgd_attention(s, temp)
+    t_spatial, t_channel = fgd_attention(t, temp)
+    sq = (s - t) ** 2 * t_spatial[:, None] * t_channel[:, :, None, None]
+    fg_loss = (sq * fg[:, None]).sum() / n
+    bg_loss = (sq * bg[:, None]).sum() / n
+    att = ((s_channel - t_channel).abs().sum() + (s_spatial - t_spatial).abs().sum()) / n
+    return fg_loss, bg_loss, att
+
+
 def dsi_loss(projected, teacher):
     """1 - cosine similarity per position, averaged: projected [B, N, D], teacher [B, D, H, W] with N = HW."""
     target = teacher.float().flatten(2).transpose(1, 2)
@@ -387,7 +483,7 @@ def pairwise_iou(a, b):
 
 
 def query_losses(s_logits, s_boxes, t_logits, t_boxes, valid, small_boost=1.0, matched=None,
-                 iou_weight=False, iou_target=False):
+                 iou_weight=False, iou_target=False, point_weight='teacher_score'):
     """Score and box distillation for stacked student layers [L, B, Q, *] against one teacher output
     [B, Q, *]. Both terms weight every point by the teacher's top score (KD-DETR's foreground rebalance,
     so random background points count little), times the small-box factor when small_boost > 1, and are
@@ -395,7 +491,12 @@ def query_losses(s_logits, s_boxes, t_logits, t_boxes, valid, small_boost=1.0, m
     get weight 0. matched = (class [B, Q], iou [B, Q]) gives each point's matched ground-truth class (-1
     for none) and the IoU of the teacher's box with that ground truth; with iou_weight a matched point is
     weighted by that IoU instead of the top score, with iou_target its target score for that class is at
-    least the IoU (the weights still come from the teacher's own scores)."""
+    least the IoU (the weights still come from the teacher's own scores).
+
+    point_weight 'difference' (BCKD) weights each class of each point in the score term by |teacher score
+    - student score| of that layer (no gradient through it) and the point's box term by the largest of
+    those over the classes; 'difference_cls' changes the score term only. The divisor stays the summed
+    top-score weight, so a batch the student already agrees on contributes less, as in BCKD."""
     t_prob = torch.sigmoid(t_logits.float())
     s_logits, s_boxes, t_boxes = s_logits.float(), s_boxes.float(), t_boxes.float()
     weight = t_prob.max(-1).values
@@ -413,10 +514,20 @@ def query_losses(s_logits, s_boxes, t_logits, t_boxes, valid, small_boost=1.0, m
         weight = weight * torch.nan_to_num(factor, nan=1.0)
     weight = weight * valid
     norm = weight.sum().clamp(min=1.0)
-    cls = (weight * sigmoid_kl(s_logits, t_prob.expand_as(s_logits)).sum(-1)).sum() / norm
+    kl = sigmoid_kl(s_logits, t_prob.expand_as(s_logits))
+    box_weight = weight
+    if point_weight == 'teacher_score':
+        cls = (weight * kl.sum(-1)).sum() / norm
+    elif point_weight in ('difference', 'difference_cls'):
+        diff = (torch.sigmoid(s_logits.detach()) - t_prob).abs() * valid[..., None]
+        cls = (diff * kl).sum() / norm
+        if point_weight == 'difference':
+            box_weight = diff.amax(-1)
+    else:
+        raise ValueError(f'unknown point_weight {point_weight}')
     l1 = (s_boxes - t_boxes).abs().sum(-1)
     giou = 1 - paired_giou(s_boxes, t_boxes.expand_as(s_boxes))
-    box = (weight * (BOX_L1_WEIGHT * l1 + BOX_GIOU_WEIGHT * giou)).sum() / norm
+    box = (box_weight * (BOX_L1_WEIGHT * l1 + BOX_GIOU_WEIGHT * giou)).sum() / norm
     return cls, box
 
 
@@ -527,7 +638,10 @@ class Distiller:
         self.iou_weight = bool(spec.get('matched_iou_weight', False))
         self.iou_target = bool(spec.get('matched_iou_target', False))
         self.score_floor = spec.get('score_floor')
-        self.matcher, self.match_stats, self.floor_stats = None, None, None
+        self.point_weight = spec.get('point_weight', POINT_WEIGHTS[0])
+        self.feature_loss = spec.get('feature_loss', FEATURE_LOSSES[0])
+        self.feature_levels = spec.get('feature_levels')  # None: every encoder level
+        self.matcher, self.match_stats, self.floor_stats, self.fgd_stats = None, None, None, None
         self.vfm_spec = spec.get('vfm')
         self.vfm_weight = float(self.vfm_spec['weight']) if self.vfm_spec else 0.0
         self.gam = self.vfm_spec['gam'] if self.vfm_spec else None
@@ -581,9 +695,15 @@ class Distiller:
             if self.small_boost != 1:  # runs without the boost keep the line they have always had
                 line['small_boost'] = self.small_boost
             for key, value in (('gt_points', self.gt_points), ('matched_iou_weight', self.iou_weight),
-                               ('matched_iou_target', self.iou_target), ('score_floor', self.score_floor)):
+                               ('matched_iou_target', self.iou_target), ('score_floor', self.score_floor),
+                               ('point_weight', self.point_weight != POINT_WEIGHTS[0] and self.point_weight),
+                               ('feature_loss', self.feature_loss != FEATURE_LOSSES[0] and self.feature_loss),
+                               ('feature_levels', self.feature_levels)):
                 if value:  # likewise only when set
                     line[key] = value
+            if self.feature_levels and self.feature_levels[-1] >= len(sd.feat_strides):
+                raise ValueError(f'feature_levels {self.feature_levels} beyond the encoder levels '
+                                 f'(there are {len(sd.feat_strides)})')
             if self.iou_weight or self.iou_target or self.score_floor:
                 from src.zoo.rtdetr.matcher import HungarianMatcher
                 self.matcher = HungarianMatcher(MATCH_COSTS, use_focal_loss=True, alpha=MATCH_ALPHA, gamma=MATCH_GAMMA)
@@ -713,7 +833,7 @@ class Distiller:
         if self.detector:
             kd.update(self.teacher_targets(images, targets))
             kd['s_feats'] = list(self.s['feats'])
-            if self.matcher is not None:
+            if self.matcher is not None or self.feature_loss == 'fgd':
                 kd['gt'] = [{'labels': t['labels'], 'boxes': t['boxes']} for t in targets]
             if self.logit_weight:
                 kd.update(self.student_queries(kd))
@@ -812,10 +932,25 @@ class Distiller:
             out = {}
             if self.feature_weight:
                 pairs = list(zip(kd['s_feats'], kd['t_feats']))
+                if self.feature_levels:
+                    pairs = [pairs[i] for i in self.feature_levels]
                 for s, t in pairs:
                     if s.shape != t.shape:
                         raise ValueError(f'student map {tuple(s.shape)} != teacher map {tuple(t.shape)}')
-                out['loss_kd_feat'] = self.feature_weight * sum(cwd_loss(s, t, self.feature_tau) for s, t in pairs)
+                if self.feature_loss == 'cwd':
+                    out['loss_kd_feat'] = self.feature_weight * sum(cwd_loss(s, t, self.feature_tau) for s, t in pairs)
+                else:
+                    parts = []
+                    for s, t in pairs:
+                        masks = [fgd_masks(g['boxes'].to(s.device), *s.shape[-2:]) for g in kd['gt']]
+                        fg, bg = (torch.stack([m[k] for m in masks]) for k in (0, 1))
+                        parts.append(fgd_loss(s, t, fg, bg, self.feature_tau))
+                    fg_loss, bg_loss, att = (sum(p[k] for p in parts) for k in range(3))
+                    fgd = FGD_ALPHA * fg_loss + FGD_BETA * bg_loss + FGD_GAMMA * att
+                    out['loss_kd_feat'] = self.feature_weight * fgd
+                    self.fgd_stats = {'fgd_fg': round(float(fg_loss.detach()), 5),
+                                      'fgd_bg': round(float(bg_loss.detach()), 5),
+                                      'fgd_att': round(float(att.detach()), 5)}
             if self.logit_weight:
                 t_logits, t_boxes, valid = kd['t_logits'], kd['t_boxes'], kd['valid']
                 t_enc_logits, t_enc_boxes = kd['t_enc_logits'], kd['t_enc_boxes']
@@ -829,7 +964,8 @@ class Distiller:
                 dec_match = enc_match = None
                 if self.iou_weight or self.iou_target:  # a score_floor alone needs no matching of the points
                     dec_match, enc_match = self.match(t_logits, t_boxes, t_enc_boxes, valid, kd['gt'])
-                options = dict(small_boost=self.small_boost, iou_weight=self.iou_weight, iou_target=self.iou_target)
+                options = dict(small_boost=self.small_boost, iou_weight=self.iou_weight, iou_target=self.iou_target,
+                               point_weight=self.point_weight)
                 dec_cls, dec_box = query_losses(kd['s_logits'], kd['s_boxes'], t_logits, t_boxes, valid,
                                                 matched=dec_match, **options)
                 enc_cls, enc_box = query_losses(kd['s_enc_logits'][None], kd['s_enc_boxes'][None],
@@ -849,6 +985,8 @@ class Distiller:
                 row.update(self.match_stats)
             if self.floor_stats is not None:  # boxes, mean floor; final layer's matched queries: IoU, target, raised
                 row.update(self.floor_stats)
+            if self.fgd_stats is not None:  # this batch's FGD foreground, background and attention losses, unweighted
+                row.update(self.fgd_stats)
             print('DISTILL', self.steps, json.dumps(row), flush=True)
         return out
 
