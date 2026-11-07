@@ -8,6 +8,11 @@
 
 ### 实验结果
 
+- 2026-11-07：#104 TQIF18 seed42按patience20在115轮正常早停，best95/last115独立正式评估与CPU核验通过；记录teacher_iou下限与feature_weight5的真实首末/末轮采样、含smoke命令耗时与分列显存。机械归档inspect complete，catalog旧94条保持新增一条；保留既有TQI/TQS结果及已验外部变更，仍余FLI18/FLS18及最终诊断交付。
+
+
+### 实验结果
+
 - 2026-11-07：#104 TQS18 seed42完成120轮，best117/last120独立正式评估与CPU核验通过；记录teacher_score下限的真实首末/末轮采样、含smoke命令耗时与分列显存。机械归档inspect complete，catalog旧93条保持新增一条；保留既有TQI结果和Claude七项台账变更，仍余TQIF18/FLI18/FLS18及最终诊断交付。
 
 

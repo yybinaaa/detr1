@@ -58,3 +58,34 @@ DISTILL共744条，首/末原值 {"loss_kd_cls": 2.86477, "loss_kd_box": 10.7199
 冻结COCO内部默认max_attempts8，外部各stage仅一次，实际内部失败/恢复事件 {"train": {"failed_attempt_events": 0, "failed_RC_counts": {}, "recovered_events": 0, "recovered_attempt_numbers": []}, "best": {"failed_attempt_events": 0, "failed_RC_counts": {}, "recovered_events": 0, "recovered_attempt_numbers": []}, "last": {"failed_attempt_events": 0, "failed_RC_counts": {}, "recovered_events": 0, "recovered_attempt_numbers": []}}；上限不冒充实际尝试次数，完整console服务器保留。
 
 机械归档 results/runs/rtdetr_vs_yolo26/TQS18_s42，inspect complete/errors-warnings空，catalog旧93条和duplicates逐条保持，新增到94条；Git仅head200/tail5000，不提交权重/原预测/数据/env/凭据。TQS正常push/官方父链tree原blob/本地原件/同一issue正文和四强receipt验收后，原唯一core才继续fresh TQIF18→FLI18→FLS18。最终新CPU distill_teacher_floor_errors、九模型18行表、整项最后guard/退出锁释放尚待，当前不称104全交付；旧74拒绝补包单列且不含本项传输。
+
+
+## 2026-11-07：TQIF18阶段正式结果（尚余两项与最终诊断交付）
+
+TQIF18按冻结源码 13364bdc53ee4bcea484161f1c82c322966e0f92 fresh完整COCO R18学生与严格A6 best EMA教师运行；feature_weight5、feature_tau1、logit_weight1、general_points300、score_floor=teacher_iou，small_boost默认1；GT points/匹配IoU蒸馏加权/target flags关闭，无VFM/DSI/GAM，box损失不改。教师300查询与增强训练GT按冻结matcher契约配对，VFL target下限来自教师查询与训练GT匹配IoU；正式evaluate不做训练教师forward。seed42、1280stretch、物理6/有效6/grad1、官方增强、1865train/349val六类、drop_last每轮310batch/1860图，无resume；120最大轮/100降LR/patience20，按patience20实际115轮正常早停，首次全局best95、last115。
+
+发布父 4ce9d7883446f3b01d8b65bd677e2c3bc3b27619；上一已验TQS发布HEAD为2c38e2bbf0c43f0eafd79c4cd73113a7376e2bb4，本次官方核验的外部变更路径 ["results/improvements/README.md", "results/improvements/board.html", "results/improvements/board.svg", "results/improvements/curves.svg", "results/improvements/ledger.yaml", "results/improvements/per_class.svg", "results/improvements/summary.json"]，现有P104按实际祖先关系保留；C104未更新。运行与发布代码身份分列；归档脚本/AGENTS/recorder合同仍与冻结C逐bytes相同。完整R18COCO SHA3ba8b5c909c9a1c4f21e96d0a7251ab1a485093955ca327d0061fef8d33c66f0；A6 teacher SHA48ae4d391d07ddeb10473d606b721481ddab917df4c8894975e9a29eb7308c28。既有TQI/TQS两阶段文本与结构化原证据完整保留，科研解释和台账由Claude负责。
+
+|正式口径|epoch|AP50:95 (%)|AP50 (%)|AP75 (%)|
+|---|---:|---:|---:|---:|
+|best|95|50.911543|71.178164|50.662612|
+|last|115|50.481478|71.182128|49.843809|
+
+|类别|best AP50:95 (%)|last AP50:95 (%)|
+|---|---:|---:|
+|overlap|57.930090|56.082879|
+|porosity|13.008399|13.190652|
+|slag|29.329411|28.859728|
+|spatter|14.940506|15.021908|
+|undercut|95.031699|94.640943|
+|weld（合格焊缝）|95.229155|95.092760|
+
+原native train/best/last与三独立CPU validator均实际RC0；metrics1..115连续有限、checkpoint0..114、firstbest95/last115、model/EMA/1280buffer与正式349uniqueIDs/104700detections/non_finite0/12COCO有限及六类宏均值通过。这是同验证集独立重载best/last评估，训练AP未冒充正式AP。
+
+原train/best/last命令秒 {"train": 13885.30567266699, "best": 31.842965493910015, "last": 31.80926752090454}；本项smoke 44.530158773995936秒，累计 13993.4880644558<25200。CPU审计/保护/归档/等待不计native。run_report内部训练秒 13877.146538344212，原train命令平均秒/轮（含验证和启动开销）120.74178845797383，run_report内部平均秒/轮 120.6708394638627。allocated/reserved MiB 10588.541015625/12058.0；整卡采样最大MiB分stage {"train": 13267.0, "best": 2943.0, "last": 2943.0}，非连续峰值，和PyTorch指标分列。推理延迟/FPS/FLOPs未测，null+原因。
+
+DISTILL共713条，首/末原值 {"loss_kd_feat": 112.69318, "loss_kd_cls": 2.86401, "loss_kd_box": 10.71757, "floor_boxes": 10, "floor_mean": 0.88839, "vfl_iou": 0.29954, "vfl_target": 0.88839, "vfl_raised": 1.0, "logged_step": 1} / {"loss_kd_feat": 28.64759, "loss_kd_cls": 0.18443, "loss_kd_box": 2.74744, "floor_boxes": 45, "floor_mean": 0.68253, "vfl_iou": 0.64669, "vfl_target": 0.69961, "vfl_raised": 0.55556, "logged_step": 35601}。最后实际115轮记录 6个打印step [35351, 35401, 35451, 35501, 35551, 35601]，四字段采样均值 {"floor_mean": 0.6491133333333333, "vfl_iou": 0.6278166666666667, "vfl_target": 0.67067, "vfl_raised": 0.5563000000000001}，缺值原因 {"floor_mean": null, "vfl_iou": null, "vfl_target": null, "vfl_raised": null}；这些是LOG_EVERY50实际采样行均值，不是全310batch平均，不强凑预测的floor范围。
+
+冻结COCO内部默认max_attempts8，外部各stage仅一次，实际内部失败/恢复事件 {"train": {"failed_attempt_events": 0, "failed_RC_counts": {}, "recovered_events": 0, "recovered_attempt_numbers": []}, "best": {"failed_attempt_events": 0, "failed_RC_counts": {}, "recovered_events": 0, "recovered_attempt_numbers": []}, "last": {"failed_attempt_events": 0, "failed_RC_counts": {}, "recovered_events": 0, "recovered_attempt_numbers": []}}；上限不冒充实际尝试次数，完整console服务器保留。
+
+机械归档 results/runs/rtdetr_vs_yolo26/TQIF18_s42，inspect complete/errors-warnings空，catalog旧94条和duplicates逐条保持，新增到95条；Git仅head200/tail5000，不提交权重/原预测/数据/env/凭据。TQIF18正常push/官方父链tree原blob/本地原件/同一issue正文和四强receipt验收后，原唯一core才继续fresh FLI18→FLS18。最终新CPU distill_teacher_floor_errors、九模型18行表、整项最后guard/退出锁释放尚待，当前不称104全交付；旧74拒绝补包单列且不含本项传输。
