@@ -143,3 +143,108 @@ native train/best/last与CPU validators实际RC0；inspect complete、errors/war
 DISTILL首末 {"floor_boxes": 10, "floor_mean": 0.8346, "vfl_iou": 0.29769, "vfl_target": 0.8346, "vfl_raised": 1.0, "logged_step": 1} / {"floor_boxes": 23, "floor_mean": 0.60284, "vfl_iou": 0.72154, "vfl_target": 0.74447, "vfl_raised": 0.3913, "logged_step": 37151}；最后120轮实际打印step [36901, 36951, 37001, 37051, 37101, 37151]，样本数 6，floor_mean/vfl_iou/vfl_target/vfl_raised采样均值 {"floor_mean": 0.6615633333333333, "vfl_iou": 0.72682, "vfl_target": 0.7542333333333332, "vfl_raised": 0.3659866666666667}，不是全310batch平均。scorer真实事件 {"train": {"frozen_default_max_attempts": 8, "failed_attempt_events": 0, "failed_RC_counts": {}, "recovered_events": 0, "recovered_attempt_numbers": [], "raw_failed_events": [], "external_native_attempts": 1}, "best": {"frozen_default_max_attempts": 8, "failed_attempt_events": 0, "failed_RC_counts": {}, "recovered_events": 0, "recovered_attempt_numbers": [], "raw_failed_events": [], "external_native_attempts": 1}, "last": {"frozen_default_max_attempts": 8, "failed_attempt_events": 0, "failed_RC_counts": {}, "recovered_events": 0, "recovered_attempt_numbers": [], "raw_failed_events": [], "external_native_attempts": 1}}，默认8只是上限。
 
 机械归档 results/runs/rtdetr_vs_yolo26/FLS18_s42，inspect complete、errors/warnings空；catalog旧96条和duplicates全部保持，新增至97。正常提交只新增本组档案并更新派生索引/本期回报/中文Unreleased，保留刚拉取的Claude台账变更。权重、原预测、数据/env/凭据不上传；日志遵照head200/tail5000。五组正式native至此全部完成，但CPU新诊断、九模型18行汇总与最终交付待完成，当前不称104全部交付、不启动106。
+
+
+# 2026-11-08：#104最终事实交付
+
+评估结论：按原配方和当前用户新boot授权执行。TQI18/TQS18/TQIF18与五smoke只读复用；FLI18原成功118轮因用户明确要求保留后fresh至117轮best97；FLS18跑满120轮best103。全部五组正式train/best/last及独立CPU核验通过，五个正式inspect均complete、errors/warnings空。冻结执行源13364保持，原R无Git命令、原Git元文件SHA不变；未修改batch/模型/配置/数据，未恢复螺栓。
+
+## 正式best/last十八行
+
+|实验|权重|AP50:95|AP50|AP75|overlap|porosity|slag|spatter|undercut|weld|best轮|停止轮|停止原因|
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
+|A6|best|49.713577|71.106349|47.155754|51.223310|14.779020|28.316434|13.350316|94.634433|95.977948|59|120|max_epochs|
+|A6|last|48.721040|70.436593|45.001460|46.609820|14.533662|26.589730|14.136022|95.093352|95.363655|59|120|max_epochs|
+|R18A|best|49.640455|69.278022|48.816514|54.614628|12.999012|28.457259|12.040922|95.238705|94.492204|110|120|max_epochs|
+|R18A|last|49.511639|69.588934|48.527980|53.989959|13.006939|28.153941|12.502371|95.214931|94.201691|110|120|max_epochs|
+|KDG18|best|50.971005|71.610187|49.708260|56.282033|13.366050|29.668915|15.611866|95.988939|94.908223|116|120|max_epochs|
+|KDG18|last|50.916932|71.553255|49.293850|56.282364|13.343252|29.513457|15.538261|96.033884|94.790373|116|120|max_epochs|
+|KDGF18|best|51.000977|71.647187|50.342816|55.824417|13.424481|28.656265|16.768079|95.939637|95.392985|104|120|max_epochs|
+|KDGF18|last|50.905360|71.686335|50.361337|54.605396|13.538543|28.707398|17.620657|95.487156|95.473012|104|120|max_epochs|
+|TQI18|best|49.884639|70.581272|49.371669|55.831010|12.487880|27.563087|13.707184|95.115412|94.603261|41|61|early_stopping|
+|TQI18|last|49.687250|70.823428|48.985862|53.616637|13.144349|28.426933|13.667263|94.426884|94.841433|41|61|early_stopping|
+|TQS18|best|50.808175|71.075822|49.654529|57.378994|13.560146|28.430708|14.324201|95.720051|95.434951|117|120|max_epochs|
+|TQS18|last|50.729995|70.936150|49.176546|57.124926|13.567439|28.306489|14.337769|95.737965|95.305385|117|120|max_epochs|
+|TQIF18|best|50.911543|71.178164|50.662612|57.930090|13.008399|29.329411|14.940506|95.031699|95.229155|95|115|early_stopping|
+|TQIF18|last|50.481478|71.182128|49.843809|56.082879|13.190652|28.859728|15.021908|94.640943|95.092760|95|115|early_stopping|
+|FLI18|best|49.906906|70.169414|49.484534|55.712925|12.703538|28.729154|12.768029|94.870406|94.657383|97|117|early_stopping|
+|FLI18|last|49.578961|69.756404|48.939391|54.040971|12.650436|28.599853|12.047434|95.112152|95.022921|97|117|early_stopping|
+|FLS18|best|49.720184|69.631585|48.226662|53.694916|13.341834|27.669818|14.280040|95.141759|94.192738|103|120|max_epochs|
+|FLS18|last|49.399892|69.816850|48.269773|51.429641|13.338519|27.230140|14.709939|95.297611|94.393504|103|120|max_epochs|
+
+
+## 气孔完整六类去向（各组F1最优阈值）
+
+|运行|阈值|检对%|低分%|合并%|框不准%|错类%|完全没框%|<8px召回%|8–16px召回%|16–32px召回%|
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+|A6/s42|0.50|48.655257|26.283619|2.017115|11.491443|0.000000|11.552567|32.391304|55.948553|50.847458|
+|R18A/s42|0.50|43.520782|32.640587|2.261614|9.535452|0.000000|12.041565|25.000000|51.661308|46.610169|
+|KDG18/s42|0.50|43.215159|30.990220|3.056235|11.246944|0.000000|11.491443|26.521739|50.589496|46.610169|
+|KDGF18/s42|0.50|42.603912|32.151589|2.811736|10.024450|0.000000|12.408313|22.391304|51.446945|46.610169|
+|TQI18/s42|0.50|46.454768|27.078240|3.056235|11.552567|0.000000|11.858191|26.521739|55.841372|47.881356|
+|TQS18/s42|0.55|39.608802|35.635697|2.567237|8.801956|0.000000|13.386308|21.086957|47.802787|42.796610|
+|TQIF18/s42|0.55|40.220049|33.740831|2.872861|9.779951|0.000000|13.386308|22.173913|47.159700|47.881356|
+|FLI18/s42|0.55|42.237164|32.334963|2.995110|9.596577|0.000000|12.836186|25.869565|49.732047|44.067797|
+|FLS18/s42|0.55|40.097800|34.902200|2.750611|8.740831|0.000000|13.508557|22.826087|47.481243|44.067797|
+
+每组分母均1636；尺寸三个分母分别460、933、236，另有7个32–96px框。六种去向构成完整划分，不将四种强凑100%；每组阈值是在同验证集0.05..0.95扫描的各自F1最优值（A6/R18A/KDG18/KDGF18/TQI18为0.50，其余0.55）。不把不同阈值计数伪装固定0.5对比，COCO AR@100不是固定阈值Recall。原预测全程只读并逐SHA核对，未重评旧模型。
+
+## 五个新实验资源与日志
+
+|实验|实际轮数|train命令秒|平均秒/轮|allocated MiB|reserved MiB|train/best/last真实scorer失败次数|
+|---|---:|---:|---:|---:|---:|---|
+|TQI18|61|7258.217241|118.987168|10588.540527|12058.000000|0/0/0|
+|TQS18|120|14236.265127|118.635543|10588.540527|12058.000000|0/0/0|
+|TQIF18|115|13885.305673|120.741788|10588.541016|12058.000000|0/0/0|
+|FLI18|117|12121.570791|103.603169|10590.613770|11984.000000|0/0/0|
+|FLS18|120|12473.540379|103.946170|10590.613770|11984.000000|0/0/0|
+
+命令计时含启动及每轮验证；allocated/reserved为原run_report实测。整卡每5秒采样峰值、各stage实际失败/恢复原行和RC在结构化表，不冒充连续峰值或把默认8次上限当实测次数。五smoke仅复用，实际显存峰值：`{"TQI18": {"reused_not_rerun": true, "proof": {"sha256": "69d96e1c2280bb53104651e97e2465f4d0608217caafe977c99882c3281fadbc", "bytes": 8676}, "peak_allocated_mib": 10587.24267578125, "peak_reserved_mib": 12058.0}, "TQS18": {"reused_not_rerun": true, "proof": {"sha256": "9ccc9e34ac84d68930a231625db1c0ac4e4df3e8e8b0963eed84296b71e720f7", "bytes": 8697}, "peak_allocated_mib": 10587.24267578125, "peak_reserved_mib": 12058.0}, "TQIF18": {"reused_not_rerun": true, "proof": {"sha256": "44ba281416583eb8faedc50ab915f4935f0f65a1f83d16b96a7949655f3b3d26", "bytes": 8832}, "peak_allocated_mib": 10587.2431640625, "peak_reserved_mib": 12058.0}, "FLI18": {"reused_not_rerun": true, "proof": {"sha256": "b9b42206e08da0d1665397342d0f86809cbb29495e893ebb7480ddc801e4c33c", "bytes": 8415}, "peak_allocated_mib": 10585.8916015625, "peak_reserved_mib": 11984.0}, "FLS18": {"reused_not_rerun": true, "proof": {"sha256": "142fd3f7a1b6b958ede8db566230cf11e0ee8afa7800336b3c671180a435ed06", "bytes": 8448}, "peak_allocated_mib": 10585.8916015625, "peak_reserved_mib": 11984.0}}`。
+
+### TQI18：DISTILL首末/末轮打印采样
+
+`{"effective_spec": {"feature_weight": 0, "logit_weight": 1, "general_points": 300, "score_floor": "teacher_iou"}, "teacher_startup": {"teacher": "A6", "path": "/home/seu/Desktop/detr/outputs/rtdetr_vs_yolo26/A6_s42/best.pth", "sha256": "48ae4d391d07ddeb10473d606b721481ddab917df4c8894975e9a29eb7308c28", "epoch": 58, "best_ap": 0.49711823378768444, "parameters": 42739302, "feature_weight": 0.0, "feature_tau": 1.0, "logit_weight": 1.0, "general_points": 300, "score_floor": "teacher_iou"}, "actual_distill_first": {"loss_kd_cls": 2.86395, "loss_kd_box": 10.72135, "floor_boxes": 10, "floor_mean": 0.8884, "vfl_iou": 0.29748, "vfl_target": 0.8884, "vfl_raised": 1.0, "logged_step": 1}, "actual_distill_last": {"loss_kd_cls": 0.18824, "loss_kd_box": 2.77189, "floor_boxes": 66, "floor_mean": 0.62601, "vfl_iou": 0.61911, "vfl_target": 0.65627, "vfl_raised": 0.54545, "logged_step": 18901}, "last_actual_epoch": 61, "last_epoch_logged_step_count": 7, "last_epoch_logged_steps": [18601, 18651, 18701, 18751, 18801, 18851, 18901], "last_epoch_logged_step_means": {"floor_mean": 0.6649971428571428, "vfl_iou": 0.6365685714285715, "vfl_target": 0.6877271428571429, "vfl_raised": 0.6311685714285714}, "last_epoch_null_reasons": {"floor_mean": null, "vfl_iou": null, "vfl_target": null, "vfl_raised": null}, "sample_scope": "Arithmetic mean of actual logged steps at frozen LOG_EVERY=50 in last actual training epoch; not all 310 batches", "no_GT_point_or_matched_IoU_distillation_flags": true, "box_floor_count_not_forced_to_teacher_confidence_forecast": true, "no_new_teacher_load_forward_or_scorer_here": true}`
+
+### TQS18：DISTILL首末/末轮打印采样
+
+`{"effective_spec": {"feature_weight": 0, "logit_weight": 1, "general_points": 300, "score_floor": "teacher_score"}, "teacher_startup": {"teacher": "A6", "path": "/home/seu/Desktop/detr/outputs/rtdetr_vs_yolo26/A6_s42/best.pth", "sha256": "48ae4d391d07ddeb10473d606b721481ddab917df4c8894975e9a29eb7308c28", "epoch": 58, "best_ap": 0.49711823378768444, "parameters": 42739302, "feature_weight": 0.0, "feature_tau": 1.0, "logit_weight": 1.0, "general_points": 300, "score_floor": "teacher_score"}, "actual_distill_first": {"loss_kd_cls": 2.86477, "loss_kd_box": 10.71995, "floor_boxes": 10, "floor_mean": 0.83457, "vfl_iou": 0.30121, "vfl_target": 0.83457, "vfl_raised": 1.0, "logged_step": 1}, "actual_distill_last": {"loss_kd_cls": 0.19406, "loss_kd_box": 2.88463, "floor_boxes": 23, "floor_mean": 0.60288, "vfl_iou": 0.75222, "vfl_target": 0.76582, "vfl_raised": 0.21739, "logged_step": 37151}, "last_actual_epoch": 120, "last_epoch_logged_step_count": 6, "last_epoch_logged_steps": [36901, 36951, 37001, 37051, 37101, 37151], "last_epoch_logged_step_means": {"floor_mean": 0.66158, "vfl_iou": 0.723105, "vfl_target": 0.7500249999999999, "vfl_raised": 0.29948}, "last_epoch_null_reasons": {"floor_mean": null, "vfl_iou": null, "vfl_target": null, "vfl_raised": null}, "sample_scope": "Arithmetic mean of actual logged steps at frozen LOG_EVERY=50 in last actual training epoch; not all 310 batches", "no_GT_point_or_matched_IoU_distillation_flags": true, "box_floor_count_not_forced_to_teacher_confidence_forecast": true, "no_new_teacher_load_forward_or_scorer_here": true}`
+
+### TQIF18：DISTILL首末/末轮打印采样
+
+`{"effective_spec": {"feature_weight": 5, "logit_weight": 1, "general_points": 300, "score_floor": "teacher_iou"}, "teacher_startup": {"teacher": "A6", "path": "/home/seu/Desktop/detr/outputs/rtdetr_vs_yolo26/A6_s42/best.pth", "sha256": "48ae4d391d07ddeb10473d606b721481ddab917df4c8894975e9a29eb7308c28", "epoch": 58, "best_ap": 0.49711823378768444, "parameters": 42739302, "feature_weight": 5.0, "feature_tau": 1.0, "logit_weight": 1.0, "general_points": 300, "score_floor": "teacher_iou"}, "actual_distill_first": {"loss_kd_feat": 112.69318, "loss_kd_cls": 2.86401, "loss_kd_box": 10.71757, "floor_boxes": 10, "floor_mean": 0.88839, "vfl_iou": 0.29954, "vfl_target": 0.88839, "vfl_raised": 1.0, "logged_step": 1}, "actual_distill_last": {"loss_kd_feat": 28.64759, "loss_kd_cls": 0.18443, "loss_kd_box": 2.74744, "floor_boxes": 45, "floor_mean": 0.68253, "vfl_iou": 0.64669, "vfl_target": 0.69961, "vfl_raised": 0.55556, "logged_step": 35601}, "last_actual_epoch": 115, "last_epoch_logged_step_count": 6, "last_epoch_logged_steps": [35351, 35401, 35451, 35501, 35551, 35601], "last_epoch_logged_step_means": {"floor_mean": 0.6491133333333333, "vfl_iou": 0.6278166666666667, "vfl_target": 0.67067, "vfl_raised": 0.5563000000000001}, "last_epoch_null_reasons": {"floor_mean": null, "vfl_iou": null, "vfl_target": null, "vfl_raised": null}, "sample_scope": "Arithmetic mean of actual logged steps at frozen LOG_EVERY=50 in last actual training epoch; not all 310 batches", "no_GT_point_or_matched_IoU_distillation_flags": true, "box_floor_count_not_forced_to_teacher_confidence_forecast": true, "no_new_teacher_load_forward_or_scorer_here": true}`
+
+### FLI18：DISTILL首末/末轮打印采样
+
+`{"effective_spec": {"feature_weight": 0, "logit_weight": 0, "general_points": 0, "score_floor": "teacher_iou"}, "teacher_startup": {"teacher": "A6", "path": "/home/seu/Desktop/detr/outputs/rtdetr_vs_yolo26/A6_s42/best.pth", "sha256": "48ae4d391d07ddeb10473d606b721481ddab917df4c8894975e9a29eb7308c28", "epoch": 58, "best_ap": 0.49711823378768444, "parameters": 42739302, "feature_weight": 0.0, "feature_tau": 1.0, "logit_weight": 0.0, "general_points": 0, "score_floor": "teacher_iou"}, "actual_distill_first": {"floor_boxes": 10, "floor_mean": 0.88832, "vfl_iou": 0.29958, "vfl_target": 0.88832, "vfl_raised": 1.0, "logged_step": 1}, "actual_distill_last": {"floor_boxes": 26, "floor_mean": 0.81591, "vfl_iou": 0.77396, "vfl_target": 0.82666, "vfl_raised": 0.69231, "logged_step": 36251}, "last_actual_epoch": 117, "last_epoch_logged_step_count": 6, "last_epoch_logged_steps": [36001, 36051, 36101, 36151, 36201, 36251], "last_epoch_logged_step_means": {"floor_mean": 0.770905, "vfl_iou": 0.7475299999999999, "vfl_target": 0.7934183333333333, "vfl_raised": 0.555475}, "last_epoch_null_reasons": {"floor_mean": null, "vfl_iou": null, "vfl_target": null, "vfl_raised": null}, "sample_scope": "Arithmetic mean of actual logged steps at frozen LOG_EVERY=50 in last actual training epoch; not all 310 batches", "no_GT_point_or_matched_IoU_distillation_flags": true, "box_floor_count_not_forced_to_teacher_confidence_forecast": true, "no_new_teacher_load_forward_or_scorer_here": true}`
+
+### FLS18：DISTILL首末/末轮打印采样
+
+`{"effective_spec": {"feature_weight": 0, "logit_weight": 0, "general_points": 0, "score_floor": "teacher_score"}, "teacher_startup": {"teacher": "A6", "path": "/home/seu/Desktop/detr/outputs/rtdetr_vs_yolo26/A6_s42/best.pth", "sha256": "48ae4d391d07ddeb10473d606b721481ddab917df4c8894975e9a29eb7308c28", "epoch": 58, "best_ap": 0.49711823378768444, "parameters": 42739302, "feature_weight": 0.0, "feature_tau": 1.0, "logit_weight": 0.0, "general_points": 0, "score_floor": "teacher_score"}, "actual_distill_first": {"floor_boxes": 10, "floor_mean": 0.8346, "vfl_iou": 0.29769, "vfl_target": 0.8346, "vfl_raised": 1.0, "logged_step": 1}, "actual_distill_last": {"floor_boxes": 23, "floor_mean": 0.60284, "vfl_iou": 0.72154, "vfl_target": 0.74447, "vfl_raised": 0.3913, "logged_step": 37151}, "last_actual_epoch": 120, "last_epoch_logged_step_count": 6, "last_epoch_logged_steps": [36901, 36951, 37001, 37051, 37101, 37151], "last_epoch_logged_step_means": {"floor_mean": 0.6615633333333333, "vfl_iou": 0.72682, "vfl_target": 0.7542333333333332, "vfl_raised": 0.3659866666666667}, "last_epoch_null_reasons": {"floor_mean": null, "vfl_iou": null, "vfl_target": null, "vfl_raised": null}, "sample_scope": "Arithmetic mean of actual logged steps at frozen LOG_EVERY=50 in last actual training epoch; not all 310 batches", "no_GT_point_or_matched_IoU_distillation_flags": true, "box_floor_count_not_forced_to_teacher_confidence_forecast": true, "no_new_teacher_load_forward_or_scorer_here": true}`
+
+以上末轮均值只来自LOG_EVERY50实际打印step，保留样本数和steps，不称全310batch平均。
+
+## CPU诊断与内核观察
+
+新CPU原命令error-breakdown使用九组best、各自F1阈值，输出results/rtdetr_vs_yolo26_distill_teacher_floor_errors_2026-11-08；共54张porosity/spatter/slag漏检与检对参照拼图，原生CPU命令RC0。冻结大尺寸原图触发Pillow DecompressionBombWarning（最大约1.58亿像素），命令成功，未调整图像上限或数据。
+
+![FLI18 porosity漏检](../../results/rtdetr_vs_yolo26_distill_teacher_floor_errors_2026-11-08/error_breakdown/tiles/FLI18/porosity_missed.png)
+
+![FLS18 spatter漏检](../../results/rtdetr_vs_yolo26_distill_teacher_floor_errors_2026-11-08/error_breakdown/tiles/FLS18/spatter_missed.png)
+
+![A6 slag漏检](../../results/rtdetr_vs_yolo26_distill_teacher_floor_errors_2026-11-08/error_breakdown/tiles/A6/slag_missed.png)
+
+实际CPUS `0,1,2,3,4,5,6,7,8,9,10,11,12,13,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31`，避开CPU14/15。最终CPU placement probe原stdout：
+
+```text
+pid 471673 的当前亲和力列表：0-13,16-31
+```
+
+历史native的placement由原生taskset argv与owned-PG亲见affinity记录证明，native进程已退出，不补造历史taskset输出。新boot队列期间只读内核查询一次：`{"passed": true, "receipt": {"sha256": "930e526def6ef91b18617d7f26e458156a4772636eba68e13fd7f69000182f48", "bytes": 855}, "since_UTC": "2026-11-07 15:06:35 UTC", "matching_raw_lines": [], "segfault_CPU_counts": {}, "unavailable_reason": null, "causal_root_cause": null, "pre_reboot_coverage": "No claim current-boot journal covers old boot; original historical evidence preserved"}`；未发现新segfault/machine check，不能据此推断先前重启原因或覆盖旧boot。
+
+## 重启前FLI18同种子重复
+
+按Claude comment6711798346追加 `results/runs/rtdetr_vs_yolo26/FLI18pre_s42`，原服务器目录不移动、不删、不重训不重评、不改experiments.yaml。这是同一seed42的重复，不是独立种子或新优化实验。配方字段一致，唯一config字符串差异是native_config临时克隆绝对路径，原归档native YAML逐bytes一致。旧best AP95=0.4968736941741063、best98/stop118；fresh best AP95=0.4990690577472214、best97/stop117；仅列事实，不据两次重复估计总体噪声或混选最佳权重。inspect complete，告警如实保留：`["矩阵实验 FLI18 与运行目录 FLI18pre 不同，可能为衍生控制实验"]`。alias catalog另列run_id，旧全部记录和duplicates保持；科学台账留Claude。
+
+## 交付范围与后续
+
+正式五组、旧成功重复、新九组CPU诊断/十八行表和核对索引全部定向归档；原始结果与完整console留服务器，不上传权重、原预测、数据/env/凭据，日志按head200/tail5000。最终push与独立官方tree/blob原bytes、本地逐文件/确定性包SHA、issue回读完成后才写最终四证ACK、退出唯一controller并核锁释放，再按用户授权审核执行#106。本文本本身不是“ACK已完成”的证明，实际交付以最终远端/本地/issue/完成四证为准。
