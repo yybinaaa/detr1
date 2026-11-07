@@ -1000,6 +1000,20 @@ entries:
         best: results/runs/rtdetr_vs_yolo26/TQIF18_s42/eval/best_metrics.json
         last: results/runs/rtdetr_vs_yolo26/TQIF18_s42/eval/last_metrics.json
         curve: results/runs/rtdetr_vs_yolo26/TQIF18_s42/metrics.jsonl
+  - id: FLI18
+    title: R18 学生只加老师 IoU 下限、不做查询蒸馏（学生 VFL 目标不低于 A6 老师匹配框 IoU）
+    category: 蒸馏
+    change: R18A 的配方（R18 学生，COCO 初始化），不做查询蒸馏和特征蒸馏（feature/logit 权重 0，通用点 0），只保留 TQI18 的老师 IoU 下限：A6 老师 300 个查询的最终框与训练真值按 A6 的匈牙利代价一对一匹配，学生自己的 VFL 分数目标不低于老师匹配框与该真值的 IoU（score_floor teacher_iou）；框损失不变，老师只在训练里用，推理结构与 R18 相同；20 轮早停
+    retrain: true
+    issue: 104
+    date: 2026-11-08
+    report: results/handoff/issue-104.md
+    note: 第 97 轮最好，第 117 轮早停，last 49.58；比 A6 seed 42 高 0.19，比对照 R18A（49.64）高 0.27，算持平，比 TQI18（49.88）高 0.02；这是服务器重启后的重跑，重启前的同配置训练已正常跑完（第 98 轮最好、第 118 轮早停），输出保留在服务器 .aborted_1/FLI18_s42，指标没有归档；前中期比 R18A 快（按到同一轮的最好值第 40 轮 48.11 对 46.85，第 60 轮 49.19 对 48.18），第 100 轮只差 0.29（49.90 对 49.61），最后持平；比 R18A overlap +1.10、spatter +0.73（12.77，AP50 30.31 对 25.77）、slag +0.27、weld +0.17，气孔 −0.30（12.70，AP50 39.48 对 40.80）、undercut −0.37，AP50 +0.89、AP75 +0.66，小目标 AP（1280 长边）31.5 对 35.3，大目标 55.3 对 53.1；与 A6 比除 overlap 外气孔 −2.08、weld −1.32、spatter −0.58，slag +0.41、undercut +0.24；最后一轮 6 个采样步平均下限 0.771、学生 IoU 0.748、VFL 目标 0.793，56% 的匹配框目标被抬高；只靠下限、不做查询蒸馏时只加快了前期收敛，最终和 R18A 一样，气孔没有提高；FLS18（老师分数下限）和气孔诊断等 issue 104 后续
+    runs:
+      42:
+        best: results/runs/rtdetr_vs_yolo26/FLI18_s42/eval/best_metrics.json
+        last: results/runs/rtdetr_vs_yolo26/FLI18_s42/eval/last_metrics.json
+        curve: results/runs/rtdetr_vs_yolo26/FLI18_s42/metrics.jsonl
 
 # 还没跑、讨论过的候选方向（跑完后移到 entries）
 planned:
