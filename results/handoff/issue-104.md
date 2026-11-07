@@ -89,3 +89,30 @@ DISTILL共713条，首/末原值 {"loss_kd_feat": 112.69318, "loss_kd_cls": 2.86
 冻结COCO内部默认max_attempts8，外部各stage仅一次，实际内部失败/恢复事件 {"train": {"failed_attempt_events": 0, "failed_RC_counts": {}, "recovered_events": 0, "recovered_attempt_numbers": []}, "best": {"failed_attempt_events": 0, "failed_RC_counts": {}, "recovered_events": 0, "recovered_attempt_numbers": []}, "last": {"failed_attempt_events": 0, "failed_RC_counts": {}, "recovered_events": 0, "recovered_attempt_numbers": []}}；上限不冒充实际尝试次数，完整console服务器保留。
 
 机械归档 results/runs/rtdetr_vs_yolo26/TQIF18_s42，inspect complete/errors-warnings空，catalog旧94条和duplicates逐条保持，新增到95条；Git仅head200/tail5000，不提交权重/原预测/数据/env/凭据。TQIF18正常push/官方父链tree原blob/本地原件/同一issue正文和四强receipt验收后，原唯一core才继续fresh FLI18→FLS18。最终新CPU distill_teacher_floor_errors、九模型18行表、整项最后guard/退出锁释放尚待，当前不称104全交付；旧74拒绝补包单列且不含本项传输。
+
+
+## 2026-11-08：新boot授权后FLI18 fresh正式结果（后续FLS18与最终诊断待完成）
+
+用户授权boot `296714ce-d80a-430f-95b5-7915d16779ca` 后先只读核查通过：GPU/驱动、四Python环境freeze、原R Git元文件、数据/标签/标注/COCO-A6权重SHA、旧intent/receipt/log/checkpoint和锁。原FLI18实际已成功118轮best98，因用户本次明确fresh要求，整体保留到 `.aborted_1/FLI18_s42`，原console同container/logs、inode与全部SHA相同；原成功回执不改记失败。TQI/TQS/TQIF与五smoke复用。新FLI无resume、25200秒预算从零计。
+
+执行commit `13364bdc53ee4bcea484161f1c82c322966e0f92`，归档基线 `0ba27123a0fe66247a4e94cb88017bd4c7688bd5`，两者分列；本阶段没有更新训练源码或配置。完整R18 COCO SHA3ba8b5c909c9a1c4f21e96d0a7251ab1a485093955ca327d0061fef8d33c66f0；strict A6 EMA SHA48ae4d391d07ddeb10473d606b721481ddab917df4c8894975e9a29eb7308c28，teacher epoch58，42739302参数。FLI仅teacher_iou质量下限，feature/logit/general=0/0/0；seed42、1280stretch、官方增强、batch6/effective6/accum1、120max/lr_drop100/patience20保持。实际117轮正常早停，firstglobalbest97/last117。每轮310batch/1860实际训练图/349验证图，metrics连续有限，完整model/EMA/optimizer/scheduler/scaler/RNG、无pending；best/last正式349唯一ID、104700检测、12项COCO与六类宏平均全部独立CPU核验通过。
+
+|正式评估|epoch|AP50:95 (%)|AP50 (%)|AP75 (%)|
+|---|---:|---:|---:|---:|
+|best|97|49.906906|70.169414|49.484534|
+|last|117|49.578961|69.756404|48.939391|
+
+|类别|best AP50:95 (%)|last AP50:95 (%)|
+|---|---:|---:|
+|overlap|55.712925|54.040971|
+|porosity|12.703538|12.650436|
+|slag|28.729154|28.599853|
+|spatter|12.768029|12.047434|
+|undercut（咬边）|94.870406|95.112152|
+|weld（合格焊缝）|94.657383|95.022921|
+
+原命令train/best/last秒 {"train": 12121.570790995997, "best": 29.769541359994037, "last": 30.27796248600498}，合计 12181.618294841996<25200；原命令训练均秒/轮 103.60316915381193（含启动和验证）。run_report内部资源 {"elapsed_seconds": 12113.531920449, "peak_allocated_mib": 10590.61376953125, "peak_reserved_mib": 11984.0}，wholeGPU分stage采样最大MiB {"train": 13131.0, "best": 2881.0, "last": 2881.0}，非连续峰值，与allocated/reserved分列。CPU审计/归档/等待不计GPU native；FPS/延迟/FLOPs未测。
+
+DISTILL首/末 {"floor_boxes": 10, "floor_mean": 0.88832, "vfl_iou": 0.29958, "vfl_target": 0.88832, "vfl_raised": 1.0, "logged_step": 1} / {"floor_boxes": 26, "floor_mean": 0.81591, "vfl_iou": 0.77396, "vfl_target": 0.82666, "vfl_raised": 0.69231, "logged_step": 36251}；最后实际117轮打印step [36001, 36051, 36101, 36151, 36201, 36251]，样本数6，四字段均值 {"floor_mean": 0.770905, "vfl_iou": 0.7475299999999999, "vfl_target": 0.7934183333333333, "vfl_raised": 0.555475}，是LOG_EVERY50打印样本均值而非全310batch均值。内部scorer实际事件 {"train": {"frozen_default_max_attempts": 8, "failed_attempt_events": 0, "failed_RC_counts": {}, "recovered_events": 0, "recovered_attempt_numbers": [], "raw_failed_events": [], "external_native_attempts": 1}, "best": {"frozen_default_max_attempts": 8, "failed_attempt_events": 0, "failed_RC_counts": {}, "recovered_events": 0, "recovered_attempt_numbers": [], "raw_failed_events": [], "external_native_attempts": 1}, "last": {"frozen_default_max_attempts": 8, "failed_attempt_events": 0, "failed_RC_counts": {}, "recovered_events": 0, "recovered_attempt_numbers": [], "raw_failed_events": [], "external_native_attempts": 1}}；默认8次仅为上限，不冒充实际次数。
+
+native train/best/last与CPU validators实际RC0；inspect complete、errors/warnings空，catalog旧95条及duplicates保持，新增到96。原完整console与权重/原预测留服务器，Git只原有autogit规则的head200/tail5000及小文件。旧三个阶段handoff正文/结构化证据保持。FLS18与九模型18行/新CPU诊断/最终交付未完成；当前仅阶段归档，不作科学效果判断，不称#104全部完成。

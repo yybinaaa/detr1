@@ -8,6 +8,10 @@
 
 ### 实验结果
 
+- 2026-11-08：#104按新boot明确授权保留原FLI18成功原件后fresh重跑，原配方117轮早停best97，独立正式best/last评估和CPU核验通过；机械归档与inspect complete，原三组和五smoke复用。记录真实资源和下限日志，FLS18及最终诊断仍待；未修改训练源码/配置。
+
+### 实验结果
+
 - 2026-11-07：#104 TQIF18 seed42按patience20在115轮正常早停，best95/last115独立正式评估与CPU核验通过；记录teacher_iou下限与feature_weight5的真实首末/末轮采样、含smoke命令耗时与分列显存。机械归档inspect complete，catalog旧94条保持新增一条；保留既有TQI/TQS结果及已验外部变更，仍余FLI18/FLS18及最终诊断交付。
 
 
