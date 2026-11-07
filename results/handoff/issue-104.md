@@ -116,3 +116,30 @@ DISTILL共713条，首/末原值 {"loss_kd_feat": 112.69318, "loss_kd_cls": 2.86
 DISTILL首/末 {"floor_boxes": 10, "floor_mean": 0.88832, "vfl_iou": 0.29958, "vfl_target": 0.88832, "vfl_raised": 1.0, "logged_step": 1} / {"floor_boxes": 26, "floor_mean": 0.81591, "vfl_iou": 0.77396, "vfl_target": 0.82666, "vfl_raised": 0.69231, "logged_step": 36251}；最后实际117轮打印step [36001, 36051, 36101, 36151, 36201, 36251]，样本数6，四字段均值 {"floor_mean": 0.770905, "vfl_iou": 0.7475299999999999, "vfl_target": 0.7934183333333333, "vfl_raised": 0.555475}，是LOG_EVERY50打印样本均值而非全310batch均值。内部scorer实际事件 {"train": {"frozen_default_max_attempts": 8, "failed_attempt_events": 0, "failed_RC_counts": {}, "recovered_events": 0, "recovered_attempt_numbers": [], "raw_failed_events": [], "external_native_attempts": 1}, "best": {"frozen_default_max_attempts": 8, "failed_attempt_events": 0, "failed_RC_counts": {}, "recovered_events": 0, "recovered_attempt_numbers": [], "raw_failed_events": [], "external_native_attempts": 1}, "last": {"frozen_default_max_attempts": 8, "failed_attempt_events": 0, "failed_RC_counts": {}, "recovered_events": 0, "recovered_attempt_numbers": [], "raw_failed_events": [], "external_native_attempts": 1}}；默认8次仅为上限，不冒充实际次数。
 
 native train/best/last与CPU validators实际RC0；inspect complete、errors/warnings空，catalog旧95条及duplicates保持，新增到96。原完整console与权重/原预测留服务器，Git只原有autogit规则的head200/tail5000及小文件。旧三个阶段handoff正文/结构化证据保持。FLS18与九模型18行/新CPU诊断/最终交付未完成；当前仅阶段归档，不作科学效果判断，不称#104全部完成。
+
+
+## 2026-11-08：FLS18正式结果（五组正式训练全部完成，最终诊断待交付）
+
+执行commit `13364bdc53ee4bcea484161f1c82c322966e0f92`，归档基线 `f29d649ad54ef8a8b7fb5b4560a51394d2e4e464`，执行源未更新。FLS18仅teacher_score质量下限，feature/logit/general=0/0/0；完整COCO R18 + strict A6 EMA SHA与前阶段相同，seed42、1280stretch、official增强、batch6/effective6/accum1、120max/lr_drop100/pat20不变。新fresh无resume，五个已成功smoke不重跑。实际跑满120轮（未触发早停），firstglobalbest103、last120。原三组与FLI18已交付结果不改写，旧FLI18成功输出仍在.aborted_1。
+
+|正式评估|epoch|AP50:95 (%)|AP50 (%)|AP75 (%)|
+|---|---:|---:|---:|---:|
+|best|103|49.720184|69.631585|48.226662|
+|last|120|49.399892|69.816850|48.269773|
+
+|类别|best AP50:95 (%)|last AP50:95 (%)|
+|---|---:|---:|
+|overlap|53.694916|51.429641|
+|porosity|13.341834|13.338519|
+|slag|27.669818|27.230140|
+|spatter|14.280040|14.709939|
+|undercut（咬边）|95.141759|95.297611|
+|weld（合格焊缝）|94.192738|94.393504|
+
+原native train/best/last及三个独立CPU validator均RC0。metrics1..120连续有限，每轮310batch/1860实际训练图/349验证图；完整model/EMA/optimizer/scheduler/scaler/RNG、无pending，正式best/last独立加载同349uniqueIDs/104700detections/12COCO有限及六类宏平均全部通过。不是独立测试集，训练AP不冒充正式AP。
+
+原三命令秒 {"train": 12473.540378635, "best": 29.770165559006273, "last": 30.804950345998805}；计入原成功smoke 41.52138791792095秒，累计 12575.636882457926<25200。run_report内部资源 {"elapsed_seconds": 12465.445501162001, "peak_allocated_mib": 10590.61376953125, "peak_reserved_mib": 11984.0}，原训练命令均秒/轮 103.94616982195834（含验证与启动）。整卡分stage采样最大MiB {"train": 13131.0, "best": 2881.0, "last": 2881.0}，与allocated/reserved分列，非连续峰值。CPU审计/归档/等待不计native，FPS/延迟/FLOPs未测。
+
+DISTILL首末 {"floor_boxes": 10, "floor_mean": 0.8346, "vfl_iou": 0.29769, "vfl_target": 0.8346, "vfl_raised": 1.0, "logged_step": 1} / {"floor_boxes": 23, "floor_mean": 0.60284, "vfl_iou": 0.72154, "vfl_target": 0.74447, "vfl_raised": 0.3913, "logged_step": 37151}；最后120轮实际打印step [36901, 36951, 37001, 37051, 37101, 37151]，样本数 6，floor_mean/vfl_iou/vfl_target/vfl_raised采样均值 {"floor_mean": 0.6615633333333333, "vfl_iou": 0.72682, "vfl_target": 0.7542333333333332, "vfl_raised": 0.3659866666666667}，不是全310batch平均。scorer真实事件 {"train": {"frozen_default_max_attempts": 8, "failed_attempt_events": 0, "failed_RC_counts": {}, "recovered_events": 0, "recovered_attempt_numbers": [], "raw_failed_events": [], "external_native_attempts": 1}, "best": {"frozen_default_max_attempts": 8, "failed_attempt_events": 0, "failed_RC_counts": {}, "recovered_events": 0, "recovered_attempt_numbers": [], "raw_failed_events": [], "external_native_attempts": 1}, "last": {"frozen_default_max_attempts": 8, "failed_attempt_events": 0, "failed_RC_counts": {}, "recovered_events": 0, "recovered_attempt_numbers": [], "raw_failed_events": [], "external_native_attempts": 1}}，默认8只是上限。
+
+机械归档 results/runs/rtdetr_vs_yolo26/FLS18_s42，inspect complete、errors/warnings空；catalog旧96条和duplicates全部保持，新增至97。正常提交只新增本组档案并更新派生索引/本期回报/中文Unreleased，保留刚拉取的Claude台账变更。权重、原预测、数据/env/凭据不上传；日志遵照head200/tail5000。五组正式native至此全部完成，但CPU新诊断、九模型18行汇总与最终交付待完成，当前不称104全部交付、不启动106。
