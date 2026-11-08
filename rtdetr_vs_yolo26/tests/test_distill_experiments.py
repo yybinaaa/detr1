@@ -21,7 +21,7 @@ import common  # noqa: E402
 DESCRIPTIVE = {'id', 'title', 'role', 'base', 'change'}
 DETECTOR_STUDENTS = ['DF18', 'DQ18', 'DFQ18', 'DFQ18K', 'KDG18', 'KDGK18', 'KDS18', 'KDGF18',
                      'KDP18', 'KDM18', 'KDR18', 'KDA18', 'TQI18', 'TQS18', 'TQIF18', 'FLI18', 'FLS18',
-                     'DW18', 'DWC18', 'FGD18', 'FGDS18']
+                     'DW18', 'DWC18', 'FGD18', 'FGDS18', 'FGDN18', 'PKD18']
 GT_AWARE = {'KDP18': {'gt_points': 10}, 'KDM18': {'matched_iou_weight': True}, 'KDR18': {'matched_iou_target': True},
             'KDA18': {'gt_points': 10, 'matched_iou_weight': True, 'matched_iou_target': True}}
 # teacher quality floor: (base, its distill block changed to) -- FLI18 and FLS18 keep only KDG18's teacher
@@ -34,7 +34,11 @@ TEACHER_KEYS = ('teacher', 'teacher_native_config', 'teacher_weights', 'teacher_
 LITERATURE = {'DW18': ('KDG18', {'point_weight': 'difference'}), 'DWC18': ('KDG18', {'point_weight': 'difference_cls'}),
               'FGD18': ('KDGF18', {'feature_weight': 1, 'feature_tau': 0.5, 'feature_loss': 'fgd'}),
               'FGDS18': ('KDGF18', {'feature_weight': 1, 'feature_tau': 0.5, 'feature_loss': 'fgd',
-                                    'feature_levels': [0]})}
+                                    'feature_levels': [0]}),
+              # issue 106 skipped FGD18 / FGDS18 on their feature-loss scale: FGD on PKD-standardised maps, and PKD
+              'FGDN18': ('KDGF18', {'feature_weight': 1, 'feature_tau': 0.5, 'feature_loss': 'fgd',
+                                    'feature_norm': 'standardize'}),
+              'PKD18': ('KDGF18', {'feature_weight': 10, 'feature_loss': 'pkd'})}
 STUDENTS = DETECTOR_STUDENTS + ['VD18']
 DINOV2_COMMIT = '7764ea0f912e53c92e82eb78a2a1631e92725fc8'
 DINOV2_WEIGHTS_SHA256 = '0b8b82f85de91b424aded121c7e1dcc2b7bc6d0adeea651bf73a13307fad8c73'  # reported in issue 92
@@ -86,7 +90,8 @@ class DefinitionTests(unittest.TestCase):
                                'TQI18': (0, 1, 'A6', 300), 'TQS18': (0, 1, 'A6', 300), 'TQIF18': (5, 1, 'A6', 300),
                                'FLI18': (0, 0, 'A6', 0), 'FLS18': (0, 0, 'A6', 0),
                                'DW18': (0, 1, 'A6', 300), 'DWC18': (0, 1, 'A6', 300),
-                               'FGD18': (1, 1, 'A6', 300), 'FGDS18': (1, 1, 'A6', 300)})
+                               'FGD18': (1, 1, 'A6', 300), 'FGDS18': (1, 1, 'A6', 300),
+                               'FGDN18': (1, 1, 'A6', 300), 'PKD18': (10, 1, 'A6', 300)})
         for exp_id in DETECTOR_STUDENTS + ['KDG50']:
             d = common.experiment(exp_id)['distill']
             teacher = common.experiment(d['teacher'])
@@ -181,7 +186,7 @@ class DefinitionTests(unittest.TestCase):
         for exp_id in DETECTOR_STUDENTS + ['KDG50']:
             if exp_id not in LITERATURE:
                 d = common.experiment(exp_id)['distill']
-                self.assertFalse({'point_weight', 'feature_loss', 'feature_levels'} & set(d), exp_id)
+                self.assertFalse({'point_weight', 'feature_loss', 'feature_levels', 'feature_norm'} & set(d), exp_id)
 
     def test_vfm_entries(self):
         a6, vda6, vd18 = common.experiment('A6'), common.experiment('VDA6'), common.experiment('VD18')
@@ -228,12 +233,16 @@ class DefinitionTests(unittest.TestCase):
                     {'feature_loss': 'fgd', 'feature_weight': 0}, {'feature_loss': 'cwd', 'feature_weight': 0},
                     {'feature_levels': []}, {'feature_levels': [1, 0]}, {'feature_levels': [0, 0]},
                     {'feature_levels': [-1]}, {'feature_levels': [True]}, {'feature_levels': 0},
-                    {'feature_levels': [0], 'feature_weight': 0}):
+                    {'feature_levels': [0], 'feature_weight': 0}, {'feature_norm': 'zscore'},
+                    {'feature_norm': None}, {'feature_norm': 'standardize', 'feature_weight': 0},
+                    {'feature_loss': 'pkd', 'feature_norm': 'standardize'}, {'feature_loss': 'pkd', 'feature_weight': 0}):
             with self.subTest(bad), self.assertRaises(ValueError):
                 kd.check_spec({**spec, **bad})
         for good in ({'point_weight': 'teacher_score', 'small_boost': 4}, {'point_weight': 'difference'},
                      {'point_weight': 'difference_cls', 'matched_iou_target': True}, {'feature_loss': 'cwd'},
-                     {'feature_loss': 'fgd', 'feature_levels': [0]}, {'feature_levels': [0, 2]}):
+                     {'feature_loss': 'fgd', 'feature_levels': [0]}, {'feature_levels': [0, 2]},
+                     {'feature_loss': 'pkd'}, {'feature_loss': 'fgd', 'feature_norm': 'standardize'},
+                     {'feature_norm': 'standardize'}, {'feature_loss': 'pkd', 'feature_levels': [0]}):
             kd.check_spec({**spec, **good})
         for good in (1, 1.0, 4, 2.5):
             kd.check_spec({**spec, 'small_boost': good})
@@ -621,6 +630,48 @@ class LossTests(unittest.TestCase):
                     self.assertAlmostEqual(float(a), float(b), delta=1e-5 * abs(float(b)) + 1e-7)
         self.assertTrue(all(float(v) == 0.0 for v in self.kd.fgd_loss(t, t, fg, bg, 0.5)))
 
+    @staticmethod
+    def released_pkd(pred_S, pred_T):
+        """PKDLoss.norm and the per-level term of PKDLoss.forward of open-mmlab/mmrazor
+        (mmrazor/models/losses/pkd_loss.py) line for line, same map sizes, loss_weight 1."""
+        import torch.nn.functional as F
+
+        def norm(feat):
+            N, C, H, W = feat.shape
+            feat = feat.permute(1, 0, 2, 3).reshape(C, -1)
+            mean = feat.mean(dim=-1, keepdim=True)
+            std = feat.std(dim=-1, keepdim=True)
+            feat = (feat - mean) / (std + 1e-6)
+            return feat.reshape(C, N, H, W).permute(1, 0, 2, 3)
+        return F.mse_loss(norm(pred_S), norm(pred_T)) / 2
+
+    def test_pkd_is_the_released_code_and_ignores_the_scale(self):
+        """pkd_norm / pkd_loss give mmrazor's PKD term; standardised channels have mean 0 and variance 1 over the
+        batch and the positions; rescaling or shifting either model's map (per channel) changes neither PKD nor
+        FGD on standardised maps, while FGD on the raw maps changes; equal maps give zero; a map that is the
+        other negated gives 2 (r = -1)."""
+        torch = self.torch
+        g = torch.Generator().manual_seed(7)
+        s, t = torch.randn(2, 8, 10, 12, generator=g), torch.randn(2, 8, 10, 12, generator=g)
+        self.assertAlmostEqual(float(self.kd.pkd_loss(s, t)), float(self.released_pkd(s, t)), places=6)
+        z = self.kd.pkd_norm(t)
+        flat = z.permute(1, 0, 2, 3).reshape(8, -1)
+        self.assertTrue(torch.allclose(flat.mean(1), torch.zeros(8), atol=1e-5))
+        self.assertTrue(torch.allclose(flat.std(1), torch.ones(8), atol=1e-4))
+        scale = torch.linspace(5, 40, 8)[None, :, None, None]
+        shift = torch.linspace(-3, 3, 8)[None, :, None, None]
+        self.assertAlmostEqual(float(self.kd.pkd_loss(s, t * scale + shift)), float(self.kd.pkd_loss(s, t)), places=4)
+        self.assertEqual(float(self.kd.pkd_loss(t, t)), 0.0)
+        self.assertAlmostEqual(float(self.kd.pkd_loss(-t, t)), 2.0, delta=0.02)
+        fg, bg = (torch.stack([m[k] for m in [self.kd.fgd_masks(torch.tensor([[0.3, 0.4, 0.2, 0.2]]), 10, 12)] * 2])
+                  for k in (0, 1))
+        on_std = self.kd.fgd_loss(self.kd.pkd_norm(s), self.kd.pkd_norm(t), fg, bg, 0.5)
+        on_std_scaled = self.kd.fgd_loss(self.kd.pkd_norm(s * 30), self.kd.pkd_norm(t * scale + shift), fg, bg, 0.5)
+        for a, b in zip(on_std, on_std_scaled):
+            self.assertAlmostEqual(float(a), float(b), delta=1e-3 * abs(float(a)) + 1e-6)
+        raw, raw_scaled = self.kd.fgd_loss(s, t, fg, bg, 0.5), self.kd.fgd_loss(s * 30, t * 30, fg, bg, 0.5)
+        self.assertGreater(abs(float(raw_scaled[1]) - float(raw[1])), 10 * float(raw[1]))
+
     def test_gt_points_follow_each_box_rank_by_rank(self):
         """gt_point_index: six positions, two ground-truth boxes; each box's best position comes before
         either box's second best, a position shared by both boxes is taken once, invalid positions never,
@@ -964,7 +1015,10 @@ class SmallModelTests(unittest.TestCase):
                     want += float(d_mod.FGD_ALPHA * fg + d_mod.FGD_BETA * bg + d_mod.FGD_GAMMA * att)
                 got = losses['loss_kd_feat']
                 self.assertAlmostEqual(float(got.detach()), want, delta=1e-4 * want)
-                self.assertEqual(set(d.fgd_stats), {'fgd_fg', 'fgd_bg', 'fgd_att'})
+                self.assertEqual(set(d.fgd_stats), {'fgd_fg', 'fgd_bg', 'fgd_att', 'fgd_top_cell'})
+                t0 = pairs[(levels or [0])[0]][1]
+                top = d_mod.fgd_attention(t0, 0.5)[0].flatten(1).amax(1) / t0[0, 0].numel()
+                self.assertAlmostEqual(d.fgd_stats['fgd_top_cell'], round(float(top.mean()), 5), places=5)
                 got.backward()
                 for name in ('backbone.conv1.conv1_1.conv.weight', 'encoder.input_proj.0.0.weight'):
                     grad = dict(model.named_parameters())[name].grad
@@ -973,6 +1027,45 @@ class SmallModelTests(unittest.TestCase):
         with self.assertRaises(ValueError):  # a level the encoder does not have
             model, _, d = self.student({**spec, 'feature_levels': [3]})
             d.attach(model, images.device)
+
+    def test_standardised_fgd_and_pkd_reach_the_student(self):
+        """FGDN18: loss_kd_feat is FGD's combination of the released code's terms on the PKD-standardised maps;
+        PKD18: feature_weight times mmrazor's PKD term summed over the levels; both reach the student's encoder
+        and backbone, not the teacher; the start line names feature_norm only when it is set."""
+        torch = self.torch
+        import distill as d_mod
+        px = [torch.tensor([[20.0, 36.0, 44.0, 60.0], [60.0, 20.0, 124.0, 100.0]]),
+              torch.tensor([[36.0, 44.0, 100.0, 124.0]])]
+        targets = [{'labels': torch.tensor(labels),
+                    'boxes': torch.stack([(b[:, 0] + b[:, 2]) / 2, (b[:, 1] + b[:, 3]) / 2,
+                                          b[:, 2] - b[:, 0], b[:, 3] - b[:, 1]], 1) / self.SIZE}
+                   for labels, b in zip(([1, 4], [5]), px)]
+        for name, change in (('FGDN18', {'feature_weight': 1, 'feature_tau': 0.5, 'feature_loss': 'fgd',
+                                         'feature_norm': 'standardize'}),
+                             ('PKD18', {'feature_weight': 10, 'feature_loss': 'pkd'})):
+            with self.subTest(name):
+                model, _, d = self.student({**self.spec, **change})
+                forward, loss_for = self.wrapped(d)
+                images, _ = self.batch()
+                outputs, extra = forward('rtdetr', model, images, targets, None, True)
+                kd = outputs['kd']
+                pairs = [(s.detach(), t) for s, t in zip(kd['s_feats'], kd['t_feats'])]
+                losses = loss_for('rtdetr', self.criterion.train(), outputs, targets, extra)
+                if name == 'FGDN18':
+                    want = 0.0
+                    for s, t in pairs:
+                        fg, bg, att = LossTests.released_fgd(d_mod.pkd_norm(s), d_mod.pkd_norm(t), px,
+                                                             (self.SIZE, self.SIZE), 0.5)
+                        want += float(d_mod.FGD_ALPHA * fg + d_mod.FGD_BETA * bg + d_mod.FGD_GAMMA * att)
+                else:
+                    want = 10 * sum(float(LossTests.released_pkd(s, t)) for s, t in pairs)
+                got = losses['loss_kd_feat']
+                self.assertAlmostEqual(float(got.detach()), want, delta=1e-4 * want)
+                got.backward()
+                for param in ('backbone.conv1.conv1_1.conv.weight', 'encoder.input_proj.0.0.weight'):
+                    grad = dict(model.named_parameters())[param].grad
+                    self.assertTrue(grad is not None and grad.abs().sum() > 0, param)
+                self.assertFalse(any(p.grad is not None for p in d.teacher.parameters()))
 
     def test_gt_points_are_decoded_by_the_teacher(self):
         """KDP18: for every ground-truth box the 3 positions whose teacher proposal overlaps it most, rank by

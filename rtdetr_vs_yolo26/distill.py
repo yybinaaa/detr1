@@ -4,7 +4,8 @@ Entries in experiments.yaml with a `distill` block train with the usual detectio
 training step, losses that pull the model towards frozen teachers run on the same augmented batch.
 
 Detector teacher (`teacher` and the keys next to it; DF18, DQ18, DFQ18, DFQ18K, KDG18, KDGK18, KDS18, KDGF18,
-KDP18, KDM18, KDR18, KDA18, KDG50, TQI18, TQS18, TQIF18, FLI18, FLS18, DW18, DWC18, FGD18 and FGDS18): a
+KDP18, KDM18, KDR18, KDA18, KDG50, TQI18, TQS18, TQIF18, FLI18, FLS18, DW18, DWC18, FGD18, FGDS18, FGDN18
+and PKD18): a
 trained RT-DETR-R50 (A6 or V3K, seed 42 best EMA) distilled into an RT-DETR-R18 student (an R50 one in KDG50).
 
 * feature distillation (`feature_weight` > 0): channel-wise distillation (CWD, Shu et al., ICCV 2021)
@@ -97,6 +98,19 @@ trained RT-DETR-R50 (A6 or V3K, seed 42 best EMA) distilled into an RT-DETR-R18 
   40.4). "Model Scaling Degrades Small-Object Detection in PCB Inspection" (FAIA, 2026; read from its
   abstract only) raises the P3 weight of the feature distillation for small defects; FGDS18 distils stride
   8 only.
+* standardised maps (`feature_norm: standardize`; FGDN18) and PKD (`feature_loss: pkd`; PKD18). In the
+  FGD18 / FGDS18 smoke runs of issue 106 loss_kd_feat started at 4385 / 2218, so the two runs were
+  skipped; the unweighted terms at the first step (fgd_fg 0.01 against fgd_bg 5.4e6, fgd_att 3.7e4 of at
+  most about 6.9e4) read as FGD's attention, a softmax of the mean |feature| at temperature 0.5 tuned on
+  FPN maps, piling onto a few background cells of our larger-valued encoder maps (our reading; the
+  `fgd_top_cell` statistic, the largest share of the teacher's stride-8 spatial attention on one cell,
+  checks it). PKD (Cao et al., "PKD: General Distillation Framework
+  for Object Detectors via Pearson Correlation Coefficient", NeurIPS 2022) standardises every channel to
+  zero mean and unit variance over the batch and the positions before comparing the maps, which removes
+  the scale of either model's features; `feature_norm: standardize` applies that normalisation (pkd_norm,
+  mmrazor's PKDLoss.norm) to both maps before CWD or FGD, so FGDN18 is FGD18 on standardised maps.
+  `feature_loss: pkd` is PKD itself: the MSE of the standardised maps over 2 (about 1 - Pearson r),
+  summed over the levels, with the paper's weight for one-stage teachers (feature_weight 10).
 
 Vision foundation model (`vfm`; VD18, VDA6): the Deep Semantic Injector of RT-DETRv4 (Liao et al.,
 2025). A training-only linear projector (`encoder.dsi_projector`, 256 -> 768, attached to the model when
@@ -126,10 +140,11 @@ import common
 DETECTOR_KEYS = {'teacher', 'teacher_native_config', 'teacher_weights', 'teacher_weights_sha256',
                  'feature_weight', 'feature_tau', 'logit_weight'}
 OPTIONAL_DETECTOR_KEYS = {'general_points', 'small_boost', 'gt_points', 'matched_iou_weight', 'matched_iou_target',
-                          'score_floor', 'point_weight', 'feature_loss', 'feature_levels'}
+                          'score_floor', 'point_weight', 'feature_loss', 'feature_levels', 'feature_norm'}
 SCORE_FLOORS = ('teacher_iou', 'teacher_score')
 POINT_WEIGHTS = ('teacher_score', 'difference', 'difference_cls')  # the first is KD-DETR's, the default
-FEATURE_LOSSES = ('cwd', 'fgd')  # the first is the default
+FEATURE_LOSSES = ('cwd', 'fgd', 'pkd')  # the first is the default
+FEATURE_NORMS = ('standardize',)  # feature_norm left out: the maps as the encoders emit them
 # feature_loss fgd: FGD's released balance weights for anchor-free one-stage detectors (yzd-v/FGD,
 # configs/distillers/fgd/fgd_reppoints_rx101_64x4d_distill_reppoints_r50_fpn_2x_coco.py: alpha_fgd, beta_fgd,
 # gamma_fgd; its temp 0.5 is feature_tau). The paper's Sec. 4.1 prints gamma 8e-3 for these; the configs use
@@ -219,6 +234,13 @@ def check_spec(spec):
                 raise ValueError('feature_levels must be a nonempty increasing list of encoder level indices')
             if not fw:
                 raise ValueError('feature_levels choose the levels of the feature distillation (feature_weight > 0)')
+        if 'feature_norm' in spec:
+            if spec['feature_norm'] not in FEATURE_NORMS:
+                raise ValueError(f'feature_norm must be one of {list(FEATURE_NORMS)}')
+            if not fw:
+                raise ValueError('feature_norm normalises the maps of the feature distillation (feature_weight > 0)')
+            if spec.get('feature_loss', FEATURE_LOSSES[0]) == 'pkd':
+                raise ValueError('feature_loss pkd standardises the maps itself')
     if 'vfm' in spec:
         check_vfm(spec['vfm'])
     return spec
@@ -411,6 +433,21 @@ def fgd_masks(boxes, h, w):
         fg = (inside * area[:, None, None]).amax(0)
     bg = (fg == 0).float()
     return fg, bg / bg.sum().clamp(min=1.0)
+
+
+def pkd_norm(f):
+    """PKD's normalisation (mmrazor PKDLoss.norm): every channel of a [N, C, H, W] map to zero mean and unit
+    variance over the batch and the positions (unbiased standard deviation, plus 1e-6), in fp32."""
+    n, c, h, w = f.shape
+    x = f.float().permute(1, 0, 2, 3).reshape(c, -1)
+    x = (x - x.mean(-1, keepdim=True)) / (x.std(-1, keepdim=True) + 1e-6)
+    return x.reshape(c, n, h, w).permute(1, 0, 2, 3)
+
+
+def pkd_loss(student, teacher):
+    """PKD's imitation loss for one level, unweighted (mmrazor PKDLoss.forward): the mean squared difference
+    of the standardised maps over 2, which is about 1 - (the channels' mean Pearson r)."""
+    return F.mse_loss(pkd_norm(student), pkd_norm(teacher)) / 2
 
 
 def fgd_attention(f, temp):
@@ -641,6 +678,7 @@ class Distiller:
         self.point_weight = spec.get('point_weight', POINT_WEIGHTS[0])
         self.feature_loss = spec.get('feature_loss', FEATURE_LOSSES[0])
         self.feature_levels = spec.get('feature_levels')  # None: every encoder level
+        self.feature_norm = spec.get('feature_norm')  # None: the maps as the encoders emit them
         self.matcher, self.match_stats, self.floor_stats, self.fgd_stats = None, None, None, None
         self.vfm_spec = spec.get('vfm')
         self.vfm_weight = float(self.vfm_spec['weight']) if self.vfm_spec else 0.0
@@ -698,7 +736,7 @@ class Distiller:
                                ('matched_iou_target', self.iou_target), ('score_floor', self.score_floor),
                                ('point_weight', self.point_weight != POINT_WEIGHTS[0] and self.point_weight),
                                ('feature_loss', self.feature_loss != FEATURE_LOSSES[0] and self.feature_loss),
-                               ('feature_levels', self.feature_levels)):
+                               ('feature_levels', self.feature_levels), ('feature_norm', self.feature_norm)):
                 if value:  # likewise only when set
                     line[key] = value
             if self.feature_levels and self.feature_levels[-1] >= len(sd.feat_strides):
@@ -937,8 +975,12 @@ class Distiller:
                 for s, t in pairs:
                     if s.shape != t.shape:
                         raise ValueError(f'student map {tuple(s.shape)} != teacher map {tuple(t.shape)}')
+                if self.feature_norm == 'standardize':
+                    pairs = [(pkd_norm(s), pkd_norm(t)) for s, t in pairs]
                 if self.feature_loss == 'cwd':
                     out['loss_kd_feat'] = self.feature_weight * sum(cwd_loss(s, t, self.feature_tau) for s, t in pairs)
+                elif self.feature_loss == 'pkd':
+                    out['loss_kd_feat'] = self.feature_weight * sum(pkd_loss(s, t) for s, t in pairs)
                 else:
                     parts = []
                     for s, t in pairs:
@@ -948,9 +990,12 @@ class Distiller:
                     fg_loss, bg_loss, att = (sum(p[k] for p in parts) for k in range(3))
                     fgd = FGD_ALPHA * fg_loss + FGD_BETA * bg_loss + FGD_GAMMA * att
                     out['loss_kd_feat'] = self.feature_weight * fgd
+                    t0 = pairs[0][1]  # the first chosen level, stride 8 unless feature_levels skips it
+                    top = fgd_attention(t0.detach().float(), self.feature_tau)[0].flatten(1).amax(1)
                     self.fgd_stats = {'fgd_fg': round(float(fg_loss.detach()), 5),
                                       'fgd_bg': round(float(bg_loss.detach()), 5),
-                                      'fgd_att': round(float(att.detach()), 5)}
+                                      'fgd_att': round(float(att.detach()), 5),
+                                      'fgd_top_cell': round(float((top / t0[0, 0].numel()).mean()), 5)}
             if self.logit_weight:
                 t_logits, t_boxes, valid = kd['t_logits'], kd['t_boxes'], kd['valid']
                 t_enc_logits, t_enc_boxes = kd['t_enc_logits'], kd['t_enc_boxes']

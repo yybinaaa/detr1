@@ -1153,6 +1153,63 @@ improvements:
       feature_levels: [0]
     role: 与 FGD18 比，看只蒸馏气孔所在的高分辨率层是否更好
 
+  # FGD18 and FGDS18 were skipped in issue 106: loss_kd_feat started at 4385 / 2218 in their smoke runs. FGDN18
+  # is FGD18 on maps standardised the way PKD (NeurIPS 2022) does it; PKD18 is PKD itself, so FGDN18 against
+  # PKD18 tells whether FGD's per-box foreground weighting adds anything once the scale is taken out.
+  FGDN18:
+    family: rtdetr
+    title: RT-DETR-R18 + 官方增强 + A6 查询蒸馏加标准化特征上的 FGD 前景特征蒸馏（KD-DETR + PKD 标准化 + FGD）
+    base: R18A
+    change: 同 FGD18，师生编码器三层特征先按 PKD 的做法逐通道在批和空间上标准化为均值 0、方差 1，再算 FGD（前景每个框分量相同、老师注意力加权、注意力 L1，官方权重 alpha 0.0016、beta 0.0008、gamma 0.0008、温度 0.5）；20 轮早停
+    scale: r18
+    train_config: rtdetr_vs_yolo26/configs/rtdetr_r18.json
+    native_config: rtdetr_vs_yolo26/configs/rtdetr_r18_native.yml
+    weights: weights/rtdetr_r18vd_dec3_6x_coco.pth
+    weights_sha256: 3ba8b5c909c9a1c4f21e96d0a7251ab1a485093955ca327d0061fef8d33c66f0
+    resize: stretch
+    augment: official
+    epochs: 120
+    lr_drop: 100
+    early_stop_patience: 20
+    distill:
+      teacher: A6
+      teacher_native_config: benchmarks/weld_only/configs/rtdetr_native.yml
+      teacher_weights: outputs/rtdetr_vs_yolo26/A6_s42/best.pth
+      teacher_weights_sha256: 48ae4d391d07ddeb10473d606b721481ddab917df4c8894975e9a29eb7308c28
+      feature_weight: 1
+      feature_tau: 0.5
+      logit_weight: 1
+      general_points: 300
+      feature_loss: fgd
+      feature_norm: standardize
+    role: 与 KDGF18、PKD18 比，看去掉特征量级后 FGD 的逐框前景加权能否把老师对小气孔的特征传过来
+  PKD18:
+    family: rtdetr
+    title: RT-DETR-R18 + 官方增强 + A6 查询蒸馏加 PKD 特征蒸馏（KD-DETR + PKD）
+    base: R18A
+    change: 同 KDGF18，编码器三层的特征蒸馏从 CWD 换成 PKD：逐通道在批和空间上标准化后求均方差除以 2（约等于 1 减皮尔逊相关），三层相加，权重 10（论文对单阶段老师的设置）；20 轮早停
+    scale: r18
+    train_config: rtdetr_vs_yolo26/configs/rtdetr_r18.json
+    native_config: rtdetr_vs_yolo26/configs/rtdetr_r18_native.yml
+    weights: weights/rtdetr_r18vd_dec3_6x_coco.pth
+    weights_sha256: 3ba8b5c909c9a1c4f21e96d0a7251ab1a485093955ca327d0061fef8d33c66f0
+    resize: stretch
+    augment: official
+    epochs: 120
+    lr_drop: 100
+    early_stop_patience: 20
+    distill:
+      teacher: A6
+      teacher_native_config: benchmarks/weld_only/configs/rtdetr_native.yml
+      teacher_weights: outputs/rtdetr_vs_yolo26/A6_s42/best.pth
+      teacher_weights_sha256: 48ae4d391d07ddeb10473d606b721481ddab917df4c8894975e9a29eb7308c28
+      feature_weight: 10
+      feature_tau: 1.0
+      logit_weight: 1
+      general_points: 300
+      feature_loss: pkd
+    role: 与 KDGF18 比，看对量级不敏感的整图特征蒸馏是否比 CWD 好；也是 FGDN18 去掉前景加权的对照
+
 # Section 4.1: each scale enters the main table with its better recipe (mean AP50:95 over seeds).
 main_table:
   RT-DETR-R18: [A2]
