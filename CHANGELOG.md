@@ -147,6 +147,7 @@
 
 ### 新增
 
+- 2026-11-08：查询追踪诊断 `rtdetr_vs_yolo26/query_trace.py`（`run.sh query-trace`）。#108 的漏检去向里，R18 学生比 A6 少检出的气孔几乎都是“有框但分数低”，“完全没框”很少。脚本把 RT-DETR 的每个查询从选中的编码器格子追到最终输出，统计每个缺陷框有没有被选中、最后检出它的查询从哪一层哪一格来，用来判断小缺陷漏检是查询选择的问题还是打分的问题。只读模型，不训练，不改任何实验。
 - 2026-11-08：特征诊断 `rtdetr_vs_yolo26/feature_focus.py`（`run.sh feature-focus`）。#108 的冒烟显示 FGD 的空间注意力在老师 stride 8 图上 99% 以上落在一格，标准化后也一样。脚本在验证图上统计老师编码器特征的集中程度，以及 CWD 和 PKD 的梯度或损失有多少落在少数离群格、多少落在各类缺陷框内。只读模型，不训练，不改任何实验。
 - 2026-11-08：PKD 标准化特征蒸馏 FGDN18、PKD18（`rtdetr_vs_yolo26/experiments.yaml`）。#106 的冒烟里 FGD18、FGDS18 第一步的特征损失是 KDGF18 CWD 的 19–38 倍，没有正式训练。FGDN18 把师生特征先按 PKD（NeurIPS 2022）逐通道标准化再算 FGD；PKD18 把 KDGF18 的 CWD 换成 PKD。蒸馏配置新增可选项 `feature_norm` 和 `feature_loss: pkd`，FGD 的 `DISTILL` 行多出 `fgd_top_cell`；默认值即原来的计算，已有实验的计算不变。
 - 2026-11-06：从论文仓库新整理的小缺陷文献里选了两种蒸馏改法，各两组：DW18、DWC18 把 KD-DETR 按老师最高分加权蒸馏点改成 BCKD（ICCV 2023）的师生分数差加权（DWC18 只改分数项）；FGD18、FGDS18 把 KDGF18 的 CWD 特征蒸馏换成 FGD（CVPR 2022）的前景/背景分离蒸馏，每个真值框分量相同，FGDS18 只蒸馏 stride 8。蒸馏配置新增可选项 `point_weight`、`feature_loss`、`feature_levels`，默认值即原来的计算，已有实验的计算和日志不变。
