@@ -4,8 +4,8 @@ Entries in experiments.yaml with a `distill` block train with the usual detectio
 training step, losses that pull the model towards frozen teachers run on the same augmented batch.
 
 Detector teacher (`teacher` and the keys next to it; DF18, DQ18, DFQ18, DFQ18K, KDG18, KDGK18, KDS18, KDGF18,
-KDP18, KDM18, KDR18, KDA18, KDG50, TQI18, TQS18, TQIF18, FLI18, FLS18, DW18, DWC18, FGD18, FGDS18, FGDN18
-and PKD18): a
+KDP18, KDM18, KDR18, KDA18, KDG50, TQI18, TQS18, TQIF18, FLI18, FLS18, DW18, DWC18, FGD18, FGDS18, FGDN18,
+PKD18, OCW18 and OCW18W): a
 trained RT-DETR-R50 (A6 or V3K, seed 42 best EMA) distilled into an RT-DETR-R18 student (an R50 one in KDG50).
 
 * feature distillation (`feature_weight` > 0): channel-wise distillation (CWD, Shu et al., ICCV 2021)
@@ -111,6 +111,14 @@ trained RT-DETR-R50 (A6 or V3K, seed 42 best EMA) distilled into an RT-DETR-R18 
   mmrazor's PKDLoss.norm) to both maps before CWD or FGD, so FGDN18 is FGD18 on standardised maps.
   `feature_loss: pkd` is PKD itself: the MSE of the standardised maps over 2 (about 1 - Pearson r),
   summed over the levels, with the paper's weight for one-stage teachers (feature_weight 10).
+* CWD without the teacher's outlier cells (`feature_outlier_share`; OCW18, OCW18W; our addition). Issue 110
+  (results/rtdetr_vs_yolo26_feature_focus_2026-11-08/) found that the largest cell of A6's encoder maps by
+  mean_c |f| is the top-left corner in 327 of 349 validation images, never inside a box, and that the R18
+  students have their largest cell at the same place 91-96% of the time, R18A without distillation included;
+  48% of KDGF18's CWD gradient at stride 8 falls on the teacher's top 1% of cells, and porosity boxes get
+  0.8% of it on 0.6% of the cells. With feature_outlier_share the teacher's largest cells by mean_c |f| (that
+  share of each image's cells at each level, at least one, as in feature_focus.py) are left out of both
+  spatial softmaxes, so CWD matches the distribution over the other cells; CWD only.
 
 Vision foundation model (`vfm`; VD18, VDA6): the Deep Semantic Injector of RT-DETRv4 (Liao et al.,
 2025). A training-only linear projector (`encoder.dsi_projector`, 256 -> 768, attached to the model when
@@ -140,7 +148,8 @@ import common
 DETECTOR_KEYS = {'teacher', 'teacher_native_config', 'teacher_weights', 'teacher_weights_sha256',
                  'feature_weight', 'feature_tau', 'logit_weight'}
 OPTIONAL_DETECTOR_KEYS = {'general_points', 'small_boost', 'gt_points', 'matched_iou_weight', 'matched_iou_target',
-                          'score_floor', 'point_weight', 'feature_loss', 'feature_levels', 'feature_norm'}
+                          'score_floor', 'point_weight', 'feature_loss', 'feature_levels', 'feature_norm',
+                          'feature_outlier_share'}
 SCORE_FLOORS = ('teacher_iou', 'teacher_score')
 POINT_WEIGHTS = ('teacher_score', 'difference', 'difference_cls')  # the first is KD-DETR's, the default
 FEATURE_LOSSES = ('cwd', 'fgd', 'pkd')  # the first is the default
@@ -241,6 +250,13 @@ def check_spec(spec):
                 raise ValueError('feature_norm normalises the maps of the feature distillation (feature_weight > 0)')
             if spec.get('feature_loss', FEATURE_LOSSES[0]) == 'pkd':
                 raise ValueError('feature_loss pkd standardises the maps itself')
+        if 'feature_outlier_share' in spec:
+            share = spec['feature_outlier_share']
+            if isinstance(share, bool) or not isinstance(share, (int, float)) or not 0 < share < 0.5:
+                raise ValueError('feature_outlier_share must be a number in (0, 0.5)')
+            if not fw or spec.get('feature_loss', FEATURE_LOSSES[0]) != 'cwd':
+                raise ValueError('feature_outlier_share leaves cells out of the CWD feature distillation '
+                                 '(feature_weight > 0, feature_loss cwd)')
     if 'vfm' in spec:
         check_vfm(spec['vfm'])
     return spec
@@ -406,11 +422,21 @@ def gam_update(weight, percent, rho, delta):
     return new, f'towards_{target:g}%'
 
 
-def cwd_loss(student, teacher, tau):
-    """Channel-wise distillation for one level: [B, C, H, W] maps, mean over images and channels."""
+def cwd_loss(student, teacher, tau, outlier_share=0.0):
+    """Channel-wise distillation for one level: [B, C, H, W] maps, mean over images and channels. With
+    outlier_share > 0 the teacher's largest cells by mean_c |f| (that share of each image's cells, at least one)
+    are left out of both spatial softmaxes."""
     b, c, h, w = student.shape
-    s = student.float().reshape(b * c, h * w) / tau
-    t = teacher.float().reshape(b * c, h * w) / tau
+    s = student.float().reshape(b, c, h * w) / tau
+    t = teacher.float().reshape(b, c, h * w) / tau
+    if outlier_share:
+        n = h * w
+        k = min(max(1, int(round(n * outlier_share))), n - 1)
+        act = teacher.detach().float().abs().mean(1).reshape(b, n)
+        keep = act.topk(n - k, dim=1, largest=False).indices  # every cell but the k largest
+        keep = keep[:, None, :].expand(b, c, n - k)
+        s, t = s.gather(2, keep), t.gather(2, keep)
+    s, t = s.reshape(b * c, -1), t.reshape(b * c, -1)
     p = F.softmax(t, dim=1)
     return (p * (F.log_softmax(t, dim=1) - F.log_softmax(s, dim=1))).sum(1).mean() * tau ** 2
 
@@ -679,6 +705,7 @@ class Distiller:
         self.feature_loss = spec.get('feature_loss', FEATURE_LOSSES[0])
         self.feature_levels = spec.get('feature_levels')  # None: every encoder level
         self.feature_norm = spec.get('feature_norm')  # None: the maps as the encoders emit them
+        self.feature_outlier_share = float(spec.get('feature_outlier_share', 0))  # 0: CWD over every cell
         self.matcher, self.match_stats, self.floor_stats, self.fgd_stats = None, None, None, None
         self.vfm_spec = spec.get('vfm')
         self.vfm_weight = float(self.vfm_spec['weight']) if self.vfm_spec else 0.0
@@ -736,7 +763,8 @@ class Distiller:
                                ('matched_iou_target', self.iou_target), ('score_floor', self.score_floor),
                                ('point_weight', self.point_weight != POINT_WEIGHTS[0] and self.point_weight),
                                ('feature_loss', self.feature_loss != FEATURE_LOSSES[0] and self.feature_loss),
-                               ('feature_levels', self.feature_levels), ('feature_norm', self.feature_norm)):
+                               ('feature_levels', self.feature_levels), ('feature_norm', self.feature_norm),
+                               ('feature_outlier_share', self.feature_outlier_share)):
                 if value:  # likewise only when set
                     line[key] = value
             if self.feature_levels and self.feature_levels[-1] >= len(sd.feat_strides):
@@ -978,7 +1006,9 @@ class Distiller:
                 if self.feature_norm == 'standardize':
                     pairs = [(pkd_norm(s), pkd_norm(t)) for s, t in pairs]
                 if self.feature_loss == 'cwd':
-                    out['loss_kd_feat'] = self.feature_weight * sum(cwd_loss(s, t, self.feature_tau) for s, t in pairs)
+                    out['loss_kd_feat'] = self.feature_weight * sum(cwd_loss(s, t, self.feature_tau,
+                                                                             self.feature_outlier_share)
+                                                                    for s, t in pairs)
                 elif self.feature_loss == 'pkd':
                     out['loss_kd_feat'] = self.feature_weight * sum(pkd_loss(s, t) for s, t in pairs)
                 else:
