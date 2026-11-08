@@ -32,13 +32,14 @@ _base_build = weld_train.build
 
 
 def build_with_extra_losses(name):
-    """train.build, after registering criteria that live in this folder (C1's MALSetCriterion, N1/N2's
-    NWDSetCriterion and NWDHungarianMatcher) with the rtdetr_pytorch config system; native configs that
-    keep SetCriterion are unaffected."""
+    """train.build, after registering criteria and decoders that live in this folder (C1's MALSetCriterion,
+    N1/N2's NWDSetCriterion and NWDHungarianMatcher, SQ1-SQ5's StaticQueryTransformer) with the rtdetr_pytorch
+    config system; native configs that keep SetCriterion and RTDETRTransformer are unaffected."""
     if name == 'rtdetr':
         sys.path.insert(0, str(weld_train.ROOT / 'rtdetr_pytorch'))
         import mal_criterion  # noqa: F401  (registers MALSetCriterion once)
         import nwd_criterion  # noqa: F401  (registers NWDSetCriterion, NWDHungarianMatcher once)
+        import static_query  # noqa: F401  (registers StaticQueryTransformer once)
     return _base_build(name)
 
 
@@ -233,8 +234,8 @@ def load_coco_weights_from(path, init_remap=None, fresh_prefixes=()):
     (score heads, denoising class embedding) may be left unloaded (doc table 3 note on A2).
     init_remap 'stride4' (F4) first maps the three-level checkpoint onto the four-level model
     (stride4_init.py); the new stride-4 modules are then the only other tensors left unloaded.
-    fresh_prefixes names further training-only modules that start from their own initialisation
-    (the DSI projector of the vfm distillation entries)."""
+    fresh_prefixes names further modules that start from their own initialisation (the training-only DSI
+    projector of the vfm distillation entries, the static queries and fusion layers of SQ1-SQ5)."""
     path = Path(path)
     fresh = lambda key: False
     if init_remap == 'stride4':
@@ -299,7 +300,7 @@ def make_config(exp, seed, epochs=None, lr_drop=None, batch_size=None):
         raise ValueError('lr-drop must be strictly between 0 and epochs')
     # The model caches position embeddings/anchors for eval_spatial_size; it must match the input
     native = yaml.safe_load(common.repo_path(exp['native_config']).read_text())
-    for block in ('HybridEncoder', 'RTDETRTransformer'):
+    for block in ('HybridEncoder', 'RTDETRTransformer', 'StaticQueryTransformer'):
         got = (native.get(block) or {}).get('eval_spatial_size')
         if got is not None and list(got) != [cfg['size'], cfg['size']]:
             raise ValueError(f"{exp['native_config']}: {block}.eval_spatial_size {got} != input size {cfg['size']}")
@@ -316,6 +317,15 @@ def prepare_config_dir(exp, seed, out, epochs=None, lr_drop=None, batch_size=Non
     return cfg_dir, cfg
 
 
+def native_fresh_prefixes(exp):
+    """Model modules the experiment's native config adds to the COCO detector, which start from their own
+    initialisation: the static queries and fusion layers of SQ1-SQ5 (static_query.py)."""
+    native = yaml.safe_load(common.repo_path(exp['native_config']).read_text())
+    if (native.get('RTDETR') or {}).get('decoder') == 'StaticQueryTransformer':
+        return ('decoder.static_query.',)
+    return ()
+
+
 def configure(exp, cfg_dir, resume_config=None):
     """Point train.py at the run's config, dataset variant, weights and evaluator."""
     ComparisonDataset.resize_mode = exp['resize']
@@ -329,6 +339,7 @@ def configure(exp, cfg_dir, resume_config=None):
     if vfm:
         import distill
         fresh = (f'encoder.{distill.PROJECTOR}.',)
+    fresh += native_fresh_prefixes(exp)
     weld_train.load_coco_weights = load_coco_weights_from(common.resolve(exp['weights']), exp.get('init_remap'),
                                                           fresh_prefixes=fresh)
     # Distillation entries (DF18, DQ18, KDG18, VD18, ...) add teacher losses to the training step; evaluation

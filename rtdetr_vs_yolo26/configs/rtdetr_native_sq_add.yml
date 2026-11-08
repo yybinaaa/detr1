@@ -1,0 +1,184 @@
+# SQ2 (E2, Add): A6 (benchmarks/weld_only/configs/rtdetr_native.yml) with static_query.py's
+# StaticQueryTransformer, static_fusion add: c = d + S_i.
+# Selection, reference boxes, losses and post-processing are A6's; the COCO checkpoint loads unchanged and
+# only decoder.static_query.* starts fresh.
+task: detection
+num_classes: 6
+remap_mscoco_category: false
+train_dataloader:
+  type: DataLoader
+  dataset:
+    type: CocoDetection
+    img_folder: /home/seu/Desktop/detr/data/weld_only/images/train
+    ann_file: /home/seu/Desktop/detr/data/weld_only/annotations/instances_train.json
+    transforms:
+      type: Compose
+      ops:
+      - type: Resize
+        size:
+        - 1280
+        - 1280
+      - type: RandomPhotometricDistort
+        p: 0.5
+      - type: RandomHorizontalFlip
+        p: 0.5
+      - type: ToImageTensor
+      - type: ConvertDtype
+      - type: ConvertBox
+        out_fmt: cxcywh
+        normalize: true
+    return_masks: false
+  shuffle: true
+  batch_size: 6
+  num_workers: 8
+  drop_last: true
+  collate_fn: default_collate_fn
+  pin_memory: true
+  persistent_workers: true
+  prefetch_factor: 2
+val_dataloader:
+  type: DataLoader
+  dataset:
+    type: CocoDetection
+    img_folder: /home/seu/Desktop/detr/data/weld_only/images/val
+    ann_file: /home/seu/Desktop/detr/data/weld_only/annotations/instances_val.json
+    transforms:
+      type: Compose
+      ops:
+      - type: Resize
+        size:
+        - 1280
+        - 1280
+      - type: ToImageTensor
+      - type: ConvertDtype
+  shuffle: false
+  batch_size: 4
+  num_workers: 4
+  drop_last: false
+  collate_fn: default_collate_fn
+  pin_memory: true
+  persistent_workers: true
+  prefetch_factor: 2
+sync_bn: false
+find_unused_parameters: true
+use_amp: true
+scaler:
+  type: GradScaler
+  enabled: true
+use_ema: true
+ema:
+  type: ModelEMA
+  decay: 0.9999
+  warmups: 2000
+epoches: 120
+clip_max_norm: 0.1
+optimizer:
+  type: AdamW
+  params:
+  - params: backbone
+    lr: 1.0e-05
+  - params: ^(?=.*encoder(?=.*bias|.*norm.*weight)).*$
+    weight_decay: 0.0
+  - params: ^(?=.*decoder(?=.*bias|.*norm.*weight)).*$
+    weight_decay: 0.0
+  lr: 0.0001
+  betas:
+  - 0.9
+  - 0.999
+  weight_decay: 0.0001
+lr_scheduler:
+  type: MultiStepLR
+  milestones:
+  - 100
+  gamma: 0.1
+model: RTDETR
+criterion: SetCriterion
+postprocessor: RTDETRPostProcessor
+RTDETR:
+  backbone: PResNet
+  encoder: HybridEncoder
+  decoder: StaticQueryTransformer
+  multi_scale: null
+PResNet:
+  depth: 50
+  variant: d
+  freeze_at: 0
+  return_idx:
+  - 1
+  - 2
+  - 3
+  num_stages: 4
+  freeze_norm: true
+  pretrained: false
+HybridEncoder:
+  in_channels:
+  - 512
+  - 1024
+  - 2048
+  feat_strides:
+  - 8
+  - 16
+  - 32
+  hidden_dim: 256
+  use_encoder_idx:
+  - 2
+  num_encoder_layers: 1
+  nhead: 8
+  dim_feedforward: 1024
+  dropout: 0.0
+  enc_act: gelu
+  pe_temperature: 10000
+  expansion: 1.0
+  depth_mult: 1
+  act: silu
+  eval_spatial_size:
+  - 1280
+  - 1280
+StaticQueryTransformer:
+  feat_channels:
+  - 256
+  - 256
+  - 256
+  feat_strides:
+  - 8
+  - 16
+  - 32
+  hidden_dim: 256
+  num_levels: 3
+  num_queries: 300
+  num_decoder_layers: 6
+  num_denoising: 100
+  eval_idx: -1
+  static_fusion: add
+  num_static_queries: 300
+  static_attn_heads: 8
+  eval_spatial_size:
+  - 1280
+  - 1280
+use_focal_loss: true
+RTDETRPostProcessor:
+  num_top_queries: 300
+SetCriterion:
+  weight_dict:
+    loss_vfl: 1
+    loss_bbox: 5
+    loss_giou: 2
+  losses:
+  - vfl
+  - boxes
+  alpha: 0.75
+  gamma: 2.0
+  matcher:
+    type: HungarianMatcher
+    weight_dict:
+      cost_class: 2
+      cost_bbox: 5
+      cost_giou: 2
+    alpha: 0.25
+    gamma: 2.0
+output_dir: /home/seu/Desktop/detr/outputs/weld_only/rtdetr_r50_1280_120ep
+log_step: 10
+checkpoint_step: 10
+cudnn_benchmark: false
+tuning: /home/seu/Desktop/detr/weights/rtdetr_r50vd_coco.pth
+resume: ''

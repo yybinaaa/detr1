@@ -152,6 +152,19 @@ bash rtdetr_vs_yolo26/run.sh feature-focus --run KDGF18_s42 --output outputs/rtd
 bash rtdetr_vs_yolo26/run.sh feature-focus --summarize outputs/rtdetr_vs_yolo26/feature_focus
 ```
 
+**静态查询与选点查询融合**（SQ1–SQ5，`static_query.py`）：DETR 的内容查询是对整个数据集学出来的固定向量，RT-DETR 的内容取自编码器在选中的 300 个位置上的特征（`d`，不回传梯度）。这一组保留 RT-DETR 的选点和参考框，只改这 300 个查询的内容，引入 300 个可学习的静态向量 `S`（xavier 初始化，同上游 `tgt_embed`），比较五种融合方式。E0 即 A6。解码器换成注册类 `StaticQueryTransformer`（`static_fusion` 选方式），COCO 权重照常加载，只有 `decoder.static_query.*` 从头初始化；去噪查询、损失和后处理不变。
+
+| 编号 | 方案 | 内容 c | 看什么 |
+|---|---|---|---|
+| SQ1 | E1 仅静态内容 + 动态参考框 | `S_i`（即上游 `learnt_init_query`、DINO 的混合查询选择） | 静态内容本身 |
+| SQ2 | E2 Add | `d + S_i` | 最简单的融合 |
+| SQ3 | E3 Concat + Linear | `W[S_i ; d] + b`，W 初始为 `[0 \| I]`，开始时等于 A6 | 可学习的特征投影 |
+| SQ4 | E4 Concat + Gate + Residual | `d + g ⊙ S_i`，`g = sigmoid(W_g[S_i ; d] + b_g)` | 自适应加权 |
+| SQ5 | E5 Cross-Attention + Gate + Residual | `d + g ⊙ r`，`r = MHA(d, S, S)`（8 头），`g = sigmoid(W_g[d ; r] + b_g)` | 软匹配和静态先验检索 |
+
+- 选点按分数排序，SQ1–SQ4 的 `S_i` 对应的是第 i 名的选点，静态向量学到的是"名次先验"，上游和 DINO 也是这样；SQ5 让每个选点对整个静态库做注意力，不绑定名次。
+- 融合只改变每个选点带什么内容，不改变选哪些位置，所以对"选点阶段就漏掉"的目标（A6 气孔里完全没框的 11.6%）帮助有限；它针对的是位置找对但分数偏低的那部分（A6 气孔 26.3%）。
+
 - RT-DETRv4 官方用 DINOv3 ViT-B/16，DINOv3 权重需要向 Meta 申请许可；这里用权重公开的 DINOv2 ViT-B/14（官方代码同样支持），输入缩放到 patch 网格与 F5 相同（1280 输入时 560×560、40×40 个 patch）。GAM 的目标按参数量取官方最接近的档：R18（20 M）对应 RT-DETRv4-M，R50（43 M）对应 RT-DETRv4-L。
 - 投影层是训练用模块，挂在 `encoder.dsi_projector`，随模型进优化器、EMA 和检查点（约 20 万参数），前向不调用；GAM 的权重历史写在输出目录的 `distill_gam.json`，续训时接着用。
 - DINOv2 源码放在服务器的 `weights/dinov2_src_7764ea0/`（官方仓库 commit 7764ea0 的源码包解压），训练前校验构建 ViT 用到的源文件的 SHA256；权重放在 `weights/dinov2_vitb14_pretrain.pth`，SHA256 已钉进 `experiments.yaml`（#92 从官方地址首次下载得到 `0b8b82f8…`，346378731 字节），训练前校验。

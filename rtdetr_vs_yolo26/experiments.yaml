@@ -1210,6 +1210,89 @@ improvements:
       feature_loss: pkd
     role: 与 KDGF18 比，看对量级不敏感的整图特征蒸馏是否比 CWD 好；也是 FGDN18 去掉前景加权的对照
 
+  # Static (DETR-style) content queries fused with RT-DETR's selected content (2026-11-08, the user's E1-E5 plan;
+  # E0 is A6). static_query.py has the formulas; selection, reference boxes, losses and post-processing are A6's.
+  SQ1:
+    title: RT-DETR-R50 + 官方增强 + 静态内容查询（只用静态内容，参考框仍由编码器选点给出）
+    change: 同 A6，300 个选点查询的内容从编码器特征换成 300 个可学习的静态向量（按分数名次一一对应），参考框、选点、损失和后处理不变；即上游的 learnt_init_query、DINO 的混合查询选择；20 轮早停
+    family: rtdetr
+    scale: r50
+    base: A6
+    train_config: rtdetr_vs_yolo26/configs/rtdetr_r50.json
+    weights: weights/rtdetr_r50vd_coco.pth
+    weights_sha256: dfaafa5a3d29958a360c35f1fad553a6f287bfae9967e8ee007e65cff21ddf45
+    resize: stretch
+    augment: official
+    epochs: 120
+    lr_drop: 100
+    early_stop_patience: 20
+    native_config: rtdetr_vs_yolo26/configs/rtdetr_native_sq_replace.yml
+    role: 用户方案 E1：看静态内容本身能否替代编码器内容；与 A6 比
+  SQ2:
+    title: RT-DETR-R50 + 官方增强 + 静态与选点内容相加
+    change: 同 SQ1，内容改为编码器内容加对应名次的静态向量（c = d + S_i）；20 轮早停
+    family: rtdetr
+    scale: r50
+    base: A6
+    train_config: rtdetr_vs_yolo26/configs/rtdetr_r50.json
+    weights: weights/rtdetr_r50vd_coco.pth
+    weights_sha256: dfaafa5a3d29958a360c35f1fad553a6f287bfae9967e8ee007e65cff21ddf45
+    resize: stretch
+    augment: official
+    epochs: 120
+    lr_drop: 100
+    early_stop_patience: 20
+    native_config: rtdetr_vs_yolo26/configs/rtdetr_native_sq_add.yml
+    role: 用户方案 E2：最简单的融合；与 A6、SQ1 比
+  SQ3:
+    title: RT-DETR-R50 + 官方增强 + 静态与选点内容拼接后线性投影
+    change: 同 SQ1，内容改为 [S_i ; d] 拼接后经 512→256 线性层（c = W[S_i ; d] + b），W 初始为 [0 | I]、b 为 0，训练开始时等于 A6 的内容；20 轮早停
+    family: rtdetr
+    scale: r50
+    base: A6
+    train_config: rtdetr_vs_yolo26/configs/rtdetr_r50.json
+    weights: weights/rtdetr_r50vd_coco.pth
+    weights_sha256: dfaafa5a3d29958a360c35f1fad553a6f287bfae9967e8ee007e65cff21ddf45
+    resize: stretch
+    augment: official
+    epochs: 120
+    lr_drop: 100
+    early_stop_patience: 20
+    native_config: rtdetr_vs_yolo26/configs/rtdetr_native_sq_concat_linear.yml
+    role: 用户方案 E3：看可学习的特征投影；与 SQ2 比
+  SQ4:
+    title: RT-DETR-R50 + 官方增强 + 静态与选点内容拼接门控加残差
+    change: 同 SQ1，内容改为 c = d + g ⊙ S_i，逐通道门控 g = sigmoid(W_g[S_i ; d] + b_g)，b_g 初始为 0；20 轮早停
+    family: rtdetr
+    scale: r50
+    base: A6
+    train_config: rtdetr_vs_yolo26/configs/rtdetr_r50.json
+    weights: weights/rtdetr_r50vd_coco.pth
+    weights_sha256: dfaafa5a3d29958a360c35f1fad553a6f287bfae9967e8ee007e65cff21ddf45
+    resize: stretch
+    augment: official
+    epochs: 120
+    lr_drop: 100
+    early_stop_patience: 20
+    native_config: rtdetr_vs_yolo26/configs/rtdetr_native_sq_concat_gate.yml
+    role: 用户方案 E4：看自适应加权；与 SQ2、SQ3 比
+  SQ5:
+    title: RT-DETR-R50 + 官方增强 + 选点内容对静态库做交叉注意力、门控加残差
+    change: 同 SQ1，每个选点查询以编码器内容 d 为 query，对 300 个静态向量做 8 头交叉注意力得到 r，内容改为 c = d + g ⊙ r，g = sigmoid(W_g[d ; r] + b_g)；静态向量不再按名次一一对应；20 轮早停
+    family: rtdetr
+    scale: r50
+    base: A6
+    train_config: rtdetr_vs_yolo26/configs/rtdetr_r50.json
+    weights: weights/rtdetr_r50vd_coco.pth
+    weights_sha256: dfaafa5a3d29958a360c35f1fad553a6f287bfae9967e8ee007e65cff21ddf45
+    resize: stretch
+    augment: official
+    epochs: 120
+    lr_drop: 100
+    early_stop_patience: 20
+    native_config: rtdetr_vs_yolo26/configs/rtdetr_native_sq_cross_attn_gate.yml
+    role: 用户方案 E5：看软匹配和静态先验检索；与 SQ4 比
+
 # Section 4.1: each scale enters the main table with its better recipe (mean AP50:95 over seeds).
 main_table:
   RT-DETR-R18: [A2]
