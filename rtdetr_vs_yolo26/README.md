@@ -132,7 +132,17 @@ bash rtdetr_vs_yolo26/run.sh checks
 - BCKD（Yang 等，ICCV 2023）的权重 |p_t − p_s| 不回传梯度；Cao 等（Sci. Rep. 2026）的 DW-BCDL 是同一个权重带指数（实验取 1）。分母仍是老师最高分之和（我们的做法；BCKD 除以计数），所以只改哪些点、哪些类算得多。
 - FGD（Yang 等，CVPR 2022）的掩码、求和与按图平均照官方代码 `mmdet/distillation/losses/fgd.py` 的 `FeatureLoss`，测试里逐行移植了官方代码对照；权重用官方无锚单阶段配置（RepPoints：alpha 0.0016、beta 0.0008、gamma 0.0008、温度 0.5，论文正文把 gamma 印成 8e-3），`feature_weight: 1` 即原样使用。全局关系项（GcBlock）没做：它要训练额外模块，论文表 4 里加在前景项之上只多 0.2 mAP（RetinaNet，40.2→40.4）。
 - 只蒸馏 stride 8 参考了《Model Scaling Degrades Small-Object Detection in PCB Inspection》（FAIA 2026，只读到摘要）加大 P3 层蒸馏权重的做法。
-- 开 FGD 时 `DISTILL` 行多出本批未加权的前景项 `fgd_fg`、背景项 `fgd_bg`、注意力项 `fgd_att`（各层相加），可以核对三项量级。FGD 用训练批增强后的真值框，只在训练蒸馏里用。
+- 开 FGD 时 `DISTILL` 行多出本批未加权的前景项 `fgd_fg`、背景项 `fgd_bg`、注意力项 `fgd_att`（各层相加），以及老师第一张特征图上空间注意力最大一格占的比例 `fgd_top_cell`（越接近 1 越集中在少数格子），可以核对三项量级。FGD 用训练批增强后的真值框，只在训练蒸馏里用。
+
+**特征先标准化**：#106 的冒烟里 FGD18、FGDS18 第一步 `loss_kd_feat` 为 4385、2218，是 KDGF18 的 CWD（116）的 38 倍、19 倍，超过门限（230）没有正式训练。FGD 的温度 0.5 是按 FPN 特征的量级调的，RT-DETR 编码器特征的通道均值大得多，注意力几乎全压到少数背景格上（我们的推断，`fgd_top_cell` 用来核对）。PKD（Cao 等，NeurIPS 2022）把师生特征逐通道在批和空间上标准化（均值 0、方差 1）再比较，量级与特征尺度无关：
+
+| 编号 | 改动 | 看什么 |
+|---|---|---|
+| FGDN18 | 同 FGD18，师生特征先按 PKD 逐通道标准化再算 FGD（`feature_norm: standardize`） | 量级问题解决后，FGD 的前景/背景分离能否传过老师对小目标的特征 |
+| PKD18 | 同 KDGF18，CWD 换成 PKD（`feature_loss: pkd`），权重 10 | 只做标准化 MSE 的特征蒸馏与 CWD、FGDN18 比 |
+
+- PKD 的损失是标准化后特征的均方误差除以 2（约等于 1 − 皮尔逊相关系数），各层相加，与官方实现 mmrazor `PKDLoss` 相同，测试里移植了它对照。论文对单阶段老师用权重 10、两阶段老师用 6，这里取 10。
+- 标准化在每个通道上对整批和全部空间位置求均值和标准差，加 1e-6 防止除零。
 
 - RT-DETRv4 官方用 DINOv3 ViT-B/16，DINOv3 权重需要向 Meta 申请许可；这里用权重公开的 DINOv2 ViT-B/14（官方代码同样支持），输入缩放到 patch 网格与 F5 相同（1280 输入时 560×560、40×40 个 patch）。GAM 的目标按参数量取官方最接近的档：R18（20 M）对应 RT-DETRv4-M，R50（43 M）对应 RT-DETRv4-L。
 - 投影层是训练用模块，挂在 `encoder.dsi_projector`，随模型进优化器、EMA 和检查点（约 20 万参数），前向不调用；GAM 的权重历史写在输出目录的 `distill_gam.json`，续训时接着用。
