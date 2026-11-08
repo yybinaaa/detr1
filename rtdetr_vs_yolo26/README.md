@@ -152,6 +152,13 @@ bash rtdetr_vs_yolo26/run.sh feature-focus --run KDGF18_s42 --output outputs/rtd
 bash rtdetr_vs_yolo26/run.sh feature-focus --summarize outputs/rtdetr_vs_yolo26/feature_focus
 ```
 
+**查询有没有选到小缺陷**（`query_trace.py`，不训练）：RT-DETR 按编码器每格的最高类别分数取前 300 格当查询。脚本在验证图上把每个查询从选中的格子追到最终输出，对每个 GT 框统计：选中的格子有没有与框重叠（覆盖）、框内格子的最好名次和编码器分数，以及最终 IoU ≥ 0.5 的查询里 GT 类分数最高的那个（检出查询）来自哪一层、起点是否在框内、起点框的 IoU。按阈值 0.5 把框分成检出、低分、没框，再按是否覆盖拆开；同时统计每张图 300 个查询在各层、各类框和背景上的占比。`--summarize` 以 A6 为参照逐框对比：A6 检出、其他运行没检出的框，是没被选中，还是被选中了却分数低。
+
+```bash
+bash rtdetr_vs_yolo26/run.sh query-trace --run A6_s42 --output outputs/rtdetr_vs_yolo26/query_trace
+bash rtdetr_vs_yolo26/run.sh query-trace --summarize outputs/rtdetr_vs_yolo26/query_trace
+```
+
 - RT-DETRv4 官方用 DINOv3 ViT-B/16，DINOv3 权重需要向 Meta 申请许可；这里用权重公开的 DINOv2 ViT-B/14（官方代码同样支持），输入缩放到 patch 网格与 F5 相同（1280 输入时 560×560、40×40 个 patch）。GAM 的目标按参数量取官方最接近的档：R18（20 M）对应 RT-DETRv4-M，R50（43 M）对应 RT-DETRv4-L。
 - 投影层是训练用模块，挂在 `encoder.dsi_projector`，随模型进优化器、EMA 和检查点（约 20 万参数），前向不调用；GAM 的权重历史写在输出目录的 `distill_gam.json`，续训时接着用。
 - DINOv2 源码放在服务器的 `weights/dinov2_src_7764ea0/`（官方仓库 commit 7764ea0 的源码包解压），训练前校验构建 ViT 用到的源文件的 SHA256；权重放在 `weights/dinov2_vitb14_pretrain.pth`，SHA256 已钉进 `experiments.yaml`（#92 从官方地址首次下载得到 `0b8b82f8…`，346378731 字节），训练前校验。
