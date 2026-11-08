@@ -1059,6 +1059,21 @@ entries:
         last: results/runs/rtdetr_vs_yolo26/DWC18_s42/eval/last_metrics.json
         curve: results/runs/rtdetr_vs_yolo26/DWC18_s42/metrics.jsonl
 
+  - id: PKD18
+    title: R18 学生 + A6 老师的查询蒸馏加 PKD 特征蒸馏（KD-DETR + PKD）
+    category: 蒸馏
+    change: 同 KDGF18，只把编码器特征蒸馏从 CWD 换成 PKD（NeurIPS 2022）：师生三层特征逐通道在批和空间上标准化后的均方误差除以 2，各层相加，权重 10（论文对单阶段老师的取值，feature_loss pkd）；推理结构与 R18 相同；20 轮早停
+    retrain: true
+    issue: 108
+    date: 2026-11-08
+    report: results/handoff/issue-108.md
+    note: 第 101 轮最好，跑满 120 轮没有早停，last 50.32；比 A6 seed 42 高 0.86，比对照 KDGF18（51.00）低 0.43，比 KDG18（50.97）低 0.40，在单种子噪声边上，算没有比 CWD 好；按到同一轮的最好值一直低于 KDGF18（第 40 轮 49.30 对 49.67，第 80 轮 50.18 对 50.68，第 100 轮 50.47 对 50.90）；比 KDGF18 气孔 −0.13（13.30，AP50 40.28）、spatter −1.23（15.54）、slag +0.62（29.28）、overlap −1.49、undercut −0.36、weld +0.03，AP75 −1.21，小目标 AP（1280 长边）32.3 对 32.1，大目标 58.0 对 60.8；与 A6 比除 overlap 外气孔 −1.48、weld −0.55，spatter +2.19、slag +0.96、undercut +0.94；特征损失（含权重 10）第 1 步 27.5，最后一轮 6 个采样步平均 3.24，即三层平均 1 − 相关系数约 0.11，学生特征已经很像老师，气孔仍没涨；小目标诊断（results/rtdetr_vs_yolo26_distill_pkd_errors_2026-11-08/）：气孔检对 A6 48.7%、KDGF18 42.6%、PKD18 42.7%，分数低于阈值 26.3%、32.2%、31.5%，<8 px 召回 32%、22%、24%；spatter 检对 38.5%、42.3%、39.2%；slag 检对 64.2%、61.6%、62.7%；同批的 FGDN18（FGD 加标准化）冒烟第 1 步特征损失 847，超过门限没有正式训练，FGD 空间注意力最大一格占比 FGD18 0.9998、FGDN18 0.991，老师 stride 8 图上几乎全在一格；特征蒸馏的权重落在哪里由 issue 110 诊断
+    runs:
+      42:
+        best: results/runs/rtdetr_vs_yolo26/PKD18_s42/eval/best_metrics.json
+        last: results/runs/rtdetr_vs_yolo26/PKD18_s42/eval/last_metrics.json
+        curve: results/runs/rtdetr_vs_yolo26/PKD18_s42/metrics.jsonl
+
 # 还没跑、讨论过的候选方向（跑完后移到 entries）
 planned:
   - title: D-FINE-X（约 62M 参数）
