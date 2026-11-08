@@ -8,6 +8,10 @@
 
 ### 实验结果
 
+- 2026-11-08：#106 DWC18按原配方103轮正常早停、best83，正式best/last及CPU核验通过；机械归档inspect complete，旧catalog保持新增一项。FGD18/FGDS18因事前smoke量级门槛跳过，CPU最终诊断待交付；执行84748b1与发布提交分列。
+
+### 实验结果
+
 - 2026-11-08：#106 DW18按原配方96轮正常早停、best76，正式best/last及CPU核验通过；机械归档inspect complete，旧catalog保持新增一项。FGD18/FGDS18因事前smoke量级门槛跳过，后续DWC及CPU最终诊断待交付；执行84748b1与发布提交分列。
 
 ### 实验结果
