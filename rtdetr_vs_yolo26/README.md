@@ -143,6 +143,14 @@ bash rtdetr_vs_yolo26/run.sh checks
 
 - PKD 的损失是标准化后特征的均方误差除以 2（约等于 1 − 皮尔逊相关系数），各层相加，与官方实现 mmrazor `PKDLoss` 相同，测试里移植了它对照。论文对单阶段老师用权重 10、两阶段老师用 6，这里取 10。
 - 标准化在每个通道上对整批和全部空间位置求均值和标准差，加 1e-6 防止除零。
+- #108 的冒烟里 FGDN18 第一步 `loss_kd_feat` 仍有 847，没有正式训练；`fgd_top_cell` 在 FGD18 是 0.9998、FGDN18 是 0.991，老师 stride 8 图上 FGD 的空间注意力几乎全在一格上，标准化不改变这一点。PKD18 第一步 27.5，正式训练了。
+
+**特征蒸馏的权重落在哪里**（`feature_focus.py`，不训练）：在验证图上逐层统计老师 A6 编码器特征的集中程度（FGD 注意力最大格的占比、最大格的位置、CWD 每通道 softmax 在前 1% 格子里的质量），以及学生对老师的 CWD 梯度和 PKD 损失有多少落在老师的离群格（mean_c |f| 最大的 1% 格子）、多少落在各类框内，并与框所占格子比例对比。用来判断 KDGF18 的 CWD、PKD18 的 PKD 是不是主要在模仿少数离群格，而不是气孔、飞溅、夹渣。
+
+```bash
+bash rtdetr_vs_yolo26/run.sh feature-focus --run KDGF18_s42 --output outputs/rtdetr_vs_yolo26/feature_focus
+bash rtdetr_vs_yolo26/run.sh feature-focus --summarize outputs/rtdetr_vs_yolo26/feature_focus
+```
 
 - RT-DETRv4 官方用 DINOv3 ViT-B/16，DINOv3 权重需要向 Meta 申请许可；这里用权重公开的 DINOv2 ViT-B/14（官方代码同样支持），输入缩放到 patch 网格与 F5 相同（1280 输入时 560×560、40×40 个 patch）。GAM 的目标按参数量取官方最接近的档：R18（20 M）对应 RT-DETRv4-M，R50（43 M）对应 RT-DETRv4-L。
 - 投影层是训练用模块，挂在 `encoder.dsi_projector`，随模型进优化器、EMA 和检查点（约 20 万参数），前向不调用；GAM 的权重历史写在输出目录的 `distill_gam.json`，续训时接着用。
