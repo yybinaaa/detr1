@@ -8,6 +8,10 @@
 
 ### 实验结果
 
+- 2026-11-08：完成#108适用PKD训练与独立best-last评估，归档五模型10行指标、气孔/飞溅/夹渣六种去向和尺寸召回及30张原生拼图。FGDN按事前独立smoke门槛跳过，FGD只观察冒烟；保留全部原行，未重训重评。PKD inspect complete、catalog和历史结果保持，科研台账由Claude登记。
+
+### 实验结果
+
 - 2026-11-08：#108 PKD18按原配方120轮、best101，正式best/last及CPU核验通过；机械归档inspect complete，旧catalog保持新增一项。FGDN18按事前独立smoke门槛跳过，后续五模型十行三类CPU诊断待交付；执行884ff0f与发布提交分列。
 
 ### 实验结果
