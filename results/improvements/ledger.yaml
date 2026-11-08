@@ -1044,6 +1044,21 @@ entries:
         last: results/runs/rtdetr_vs_yolo26/DW18_s42/eval/last_metrics.json
         curve: results/runs/rtdetr_vs_yolo26/DW18_s42/metrics.jsonl
 
+  - id: DWC18
+    title: R18 学生 + A6 老师的查询蒸馏，只把分数项改按师生分数差加权（KD-DETR + BCKD 分数权重）
+    category: 蒸馏
+    change: 同 DW18，只改分数项：分数项逐类按 |老师分数 − 学生分数| 加权，框项仍按老师最高分加权（point_weight difference_cls）；其余同 KDG18，推理结构与 R18 相同；20 轮早停
+    retrain: true
+    issue: 106
+    date: 2026-11-08
+    report: results/handoff/issue-106.md
+    note: 第 83 轮最好，第 103 轮早停，last 50.64；比 A6 seed 42 高 1.07，比对照 DW18（50.77）高 0.01，比 KDG18（50.97）低 0.19，都算持平；按到同一轮的最好值，第 40 轮 49.97（DW18 49.76，KDG18 49.23），之后与 DW18 一样涨得慢，第 100 轮 50.78 对 KDG18 50.86；比 KDG18 气孔 −0.40（12.97，AP50 39.49 对 39.97）、spatter −0.19（15.42）、slag −0.71（28.96）、weld +0.73、undercut −0.33、overlap −0.24，AP50 −0.88，小目标 AP（1280 长边）28.8 对 32.4；比 DW18 气孔 −0.14、spatter −0.61、slag −0.10；与 A6 比除 overlap 外气孔 −1.81、weld −0.34，spatter +2.07、undercut +1.02、slag +0.64；issue 106 的两组合起来看：把 KD-DETR 按老师最高分加权换成 BCKD 的师生分数差加权，不论框项改不改，总分与 KDG18 持平，只是前中期收敛快一些，三类小目标都没有提高，这条路可以停；FGD18、FGDS18 冒烟特征损失超门限没有正式训练，改用标准化特征的 FGDN18、PKD18 在 issue 108；小目标诊断在 issue 106 最终交付
+    runs:
+      42:
+        best: results/runs/rtdetr_vs_yolo26/DWC18_s42/eval/best_metrics.json
+        last: results/runs/rtdetr_vs_yolo26/DWC18_s42/eval/last_metrics.json
+        curve: results/runs/rtdetr_vs_yolo26/DWC18_s42/metrics.jsonl
+
 # 还没跑、讨论过的候选方向（跑完后移到 entries）
 planned:
   - title: D-FINE-X（约 62M 参数）
