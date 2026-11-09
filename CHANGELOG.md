@@ -8,6 +8,10 @@
 
 ### 实验结果
 
+- 2026-11-09：#116 OCW18按原配方运行，116轮触发20轮早停，best96；正式best/last与独立CPU核验通过，归档inspect complete，旧catalog和duplicates保持并新增一项。原因是按既定协议核对去除老师最大1%格子的CWD实验；OCW18W、训练后诊断及最终交付仍待完成。执行commit48bfbd8与发布commit分列，未把阶段归档视为完整交付。
+
+### 实验结果
+
 - 2026-11-08：完成#114只读query-trace诊断，五模型各349图、236checks/1skip及A6五图和独立CPU核验通过；定向归档val的JSON/MD/逐GT CSV与原表/资源/日志首末，无OOM或原生重跑。固定阈值0.5和raw300queries口径，不训练/不重评AP，保留历史catalog与台账边界，科学解释留Claude。
 
 ### 实验结果
