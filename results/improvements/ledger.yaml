@@ -1074,6 +1074,21 @@ entries:
         last: results/runs/rtdetr_vs_yolo26/PKD18_s42/eval/last_metrics.json
         curve: results/runs/rtdetr_vs_yolo26/PKD18_s42/metrics.jsonl
 
+  - id: OCW18
+    title: R18 学生 + A6 老师的查询蒸馏加去掉离群格的 CWD（我们的改法）
+    category: 蒸馏
+    change: 同 KDGF18，只在编码器三层 CWD 里，每张图每层把老师 mean_c |f| 最大的 1% 格子（至少一格，与 feature_focus 的离群格定义相同）从师生两边的空间 softmax 里去掉，只对其余格子做 CWD（feature_outlier_share 0.01），权重仍为 5；推理结构与 R18 相同；20 轮早停
+    retrain: true
+    issue: 116
+    date: 2026-11-09
+    report: results/handoff/issue-116.md
+    note: 第 96 轮最好，第 116 轮早停，last 50.50；比 A6 seed 42 高 1.05，比对照 KDGF18（51.00）低 0.24，比不做特征蒸馏的 KDG18（50.97）低 0.21，都在单种子噪声内，去掉离群格没有带来额外收益；按到同一轮的最好值一直略低于 KDGF18（第 40 轮 48.92 对 49.67，第 80 轮 50.50 对 50.68，第 100 轮 50.76 对 50.90）；比 KDGF18 气孔 −0.44（12.98，AP50 39.66）、spatter −1.68（15.09）、slag +0.94（29.60）、overlap +0.54、undercut −0.65、weld −0.16，AP75 −1.06，小目标 AP（1280 长边）35.4 对 32.1，大目标 58.5 对 60.8；与 KDG18 各类差都在 ±0.7 以内（气孔 −0.38、spatter −0.53、slag −0.07），去掉离群格后 CWD 几乎不起作用，等于只剩 KD-DETR 查询蒸馏；与 A6 比除 overlap 外气孔 −1.79、weld −0.75，spatter +1.74、slag +1.28、undercut +0.66；特征损失（含权重 5）第 1 步 62.8，KDGF18 为 115.7，去掉 1% 格子去掉了约 46% 的初始 CWD 损失，最后一轮 7 个采样步平均 8.27；同批 OCW18W（权重 10）和小目标诊断还在 issue 116 里跑
+    runs:
+      42:
+        best: results/runs/rtdetr_vs_yolo26/OCW18_s42/eval/best_metrics.json
+        last: results/runs/rtdetr_vs_yolo26/OCW18_s42/eval/last_metrics.json
+        curve: results/runs/rtdetr_vs_yolo26/OCW18_s42/metrics.jsonl
+
 # 还没跑、讨论过的候选方向（跑完后移到 entries）
 planned:
   - title: D-FINE-X（约 62M 参数）
