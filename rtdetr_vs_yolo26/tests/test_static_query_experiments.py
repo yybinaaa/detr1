@@ -1,4 +1,4 @@
-"""SQ1-SQ5 differ from A6 only in the decoder's query content (static_query.py), and stop early after 20 epochs."""
+"""SQ1-SQ7 differ from A6 only in the decoder's static queries (static_query.py), and stop early after 20 epochs."""
 import copy
 import importlib.util
 import sys
@@ -16,6 +16,23 @@ A6_NATIVE = common.REPO / 'benchmarks/weld_only/configs/rtdetr_native.yml'
 DESCRIPTIVE = {'id', 'title', 'role', 'base', 'change', 'native_config'}
 MODES = {'SQ1': 'replace', 'SQ2': 'add', 'SQ3': 'concat_linear', 'SQ4': 'concat_gate', 'SQ5': 'cross_attn_gate'}
 STATIC_KEYS = {'num_static_queries': 300, 'static_attn_heads': 8}
+# Follow-ups: (base entry, options added to the base's StaticQueryTransformer block, or to A6 for SQ6)
+FOLLOWUPS = {'SQ4Z': ('SQ4', {'static_layer_scale': 0.0}),
+             'SQ5Z': ('SQ5', {'static_layer_scale': 0.0}),
+             'SQ6': ('A6', {'static_fusion': 'none', **STATIC_KEYS, 'num_global_tokens': 16}),
+             'SQ7': ('SQ6', {'global_image_token': True})}
+ALL = [*MODES, *FOLLOWUPS]
+OPTION_DEFAULTS = {'static_layer_scale': None, 'num_global_tokens': 0, 'global_image_token': False}
+# decoder.static_query.* tensors per entry; SQ1-SQ5 must keep exactly the modules they were trained with in #112
+STATIC_TENSORS = {
+    'SQ1': {'embed.weight'}, 'SQ2': {'embed.weight'},
+    'SQ3': {'embed.weight', 'proj.weight', 'proj.bias'},
+    'SQ4': {'embed.weight', 'gate.weight', 'gate.bias'},
+    'SQ5': {'embed.weight', 'gate.weight', 'gate.bias', 'attn.in_proj_weight', 'attn.in_proj_bias',
+            'attn.out_proj.weight', 'attn.out_proj.bias'},
+}
+STATIC_TENSORS.update(SQ4Z=STATIC_TENSORS['SQ4'] | {'gamma'}, SQ5Z=STATIC_TENSORS['SQ5'] | {'gamma'},
+                      SQ6={'tokens'}, SQ7={'tokens', 'image_proj.weight', 'image_proj.bias'})
 
 
 def native(path):
@@ -60,6 +77,28 @@ class DefinitionTests(unittest.TestCase):
                 self.assertEqual({**{k: v for k, v in a6.items() if k not in DESCRIPTIVE}, 'early_stop_patience': 20},
                                  {k: v for k, v in e.items() if k not in DESCRIPTIVE})
 
+    def test_followups_add_one_option_to_their_base(self):
+        for exp_id, (base, added) in FOLLOWUPS.items():
+            with self.subTest(exp_id):
+                e = common.experiment(exp_id)
+                self.assertEqual(e['base'], base)
+                cfg, ref = native(e['native_config']), native(common.experiment(base)['native_config'])
+                if base == 'A6':
+                    ref['RTDETR']['decoder'] = 'StaticQueryTransformer'
+                    ref['StaticQueryTransformer'] = ref.pop('RTDETRTransformer')
+                block = cfg['StaticQueryTransformer']
+                self.assertEqual({k: block.pop(k) for k in added}, added)
+                self.assertEqual(cfg, ref)
+
+    def test_followup_entries_differ_from_a6_only_where_stated(self):
+        a6 = common.experiment('A6')
+        for exp_id in FOLLOWUPS:
+            with self.subTest(exp_id):
+                e = common.experiment(exp_id)
+                self.assertNotIn(exp_id, common.matrix()['experiments'])
+                self.assertEqual({**{k: v for k, v in a6.items() if k not in DESCRIPTIVE}, 'early_stop_patience': 20},
+                                 {k: v for k, v in e.items() if k not in DESCRIPTIVE})
+
 
 @unittest.skipUnless(rtdetr_available(), 'needs torch and rtdetr_pytorch')
 class SmallModelTests(unittest.TestCase):
@@ -80,7 +119,7 @@ class SmallModelTests(unittest.TestCase):
         for head in [*cls.a6.decoder.dec_bbox_head, cls.a6.decoder.enc_bbox_head]:
             torch.nn.init.normal_(head.layers[-1].weight, std=0.05)
         cls.models = {}
-        for exp_id in MODES:
+        for exp_id in ALL:
             torch.manual_seed(1)
             model = YAMLConfig(str(cls.small_config(common.experiment(exp_id)['native_config'], exp_id))).model
             missing, unexpected = model.load_state_dict(cls.a6.state_dict(), strict=False)
@@ -101,6 +140,11 @@ class SmallModelTests(unittest.TestCase):
         for block in ('HybridEncoder', 'RTDETRTransformer', 'StaticQueryTransformer'):
             if block in cfg:
                 cfg[block]['eval_spatial_size'] = [cls.SIZE, cls.SIZE]
+        if 'StaticQueryTransformer' in cfg:
+            # rtdetr_pytorch merges every config into one shared registry, so an option left out here would keep
+            # the value of the config built before it in this process; training builds one config per process.
+            for key, value in OPTION_DEFAULTS.items():
+                cfg['StaticQueryTransformer'].setdefault(key, value)
         path = Path(cls.tmp.name) / f'{name}.yml'
         path.write_text(yaml.safe_dump(cfg))
         return path
@@ -176,13 +220,89 @@ class SmallModelTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.static_query.StaticQueryTransformer(num_classes=6, learnt_init_query=True)
 
+    def test_static_query_tensors_per_entry(self):
+        for exp_id in ALL:
+            with self.subTest(exp_id):
+                keys = {k for k, _ in self.models[exp_id].decoder.static_query.named_parameters()}
+                self.assertEqual(keys, STATIC_TENSORS[exp_id])
+
+    def test_layer_scale_entries_start_as_a6(self):
+        want = self.outputs(self.a6)
+        for exp_id in ('SQ4Z', 'SQ5Z'):
+            with self.subTest(exp_id):
+                got = self.outputs(self.models[exp_id])
+                for key in ('pred_logits', 'pred_boxes'):
+                    self.assertTrue(self.torch.allclose(got[key], want[key], atol=1e-5), key)
+
+    def test_global_tokens_join_every_self_attention(self):
+        torch = self.torch
+        GlobalLayer = self.static_query.GlobalTokenDecoderLayer
+        for exp_id in ('SQ6', 'SQ7'):
+            with self.subTest(exp_id):
+                model = self.models[exp_id]
+                self.assertTrue(all(type(layer) is GlobalLayer for layer in model.decoder.decoder.layers))
+                self.assertEqual(model.decoder.static_query.tokens.shape, (16, 256))
+                out = self.outputs(model)
+                self.assertEqual(out['pred_logits'].shape, (2, 300, 6))  # tokens output no boxes
+                self.assertFalse(torch.allclose(out['pred_logits'], self.outputs(self.a6)['pred_logits'], atol=1e-4))
+                self.assertTrue(all(layer.global_kv is None for layer in model.decoder.decoder.layers))
+                seen = []
+                hooks = [layer.self_attn.register_forward_hook(lambda m, i, o: seen.append(i[1].shape[1]))
+                         for layer in model.decoder.decoder.layers]
+                try:
+                    self.outputs(model)
+                finally:
+                    for h in hooks:
+                        h.remove()
+                self.assertEqual(seen, [300 + 16 + (exp_id == 'SQ7')] * 6)
+        for exp_id in MODES:
+            self.assertFalse(any(isinstance(layer, GlobalLayer) for layer in self.models[exp_id].decoder.decoder.layers))
+
+    def test_global_token_training_step_with_denoising(self):
+        torch = self.torch
+        for exp_id in ('SQ6', 'SQ7'):
+            with self.subTest(exp_id):
+                model = copy.deepcopy(self.models[exp_id]).train()
+                out = model(self.images, self.targets)
+                self.assertIn('dn_meta', out)
+                losses = self.criterion(out, self.targets)
+                loss = sum(v for k, v in losses.items() if k in self.criterion.weight_dict)
+                self.assertTrue(torch.isfinite(loss))
+                loss.backward()
+                sq = model.decoder.static_query
+                self.assertGreater(float(sq.tokens.grad.abs().sum()), 0)
+                if exp_id == 'SQ7':
+                    self.assertGreater(float(sq.image_proj.weight.grad.abs().sum()), 0)
+                self.assertTrue(all(layer.global_kv is None for layer in model.decoder.decoder.layers))
+
+    def test_copies_use_their_own_tokens(self):
+        """The EMA is a deep copy: it must read its own tokens, not the training model's."""
+        torch = self.torch
+        model = self.models['SQ6']
+        before = self.outputs(model)['pred_logits']
+        ema = copy.deepcopy(model)
+        with torch.no_grad():
+            ema.decoder.static_query.tokens.mul_(3.0)
+        self.assertFalse(torch.allclose(self.outputs(ema)['pred_logits'], before, atol=1e-4))
+        self.assertTrue(torch.equal(self.outputs(model)['pred_logits'], before))
+
+    def test_option_checks(self):
+        Fusion = self.static_query.StaticQueryFusion
+        with self.assertRaises(ValueError):
+            Fusion('replace', 300, 256, 300, layer_scale=0.0)
+        with self.assertRaises(ValueError):
+            Fusion('concat_linear', 300, 256, 300, layer_scale=0.0)
+        with self.assertRaises(ValueError):
+            Fusion('none', 300, 256, 300, image_token=True)
+        self.assertIsNone(Fusion('add', 300, 256, 300).global_tokens(self.torch.rand(2, 10, 256)))
+
     def test_coco_loading_leaves_only_the_static_queries_fresh(self):
         torch = self.torch
         try:
             import rtdetr_lib
         except Exception as error:  # the trainer's imports are not available here
             self.skipTest(f'rtdetr_lib: {error}')
-        for exp_id in MODES:
+        for exp_id in ALL:
             self.assertEqual(rtdetr_lib.native_fresh_prefixes(common.experiment(exp_id)), ('decoder.static_query.',))
         self.assertEqual(rtdetr_lib.native_fresh_prefixes(common.experiment('A6')), ())
         self.assertEqual(self.static_query.FRESH_PREFIX, 'decoder.static_query.')
@@ -203,7 +323,7 @@ class SmallModelTests(unittest.TestCase):
             import rtdetr_lib
         except Exception as error:
             self.skipTest(f'rtdetr_lib: {error}')
-        for exp_id in MODES:
+        for exp_id in ALL:
             cfg = rtdetr_lib.make_config(common.experiment(exp_id), 42)
             self.assertEqual((cfg['early_stop_patience'], cfg['comparison']['experiment']), (20, exp_id))
 
