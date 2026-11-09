@@ -14,6 +14,7 @@
 #   score-ranking --pred GROUP/NAME=PRED.json|EXP:SEED ... [--weights best|last] [--classes ...] [--tile-classes ...] [--output DIR]   (TP vs FP score ranking, AP50 per FP kind, top FPs, tiles)
 #   label-audit [--output DIR]   (label consistency on duplicate images, box granularity, degenerate boxes; no model)
 #   feature-focus --run EXP_sSEED --output DIR [--max-images N] | --summarize DIR   (where feature distillation puts its weight)
+#   query-trace --run EXP_sSEED --output DIR [--max-images N] | --summarize DIR     (which cells the queries come from, per GT box)
 #   exclude-images --exclude FILE_NAME ... --pred GROUP/NAME=PRED.json|EXP:SEED ... [--weights best|last] [--output DIR]   (AP without some val images, sensitivity check)
 #   stage-timing <EXP> --seed N --backend tensorrt|onnxruntime [--precision ...]   (read/decode/pre/infer/post)
 #   fp32-gap <EXP> --seed N [--variants ...]   (ORT FP32 vs PyTorch: TF32, CPU, box-level diff)
@@ -185,6 +186,7 @@ case "$cmd" in
     autogit publish --dest "results/rtdetr_vs_yolo26_ranking_$(date +%F)" --source "$out" \
       --message "exp(results): 归档检对框与误检的分数排序" ;;
   feature-focus) detr feature_focus.py "$@" ;;
+  query-trace) detr query_trace.py "$@" ;;
   label-audit)
     out="$(rundir outputroot)/summary/label_audit"; prev=""
     for arg in "$@"; do [ "$prev" = --output ] && out="$(rundir resolve "$arg")"; prev="$arg"; done

@@ -145,6 +145,13 @@ bash rtdetr_vs_yolo26/run.sh checks
 - 标准化在每个通道上对整批和全部空间位置求均值和标准差，加 1e-6 防止除零。
 - #108 的冒烟里 FGDN18 第一步 `loss_kd_feat` 仍有 847，没有正式训练；`fgd_top_cell` 在 FGD18 是 0.9998、FGDN18 是 0.991，老师 stride 8 图上 FGD 的空间注意力几乎全在一格上，标准化不改变这一点。PKD18 第一步 27.5，正式训练了。
 
+**去掉离群格的 CWD**（我们的改法）：#110 的诊断（`results/rtdetr_vs_yolo26_feature_focus_2026-11-08/`）显示，A6 编码器特征 mean_c |f| 最大的格子在 349 张验证图里有 327 张是左上角 (0, 0)，从不在框内；R18 学生（包括不蒸馏的 R18A）91%–96% 的图最大格也在同一处。KDGF18 的 CWD 在 stride 8 有 48% 的梯度落在老师最大的 1% 格子上，气孔框占 0.6% 的格子，只分到 0.8%。#114（`results/rtdetr_vs_yolo26_query_trace_2026-11-08/`）又显示学生丢掉的缺陷框都被查询选中了，起点在框内的 stride 8 格子，所以编码器在缺陷处的特征确实会进入解码器。下面两组在每张图每层把老师最大的 1% 格子（至少一格，同 `feature_focus.py` 的离群格）从师生两边的空间 softmax 里去掉（`distill.feature_outlier_share: 0.01`，只用于 CWD），都与 KDGF18 比：
+
+| 编号 | 改动 | 看什么 |
+|---|---|---|
+| OCW18 | 同 KDGF18，CWD 去掉老师最大 1% 格子，权重 5 | CWD 不再模仿离群格后，能否把老师在缺陷处的特征传过来 |
+| OCW18W | 同 OCW18，权重 10 | 约一半 CWD 梯度原本落在去掉的格子上，补回梯度量是否更好 |
+
 **特征蒸馏的权重落在哪里**（`feature_focus.py`，不训练）：在验证图上逐层统计老师 A6 编码器特征的集中程度（FGD 注意力最大格的占比、最大格的位置、CWD 每通道 softmax 在前 1% 格子里的质量），以及学生对老师的 CWD 梯度和 PKD 损失有多少落在老师的离群格（mean_c |f| 最大的 1% 格子）、多少落在各类框内，并与框所占格子比例对比。用来判断 KDGF18 的 CWD、PKD18 的 PKD 是不是主要在模仿少数离群格，而不是气孔、飞溅、夹渣。
 
 ```bash
@@ -164,6 +171,13 @@ bash rtdetr_vs_yolo26/run.sh feature-focus --summarize outputs/rtdetr_vs_yolo26/
 
 - 选点按分数排序，SQ1–SQ4 的 `S_i` 对应的是第 i 名的选点，静态向量学到的是"名次先验"，上游和 DINO 也是这样；SQ5 让每个选点对整个静态库做注意力，不绑定名次。
 - 融合只改变每个选点带什么内容，不改变选哪些位置，所以对"选点阶段就漏掉"的目标（A6 气孔里完全没框的 11.6%）帮助有限；它针对的是位置找对但分数偏低的那部分（A6 气孔 26.3%）。
+
+**查询有没有选到小缺陷**（`query_trace.py`，不训练）：RT-DETR 按编码器每格的最高类别分数取前 300 格当查询。脚本在验证图上把每个查询从选中的格子追到最终输出，对每个 GT 框统计：选中的格子有没有与框重叠（覆盖）、框内格子的最好名次和编码器分数，以及最终 IoU ≥ 0.5 的查询里 GT 类分数最高的那个（检出查询）来自哪一层、起点是否在框内、起点框的 IoU。按阈值 0.5 把框分成检出、低分、没框，再按是否覆盖拆开；同时统计每张图 300 个查询在各层、各类框和背景上的占比。`--summarize` 以 A6 为参照逐框对比：A6 检出、其他运行没检出的框，是没被选中，还是被选中了却分数低。
+
+```bash
+bash rtdetr_vs_yolo26/run.sh query-trace --run A6_s42 --output outputs/rtdetr_vs_yolo26/query_trace
+bash rtdetr_vs_yolo26/run.sh query-trace --summarize outputs/rtdetr_vs_yolo26/query_trace
+```
 
 - RT-DETRv4 官方用 DINOv3 ViT-B/16，DINOv3 权重需要向 Meta 申请许可；这里用权重公开的 DINOv2 ViT-B/14（官方代码同样支持），输入缩放到 patch 网格与 F5 相同（1280 输入时 560×560、40×40 个 patch）。GAM 的目标按参数量取官方最接近的档：R18（20 M）对应 RT-DETRv4-M，R50（43 M）对应 RT-DETRv4-L。
 - 投影层是训练用模块，挂在 `encoder.dsi_projector`，随模型进优化器、EMA 和检查点（约 20 万参数），前向不调用；GAM 的权重历史写在输出目录的 `distill_gam.json`，续训时接着用。

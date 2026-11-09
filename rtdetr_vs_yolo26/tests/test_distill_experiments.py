@@ -21,7 +21,7 @@ import common  # noqa: E402
 DESCRIPTIVE = {'id', 'title', 'role', 'base', 'change'}
 DETECTOR_STUDENTS = ['DF18', 'DQ18', 'DFQ18', 'DFQ18K', 'KDG18', 'KDGK18', 'KDS18', 'KDGF18',
                      'KDP18', 'KDM18', 'KDR18', 'KDA18', 'TQI18', 'TQS18', 'TQIF18', 'FLI18', 'FLS18',
-                     'DW18', 'DWC18', 'FGD18', 'FGDS18', 'FGDN18', 'PKD18']
+                     'DW18', 'DWC18', 'FGD18', 'FGDS18', 'FGDN18', 'PKD18', 'OCW18', 'OCW18W']
 GT_AWARE = {'KDP18': {'gt_points': 10}, 'KDM18': {'matched_iou_weight': True}, 'KDR18': {'matched_iou_target': True},
             'KDA18': {'gt_points': 10, 'matched_iou_weight': True, 'matched_iou_target': True}}
 # teacher quality floor: (base, its distill block changed to) -- FLI18 and FLS18 keep only KDG18's teacher
@@ -39,6 +39,9 @@ LITERATURE = {'DW18': ('KDG18', {'point_weight': 'difference'}), 'DWC18': ('KDG1
               'FGDN18': ('KDGF18', {'feature_weight': 1, 'feature_tau': 0.5, 'feature_loss': 'fgd',
                                     'feature_norm': 'standardize'}),
               'PKD18': ('KDGF18', {'feature_weight': 10, 'feature_loss': 'pkd'})}
+# after issue 110: KDGF18's CWD without the teacher's outlier cells (base, its distill block changed to)
+OUTLIER_CWD = {'OCW18': ('KDGF18', {'feature_outlier_share': 0.01}),
+               'OCW18W': ('KDGF18', {'feature_outlier_share': 0.01, 'feature_weight': 10})}
 STUDENTS = DETECTOR_STUDENTS + ['VD18']
 DINOV2_COMMIT = '7764ea0f912e53c92e82eb78a2a1631e92725fc8'
 DINOV2_WEIGHTS_SHA256 = '0b8b82f85de91b424aded121c7e1dcc2b7bc6d0adeea651bf73a13307fad8c73'  # reported in issue 92
@@ -91,7 +94,8 @@ class DefinitionTests(unittest.TestCase):
                                'FLI18': (0, 0, 'A6', 0), 'FLS18': (0, 0, 'A6', 0),
                                'DW18': (0, 1, 'A6', 300), 'DWC18': (0, 1, 'A6', 300),
                                'FGD18': (1, 1, 'A6', 300), 'FGDS18': (1, 1, 'A6', 300),
-                               'FGDN18': (1, 1, 'A6', 300), 'PKD18': (10, 1, 'A6', 300)})
+                               'FGDN18': (1, 1, 'A6', 300), 'PKD18': (10, 1, 'A6', 300),
+                               'OCW18': (5, 1, 'A6', 300), 'OCW18W': (10, 1, 'A6', 300)})
         for exp_id in DETECTOR_STUDENTS + ['KDG50']:
             d = common.experiment(exp_id)['distill']
             teacher = common.experiment(d['teacher'])
@@ -188,6 +192,19 @@ class DefinitionTests(unittest.TestCase):
                 d = common.experiment(exp_id)['distill']
                 self.assertFalse({'point_weight', 'feature_loss', 'feature_levels', 'feature_norm'} & set(d), exp_id)
 
+    def test_outlier_cwd_follow_ups_change_one_thing_each(self):
+        """OCW18 is KDGF18 with the teacher's top 1% cells left out of CWD; OCW18W also doubles the weight."""
+        kdgf18 = common.experiment('KDGF18')
+        for exp_id, (base, change) in OUTLIER_CWD.items():
+            with self.subTest(exp_id):
+                e = common.experiment(exp_id)
+                self.assertEqual(e['distill'], {**common.experiment(base)['distill'], **change})
+                self.assertEqual({k: v for k, v in e.items() if k not in DESCRIPTIVE | {'distill'}},
+                                 {k: v for k, v in kdgf18.items() if k not in DESCRIPTIVE | {'distill'}})
+        for exp_id in DETECTOR_STUDENTS + ['KDG50']:
+            if exp_id not in OUTLIER_CWD:
+                self.assertNotIn('feature_outlier_share', common.experiment(exp_id)['distill'], exp_id)
+
     def test_vfm_entries(self):
         a6, vda6, vd18 = common.experiment('A6'), common.experiment('VDA6'), common.experiment('VD18')
         self.assertEqual(vda6['base'], 'A6')
@@ -235,14 +252,21 @@ class DefinitionTests(unittest.TestCase):
                     {'feature_levels': [-1]}, {'feature_levels': [True]}, {'feature_levels': 0},
                     {'feature_levels': [0], 'feature_weight': 0}, {'feature_norm': 'zscore'},
                     {'feature_norm': None}, {'feature_norm': 'standardize', 'feature_weight': 0},
-                    {'feature_loss': 'pkd', 'feature_norm': 'standardize'}, {'feature_loss': 'pkd', 'feature_weight': 0}):
+                    {'feature_loss': 'pkd', 'feature_norm': 'standardize'}, {'feature_loss': 'pkd', 'feature_weight': 0},
+                    {'feature_outlier_share': 0}, {'feature_outlier_share': 0.5}, {'feature_outlier_share': -0.01},
+                    {'feature_outlier_share': True}, {'feature_outlier_share': '0.01'},
+                    {'feature_outlier_share': float('nan')}, {'feature_outlier_share': 0.01, 'feature_weight': 0},
+                    {'feature_outlier_share': 0.01, 'feature_loss': 'pkd'},
+                    {'feature_outlier_share': 0.01, 'feature_loss': 'fgd'}):
             with self.subTest(bad), self.assertRaises(ValueError):
                 kd.check_spec({**spec, **bad})
         for good in ({'point_weight': 'teacher_score', 'small_boost': 4}, {'point_weight': 'difference'},
                      {'point_weight': 'difference_cls', 'matched_iou_target': True}, {'feature_loss': 'cwd'},
                      {'feature_loss': 'fgd', 'feature_levels': [0]}, {'feature_levels': [0, 2]},
                      {'feature_loss': 'pkd'}, {'feature_loss': 'fgd', 'feature_norm': 'standardize'},
-                     {'feature_norm': 'standardize'}, {'feature_loss': 'pkd', 'feature_levels': [0]}):
+                     {'feature_norm': 'standardize'}, {'feature_loss': 'pkd', 'feature_levels': [0]},
+                     {'feature_outlier_share': 0.01}, {'feature_outlier_share': 0.05, 'feature_loss': 'cwd'},
+                     {'feature_outlier_share': 0.01, 'feature_norm': 'standardize', 'feature_levels': [0]}):
             kd.check_spec({**spec, **good})
         for good in (1, 1.0, 4, 2.5):
             kd.check_spec({**spec, 'small_boost': good})
@@ -284,6 +308,38 @@ class LossTests(unittest.TestCase):
         self.assertGreater(float(self.kd.cwd_loss(torch.randn(2, 4, 5, 6), t, 1.0)), 0.0)
         # tau^2 scaling and the per-channel spatial softmax: a constant shift per channel changes nothing
         self.assertAlmostEqual(float(self.kd.cwd_loss(t + torch.randn(2, 4, 1, 1), t, 2.0)), 0.0, places=5)
+
+    def test_cwd_without_outlier_cells(self):
+        """feature_outlier_share 0 is the plain CWD; with a share the teacher's largest cells by mean_c |f| leave both
+        softmaxes, so a student that gets only those cells wrong costs nothing, and the rest is CWD on the kept cells."""
+        torch = self.torch
+        t = torch.randn(2, 4, 10, 10)
+        s = torch.randn(2, 4, 10, 10)
+        self.assertEqual(float(self.kd.cwd_loss(s, t, 1.0, 0.0)), float(self.kd.cwd_loss(s, t, 1.0)))
+        t[0, :, 0, 0] = 50.0  # one outlier cell per image, as the corner of A6's maps
+        t[1, :, 9, 3] = -40.0
+        wrong = t.clone()
+        wrong[0, :, 0, 0] = -50.0
+        wrong[1, :, 9, 3] = 40.0
+        self.assertGreater(float(self.kd.cwd_loss(wrong, t, 1.0)), 1.0)
+        self.assertAlmostEqual(float(self.kd.cwd_loss(wrong, t, 1.0, 0.01)), 0.0, places=6)  # 1% of 100 cells: 1
+        keep = torch.ones(2, 100, dtype=torch.bool)
+        keep[0, 0], keep[1, 93] = False, False
+        want = sum(self.kd.cwd_loss(s[i].reshape(1, 4, 100)[..., keep[i]].reshape(1, 4, 99, 1),
+                                    t[i].reshape(1, 4, 100)[..., keep[i]].reshape(1, 4, 99, 1), 2.0) for i in range(2)) / 2
+        self.assertAlmostEqual(float(self.kd.cwd_loss(s, t, 2.0, 0.01)), float(want), places=5)
+        # 5% of 100 cells: the five largest of every image go, whatever the student does there
+        top = t.abs().mean(1).flatten(1).topk(5).indices
+        moved = s.clone().flatten(2)
+        for i in range(2):
+            moved[i][:, top[i]] += 30.0
+        self.assertAlmostEqual(float(self.kd.cwd_loss(moved.reshape(s.shape), t, 1.0, 0.05)),
+                               float(self.kd.cwd_loss(s, t, 1.0, 0.05)), places=5)
+        grad = s.clone().requires_grad_()
+        self.kd.cwd_loss(grad, t, 1.0, 0.01).backward()
+        self.assertTrue(torch.isfinite(grad.grad).all())
+        self.assertEqual(float(grad.grad[0, :, 0, 0].abs().sum()), 0.0)
+        self.assertGreater(float(grad.grad[0, :, 5, 5].abs().sum()), 0.0)
 
     def test_sigmoid_kl_matches_its_definition(self):
         torch = self.torch
@@ -1066,6 +1122,41 @@ class SmallModelTests(unittest.TestCase):
                     grad = dict(model.named_parameters())[param].grad
                     self.assertTrue(grad is not None and grad.abs().sum() > 0, param)
                 self.assertFalse(any(p.grad is not None for p in d.teacher.parameters()))
+
+    def test_outlier_cwd_reaches_the_student(self):
+        """OCW18: loss_kd_feat is feature_weight times CWD on every level without the teacher's top 1% cells; it
+        reaches the student's encoder and backbone, not the teacher, and the start line names the share."""
+        import contextlib
+        import io
+        torch = self.torch
+        import distill as d_mod
+        model, _, d = self.student({**self.spec, 'feature_outlier_share': 0.01})
+        forward, loss_for = self.wrapped(d)
+        images, targets = self.batch()
+        log = io.StringIO()
+        with contextlib.redirect_stdout(log):
+            outputs, extra = forward('rtdetr', model, images, targets, None, True)
+        line = json.loads(next(x for x in log.getvalue().splitlines() if x.startswith('DISTILL_TEACHER')).split(' ', 1)[1])
+        self.assertEqual(line['feature_outlier_share'], 0.01)
+        kd = outputs['kd']
+        pairs = [(s.detach(), t) for s, t in zip(kd['s_feats'], kd['t_feats'])]
+        losses = loss_for('rtdetr', self.criterion.train(), outputs, targets, extra)
+        want = 5 * sum(float(d_mod.cwd_loss(s, t, 1.0, 0.01)) for s, t in pairs)
+        plain = 5 * sum(float(d_mod.cwd_loss(s, t, 1.0)) for s, t in pairs)
+        got = losses['loss_kd_feat']
+        self.assertAlmostEqual(float(got.detach()), want, delta=1e-5 * want)
+        self.assertNotAlmostEqual(want, plain, delta=1e-6 * plain)
+        got.backward()
+        for param in ('backbone.conv1.conv1_1.conv.weight', 'encoder.input_proj.0.0.weight'):
+            grad = dict(model.named_parameters())[param].grad
+            self.assertTrue(grad is not None and grad.abs().sum() > 0, param)
+        self.assertFalse(any(p.grad is not None for p in d.teacher.parameters()))
+        model, _, d = self.student(self.spec)  # without the share the start line stays as it was
+        forward, _ = self.wrapped(d)
+        log = io.StringIO()
+        with contextlib.redirect_stdout(log):
+            forward('rtdetr', model, images, targets, None, True)
+        self.assertNotIn('feature_outlier_share', log.getvalue())
 
     def test_gt_points_are_decoded_by_the_teacher(self):
         """KDP18: for every ground-truth box the 3 positions whose teacher proposal overlaps it most, rank by

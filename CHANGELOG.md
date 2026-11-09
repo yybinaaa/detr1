@@ -8,6 +8,14 @@
 
 ### 实验结果
 
+- 2026-11-08：完成#114只读query-trace诊断，五模型各349图、236checks/1skip及A6五图和独立CPU核验通过；定向归档val的JSON/MD/逐GT CSV与原表/资源/日志首末，无OOM或原生重跑。固定阈值0.5和raw300queries口径，不训练/不重评AP，保留历史catalog与台账边界，科学解释留Claude。
+
+### 实验结果
+
+- 2026-11-08：完成#110只读特征诊断，四学生各349图、227checks/1skip及五图试跑和独立CPU核验通过；定向归档val结果及原表/资源/日志首末，无OOM或原生重试。保留两次准备预检失败记录，只修新aux与本地运行资产边界；不训练、不重评AP，catalog与历史保持，科研解释留Claude。
+
+### 实验结果
+
 - 2026-11-08：完成#108适用PKD训练与独立best-last评估，归档五模型10行指标、气孔/飞溅/夹渣六种去向和尺寸召回及30张原生拼图。FGDN按事前独立smoke门槛跳过，FGD只观察冒烟；保留全部原行，未重训重评。PKD inspect complete、catalog和历史结果保持，科研台账由Claude登记。
 
 ### 实验结果
@@ -144,6 +152,8 @@
 ### 新增
 
 - 2026-11-08：静态查询与选点查询融合 SQ1–SQ5（`rtdetr_vs_yolo26/static_query.py`、`experiments.yaml`）。在 A6 上保留 RT-DETR 的选点和参考框，把 300 个查询的内容与 300 个可学习静态向量按五种方式融合：只用静态内容、相加、拼接加线性、拼接门控加残差、交叉注意力门控加残差。解码器换成注册类 `StaticQueryTransformer`，只在 SQ 的 native 配置里使用；COCO 权重照常加载，新模块从头初始化；已有实验的模型和计算不变。
+- 2026-11-08：去掉离群格的 CWD 特征蒸馏 OCW18、OCW18W（`rtdetr_vs_yolo26/experiments.yaml`，`distill.feature_outlier_share`）。#110 显示 A6 编码器特征最大的格子几乎总在左上角，KDGF18 的 CWD 有近一半梯度落在老师最大的 1% 格子上；两组在 CWD 里去掉这些格子，权重 5 和 10，与 KDGF18 比。已有实验的损失不变。
+- 2026-11-08：查询追踪诊断 `rtdetr_vs_yolo26/query_trace.py`（`run.sh query-trace`）。#108 的漏检去向里，R18 学生比 A6 少检出的气孔几乎都是“有框但分数低”，“完全没框”很少。脚本把 RT-DETR 的每个查询从选中的编码器格子追到最终输出，统计每个缺陷框有没有被选中、最后检出它的查询从哪一层哪一格来，用来判断小缺陷漏检是查询选择的问题还是打分的问题。只读模型，不训练，不改任何实验。
 - 2026-11-08：特征诊断 `rtdetr_vs_yolo26/feature_focus.py`（`run.sh feature-focus`）。#108 的冒烟显示 FGD 的空间注意力在老师 stride 8 图上 99% 以上落在一格，标准化后也一样。脚本在验证图上统计老师编码器特征的集中程度，以及 CWD 和 PKD 的梯度或损失有多少落在少数离群格、多少落在各类缺陷框内。只读模型，不训练，不改任何实验。
 - 2026-11-08：PKD 标准化特征蒸馏 FGDN18、PKD18（`rtdetr_vs_yolo26/experiments.yaml`）。#106 的冒烟里 FGD18、FGDS18 第一步的特征损失是 KDGF18 CWD 的 19–38 倍，没有正式训练。FGDN18 把师生特征先按 PKD（NeurIPS 2022）逐通道标准化再算 FGD；PKD18 把 KDGF18 的 CWD 换成 PKD。蒸馏配置新增可选项 `feature_norm` 和 `feature_loss: pkd`，FGD 的 `DISTILL` 行多出 `fgd_top_cell`；默认值即原来的计算，已有实验的计算不变。
 - 2026-11-06：从论文仓库新整理的小缺陷文献里选了两种蒸馏改法，各两组：DW18、DWC18 把 KD-DETR 按老师最高分加权蒸馏点改成 BCKD（ICCV 2023）的师生分数差加权（DWC18 只改分数项）；FGD18、FGDS18 把 KDGF18 的 CWD 特征蒸馏换成 FGD（CVPR 2022）的前景/背景分离蒸馏，每个真值框分量相同，FGDS18 只蒸馏 stride 8。蒸馏配置新增可选项 `point_weight`、`feature_loss`、`feature_levels`，默认值即原来的计算，已有实验的计算和日志不变。

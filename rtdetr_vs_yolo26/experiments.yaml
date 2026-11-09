@@ -1153,6 +1153,65 @@ improvements:
       feature_levels: [0]
     role: 与 FGD18 比，看只蒸馏气孔所在的高分辨率层是否更好
 
+  # After the #110 diagnosis (2026-11-08, results/rtdetr_vs_yolo26_feature_focus_2026-11-08/): the largest cell of
+  # A6's encoder maps is the top-left corner in 327 of 349 validation images, never in a box, and the students
+  # share it; 48% of KDGF18's CWD gradient at stride 8 sits on the teacher's top 1% of cells, porosity boxes get
+  # 0.8% on 0.6% of the cells. #114 found every defect box the students lose covered by the selected queries, so
+  # the encoder features are what reaches the decoder. OCW18 is KDGF18 with those cells left out of CWD; OCW18W
+  # also doubles the weight, since about half of the CWD gradient went to the left-out cells (distill.py).
+  OCW18:
+    family: rtdetr
+    title: RT-DETR-R18 + 官方增强 + A6 查询蒸馏加去掉离群格的特征蒸馏（KD-DETR + CWD 去掉老师最大 1% 格子）
+    base: R18A
+    change: 同 KDGF18，CWD 在每张图每层去掉老师 mean_c |f| 最大的 1% 格子（至少一格，师生两边的空间 softmax 都不含这些格子），权重 5；20 轮早停
+    scale: r18
+    train_config: rtdetr_vs_yolo26/configs/rtdetr_r18.json
+    native_config: rtdetr_vs_yolo26/configs/rtdetr_r18_native.yml
+    weights: weights/rtdetr_r18vd_dec3_6x_coco.pth
+    weights_sha256: 3ba8b5c909c9a1c4f21e96d0a7251ab1a485093955ca327d0061fef8d33c66f0
+    resize: stretch
+    augment: official
+    epochs: 120
+    lr_drop: 100
+    early_stop_patience: 20
+    distill:
+      teacher: A6
+      teacher_native_config: benchmarks/weld_only/configs/rtdetr_native.yml
+      teacher_weights: outputs/rtdetr_vs_yolo26/A6_s42/best.pth
+      teacher_weights_sha256: 48ae4d391d07ddeb10473d606b721481ddab917df4c8894975e9a29eb7308c28
+      feature_weight: 5
+      feature_tau: 1.0
+      logit_weight: 1
+      general_points: 300
+      feature_outlier_share: 0.01
+    role: 与 KDGF18 比，看 CWD 不再模仿左上角的离群格后，能否把老师在缺陷处的特征传过来
+  OCW18W:
+    family: rtdetr
+    title: RT-DETR-R18 + 官方增强 + A6 查询蒸馏加去掉离群格的特征蒸馏，权重 10（KD-DETR + CWD 去掉老师最大 1% 格子）
+    base: R18A
+    change: 同 OCW18，CWD 权重 5 改为 10；20 轮早停
+    scale: r18
+    train_config: rtdetr_vs_yolo26/configs/rtdetr_r18.json
+    native_config: rtdetr_vs_yolo26/configs/rtdetr_r18_native.yml
+    weights: weights/rtdetr_r18vd_dec3_6x_coco.pth
+    weights_sha256: 3ba8b5c909c9a1c4f21e96d0a7251ab1a485093955ca327d0061fef8d33c66f0
+    resize: stretch
+    augment: official
+    epochs: 120
+    lr_drop: 100
+    early_stop_patience: 20
+    distill:
+      teacher: A6
+      teacher_native_config: benchmarks/weld_only/configs/rtdetr_native.yml
+      teacher_weights: outputs/rtdetr_vs_yolo26/A6_s42/best.pth
+      teacher_weights_sha256: 48ae4d391d07ddeb10473d606b721481ddab917df4c8894975e9a29eb7308c28
+      feature_weight: 10
+      feature_tau: 1.0
+      logit_weight: 1
+      general_points: 300
+      feature_outlier_share: 0.01
+    role: 与 OCW18 比，看去掉离群格后补回特征蒸馏的梯度量是否更好
+
   # FGD18 and FGDS18 were skipped in issue 106: loss_kd_feat started at 4385 / 2218 in their smoke runs. FGDN18
   # is FGD18 on maps standardised the way PKD (NeurIPS 2022) does it; PKD18 is PKD itself, so FGDN18 against
   # PKD18 tells whether FGD's per-box foreground weighting adds anything once the scale is taken out.
