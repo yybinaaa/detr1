@@ -1119,6 +1119,21 @@ entries:
         last: results/runs/rtdetr_vs_yolo26/SQ1_s42/eval/last_metrics.json
         curve: results/runs/rtdetr_vs_yolo26/SQ1_s42/metrics.jsonl
 
+  - id: SQ2
+    title: RT-DETR-R50 + 静态与选点内容相加（c = d + S_i）
+    category: 模型结构
+    change: 同 SQ1，300 个选点查询的内容改为编码器内容加对应名次的可学习静态向量（static_fusion add），选点、参考框、去噪、损失和后处理不变；用户方案 E2；20 轮早停
+    retrain: true
+    issue: 112
+    date: 2026-11-09
+    report: results/handoff/issue-112.md
+    note: 第 45 轮最好，第 65 轮早停，没有到第 100 轮降学习率，last 50.18；比 A6 seed 42 高 0.43，比 SQ1（只用静态内容）低 0.52；AP50 −0.20，AP75 +2.54，提升同样在定位更准，但比 SQ1 的 +3.39 小；按到同一轮的最好值前期低于 A6（第 10 轮 42.76 对 44.04，第 20 轮 47.88 对 48.18），第 40 轮起反超（49.79 对 49.14）；与 A6 比除 overlap（+2.50）外气孔 −0.37（14.41，AP50 45.14 对 46.18）、spatter +1.97（15.32）、slag +0.52（28.84）、undercut −1.27、weld −0.77；与 SQ1 比气孔 +0.38，spatter −0.79，slag −0.73；小目标 AP（1280 长边）36.1 对 22.9，但这一项是各类平均，除气孔外各类小框很少，A6、KDGF18、OCW18、SQ1 之间在 18 到 36 之间来回跳，而气孔 AP 只在 13 到 15，所以不当作小目标变好的证据；同批 SQ3–SQ5 还在 issue 112 里跑
+    runs:
+      42:
+        best: results/runs/rtdetr_vs_yolo26/SQ2_s42/eval/best_metrics.json
+        last: results/runs/rtdetr_vs_yolo26/SQ2_s42/eval/last_metrics.json
+        curve: results/runs/rtdetr_vs_yolo26/SQ2_s42/metrics.jsonl
+
 # 还没跑、讨论过的候选方向（跑完后移到 entries）
 planned:
   - title: D-FINE-X（约 62M 参数）
