@@ -225,3 +225,116 @@ SQ3 COCO_WEIGHT_LOAD {"matched_keys": 721, "source_keys": 736, "model_keys": 739
 SQ4 COCO_WEIGHT_LOAD {"matched_keys": 721, "source_keys": 736, "model_keys": 739, "reinitialized_keys": ["decoder.denoising_class_embed.weight", "decoder.enc_score_head.weight", "decoder.enc_score_head.bias", "decoder.dec_score_head.0.weight", "decoder.dec_score_head.0.bias", "decoder.dec_score_head.1.weight", "decoder.dec_score_head.1.bias", "decoder.dec_score_head.2.weight", "decoder.dec_score_head.2.bias", "decoder.dec_score_head.3.weight", "decoder.dec_score_head.3.bias", "decoder.dec_score_head.4.weight", "decoder.dec_score_head.4.bias", "decoder.dec_score_head.5.weight", "decoder.dec_score_head.5.bias", "decoder.static_query.embed.weight", "decoder.static_query.gate.weight", "decoder.static_query.gate.bias"]}
 SQ5 COCO_WEIGHT_LOAD {"matched_keys": 721, "source_keys": 736, "model_keys": 743, "reinitialized_keys": ["decoder.denoising_class_embed.weight", "decoder.enc_score_head.weight", "decoder.enc_score_head.bias", "decoder.dec_score_head.0.weight", "decoder.dec_score_head.0.bias", "decoder.dec_score_head.1.weight", "decoder.dec_score_head.1.bias", "decoder.dec_score_head.2.weight", "decoder.dec_score_head.2.bias", "decoder.dec_score_head.3.weight", "decoder.dec_score_head.3.bias", "decoder.dec_score_head.4.weight", "decoder.dec_score_head.4.bias", "decoder.dec_score_head.5.weight", "decoder.dec_score_head.5.bias", "decoder.static_query.embed.weight", "decoder.static_query.gate.weight", "decoder.static_query.gate.bias", "decoder.static_query.attn.in_proj_weight", "decoder.static_query.attn.in_proj_bias", "decoder.static_query.attn.out_proj.weight", "decoder.static_query.attn.out_proj.bias"]}
 ```
+
+
+<!-- issue112_SQ3_phase -->
+## 2026-11-10：SQ3阶段归档，#112尚未全部交付
+
+冻结执行`7ff899f596983f287ac146a33121fabd25597552`，发布基线`c1563929ef26dbacbbaef5d220a37b0689275062`。R50完整COCO fresh、A6协议、seed42、1280 stretch、official、batch6/effective6/accum1、120轮上限/lr100/早停20；融合`concat_linear`，无蒸馏。实际停止83轮/best63，停止原因`early_stopping`。train/best/last与独立CPU核验均真实RC0。
+
+|正式权重|epoch|AP50:95 %|AP50 %|AP75 %|
+|---|---:|---:|---:|---:|
+|best|63|50.081499|70.958347|48.916403|
+|last|83|49.744462|70.409403|47.431447|
+
+|类别|best AP50:95 %|last AP50:95 %|
+|---|---:|---:|
+|overlap|55.508820|54.689670|
+|porosity|14.375657|14.089003|
+|slag|27.472196|27.752824|
+|spatter|13.548867|11.762705|
+|undercut|95.131220|95.248875|
+|weld|94.452238|94.923693|
+
+weld为合格焊缝，undercut为咬边。AP来自独立重载best/last在同一验证集上的正式评估，不是独立测试；AR@100不是固定阈值Recall。CPU辅助只核元数据、日志、预测和权重身份，不声称额外张量重载。
+
+原COCO_WEIGHT_LOAD（静态键与原类别键以精确列表核对）：
+
+```text
+COCO_WEIGHT_LOAD {"matched_keys": 721, "source_keys": 736, "model_keys": 739, "reinitialized_keys": ["decoder.denoising_class_embed.weight", "decoder.enc_score_head.weight", "decoder.enc_score_head.bias", "decoder.dec_score_head.0.weight", "decoder.dec_score_head.0.bias", "decoder.dec_score_head.1.weight", "decoder.dec_score_head.1.bias", "decoder.dec_score_head.2.weight", "decoder.dec_score_head.2.bias", "decoder.dec_score_head.3.weight", "decoder.dec_score_head.3.bias", "decoder.dec_score_head.4.weight", "decoder.dec_score_head.4.bias", "decoder.dec_score_head.5.weight", "decoder.dec_score_head.5.bias", "decoder.static_query.embed.weight", "decoder.static_query.proj.weight", "decoder.static_query.proj.bias"]}
+```
+
+资源/耗时/scorer实际事件（整卡5秒采样可能漏峰，与原allocated/reserved分别报告；19800秒只计本组smoke+train+best+last）：
+
+```json
+{
+  "resources": {
+    "elapsed_seconds": 10781.621903291001,
+    "peak_allocated_mib": 16725.400390625,
+    "peak_reserved_mib": 17860.0
+  },
+  "stage_resources": {
+    "train": {
+      "native_seconds": 10788.758009383979,
+      "whole_card_5s_sample_max_MiB": 19012.0,
+      "sampling_scope": "Whole-card nominal 5-second samples; may miss peaks; not an allocator peak."
+    },
+    "best": {
+      "native_seconds": 32.18904174398631,
+      "whole_card_5s_sample_max_MiB": 4367.0,
+      "sampling_scope": "Whole-card nominal 5-second samples; may miss peaks; not an allocator peak."
+    },
+    "last": {
+      "native_seconds": 32.69234612697619,
+      "whole_card_5s_sample_max_MiB": 4367.0,
+      "sampling_scope": "Whole-card nominal 5-second samples; may miss peaks; not an allocator peak."
+    }
+  },
+  "native_train_seconds_per_epoch": 129.98503625763828,
+  "COCO_scorer_actual_events": {
+    "train": {
+      "actual_failed_attempt_count": 0,
+      "failed_attempt_events": [],
+      "recovered_events": [],
+      "independent_native_attempts": 1,
+      "scope": "Actual printed failed/recovered events, not configured maximum attempts."
+    },
+    "best": {
+      "actual_failed_attempt_count": 0,
+      "failed_attempt_events": [],
+      "recovered_events": [],
+      "independent_native_attempts": 1,
+      "scope": "Actual printed failed/recovered events, not configured maximum attempts."
+    },
+    "last": {
+      "actual_failed_attempt_count": 0,
+      "failed_attempt_events": [],
+      "recovered_events": [],
+      "independent_native_attempts": 1,
+      "scope": "Actual printed failed/recovered events, not configured maximum attempts."
+    }
+  }
+}
+```
+
+本组原生合计秒：10902.468167807936；共享checks/CPU审核/发布等待不计入本组预算。
+
+本组smoke原COCO加载行：
+
+```text
+COCO_WEIGHT_LOAD {"matched_keys": 721, "source_keys": 736, "model_keys": 739, "reinitialized_keys": ["decoder.denoising_class_embed.weight", "decoder.enc_score_head.weight", "decoder.enc_score_head.bias", "decoder.dec_score_head.0.weight", "decoder.dec_score_head.0.bias", "decoder.dec_score_head.1.weight", "decoder.dec_score_head.1.bias", "decoder.dec_score_head.2.weight", "decoder.dec_score_head.2.bias", "decoder.dec_score_head.3.weight", "decoder.dec_score_head.3.bias", "decoder.dec_score_head.4.weight", "decoder.dec_score_head.4.bias", "decoder.dec_score_head.5.weight", "decoder.dec_score_head.5.bias", "decoder.static_query.embed.weight", "decoder.static_query.proj.weight", "decoder.static_query.proj.bias"]}
+```
+
+真实CPU checks：257项，skip=1。五组smoke实际状态按证据保存，失败/跳组不写为成功。
+
+实际CPUS=`0,1,2,3,4,5,6,7,8,9,10,11,12,13,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31`，排除`[14, 15]`；完整native亲和性原快照见receipt。
+
+inspect complete，errors/warnings为空；catalog旧105项保持，新增至106，duplicates不变。归档`results/runs/rtdetr_vs_yolo26/SQ3_s42`；小文件逐源字节、日志head200/tail5000核对。完整console、权重及原预测保留服务器。执行克隆C与原R保持，原R无Git操作。
+
+本辅助仅生成两条本地提交；正常push、官方原blob、本地包、issue全文及真实四证ACK仍待完成。其余SQ组、最终CPU诊断/完整对比及最终退出释放按真实进度继续；不得重跑成功native。科研解释和台账由Claude负责。
+
+当前仍存活控制器的taskset只读快照（不补造已退出native进程的输出）：
+
+```text
+pid 1508197 的当前亲和力列表：0-13,16-31
+```
+
+五组smoke原COCO_WEIGHT_LOAD（实际失败者保留失败状态）：
+
+```text
+SQ1 COCO_WEIGHT_LOAD {"matched_keys": 721, "source_keys": 736, "model_keys": 737, "reinitialized_keys": ["decoder.denoising_class_embed.weight", "decoder.enc_score_head.weight", "decoder.enc_score_head.bias", "decoder.dec_score_head.0.weight", "decoder.dec_score_head.0.bias", "decoder.dec_score_head.1.weight", "decoder.dec_score_head.1.bias", "decoder.dec_score_head.2.weight", "decoder.dec_score_head.2.bias", "decoder.dec_score_head.3.weight", "decoder.dec_score_head.3.bias", "decoder.dec_score_head.4.weight", "decoder.dec_score_head.4.bias", "decoder.dec_score_head.5.weight", "decoder.dec_score_head.5.bias", "decoder.static_query.embed.weight"]}
+SQ2 COCO_WEIGHT_LOAD {"matched_keys": 721, "source_keys": 736, "model_keys": 737, "reinitialized_keys": ["decoder.denoising_class_embed.weight", "decoder.enc_score_head.weight", "decoder.enc_score_head.bias", "decoder.dec_score_head.0.weight", "decoder.dec_score_head.0.bias", "decoder.dec_score_head.1.weight", "decoder.dec_score_head.1.bias", "decoder.dec_score_head.2.weight", "decoder.dec_score_head.2.bias", "decoder.dec_score_head.3.weight", "decoder.dec_score_head.3.bias", "decoder.dec_score_head.4.weight", "decoder.dec_score_head.4.bias", "decoder.dec_score_head.5.weight", "decoder.dec_score_head.5.bias", "decoder.static_query.embed.weight"]}
+SQ3 COCO_WEIGHT_LOAD {"matched_keys": 721, "source_keys": 736, "model_keys": 739, "reinitialized_keys": ["decoder.denoising_class_embed.weight", "decoder.enc_score_head.weight", "decoder.enc_score_head.bias", "decoder.dec_score_head.0.weight", "decoder.dec_score_head.0.bias", "decoder.dec_score_head.1.weight", "decoder.dec_score_head.1.bias", "decoder.dec_score_head.2.weight", "decoder.dec_score_head.2.bias", "decoder.dec_score_head.3.weight", "decoder.dec_score_head.3.bias", "decoder.dec_score_head.4.weight", "decoder.dec_score_head.4.bias", "decoder.dec_score_head.5.weight", "decoder.dec_score_head.5.bias", "decoder.static_query.embed.weight", "decoder.static_query.proj.weight", "decoder.static_query.proj.bias"]}
+SQ4 COCO_WEIGHT_LOAD {"matched_keys": 721, "source_keys": 736, "model_keys": 739, "reinitialized_keys": ["decoder.denoising_class_embed.weight", "decoder.enc_score_head.weight", "decoder.enc_score_head.bias", "decoder.dec_score_head.0.weight", "decoder.dec_score_head.0.bias", "decoder.dec_score_head.1.weight", "decoder.dec_score_head.1.bias", "decoder.dec_score_head.2.weight", "decoder.dec_score_head.2.bias", "decoder.dec_score_head.3.weight", "decoder.dec_score_head.3.bias", "decoder.dec_score_head.4.weight", "decoder.dec_score_head.4.bias", "decoder.dec_score_head.5.weight", "decoder.dec_score_head.5.bias", "decoder.static_query.embed.weight", "decoder.static_query.gate.weight", "decoder.static_query.gate.bias"]}
+SQ5 COCO_WEIGHT_LOAD {"matched_keys": 721, "source_keys": 736, "model_keys": 743, "reinitialized_keys": ["decoder.denoising_class_embed.weight", "decoder.enc_score_head.weight", "decoder.enc_score_head.bias", "decoder.dec_score_head.0.weight", "decoder.dec_score_head.0.bias", "decoder.dec_score_head.1.weight", "decoder.dec_score_head.1.bias", "decoder.dec_score_head.2.weight", "decoder.dec_score_head.2.bias", "decoder.dec_score_head.3.weight", "decoder.dec_score_head.3.bias", "decoder.dec_score_head.4.weight", "decoder.dec_score_head.4.bias", "decoder.dec_score_head.5.weight", "decoder.dec_score_head.5.bias", "decoder.static_query.embed.weight", "decoder.static_query.gate.weight", "decoder.static_query.gate.bias", "decoder.static_query.attn.in_proj_weight", "decoder.static_query.attn.in_proj_bias", "decoder.static_query.attn.out_proj.weight", "decoder.static_query.attn.out_proj.bias"]}
+```
