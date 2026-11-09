@@ -8,6 +8,10 @@
 
 ### 实验结果
 
+- 2026-11-09：#116 OCW18W按原配方运行，95轮触发20轮早停，best75；正式best/last与独立CPU核验通过，归档inspect complete，旧catalog和duplicates保持并新增一项。原因是按既定协议核对去除老师最大1%格子的CWD实验；训练后诊断及最终交付仍待完成。执行commit48bfbd8与发布commit分列，未把阶段归档视为完整交付。
+
+### 实验结果
+
 - 2026-11-09：#116 OCW18按原配方运行，116轮触发20轮早停，best96；正式best/last与独立CPU核验通过，归档inspect complete，旧catalog和duplicates保持并新增一项。原因是按既定协议核对去除老师最大1%格子的CWD实验；OCW18W、训练后诊断及最终交付仍待完成。执行commit48bfbd8与发布commit分列，未把阶段归档视为完整交付。
 
 ### 实验结果
