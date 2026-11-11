@@ -1,4 +1,4 @@
-"""SQ1-SQ7 differ from A6 only in the decoder's static queries (static_query.py), and stop early after 20 epochs."""
+"""SQ1-SQ10 differ from A6 only in the decoder's static queries (static_query.py), and stop early after 20 epochs."""
 import copy
 import importlib.util
 import sys
@@ -20,9 +20,13 @@ STATIC_KEYS = {'num_static_queries': 300, 'static_attn_heads': 8}
 FOLLOWUPS = {'SQ4Z': ('SQ4', {'static_layer_scale': 0.0}),
              'SQ5Z': ('SQ5', {'static_layer_scale': 0.0}),
              'SQ6': ('A6', {'static_fusion': 'none', **STATIC_KEYS, 'num_global_tokens': 16}),
-             'SQ7': ('SQ6', {'global_image_token': True})}
+             'SQ7': ('SQ6', {'global_image_token': True}),
+             'SQ8': ('SQ1', {'train_content_group': True}),
+             'SQ9': ('SQ1', {'class_content': True}),
+             'SQ10': ('SQ1', {'layer_rank_content': True})}
 ALL = [*MODES, *FOLLOWUPS]
-OPTION_DEFAULTS = {'static_layer_scale': None, 'num_global_tokens': 0, 'global_image_token': False}
+OPTION_DEFAULTS = {'static_layer_scale': None, 'num_global_tokens': 0, 'global_image_token': False,
+                   'train_content_group': False, 'class_content': False, 'layer_rank_content': False}
 # decoder.static_query.* tensors per entry; SQ1-SQ5 must keep exactly the modules they were trained with in #112
 STATIC_TENSORS = {
     'SQ1': {'embed.weight'}, 'SQ2': {'embed.weight'},
@@ -32,7 +36,8 @@ STATIC_TENSORS = {
             'attn.out_proj.weight', 'attn.out_proj.bias'},
 }
 STATIC_TENSORS.update(SQ4Z=STATIC_TENSORS['SQ4'] | {'gamma'}, SQ5Z=STATIC_TENSORS['SQ5'] | {'gamma'},
-                      SQ6={'tokens'}, SQ7={'tokens', 'image_proj.weight', 'image_proj.bias'})
+                      SQ6={'tokens'}, SQ7={'tokens', 'image_proj.weight', 'image_proj.bias'},
+                      SQ8={'embed.weight'}, SQ9={'embed.weight'}, SQ10={'embed.weight', 'rank_embed'})
 
 
 def native(path):
@@ -295,6 +300,146 @@ class SmallModelTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             Fusion('none', 300, 256, 300, image_token=True)
         self.assertIsNone(Fusion('add', 300, 256, 300).global_tokens(self.torch.rand(2, 10, 256)))
+
+    # ---- SQ8-SQ10, built on SQ1 ----
+
+    def share_sq1(self, exp_id):
+        """A copy of the entry's model with SQ1's static bank, so the two differ only in the entry's option."""
+        model = copy.deepcopy(self.models[exp_id])
+        with self.torch.no_grad():
+            model.decoder.static_query.embed.weight.copy_(self.models['SQ1'].decoder.static_query.embed.weight)
+        return model
+
+    def test_content_group_is_training_only(self):
+        torch = self.torch
+        model = self.share_sq1('SQ8')
+        self.assertEqual(set(model.state_dict()), set(self.models['SQ1'].state_dict()))
+        got, want = self.outputs(model), self.outputs(self.models['SQ1'])
+        for key in ('pred_logits', 'pred_boxes'):
+            self.assertTrue(torch.equal(got[key], want[key]), key)
+
+    def test_content_group_training_outputs_and_losses(self):
+        torch = self.torch
+        model = self.share_sq1('SQ8').train()
+        sq1 = copy.deepcopy(self.models['SQ1']).train()
+        torch.manual_seed(5)
+        out = model(self.images, self.targets)
+        torch.manual_seed(5)
+        ref = sq1(self.images, self.targets)
+        self.assertEqual(out['pred_logits'].shape, (2, 300, 6))
+        self.assertEqual((len(ref['aux_outputs']), len(out['aux_outputs'])), (6, 12))  # 5 layers + encoder, + 6
+        self.assertEqual(len(out['dn_aux_outputs']), 6)
+        # The static group and the denoising queries do not see the content group: same outputs as SQ1.
+        for key in ('pred_logits', 'pred_boxes'):
+            self.assertTrue(torch.allclose(out[key], ref[key], atol=1e-5), key)
+            for a, b in zip(out['aux_outputs'][:6], ref['aux_outputs']):
+                self.assertTrue(torch.allclose(a[key], b[key], atol=1e-5), key)
+            for a, b in zip(out['dn_aux_outputs'], ref['dn_aux_outputs']):
+                self.assertTrue(torch.allclose(a[key], b[key], atol=1e-5), key)
+        # The content group is A6's queries: with A6's weights and the same denoising noise its last layer is
+        # A6's training output (A6's matching queries do not see the denoising ones either).
+        a6 = copy.deepcopy(self.a6).train()
+        torch.manual_seed(5)
+        a6_out = a6(self.images, self.targets)
+        for key in ('pred_logits', 'pred_boxes'):
+            self.assertTrue(torch.allclose(out['aux_outputs'][-1][key], a6_out[key], atol=1e-5), key)
+        losses = self.criterion(out, self.targets)
+        names = {k for k in losses if k.startswith('loss_vfl')}
+        self.assertEqual(names, {'loss_vfl', *(f'loss_vfl_aux_{i}' for i in range(12)),
+                                 *(f'loss_vfl_dn_{i}' for i in range(6))})
+        loss = sum(v for k, v in losses.items() if k in self.criterion.weight_dict)
+        self.assertTrue(torch.isfinite(loss))
+        loss.backward()
+        self.assertGreater(float(model.decoder.static_query.embed.weight.grad.abs().sum()), 0)
+
+    def test_content_group_without_targets_or_denoising(self):
+        torch = self.torch
+        model = self.share_sq1('SQ8').train()
+        empty = [{'labels': torch.zeros(0, dtype=torch.int64), 'boxes': torch.zeros(0, 4)} for _ in range(2)]
+        out = model(self.images, empty)
+        self.assertNotIn('dn_meta', out)
+        self.assertEqual((out['pred_logits'].shape, len(out['aux_outputs'])), ((2, 300, 6), 12))
+        self.assertTrue(all(torch.isfinite(v) for v in self.criterion(out, empty).values()))
+
+    def test_content_group_gradient_reaches_the_shared_decoder(self):
+        """Only the content group's losses: the decoder gets a gradient, the static bank does not."""
+        model = self.share_sq1('SQ8').train()
+        out = model(self.images, self.targets)
+        sum(o['pred_logits'].sum() + o['pred_boxes'].sum() for o in out['aux_outputs'][6:]).backward()
+        self.assertGreater(float(model.decoder.decoder.layers[0].linear1.weight.grad.abs().sum()), 0)
+        grad = model.decoder.static_query.embed.weight.grad
+        self.assertTrue(grad is None or float(grad.abs().sum()) == 0)
+
+    def test_class_content_adds_the_score_weighted_class_embedding(self):
+        torch = self.torch
+        model, sq1 = self.share_sq1('SQ9'), self.models['SQ1']
+        self.assertEqual(set(model.state_dict()), set(sq1.state_dict()))
+        self.assertFalse(torch.allclose(self.outputs(model)['pred_logits'], self.outputs(sq1)['pred_logits'], atol=1e-4))
+        dec = model.decoder
+        with torch.no_grad():
+            feats = model.encoder(model.backbone(self.images))
+            memory, shapes, _ = dec._get_encoder_input(feats)
+            content, d, ref, enc_boxes, enc_logits = dec._selected_content(memory, shapes)
+            want = dec.static_query.embed.weight[None] + enc_logits.sigmoid() @ dec.denoising_class_embed.weight[:6]
+        self.assertEqual(dec.denoising_class_embed.weight.shape, (7, 256))
+        self.assertTrue(torch.allclose(content, want, atol=1e-6))
+        # A zero class embedding gives SQ1 back.
+        with torch.no_grad():
+            dec.denoising_class_embed.weight.zero_()
+        got, ref_out = self.outputs(model), self.outputs(sq1)
+        self.assertTrue(torch.allclose(got['pred_logits'], ref_out['pred_logits'], atol=1e-5))
+
+    def test_class_content_scores_are_detached(self):
+        model = self.share_sq1('SQ9').train()
+        out = model(self.images, self.targets)
+        (out['pred_logits'].sum() + out['pred_boxes'].sum()).backward()
+        self.assertIsNone(model.decoder.enc_score_head.weight.grad)
+        self.assertGreater(float(model.decoder.denoising_class_embed.weight.grad[:6].abs().sum()), 0)
+
+    def test_layer_rank_content_starts_as_sq1_and_follows_the_rank(self):
+        torch = self.torch
+        model, sq1 = self.share_sq1('SQ10'), self.models['SQ1']
+        layers = model.decoder.decoder.layers
+        Rank = self.static_query.RankContentDecoderLayer
+        self.assertEqual([type(layer) is Rank for layer in layers], [False] + [True] * 5)
+        self.assertEqual(model.decoder.static_query.rank_embed.shape, (5, 300, 256))
+        got, want = self.outputs(model), self.outputs(sq1)
+        for key in ('pred_logits', 'pred_boxes'):
+            self.assertTrue(torch.equal(got[key], want[key]), key)
+        self.assertTrue(all(layer.rank_inject is None for layer in layers[1:]))
+        # Entry r of rank_embed[l] goes to the query with the r-th highest score under layer l's head.
+        dec = model.decoder
+        tgt = torch.randn(2, 4 + 300, 256)
+        with torch.no_grad():
+            dec.static_query.rank_embed[2] = torch.arange(300.0)[:, None].expand(300, 256)
+            out = dec._add_rank_content(2, 4, tgt)
+            scores = dec.dec_score_head[2](tgt[:, 4:]).max(-1).values
+        self.assertTrue(torch.equal(out[:, :4], tgt[:, :4]))  # denoising queries untouched
+        added = (out[:, 4:] - tgt[:, 4:])[..., 0].round().long()
+        self.assertTrue(torch.equal(added.argsort(1), scores.argsort(1, descending=True)))
+        self.assertFalse(torch.allclose(self.outputs(model)['pred_logits'], want['pred_logits'], atol=1e-4))
+
+    def test_layer_rank_content_training_step(self):
+        torch = self.torch
+        model = self.share_sq1('SQ10').train()
+        out = model(self.images, self.targets)
+        self.assertIn('dn_meta', out)
+        losses = self.criterion(out, self.targets)
+        loss = sum(v for k, v in losses.items() if k in self.criterion.weight_dict)
+        self.assertTrue(torch.isfinite(loss))
+        loss.backward()
+        grad = model.decoder.static_query.rank_embed.grad
+        self.assertTrue(all(float(grad[i].abs().sum()) > 0 for i in range(5)))
+        self.assertTrue(all(layer.rank_inject is None for layer in model.decoder.decoder.layers[1:]))
+
+    def test_sq1_based_option_checks(self):
+        Transformer = self.static_query.StaticQueryTransformer
+        with self.assertRaises(ValueError):
+            Transformer(num_classes=6, static_fusion='none', train_content_group=True)
+        with self.assertRaises(ValueError):
+            Transformer(num_classes=6, static_fusion='replace', train_content_group=True, layer_rank_content=True)
+        with self.assertRaises(ValueError):
+            Transformer(num_classes=6, static_fusion='replace', class_content=True, num_denoising=0)
 
     def test_coco_loading_leaves_only_the_static_queries_fresh(self):
         torch = self.torch
