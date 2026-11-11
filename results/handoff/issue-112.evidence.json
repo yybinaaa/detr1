@@ -8302,6 +8302,2148 @@
       "no_push_or_ACK_here": true,
       "scientific_interpretation_and_ledger_by": "Claude",
       "at": 1794290738.5678456
+    },
+    "SQ5": {
+      "passed": true,
+      "issue": 112,
+      "experiment": "SQ5",
+      "source_commit": "7ff899f596983f287ac146a33121fabd25597552",
+      "publication_base": "1f7be0ad616a40581fc945f145d59541b18822de",
+      "native_completion": {
+        "sha256": "3b362655be46b29a0e4c809274579a4b433ee56d3816f7863e61928f6743542b",
+        "bytes": 1886
+      },
+      "native_completion_data": {
+        "passed": true,
+        "issue": 112,
+        "experiment": "SQ5",
+        "all_applicable_native_attempts_finished": true,
+        "stages": {
+          "train": {
+            "passed": true,
+            "native_receipt": {
+              "sha256": "97ca53abc421c23219b69616db60b588a4e993f9b17207919dae7eb69cacd536",
+              "bytes": 1408
+            },
+            "validator": {
+              "path": "/home/seu/Desktop/detr/.code_sync/issue112_20261109_current_v1/SQ5_train_validate112_proof.json",
+              "sha256": "2c3eae4c11a8a35dd8c29e19746ea0ac264103a30065d3c0f203092b66ac5835",
+              "bytes": 9111
+            }
+          },
+          "best": {
+            "passed": true,
+            "native_receipt": {
+              "sha256": "f5a6ff4a3766fe5b9e37a9c7565f120273963b43b7181a381938943138f66895",
+              "bytes": 1433
+            },
+            "validator": {
+              "path": "/home/seu/Desktop/detr/.code_sync/issue112_20261109_current_v1/SQ5_best_validate112_proof.json",
+              "sha256": "6c788036846536ab46e7341c38278011232873a78839978b67a3f0235b49bc58",
+              "bytes": 11952
+            }
+          },
+          "last": {
+            "passed": true,
+            "native_receipt": {
+              "sha256": "c56729ea75bf6138bd57ec39b7df8cd79a71353ff67e01e0842743f55d9f22a6",
+              "bytes": 1435
+            },
+            "validator": {
+              "path": "/home/seu/Desktop/detr/.code_sync/issue112_20261109_current_v1/SQ5_last_validate112_proof.json",
+              "sha256": "63397cf2b4cf7ca9ed65deb29b046e3bbe63c55d28c7c482230a5ba0d6e2bda3",
+              "bytes": 11955
+            }
+          }
+        },
+        "ordinary_failures_no_independent_retry": {},
+        "total_native_seconds_including_smoke": 10370.93165372897,
+        "smoke_native_seconds": 48.798615544015775,
+        "limit_seconds": 19800,
+        "budget_scope": "Native smoke+train+best+last wall time; shared CPU checks, validators and ACK waiting excluded.",
+        "source_commit": "7ff899f596983f287ac146a33121fabd25597552",
+        "boot_id": "296714ce-d80a-430f-95b5-7915d16779ca",
+        "at": 1794304347.5357718
+      },
+      "actual_epochs": 79,
+      "best_epoch": 59,
+      "last_epoch": 79,
+      "early_stopped": true,
+      "stop_reason": "early_stopping",
+      "static_fusion": "cross_attn_gate",
+      "expected_experiment": {
+        "id": "SQ5",
+        "title": "RT-DETR-R50 + 官方增强 + 选点内容对静态库做交叉注意力、门控加残差",
+        "change": "同 SQ1，每个选点查询以编码器内容 d 为 query，对 300 个静态向量做 8 头交叉注意力得到 r，内容改为 c = d + g ⊙ r，g = sigmoid(W_g[d ; r] + b_g)；静态向量不再按名次一一对应；20 轮早停",
+        "family": "rtdetr",
+        "scale": "r50",
+        "base": "A6",
+        "train_config": "rtdetr_vs_yolo26/configs/rtdetr_r50.json",
+        "weights": "weights/rtdetr_r50vd_coco.pth",
+        "weights_sha256": "dfaafa5a3d29958a360c35f1fad553a6f287bfae9967e8ee007e65cff21ddf45",
+        "resize": "stretch",
+        "augment": "official",
+        "epochs": 120,
+        "lr_drop": 100,
+        "early_stop_patience": 20,
+        "native_config": "rtdetr_vs_yolo26/configs/rtdetr_native_sq_cross_attn_gate.yml",
+        "role": "用户方案 E5：看软匹配和静态先验检索；与 SQ4 比"
+      },
+      "formal_best_last": {
+        "best": {
+          "metrics": [
+            0.499002507504831,
+            0.6964102159816673,
+            0.4921375939022799,
+            0.0859120146037578,
+            0.29318786201903096,
+            0.5402419175805803,
+            0.38791520722524825,
+            0.5478954621639647,
+            0.6277009532580737,
+            0.2176470588235294,
+            0.4057852564102564,
+            0.663404639022666
+          ],
+          "images": 349,
+          "ap50_95": 0.499002507504831,
+          "ap50": 0.6964102159816673,
+          "ar100": 0.6277009532580737,
+          "ar50_100": 0.8995482244573471,
+          "ap75": 0.4921375939022799,
+          "ap50_95_maxdet300": 0.4995294134214707,
+          "size_ap_1280": {
+            "small": 0.2914153093318982,
+            "medium": 0.3108147455522143,
+            "large": 0.5505902838702406,
+            "val_boxes": {
+              "small": 1863,
+              "medium": 372,
+              "large": 279
+            },
+            "definition": "GT and detections rescaled per image to a 1280-pixel long side, then COCO area thresholds 32^2 / 96^2"
+          },
+          "per_class": {
+            "overlap": {
+              "category_id": 0,
+              "val_boxes": 112,
+              "ap50_95": 0.5523016936566112,
+              "ap50": 0.8835366182072807,
+              "ar100": 0.6696428571428571,
+              "ar50_100": 0.9821428571428571,
+              "recall_at_p90": 0.75,
+              "miss_rate_at_fppi1": 0.017857142857142905,
+              "score_at_fppi1": 0.04422604292631149
+            },
+            "porosity": {
+              "category_id": 1,
+              "val_boxes": 1636,
+              "ap50_95": 0.1331405375213303,
+              "ap50": 0.42183056543981773,
+              "ar100": 0.25764058679706603,
+              "ar50_100": 0.6705378973105135,
+              "recall_at_p90": 0.06,
+              "miss_rate_at_fppi1": 0.6430317848410758,
+              "score_at_fppi1": 0.5648275017738342
+            },
+            "slag": {
+              "category_id": 2,
+              "val_boxes": 453,
+              "ap50_95": 0.27538864921832046,
+              "ap50": 0.6040446097381077,
+              "ar100": 0.4527593818984548,
+              "ar50_100": 0.8984547461368654,
+              "recall_at_p90": 0.21,
+              "miss_rate_at_fppi1": 0.3112582781456954,
+              "score_at_fppi1": 0.4196135997772217
+            },
+            "spatter": {
+              "category_id": 3,
+              "val_boxes": 130,
+              "ap50_95": 0.1419022244391812,
+              "ap50": 0.27000426002974953,
+              "ar100": 0.4692307692307692,
+              "ar50_100": 0.8461538461538461,
+              "recall_at_p90": 0.0,
+              "miss_rate_at_fppi1": 0.41538461538461535,
+              "score_at_fppi1": 0.34360769391059875
+            },
+            "undercut": {
+              "category_id": 4,
+              "val_boxes": 77,
+              "ap50_95": 0.9482962365462716,
+              "ap50": 0.9994986840456198,
+              "ar100": 0.9584415584415584,
+              "ar50_100": 1.0,
+              "recall_at_p90": 1.0,
+              "miss_rate_at_fppi1": 0.0,
+              "score_at_fppi1": 0.015802979469299316
+            },
+            "weld": {
+              "category_id": 5,
+              "val_boxes": 106,
+              "ap50_95": 0.9429857036472713,
+              "ap50": 0.9995465584294279,
+              "ar100": 0.9584905660377357,
+              "ar50_100": 1.0,
+              "recall_at_p90": 1.0,
+              "miss_rate_at_fppi1": 0.0,
+              "score_at_fppi1": 0.025482892990112305
+            }
+          },
+          "worst_class": "porosity",
+          "working_point_overall": {
+            "miss_rate_at_fppi1": 0.6165473349244233,
+            "score_at_fppi1": 0.6154308319091797
+          },
+          "settings": {
+            "score_threshold": 0.001,
+            "max_detections_per_image": 300,
+            "coco_summary_max_dets": 100,
+            "evaluator": "pycocotools 2.x via StableCOCOeval",
+            "coordinates": "original image pixels",
+            "area": "all",
+            "metric_units": "proportions in [0, 1]; unavailable categories are null",
+            "overall_aggregation": "unweighted category mean over valid categories",
+            "ap50_95": "101 recall points, IoU 0.50:0.05:0.95, maxDets=100",
+            "ap50": "101 recall points, IoU 0.50, maxDets=100",
+            "ar100": "COCO maximum recall averaged over IoU 0.50:0.05:0.95, maxDets=100",
+            "ar50_100": "COCO maximum recall at IoU 0.50, maxDets=100",
+            "recall_at_p90": "separate IoU 0.50 PR-curve working point at precision >= 0.9",
+            "recall_note": "COCO AR is not recall at a fixed confidence or precision threshold"
+          },
+          "detections_in_file": 104700,
+          "detections_scored": 104700,
+          "annotations": "/home/seu/Desktop/detr/data/weld_only/annotations/instances_val.json",
+          "annotations_sha256": "d0d14670a74b0e5f8b3e63bc00acc8a37f6275c1ba706734f557c6641e5a11d9",
+          "split_fingerprint": {
+            "instances_train.json": "9b39f1bca8eed468db25ca88d892775deeb9d09e0eb893e2467018708d5e80f3",
+            "instances_val.json": "d0d14670a74b0e5f8b3e63bc00acc8a37f6275c1ba706734f557c6641e5a11d9",
+            "data.yaml": "fb38aeb71a12ad406d898704c4e89b0bb9c1f25e9042a31e6c1a8aa6423e8c45",
+            "images/train": "c6abaa54e1810944b454ccb97a1d783e85b308afcf0f468c48b2f4358ff9499b",
+            "labels/train": "896ec0f77b84c2ea96fb337bf3938c374185f2f2f20e833ca60cf5e811d3c992",
+            "images/val": "35cb3d517c6864b3b7a9c69c58a6a857931912b81234b44e8e155673a366407b",
+            "labels/val": "19cbb304daad29b225603f68a70954a19e5554f6beb2037b0720edf3e1e573ec"
+          },
+          "predictions": "/home/seu/Desktop/detr/outputs/rtdetr_vs_yolo26/SQ5_s42/eval/best_predictions.json",
+          "elapsed_seconds": 12.353925943374634
+        },
+        "last": {
+          "metrics": [
+            0.49521531824466813,
+            0.6963533469368599,
+            0.47638874970072836,
+            0.08500785902800574,
+            0.2595459403635485,
+            0.5369476027913664,
+            0.38535706264134395,
+            0.5445118912522579,
+            0.6304134321927102,
+            0.218421052631579,
+            0.3740464743589743,
+            0.6628522518884105
+          ],
+          "images": 349,
+          "ap50_95": 0.49521531824466813,
+          "ap50": 0.6963533469368599,
+          "ar100": 0.6304134321927102,
+          "ar50_100": 0.9038414566420606,
+          "ap75": 0.47638874970072836,
+          "ap50_95_maxdet300": 0.4957445035117841,
+          "size_ap_1280": {
+            "small": 0.256254451866727,
+            "medium": 0.3023980836159551,
+            "large": 0.5444711777340339,
+            "val_boxes": {
+              "small": 1863,
+              "medium": 372,
+              "large": 279
+            },
+            "definition": "GT and detections rescaled per image to a 1280-pixel long side, then COCO area thresholds 32^2 / 96^2"
+          },
+          "per_class": {
+            "overlap": {
+              "category_id": 0,
+              "val_boxes": 112,
+              "ap50_95": 0.5456335884323369,
+              "ap50": 0.8796693737098102,
+              "ar100": 0.6651785714285714,
+              "ar50_100": 0.9821428571428571,
+              "recall_at_p90": 0.67,
+              "miss_rate_at_fppi1": 0.017857142857142905,
+              "score_at_fppi1": 0.04081309214234352
+            },
+            "porosity": {
+              "category_id": 1,
+              "val_boxes": 1636,
+              "ap50_95": 0.13390299872588665,
+              "ap50": 0.4281077524777177,
+              "ar100": 0.2581295843520782,
+              "ar50_100": 0.6754278728606357,
+              "recall_at_p90": 0.04,
+              "miss_rate_at_fppi1": 0.6430317848410758,
+              "score_at_fppi1": 0.5747312903404236
+            },
+            "slag": {
+              "category_id": 2,
+              "val_boxes": 453,
+              "ap50_95": 0.26535790377852986,
+              "ap50": 0.5858362062034141,
+              "ar100": 0.45452538631346584,
+              "ar50_100": 0.8962472406181016,
+              "recall_at_p90": 0.19,
+              "miss_rate_at_fppi1": 0.32891832229580575,
+              "score_at_fppi1": 0.4273391664028168
+            },
+            "spatter": {
+              "category_id": 3,
+              "val_boxes": 130,
+              "ap50_95": 0.1403203763629677,
+              "ap50": 0.28555491232214125,
+              "ar100": 0.4953846153846154,
+              "ar50_100": 0.8692307692307693,
+              "recall_at_p90": 0.01,
+              "miss_rate_at_fppi1": 0.41538461538461535,
+              "score_at_fppi1": 0.34481197595596313
+            },
+            "undercut": {
+              "category_id": 4,
+              "val_boxes": 77,
+              "ap50_95": 0.9455638667268458,
+              "ap50": 0.9994986840456198,
+              "ar100": 0.9545454545454545,
+              "ar50_100": 1.0,
+              "recall_at_p90": 1.0,
+              "miss_rate_at_fppi1": 0.0,
+              "score_at_fppi1": 0.015316223725676537
+            },
+            "weld": {
+              "category_id": 5,
+              "val_boxes": 106,
+              "ap50_95": 0.9405131754414418,
+              "ap50": 0.9994531528624561,
+              "ar100": 0.9547169811320755,
+              "ar50_100": 1.0,
+              "recall_at_p90": 1.0,
+              "miss_rate_at_fppi1": 0.0,
+              "score_at_fppi1": 0.023752735927700996
+            }
+          },
+          "worst_class": "porosity",
+          "working_point_overall": {
+            "miss_rate_at_fppi1": 0.6205250596658711,
+            "score_at_fppi1": 0.629270076751709
+          },
+          "settings": {
+            "score_threshold": 0.001,
+            "max_detections_per_image": 300,
+            "coco_summary_max_dets": 100,
+            "evaluator": "pycocotools 2.x via StableCOCOeval",
+            "coordinates": "original image pixels",
+            "area": "all",
+            "metric_units": "proportions in [0, 1]; unavailable categories are null",
+            "overall_aggregation": "unweighted category mean over valid categories",
+            "ap50_95": "101 recall points, IoU 0.50:0.05:0.95, maxDets=100",
+            "ap50": "101 recall points, IoU 0.50, maxDets=100",
+            "ar100": "COCO maximum recall averaged over IoU 0.50:0.05:0.95, maxDets=100",
+            "ar50_100": "COCO maximum recall at IoU 0.50, maxDets=100",
+            "recall_at_p90": "separate IoU 0.50 PR-curve working point at precision >= 0.9",
+            "recall_note": "COCO AR is not recall at a fixed confidence or precision threshold"
+          },
+          "detections_in_file": 104700,
+          "detections_scored": 104700,
+          "annotations": "/home/seu/Desktop/detr/data/weld_only/annotations/instances_val.json",
+          "annotations_sha256": "d0d14670a74b0e5f8b3e63bc00acc8a37f6275c1ba706734f557c6641e5a11d9",
+          "split_fingerprint": {
+            "instances_train.json": "9b39f1bca8eed468db25ca88d892775deeb9d09e0eb893e2467018708d5e80f3",
+            "instances_val.json": "d0d14670a74b0e5f8b3e63bc00acc8a37f6275c1ba706734f557c6641e5a11d9",
+            "data.yaml": "fb38aeb71a12ad406d898704c4e89b0bb9c1f25e9042a31e6c1a8aa6423e8c45",
+            "images/train": "c6abaa54e1810944b454ccb97a1d783e85b308afcf0f468c48b2f4358ff9499b",
+            "labels/train": "896ec0f77b84c2ea96fb337bf3938c374185f2f2f20e833ca60cf5e811d3c992",
+            "images/val": "35cb3d517c6864b3b7a9c69c58a6a857931912b81234b44e8e155673a366407b",
+            "labels/val": "19cbb304daad29b225603f68a70954a19e5554f6beb2037b0720edf3e1e573ec"
+          },
+          "predictions": "/home/seu/Desktop/detr/outputs/rtdetr_vs_yolo26/SQ5_s42/eval/last_predictions.json",
+          "elapsed_seconds": 12.387828826904297
+        }
+      },
+      "native_receipts": {
+        "train": {
+          "command": [
+            "/usr/bin/taskset",
+            "-c",
+            "0,1,2,3,4,5,6,7,8,9,10,11,12,13,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31",
+            "bash",
+            "-c",
+            "set -euo pipefail; source \"$1\"; shift; unset CUDA_VISIBLE_DEVICES OMP_NUM_THREADS MKL_NUM_THREADS OPENBLAS_NUM_THREADS NUMEXPR_NUM_THREADS VECLIB_MAXIMUM_THREADS; export OMP_NUM_THREADS=4 MKL_NUM_THREADS=4; export SKIP_ENV=1; exec \"$@\"",
+            "issue112_env",
+            "/home/seu/Desktop/detr/benchmarks/weld_only/env.sh",
+            "bash",
+            "/tmp/detr1_issue112_source_20261109_current_v1/rtdetr_vs_yolo26/run.sh",
+            "train",
+            "SQ5",
+            "--seed",
+            "42"
+          ],
+          "cwd": "/tmp/detr1_issue112_source_20261109_current_v1",
+          "returncode": 0,
+          "reason": null,
+          "started_at": 1794294017.580552,
+          "ended_at": 1794304275.30792,
+          "elapsed_seconds": 10257.727368014981,
+          "signals": [],
+          "owned_group_empty": true,
+          "log": {
+            "sha256": "1edcc9644187b9a26214a99a304a5b2d486b9a9418db1c3bcd979e06d185a038",
+            "bytes": 243789
+          },
+          "process": {
+            "sha256": "37c49e115f03377dbea69621e645be1c39b7a45612ebc6f7564d67811e6fb16d",
+            "bytes": 821
+          },
+          "affinity_observations": {
+            "sha256": "e13e96e4e7def34852c55db307a5592bff6fb6dac59db8a5d280622c327a56c5",
+            "bytes": 28637
+          },
+          "gpu_5s_sample_max_mib": 19035.0,
+          "gpu_samples": 2038,
+          "gpu_peak_scope": "Whole-card nominal 5-second samples; may miss peaks; not an allocator peak."
+        },
+        "best": {
+          "command": [
+            "/usr/bin/taskset",
+            "-c",
+            "0,1,2,3,4,5,6,7,8,9,10,11,12,13,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31",
+            "bash",
+            "-c",
+            "set -euo pipefail; source \"$1\"; shift; unset CUDA_VISIBLE_DEVICES OMP_NUM_THREADS MKL_NUM_THREADS OPENBLAS_NUM_THREADS NUMEXPR_NUM_THREADS VECLIB_MAXIMUM_THREADS; export OMP_NUM_THREADS=4 MKL_NUM_THREADS=4; export SKIP_ENV=1; exec \"$@\"",
+            "issue112_env",
+            "/home/seu/Desktop/detr/benchmarks/weld_only/env.sh",
+            "bash",
+            "/tmp/detr1_issue112_source_20261109_current_v1/rtdetr_vs_yolo26/run.sh",
+            "evaluate",
+            "SQ5",
+            "--seed",
+            "42",
+            "--weights",
+            "best"
+          ],
+          "cwd": "/tmp/detr1_issue112_source_20261109_current_v1",
+          "returncode": 0,
+          "reason": null,
+          "started_at": 1794304277.937643,
+          "ended_at": 1794304310.1348429,
+          "elapsed_seconds": 32.19719991995953,
+          "signals": [],
+          "owned_group_empty": true,
+          "log": {
+            "sha256": "b1ab23f0f03650d08617e866f9f07326f7f6b50a044cee45877a763fcb35d7d6",
+            "bytes": 340
+          },
+          "process": {
+            "sha256": "f652760905c00c59e4961617d8abf511ea8e5ab8ce8a27013614d9668513b6a2",
+            "bytes": 853
+          },
+          "affinity_observations": {
+            "sha256": "460856227643b212afac37e02ee554b852003322aa30550c5b49d4a1cc9d4c0b",
+            "bytes": 3855
+          },
+          "gpu_5s_sample_max_mib": 4369.0,
+          "gpu_samples": 7,
+          "gpu_peak_scope": "Whole-card nominal 5-second samples; may miss peaks; not an allocator peak."
+        },
+        "last": {
+          "command": [
+            "/usr/bin/taskset",
+            "-c",
+            "0,1,2,3,4,5,6,7,8,9,10,11,12,13,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31",
+            "bash",
+            "-c",
+            "set -euo pipefail; source \"$1\"; shift; unset CUDA_VISIBLE_DEVICES OMP_NUM_THREADS MKL_NUM_THREADS OPENBLAS_NUM_THREADS NUMEXPR_NUM_THREADS VECLIB_MAXIMUM_THREADS; export OMP_NUM_THREADS=4 MKL_NUM_THREADS=4; export SKIP_ENV=1; exec \"$@\"",
+            "issue112_env",
+            "/home/seu/Desktop/detr/benchmarks/weld_only/env.sh",
+            "bash",
+            "/tmp/detr1_issue112_source_20261109_current_v1/rtdetr_vs_yolo26/run.sh",
+            "evaluate",
+            "SQ5",
+            "--seed",
+            "42",
+            "--weights",
+            "last"
+          ],
+          "cwd": "/tmp/detr1_issue112_source_20261109_current_v1",
+          "returncode": 0,
+          "reason": null,
+          "started_at": 1794304312.7721372,
+          "ended_at": 1794304344.9806073,
+          "elapsed_seconds": 32.208470250014216,
+          "signals": [],
+          "owned_group_empty": true,
+          "log": {
+            "sha256": "060867207f0cfcf818f754a9200ab1bbecf4b8a49231ecb32e5bbc7e98e35ba9",
+            "bytes": 343
+          },
+          "process": {
+            "sha256": "96f871c9526245bab322912a55632881a8722dd9782f0274e14c4b7288420284",
+            "bytes": 854
+          },
+          "affinity_observations": {
+            "sha256": "bcd7f7a98e56a346b2d30ceba4666a041449d014252dc4726546676786bfe582",
+            "bytes": 3858
+          },
+          "gpu_5s_sample_max_mib": 4369.0,
+          "gpu_samples": 7,
+          "gpu_peak_scope": "Whole-card nominal 5-second samples; may miss peaks; not an allocator peak."
+        }
+      },
+      "CPU_proofs": {
+        "train": {
+          "passed": true,
+          "issue": 112,
+          "experiment": "SQ5",
+          "stage": "train",
+          "actual_epochs": 79,
+          "best_epoch": 59,
+          "early_stopped": true,
+          "checkpoints": {
+            "best.pth": {
+              "sha256": "18e8b294c0f114523a453b73b070417c9e4a42081c98a0bf72dd3689b4f3757b",
+              "bytes": 693105051
+            },
+            "checkpoint.pth": {
+              "sha256": "99fcad2d738d920cc7b1cd8e6ba612fc0e3dd6f9b1ca0aaf50440e3b53ac2eab",
+              "bytes": 693121083
+            }
+          },
+          "training_config": {
+            "version": "rtdetr",
+            "backbone": "PResNet50-vd",
+            "size": 1280,
+            "epochs": 120,
+            "lr": 0.0001,
+            "lr_backbone": 1e-05,
+            "lr_drop": 100,
+            "weight_decay": 0.0001,
+            "clip_max_norm": 0.1,
+            "seed": 42,
+            "batch_size": 6,
+            "effective_batch_size": 6,
+            "val_batch_size": 4,
+            "workers": 8,
+            "val_workers": 4,
+            "ema_decay": 0.9999,
+            "initialization": "coco",
+            "betas": [
+              0.9,
+              0.999
+            ],
+            "lr_gamma": 0.1,
+            "ema_warmups": 2000,
+            "zero_decay_patterns": [
+              "^(?=.*encoder(?=.*bias|.*norm.*weight)).*$",
+              "^(?=.*decoder(?=.*bias|.*norm.*weight)).*$"
+            ],
+            "validation_precision": "fp32",
+            "reference_config": "benchmarks/weld_only/configs/rtdetr.json",
+            "num_classes": 6,
+            "classes": [
+              "overlap",
+              "porosity",
+              "slag",
+              "spatter",
+              "undercut",
+              "weld"
+            ],
+            "dataset_root": "/home/seu/Desktop/detr/data/weld_only",
+            "experiment": "weld_only_six_classes",
+            "native_config": "/tmp/detr1_issue112_source_20261109_current_v1/rtdetr_vs_yolo26/configs/rtdetr_native_sq_cross_attn_gate.yml",
+            "early_stop_patience": 20,
+            "early_stopping_metric": "validation_COCO_mAP50_95",
+            "comparison": {
+              "experiment": "SQ5",
+              "title": "RT-DETR-R50 + 官方增强 + 选点内容对静态库做交叉注意力、门控加残差",
+              "resize": "stretch",
+              "augment": "official",
+              "weights": "/home/seu/Desktop/detr/weights/rtdetr_r50vd_coco.pth",
+              "weights_rule": "best-validation EMA (best.pth[\"ema\"]) is the reported number; training stops after 20 epochs without a new best, so last is the stopping epoch"
+            },
+            "repository_source": "/home/seu/Desktop/detr/rtdetr_pytorch",
+            "native_config_sha256": "838698e368441e208aa4e464b8ef49eea046a7f420823a7cfa48ed8ba8988ebc",
+            "model_source_sha256": {
+              "src/zoo/rtdetr/rtdetr_postprocessor.py": "a33a3afbc955866eb08587fdc77da0ae446153af952f42b721abc981f413444c",
+              "src/zoo/rtdetr/box_ops.py": "a670ce02bce95c3b2304a6708c7c609f281237a7bbe8d63bcef56393a80baa4c",
+              "src/zoo/rtdetr/rtdetr_criterion.py": "54e0f25364bf5c52ae60f8f9363dd2df7d9274657d97a881a2757b7805b739df",
+              "src/zoo/rtdetr/denoising.py": "2254d6b781879f54684e5726ada5e9c99414873398cf0a42c2e11d691bece595",
+              "src/zoo/rtdetr/rtdetr_decoder.py": "c2837740cb66f128b72e802463db57ee3653e15d964baa3b9cf58cc27a817588",
+              "src/zoo/rtdetr/utils.py": "dc7f50339c308651b24a236718789e1575e7fc6a4c9f2915b15470bfc393c1ad",
+              "src/zoo/rtdetr/__init__.py": "13207a9e06c5e188b647d39ab2334fe09052edd6b81b89030f6106d1f2d32446",
+              "src/zoo/rtdetr/rtdetr.py": "edc53f05ea571f47c1b7833e9f4af5bb2a5c295deeb83096d026b295baa6eaa1",
+              "src/zoo/rtdetr/hybrid_encoder.py": "3dff40011e125107fd1de2606429f04bc05d52a3d88e742b7ed655c5a07742c5",
+              "src/zoo/rtdetr/matcher.py": "7e364fbba500b0ab23e3e33b7430780cd8dcf4738bd3b961118a3b1f8acd020e"
+            },
+            "annotations_sha256": {
+              "instances_val.json": "d0d14670a74b0e5f8b3e63bc00acc8a37f6275c1ba706734f557c6641e5a11d9",
+              "instances_train.json": "9b39f1bca8eed468db25ca88d892775deeb9d09e0eb893e2467018708d5e80f3"
+            },
+            "dataset_images": {
+              "train": 1865,
+              "val": 349
+            },
+            "model": "rtdetr",
+            "gradient_accumulation": 1,
+            "max_train_batches": 0,
+            "max_val_images": 0,
+            "output": "/home/seu/Desktop/detr/outputs/rtdetr_vs_yolo26/SQ5_s42",
+            "command": [
+              "train.py",
+              "--model",
+              "rtdetr",
+              "--output",
+              "/home/seu/Desktop/detr/outputs/rtdetr_vs_yolo26/SQ5_s42",
+              "--init",
+              "coco",
+              "--early-stop-patience",
+              "20"
+            ]
+          },
+          "native_report": {
+            "sha256": "f6a48ceefefd38b807ba1ca92f52a21a20037f3addc4a7a7591afd1aa80c90fd",
+            "bytes": 1100550
+          },
+          "metric_rows": {
+            "sha256": "e32d12eed32207f2213dcaa03e8a4746bf37142b7891c7423dbc2d06ec6f96f0",
+            "bytes": 60814
+          },
+          "COCO_load": {
+            "type": "COCO full detector",
+            "path": "/home/seu/Desktop/detr/weights/rtdetr_r50vd_coco.pth",
+            "init_remap": null,
+            "sha256": "dfaafa5a3d29958a360c35f1fad553a6f287bfae9967e8ee007e65cff21ddf45",
+            "matched_keys": 721,
+            "source_keys": 736,
+            "model_keys": 743,
+            "reinitialized_keys": [
+              "decoder.denoising_class_embed.weight",
+              "decoder.enc_score_head.weight",
+              "decoder.enc_score_head.bias",
+              "decoder.dec_score_head.0.weight",
+              "decoder.dec_score_head.0.bias",
+              "decoder.dec_score_head.1.weight",
+              "decoder.dec_score_head.1.bias",
+              "decoder.dec_score_head.2.weight",
+              "decoder.dec_score_head.2.bias",
+              "decoder.dec_score_head.3.weight",
+              "decoder.dec_score_head.3.bias",
+              "decoder.dec_score_head.4.weight",
+              "decoder.dec_score_head.4.bias",
+              "decoder.dec_score_head.5.weight",
+              "decoder.dec_score_head.5.bias",
+              "decoder.static_query.embed.weight",
+              "decoder.static_query.gate.weight",
+              "decoder.static_query.gate.bias",
+              "decoder.static_query.attn.in_proj_weight",
+              "decoder.static_query.attn.in_proj_bias",
+              "decoder.static_query.attn.out_proj.weight",
+              "decoder.static_query.attn.out_proj.bias"
+            ]
+          },
+          "COCO_WEIGHT_LOAD": {
+            "raw": "COCO_WEIGHT_LOAD {\"matched_keys\": 721, \"source_keys\": 736, \"model_keys\": 743, \"reinitialized_keys\": [\"decoder.denoising_class_embed.weight\", \"decoder.enc_score_head.weight\", \"decoder.enc_score_head.bias\", \"decoder.dec_score_head.0.weight\", \"decoder.dec_score_head.0.bias\", \"decoder.dec_score_head.1.weight\", \"decoder.dec_score_head.1.bias\", \"decoder.dec_score_head.2.weight\", \"decoder.dec_score_head.2.bias\", \"decoder.dec_score_head.3.weight\", \"decoder.dec_score_head.3.bias\", \"decoder.dec_score_head.4.weight\", \"decoder.dec_score_head.4.bias\", \"decoder.dec_score_head.5.weight\", \"decoder.dec_score_head.5.bias\", \"decoder.static_query.embed.weight\", \"decoder.static_query.gate.weight\", \"decoder.static_query.gate.bias\", \"decoder.static_query.attn.in_proj_weight\", \"decoder.static_query.attn.in_proj_bias\", \"decoder.static_query.attn.out_proj.weight\", \"decoder.static_query.attn.out_proj.bias\"]}",
+            "value": {
+              "matched_keys": 721,
+              "source_keys": 736,
+              "model_keys": 743,
+              "reinitialized_keys": [
+                "decoder.denoising_class_embed.weight",
+                "decoder.enc_score_head.weight",
+                "decoder.enc_score_head.bias",
+                "decoder.dec_score_head.0.weight",
+                "decoder.dec_score_head.0.bias",
+                "decoder.dec_score_head.1.weight",
+                "decoder.dec_score_head.1.bias",
+                "decoder.dec_score_head.2.weight",
+                "decoder.dec_score_head.2.bias",
+                "decoder.dec_score_head.3.weight",
+                "decoder.dec_score_head.3.bias",
+                "decoder.dec_score_head.4.weight",
+                "decoder.dec_score_head.4.bias",
+                "decoder.dec_score_head.5.weight",
+                "decoder.dec_score_head.5.bias",
+                "decoder.static_query.embed.weight",
+                "decoder.static_query.gate.weight",
+                "decoder.static_query.gate.bias",
+                "decoder.static_query.attn.in_proj_weight",
+                "decoder.static_query.attn.in_proj_bias",
+                "decoder.static_query.attn.out_proj.weight",
+                "decoder.static_query.attn.out_proj.bias"
+              ]
+            }
+          },
+          "exact_COCO_reinitialization_keys": [
+            "decoder.dec_score_head.0.bias",
+            "decoder.dec_score_head.0.weight",
+            "decoder.dec_score_head.1.bias",
+            "decoder.dec_score_head.1.weight",
+            "decoder.dec_score_head.2.bias",
+            "decoder.dec_score_head.2.weight",
+            "decoder.dec_score_head.3.bias",
+            "decoder.dec_score_head.3.weight",
+            "decoder.dec_score_head.4.bias",
+            "decoder.dec_score_head.4.weight",
+            "decoder.dec_score_head.5.bias",
+            "decoder.dec_score_head.5.weight",
+            "decoder.denoising_class_embed.weight",
+            "decoder.enc_score_head.bias",
+            "decoder.enc_score_head.weight",
+            "decoder.static_query.attn.in_proj_bias",
+            "decoder.static_query.attn.in_proj_weight",
+            "decoder.static_query.attn.out_proj.bias",
+            "decoder.static_query.attn.out_proj.weight",
+            "decoder.static_query.embed.weight",
+            "decoder.static_query.gate.bias",
+            "decoder.static_query.gate.weight"
+          ],
+          "original_log": {
+            "sha256": "1edcc9644187b9a26214a99a304a5b2d486b9a9418db1c3bcd979e06d185a038",
+            "bytes": 243789
+          },
+          "native_configuration": {
+            "sha256": "838698e368441e208aa4e464b8ef49eea046a7f420823a7cfa48ed8ba8988ebc",
+            "bytes": 3858
+          },
+          "scope": "CPU metadata/log/raw-evaluation audit; no model/scorer/teacher forward or independent tensor reload.",
+          "elapsed_seconds": 2.1674819550244138,
+          "at": 1794304277.5350456,
+          "inputs_unchanged": true
+        },
+        "best": {
+          "passed": true,
+          "issue": 112,
+          "experiment": "SQ5",
+          "stage": "best",
+          "actual_epochs": 79,
+          "best_epoch": 59,
+          "early_stopped": true,
+          "checkpoints": {
+            "best.pth": {
+              "sha256": "18e8b294c0f114523a453b73b070417c9e4a42081c98a0bf72dd3689b4f3757b",
+              "bytes": 693105051
+            },
+            "checkpoint.pth": {
+              "sha256": "99fcad2d738d920cc7b1cd8e6ba612fc0e3dd6f9b1ca0aaf50440e3b53ac2eab",
+              "bytes": 693121083
+            }
+          },
+          "training_config": {
+            "version": "rtdetr",
+            "backbone": "PResNet50-vd",
+            "size": 1280,
+            "epochs": 120,
+            "lr": 0.0001,
+            "lr_backbone": 1e-05,
+            "lr_drop": 100,
+            "weight_decay": 0.0001,
+            "clip_max_norm": 0.1,
+            "seed": 42,
+            "batch_size": 6,
+            "effective_batch_size": 6,
+            "val_batch_size": 4,
+            "workers": 8,
+            "val_workers": 4,
+            "ema_decay": 0.9999,
+            "initialization": "coco",
+            "betas": [
+              0.9,
+              0.999
+            ],
+            "lr_gamma": 0.1,
+            "ema_warmups": 2000,
+            "zero_decay_patterns": [
+              "^(?=.*encoder(?=.*bias|.*norm.*weight)).*$",
+              "^(?=.*decoder(?=.*bias|.*norm.*weight)).*$"
+            ],
+            "validation_precision": "fp32",
+            "reference_config": "benchmarks/weld_only/configs/rtdetr.json",
+            "num_classes": 6,
+            "classes": [
+              "overlap",
+              "porosity",
+              "slag",
+              "spatter",
+              "undercut",
+              "weld"
+            ],
+            "dataset_root": "/home/seu/Desktop/detr/data/weld_only",
+            "experiment": "weld_only_six_classes",
+            "native_config": "/tmp/detr1_issue112_source_20261109_current_v1/rtdetr_vs_yolo26/configs/rtdetr_native_sq_cross_attn_gate.yml",
+            "early_stop_patience": 20,
+            "early_stopping_metric": "validation_COCO_mAP50_95",
+            "comparison": {
+              "experiment": "SQ5",
+              "title": "RT-DETR-R50 + 官方增强 + 选点内容对静态库做交叉注意力、门控加残差",
+              "resize": "stretch",
+              "augment": "official",
+              "weights": "/home/seu/Desktop/detr/weights/rtdetr_r50vd_coco.pth",
+              "weights_rule": "best-validation EMA (best.pth[\"ema\"]) is the reported number; training stops after 20 epochs without a new best, so last is the stopping epoch"
+            },
+            "repository_source": "/home/seu/Desktop/detr/rtdetr_pytorch",
+            "native_config_sha256": "838698e368441e208aa4e464b8ef49eea046a7f420823a7cfa48ed8ba8988ebc",
+            "model_source_sha256": {
+              "src/zoo/rtdetr/rtdetr_postprocessor.py": "a33a3afbc955866eb08587fdc77da0ae446153af952f42b721abc981f413444c",
+              "src/zoo/rtdetr/box_ops.py": "a670ce02bce95c3b2304a6708c7c609f281237a7bbe8d63bcef56393a80baa4c",
+              "src/zoo/rtdetr/rtdetr_criterion.py": "54e0f25364bf5c52ae60f8f9363dd2df7d9274657d97a881a2757b7805b739df",
+              "src/zoo/rtdetr/denoising.py": "2254d6b781879f54684e5726ada5e9c99414873398cf0a42c2e11d691bece595",
+              "src/zoo/rtdetr/rtdetr_decoder.py": "c2837740cb66f128b72e802463db57ee3653e15d964baa3b9cf58cc27a817588",
+              "src/zoo/rtdetr/utils.py": "dc7f50339c308651b24a236718789e1575e7fc6a4c9f2915b15470bfc393c1ad",
+              "src/zoo/rtdetr/__init__.py": "13207a9e06c5e188b647d39ab2334fe09052edd6b81b89030f6106d1f2d32446",
+              "src/zoo/rtdetr/rtdetr.py": "edc53f05ea571f47c1b7833e9f4af5bb2a5c295deeb83096d026b295baa6eaa1",
+              "src/zoo/rtdetr/hybrid_encoder.py": "3dff40011e125107fd1de2606429f04bc05d52a3d88e742b7ed655c5a07742c5",
+              "src/zoo/rtdetr/matcher.py": "7e364fbba500b0ab23e3e33b7430780cd8dcf4738bd3b961118a3b1f8acd020e"
+            },
+            "annotations_sha256": {
+              "instances_val.json": "d0d14670a74b0e5f8b3e63bc00acc8a37f6275c1ba706734f557c6641e5a11d9",
+              "instances_train.json": "9b39f1bca8eed468db25ca88d892775deeb9d09e0eb893e2467018708d5e80f3"
+            },
+            "dataset_images": {
+              "train": 1865,
+              "val": 349
+            },
+            "model": "rtdetr",
+            "gradient_accumulation": 1,
+            "max_train_batches": 0,
+            "max_val_images": 0,
+            "output": "/home/seu/Desktop/detr/outputs/rtdetr_vs_yolo26/SQ5_s42",
+            "command": [
+              "train.py",
+              "--model",
+              "rtdetr",
+              "--output",
+              "/home/seu/Desktop/detr/outputs/rtdetr_vs_yolo26/SQ5_s42",
+              "--init",
+              "coco",
+              "--early-stop-patience",
+              "20"
+            ]
+          },
+          "native_report": {
+            "sha256": "f6a48ceefefd38b807ba1ca92f52a21a20037f3addc4a7a7591afd1aa80c90fd",
+            "bytes": 1100550
+          },
+          "metric_rows": {
+            "sha256": "e32d12eed32207f2213dcaa03e8a4746bf37142b7891c7423dbc2d06ec6f96f0",
+            "bytes": 60814
+          },
+          "COCO_load": {
+            "type": "COCO full detector",
+            "path": "/home/seu/Desktop/detr/weights/rtdetr_r50vd_coco.pth",
+            "init_remap": null,
+            "sha256": "dfaafa5a3d29958a360c35f1fad553a6f287bfae9967e8ee007e65cff21ddf45",
+            "matched_keys": 721,
+            "source_keys": 736,
+            "model_keys": 743,
+            "reinitialized_keys": [
+              "decoder.denoising_class_embed.weight",
+              "decoder.enc_score_head.weight",
+              "decoder.enc_score_head.bias",
+              "decoder.dec_score_head.0.weight",
+              "decoder.dec_score_head.0.bias",
+              "decoder.dec_score_head.1.weight",
+              "decoder.dec_score_head.1.bias",
+              "decoder.dec_score_head.2.weight",
+              "decoder.dec_score_head.2.bias",
+              "decoder.dec_score_head.3.weight",
+              "decoder.dec_score_head.3.bias",
+              "decoder.dec_score_head.4.weight",
+              "decoder.dec_score_head.4.bias",
+              "decoder.dec_score_head.5.weight",
+              "decoder.dec_score_head.5.bias",
+              "decoder.static_query.embed.weight",
+              "decoder.static_query.gate.weight",
+              "decoder.static_query.gate.bias",
+              "decoder.static_query.attn.in_proj_weight",
+              "decoder.static_query.attn.in_proj_bias",
+              "decoder.static_query.attn.out_proj.weight",
+              "decoder.static_query.attn.out_proj.bias"
+            ]
+          },
+          "COCO_WEIGHT_LOAD": {
+            "raw": "COCO_WEIGHT_LOAD {\"matched_keys\": 721, \"source_keys\": 736, \"model_keys\": 743, \"reinitialized_keys\": [\"decoder.denoising_class_embed.weight\", \"decoder.enc_score_head.weight\", \"decoder.enc_score_head.bias\", \"decoder.dec_score_head.0.weight\", \"decoder.dec_score_head.0.bias\", \"decoder.dec_score_head.1.weight\", \"decoder.dec_score_head.1.bias\", \"decoder.dec_score_head.2.weight\", \"decoder.dec_score_head.2.bias\", \"decoder.dec_score_head.3.weight\", \"decoder.dec_score_head.3.bias\", \"decoder.dec_score_head.4.weight\", \"decoder.dec_score_head.4.bias\", \"decoder.dec_score_head.5.weight\", \"decoder.dec_score_head.5.bias\", \"decoder.static_query.embed.weight\", \"decoder.static_query.gate.weight\", \"decoder.static_query.gate.bias\", \"decoder.static_query.attn.in_proj_weight\", \"decoder.static_query.attn.in_proj_bias\", \"decoder.static_query.attn.out_proj.weight\", \"decoder.static_query.attn.out_proj.bias\"]}",
+            "value": {
+              "matched_keys": 721,
+              "source_keys": 736,
+              "model_keys": 743,
+              "reinitialized_keys": [
+                "decoder.denoising_class_embed.weight",
+                "decoder.enc_score_head.weight",
+                "decoder.enc_score_head.bias",
+                "decoder.dec_score_head.0.weight",
+                "decoder.dec_score_head.0.bias",
+                "decoder.dec_score_head.1.weight",
+                "decoder.dec_score_head.1.bias",
+                "decoder.dec_score_head.2.weight",
+                "decoder.dec_score_head.2.bias",
+                "decoder.dec_score_head.3.weight",
+                "decoder.dec_score_head.3.bias",
+                "decoder.dec_score_head.4.weight",
+                "decoder.dec_score_head.4.bias",
+                "decoder.dec_score_head.5.weight",
+                "decoder.dec_score_head.5.bias",
+                "decoder.static_query.embed.weight",
+                "decoder.static_query.gate.weight",
+                "decoder.static_query.gate.bias",
+                "decoder.static_query.attn.in_proj_weight",
+                "decoder.static_query.attn.in_proj_bias",
+                "decoder.static_query.attn.out_proj.weight",
+                "decoder.static_query.attn.out_proj.bias"
+              ]
+            }
+          },
+          "exact_COCO_reinitialization_keys": [
+            "decoder.dec_score_head.0.bias",
+            "decoder.dec_score_head.0.weight",
+            "decoder.dec_score_head.1.bias",
+            "decoder.dec_score_head.1.weight",
+            "decoder.dec_score_head.2.bias",
+            "decoder.dec_score_head.2.weight",
+            "decoder.dec_score_head.3.bias",
+            "decoder.dec_score_head.3.weight",
+            "decoder.dec_score_head.4.bias",
+            "decoder.dec_score_head.4.weight",
+            "decoder.dec_score_head.5.bias",
+            "decoder.dec_score_head.5.weight",
+            "decoder.denoising_class_embed.weight",
+            "decoder.enc_score_head.bias",
+            "decoder.enc_score_head.weight",
+            "decoder.static_query.attn.in_proj_bias",
+            "decoder.static_query.attn.in_proj_weight",
+            "decoder.static_query.attn.out_proj.bias",
+            "decoder.static_query.attn.out_proj.weight",
+            "decoder.static_query.embed.weight",
+            "decoder.static_query.gate.bias",
+            "decoder.static_query.gate.weight"
+          ],
+          "original_log": {
+            "sha256": "1edcc9644187b9a26214a99a304a5b2d486b9a9418db1c3bcd979e06d185a038",
+            "bytes": 243789
+          },
+          "native_configuration": {
+            "sha256": "838698e368441e208aa4e464b8ef49eea046a7f420823a7cfa48ed8ba8988ebc",
+            "bytes": 3858
+          },
+          "scope": "CPU metadata/log/raw-evaluation audit; no model/scorer/teacher forward or independent tensor reload.",
+          "formal_evaluation": {
+            "predictions": {
+              "sha256": "c556bd094996121d94b4033d3562f88a0dd576f0e02ae3b50c84991c423854aa",
+              "bytes": 15624357
+            },
+            "metrics": {
+              "sha256": "ef201fb1db2002c25694bb733b201f5e8d105455131f5c7cb5a3a97420aeebe5",
+              "bytes": 4872
+            },
+            "annotation": {
+              "sha256": "d0d14670a74b0e5f8b3e63bc00acc8a37f6275c1ba706734f557c6641e5a11d9",
+              "bytes": 453192
+            },
+            "unique_exact_349_ids": true,
+            "summary": {
+              "ap50_95": 0.499002507504831,
+              "ap50": 0.6964102159816673,
+              "ap75": 0.4921375939022799,
+              "per_class": {
+                "overlap": {
+                  "category_id": 0,
+                  "val_boxes": 112,
+                  "ap50_95": 0.5523016936566112,
+                  "ap50": 0.8835366182072807,
+                  "ar100": 0.6696428571428571,
+                  "ar50_100": 0.9821428571428571,
+                  "recall_at_p90": 0.75,
+                  "miss_rate_at_fppi1": 0.017857142857142905,
+                  "score_at_fppi1": 0.04422604292631149
+                },
+                "porosity": {
+                  "category_id": 1,
+                  "val_boxes": 1636,
+                  "ap50_95": 0.1331405375213303,
+                  "ap50": 0.42183056543981773,
+                  "ar100": 0.25764058679706603,
+                  "ar50_100": 0.6705378973105135,
+                  "recall_at_p90": 0.06,
+                  "miss_rate_at_fppi1": 0.6430317848410758,
+                  "score_at_fppi1": 0.5648275017738342
+                },
+                "slag": {
+                  "category_id": 2,
+                  "val_boxes": 453,
+                  "ap50_95": 0.27538864921832046,
+                  "ap50": 0.6040446097381077,
+                  "ar100": 0.4527593818984548,
+                  "ar50_100": 0.8984547461368654,
+                  "recall_at_p90": 0.21,
+                  "miss_rate_at_fppi1": 0.3112582781456954,
+                  "score_at_fppi1": 0.4196135997772217
+                },
+                "spatter": {
+                  "category_id": 3,
+                  "val_boxes": 130,
+                  "ap50_95": 0.1419022244391812,
+                  "ap50": 0.27000426002974953,
+                  "ar100": 0.4692307692307692,
+                  "ar50_100": 0.8461538461538461,
+                  "recall_at_p90": 0.0,
+                  "miss_rate_at_fppi1": 0.41538461538461535,
+                  "score_at_fppi1": 0.34360769391059875
+                },
+                "undercut": {
+                  "category_id": 4,
+                  "val_boxes": 77,
+                  "ap50_95": 0.9482962365462716,
+                  "ap50": 0.9994986840456198,
+                  "ar100": 0.9584415584415584,
+                  "ar50_100": 1.0,
+                  "recall_at_p90": 1.0,
+                  "miss_rate_at_fppi1": 0.0,
+                  "score_at_fppi1": 0.015802979469299316
+                },
+                "weld": {
+                  "category_id": 5,
+                  "val_boxes": 106,
+                  "ap50_95": 0.9429857036472713,
+                  "ap50": 0.9995465584294279,
+                  "ar100": 0.9584905660377357,
+                  "ar50_100": 1.0,
+                  "recall_at_p90": 1.0,
+                  "miss_rate_at_fppi1": 0.0,
+                  "score_at_fppi1": 0.025482892990112305
+                }
+              }
+            }
+          },
+          "elapsed_seconds": 2.3581424500443973,
+          "at": 1794304312.5591207,
+          "inputs_unchanged": true
+        },
+        "last": {
+          "passed": true,
+          "issue": 112,
+          "experiment": "SQ5",
+          "stage": "last",
+          "actual_epochs": 79,
+          "best_epoch": 59,
+          "early_stopped": true,
+          "checkpoints": {
+            "best.pth": {
+              "sha256": "18e8b294c0f114523a453b73b070417c9e4a42081c98a0bf72dd3689b4f3757b",
+              "bytes": 693105051
+            },
+            "checkpoint.pth": {
+              "sha256": "99fcad2d738d920cc7b1cd8e6ba612fc0e3dd6f9b1ca0aaf50440e3b53ac2eab",
+              "bytes": 693121083
+            }
+          },
+          "training_config": {
+            "version": "rtdetr",
+            "backbone": "PResNet50-vd",
+            "size": 1280,
+            "epochs": 120,
+            "lr": 0.0001,
+            "lr_backbone": 1e-05,
+            "lr_drop": 100,
+            "weight_decay": 0.0001,
+            "clip_max_norm": 0.1,
+            "seed": 42,
+            "batch_size": 6,
+            "effective_batch_size": 6,
+            "val_batch_size": 4,
+            "workers": 8,
+            "val_workers": 4,
+            "ema_decay": 0.9999,
+            "initialization": "coco",
+            "betas": [
+              0.9,
+              0.999
+            ],
+            "lr_gamma": 0.1,
+            "ema_warmups": 2000,
+            "zero_decay_patterns": [
+              "^(?=.*encoder(?=.*bias|.*norm.*weight)).*$",
+              "^(?=.*decoder(?=.*bias|.*norm.*weight)).*$"
+            ],
+            "validation_precision": "fp32",
+            "reference_config": "benchmarks/weld_only/configs/rtdetr.json",
+            "num_classes": 6,
+            "classes": [
+              "overlap",
+              "porosity",
+              "slag",
+              "spatter",
+              "undercut",
+              "weld"
+            ],
+            "dataset_root": "/home/seu/Desktop/detr/data/weld_only",
+            "experiment": "weld_only_six_classes",
+            "native_config": "/tmp/detr1_issue112_source_20261109_current_v1/rtdetr_vs_yolo26/configs/rtdetr_native_sq_cross_attn_gate.yml",
+            "early_stop_patience": 20,
+            "early_stopping_metric": "validation_COCO_mAP50_95",
+            "comparison": {
+              "experiment": "SQ5",
+              "title": "RT-DETR-R50 + 官方增强 + 选点内容对静态库做交叉注意力、门控加残差",
+              "resize": "stretch",
+              "augment": "official",
+              "weights": "/home/seu/Desktop/detr/weights/rtdetr_r50vd_coco.pth",
+              "weights_rule": "best-validation EMA (best.pth[\"ema\"]) is the reported number; training stops after 20 epochs without a new best, so last is the stopping epoch"
+            },
+            "repository_source": "/home/seu/Desktop/detr/rtdetr_pytorch",
+            "native_config_sha256": "838698e368441e208aa4e464b8ef49eea046a7f420823a7cfa48ed8ba8988ebc",
+            "model_source_sha256": {
+              "src/zoo/rtdetr/rtdetr_postprocessor.py": "a33a3afbc955866eb08587fdc77da0ae446153af952f42b721abc981f413444c",
+              "src/zoo/rtdetr/box_ops.py": "a670ce02bce95c3b2304a6708c7c609f281237a7bbe8d63bcef56393a80baa4c",
+              "src/zoo/rtdetr/rtdetr_criterion.py": "54e0f25364bf5c52ae60f8f9363dd2df7d9274657d97a881a2757b7805b739df",
+              "src/zoo/rtdetr/denoising.py": "2254d6b781879f54684e5726ada5e9c99414873398cf0a42c2e11d691bece595",
+              "src/zoo/rtdetr/rtdetr_decoder.py": "c2837740cb66f128b72e802463db57ee3653e15d964baa3b9cf58cc27a817588",
+              "src/zoo/rtdetr/utils.py": "dc7f50339c308651b24a236718789e1575e7fc6a4c9f2915b15470bfc393c1ad",
+              "src/zoo/rtdetr/__init__.py": "13207a9e06c5e188b647d39ab2334fe09052edd6b81b89030f6106d1f2d32446",
+              "src/zoo/rtdetr/rtdetr.py": "edc53f05ea571f47c1b7833e9f4af5bb2a5c295deeb83096d026b295baa6eaa1",
+              "src/zoo/rtdetr/hybrid_encoder.py": "3dff40011e125107fd1de2606429f04bc05d52a3d88e742b7ed655c5a07742c5",
+              "src/zoo/rtdetr/matcher.py": "7e364fbba500b0ab23e3e33b7430780cd8dcf4738bd3b961118a3b1f8acd020e"
+            },
+            "annotations_sha256": {
+              "instances_val.json": "d0d14670a74b0e5f8b3e63bc00acc8a37f6275c1ba706734f557c6641e5a11d9",
+              "instances_train.json": "9b39f1bca8eed468db25ca88d892775deeb9d09e0eb893e2467018708d5e80f3"
+            },
+            "dataset_images": {
+              "train": 1865,
+              "val": 349
+            },
+            "model": "rtdetr",
+            "gradient_accumulation": 1,
+            "max_train_batches": 0,
+            "max_val_images": 0,
+            "output": "/home/seu/Desktop/detr/outputs/rtdetr_vs_yolo26/SQ5_s42",
+            "command": [
+              "train.py",
+              "--model",
+              "rtdetr",
+              "--output",
+              "/home/seu/Desktop/detr/outputs/rtdetr_vs_yolo26/SQ5_s42",
+              "--init",
+              "coco",
+              "--early-stop-patience",
+              "20"
+            ]
+          },
+          "native_report": {
+            "sha256": "f6a48ceefefd38b807ba1ca92f52a21a20037f3addc4a7a7591afd1aa80c90fd",
+            "bytes": 1100550
+          },
+          "metric_rows": {
+            "sha256": "e32d12eed32207f2213dcaa03e8a4746bf37142b7891c7423dbc2d06ec6f96f0",
+            "bytes": 60814
+          },
+          "COCO_load": {
+            "type": "COCO full detector",
+            "path": "/home/seu/Desktop/detr/weights/rtdetr_r50vd_coco.pth",
+            "init_remap": null,
+            "sha256": "dfaafa5a3d29958a360c35f1fad553a6f287bfae9967e8ee007e65cff21ddf45",
+            "matched_keys": 721,
+            "source_keys": 736,
+            "model_keys": 743,
+            "reinitialized_keys": [
+              "decoder.denoising_class_embed.weight",
+              "decoder.enc_score_head.weight",
+              "decoder.enc_score_head.bias",
+              "decoder.dec_score_head.0.weight",
+              "decoder.dec_score_head.0.bias",
+              "decoder.dec_score_head.1.weight",
+              "decoder.dec_score_head.1.bias",
+              "decoder.dec_score_head.2.weight",
+              "decoder.dec_score_head.2.bias",
+              "decoder.dec_score_head.3.weight",
+              "decoder.dec_score_head.3.bias",
+              "decoder.dec_score_head.4.weight",
+              "decoder.dec_score_head.4.bias",
+              "decoder.dec_score_head.5.weight",
+              "decoder.dec_score_head.5.bias",
+              "decoder.static_query.embed.weight",
+              "decoder.static_query.gate.weight",
+              "decoder.static_query.gate.bias",
+              "decoder.static_query.attn.in_proj_weight",
+              "decoder.static_query.attn.in_proj_bias",
+              "decoder.static_query.attn.out_proj.weight",
+              "decoder.static_query.attn.out_proj.bias"
+            ]
+          },
+          "COCO_WEIGHT_LOAD": {
+            "raw": "COCO_WEIGHT_LOAD {\"matched_keys\": 721, \"source_keys\": 736, \"model_keys\": 743, \"reinitialized_keys\": [\"decoder.denoising_class_embed.weight\", \"decoder.enc_score_head.weight\", \"decoder.enc_score_head.bias\", \"decoder.dec_score_head.0.weight\", \"decoder.dec_score_head.0.bias\", \"decoder.dec_score_head.1.weight\", \"decoder.dec_score_head.1.bias\", \"decoder.dec_score_head.2.weight\", \"decoder.dec_score_head.2.bias\", \"decoder.dec_score_head.3.weight\", \"decoder.dec_score_head.3.bias\", \"decoder.dec_score_head.4.weight\", \"decoder.dec_score_head.4.bias\", \"decoder.dec_score_head.5.weight\", \"decoder.dec_score_head.5.bias\", \"decoder.static_query.embed.weight\", \"decoder.static_query.gate.weight\", \"decoder.static_query.gate.bias\", \"decoder.static_query.attn.in_proj_weight\", \"decoder.static_query.attn.in_proj_bias\", \"decoder.static_query.attn.out_proj.weight\", \"decoder.static_query.attn.out_proj.bias\"]}",
+            "value": {
+              "matched_keys": 721,
+              "source_keys": 736,
+              "model_keys": 743,
+              "reinitialized_keys": [
+                "decoder.denoising_class_embed.weight",
+                "decoder.enc_score_head.weight",
+                "decoder.enc_score_head.bias",
+                "decoder.dec_score_head.0.weight",
+                "decoder.dec_score_head.0.bias",
+                "decoder.dec_score_head.1.weight",
+                "decoder.dec_score_head.1.bias",
+                "decoder.dec_score_head.2.weight",
+                "decoder.dec_score_head.2.bias",
+                "decoder.dec_score_head.3.weight",
+                "decoder.dec_score_head.3.bias",
+                "decoder.dec_score_head.4.weight",
+                "decoder.dec_score_head.4.bias",
+                "decoder.dec_score_head.5.weight",
+                "decoder.dec_score_head.5.bias",
+                "decoder.static_query.embed.weight",
+                "decoder.static_query.gate.weight",
+                "decoder.static_query.gate.bias",
+                "decoder.static_query.attn.in_proj_weight",
+                "decoder.static_query.attn.in_proj_bias",
+                "decoder.static_query.attn.out_proj.weight",
+                "decoder.static_query.attn.out_proj.bias"
+              ]
+            }
+          },
+          "exact_COCO_reinitialization_keys": [
+            "decoder.dec_score_head.0.bias",
+            "decoder.dec_score_head.0.weight",
+            "decoder.dec_score_head.1.bias",
+            "decoder.dec_score_head.1.weight",
+            "decoder.dec_score_head.2.bias",
+            "decoder.dec_score_head.2.weight",
+            "decoder.dec_score_head.3.bias",
+            "decoder.dec_score_head.3.weight",
+            "decoder.dec_score_head.4.bias",
+            "decoder.dec_score_head.4.weight",
+            "decoder.dec_score_head.5.bias",
+            "decoder.dec_score_head.5.weight",
+            "decoder.denoising_class_embed.weight",
+            "decoder.enc_score_head.bias",
+            "decoder.enc_score_head.weight",
+            "decoder.static_query.attn.in_proj_bias",
+            "decoder.static_query.attn.in_proj_weight",
+            "decoder.static_query.attn.out_proj.bias",
+            "decoder.static_query.attn.out_proj.weight",
+            "decoder.static_query.embed.weight",
+            "decoder.static_query.gate.bias",
+            "decoder.static_query.gate.weight"
+          ],
+          "original_log": {
+            "sha256": "1edcc9644187b9a26214a99a304a5b2d486b9a9418db1c3bcd979e06d185a038",
+            "bytes": 243789
+          },
+          "native_configuration": {
+            "sha256": "838698e368441e208aa4e464b8ef49eea046a7f420823a7cfa48ed8ba8988ebc",
+            "bytes": 3858
+          },
+          "scope": "CPU metadata/log/raw-evaluation audit; no model/scorer/teacher forward or independent tensor reload.",
+          "formal_evaluation": {
+            "predictions": {
+              "sha256": "d0e6bfa59d84ff998d55d52fd6bfc32bd0ee50eaa1e943bb8cf4e7aafbfe242c",
+              "bytes": 15618399
+            },
+            "metrics": {
+              "sha256": "b2d8cbbd88479b701f7be37e342efd0b0d38a5abf7b56986a6d32ef94164c443",
+              "bytes": 4878
+            },
+            "annotation": {
+              "sha256": "d0d14670a74b0e5f8b3e63bc00acc8a37f6275c1ba706734f557c6641e5a11d9",
+              "bytes": 453192
+            },
+            "unique_exact_349_ids": true,
+            "summary": {
+              "ap50_95": 0.49521531824466813,
+              "ap50": 0.6963533469368599,
+              "ap75": 0.47638874970072836,
+              "per_class": {
+                "overlap": {
+                  "category_id": 0,
+                  "val_boxes": 112,
+                  "ap50_95": 0.5456335884323369,
+                  "ap50": 0.8796693737098102,
+                  "ar100": 0.6651785714285714,
+                  "ar50_100": 0.9821428571428571,
+                  "recall_at_p90": 0.67,
+                  "miss_rate_at_fppi1": 0.017857142857142905,
+                  "score_at_fppi1": 0.04081309214234352
+                },
+                "porosity": {
+                  "category_id": 1,
+                  "val_boxes": 1636,
+                  "ap50_95": 0.13390299872588665,
+                  "ap50": 0.4281077524777177,
+                  "ar100": 0.2581295843520782,
+                  "ar50_100": 0.6754278728606357,
+                  "recall_at_p90": 0.04,
+                  "miss_rate_at_fppi1": 0.6430317848410758,
+                  "score_at_fppi1": 0.5747312903404236
+                },
+                "slag": {
+                  "category_id": 2,
+                  "val_boxes": 453,
+                  "ap50_95": 0.26535790377852986,
+                  "ap50": 0.5858362062034141,
+                  "ar100": 0.45452538631346584,
+                  "ar50_100": 0.8962472406181016,
+                  "recall_at_p90": 0.19,
+                  "miss_rate_at_fppi1": 0.32891832229580575,
+                  "score_at_fppi1": 0.4273391664028168
+                },
+                "spatter": {
+                  "category_id": 3,
+                  "val_boxes": 130,
+                  "ap50_95": 0.1403203763629677,
+                  "ap50": 0.28555491232214125,
+                  "ar100": 0.4953846153846154,
+                  "ar50_100": 0.8692307692307693,
+                  "recall_at_p90": 0.01,
+                  "miss_rate_at_fppi1": 0.41538461538461535,
+                  "score_at_fppi1": 0.34481197595596313
+                },
+                "undercut": {
+                  "category_id": 4,
+                  "val_boxes": 77,
+                  "ap50_95": 0.9455638667268458,
+                  "ap50": 0.9994986840456198,
+                  "ar100": 0.9545454545454545,
+                  "ar50_100": 1.0,
+                  "recall_at_p90": 1.0,
+                  "miss_rate_at_fppi1": 0.0,
+                  "score_at_fppi1": 0.015316223725676537
+                },
+                "weld": {
+                  "category_id": 5,
+                  "val_boxes": 106,
+                  "ap50_95": 0.9405131754414418,
+                  "ap50": 0.9994531528624561,
+                  "ar100": 0.9547169811320755,
+                  "ar50_100": 1.0,
+                  "recall_at_p90": 1.0,
+                  "miss_rate_at_fppi1": 0.0,
+                  "score_at_fppi1": 0.023752735927700996
+                }
+              }
+            }
+          },
+          "elapsed_seconds": 2.26165730698267,
+          "at": 1794304347.3035824,
+          "inputs_unchanged": true
+        }
+      },
+      "COCO_WEIGHT_LOAD": {
+        "raw": "COCO_WEIGHT_LOAD {\"matched_keys\": 721, \"source_keys\": 736, \"model_keys\": 743, \"reinitialized_keys\": [\"decoder.denoising_class_embed.weight\", \"decoder.enc_score_head.weight\", \"decoder.enc_score_head.bias\", \"decoder.dec_score_head.0.weight\", \"decoder.dec_score_head.0.bias\", \"decoder.dec_score_head.1.weight\", \"decoder.dec_score_head.1.bias\", \"decoder.dec_score_head.2.weight\", \"decoder.dec_score_head.2.bias\", \"decoder.dec_score_head.3.weight\", \"decoder.dec_score_head.3.bias\", \"decoder.dec_score_head.4.weight\", \"decoder.dec_score_head.4.bias\", \"decoder.dec_score_head.5.weight\", \"decoder.dec_score_head.5.bias\", \"decoder.static_query.embed.weight\", \"decoder.static_query.gate.weight\", \"decoder.static_query.gate.bias\", \"decoder.static_query.attn.in_proj_weight\", \"decoder.static_query.attn.in_proj_bias\", \"decoder.static_query.attn.out_proj.weight\", \"decoder.static_query.attn.out_proj.bias\"]}",
+        "value": {
+          "matched_keys": 721,
+          "source_keys": 736,
+          "model_keys": 743,
+          "reinitialized_keys": [
+            "decoder.denoising_class_embed.weight",
+            "decoder.enc_score_head.weight",
+            "decoder.enc_score_head.bias",
+            "decoder.dec_score_head.0.weight",
+            "decoder.dec_score_head.0.bias",
+            "decoder.dec_score_head.1.weight",
+            "decoder.dec_score_head.1.bias",
+            "decoder.dec_score_head.2.weight",
+            "decoder.dec_score_head.2.bias",
+            "decoder.dec_score_head.3.weight",
+            "decoder.dec_score_head.3.bias",
+            "decoder.dec_score_head.4.weight",
+            "decoder.dec_score_head.4.bias",
+            "decoder.dec_score_head.5.weight",
+            "decoder.dec_score_head.5.bias",
+            "decoder.static_query.embed.weight",
+            "decoder.static_query.gate.weight",
+            "decoder.static_query.gate.bias",
+            "decoder.static_query.attn.in_proj_weight",
+            "decoder.static_query.attn.in_proj_bias",
+            "decoder.static_query.attn.out_proj.weight",
+            "decoder.static_query.attn.out_proj.bias"
+          ]
+        }
+      },
+      "exact_COCO_reinitialization_keys": [
+        "decoder.dec_score_head.0.bias",
+        "decoder.dec_score_head.0.weight",
+        "decoder.dec_score_head.1.bias",
+        "decoder.dec_score_head.1.weight",
+        "decoder.dec_score_head.2.bias",
+        "decoder.dec_score_head.2.weight",
+        "decoder.dec_score_head.3.bias",
+        "decoder.dec_score_head.3.weight",
+        "decoder.dec_score_head.4.bias",
+        "decoder.dec_score_head.4.weight",
+        "decoder.dec_score_head.5.bias",
+        "decoder.dec_score_head.5.weight",
+        "decoder.denoising_class_embed.weight",
+        "decoder.enc_score_head.bias",
+        "decoder.enc_score_head.weight",
+        "decoder.static_query.attn.in_proj_bias",
+        "decoder.static_query.attn.in_proj_weight",
+        "decoder.static_query.attn.out_proj.bias",
+        "decoder.static_query.attn.out_proj.weight",
+        "decoder.static_query.embed.weight",
+        "decoder.static_query.gate.bias",
+        "decoder.static_query.gate.weight"
+      ],
+      "resources": {
+        "elapsed_seconds": 10250.26845839998,
+        "peak_allocated_mib": 16739.6357421875,
+        "peak_reserved_mib": 17886.0
+      },
+      "stage_resources": {
+        "train": {
+          "native_seconds": 10257.727368014981,
+          "whole_card_5s_sample_max_MiB": 19035.0,
+          "sampling_scope": "Whole-card nominal 5-second samples; may miss peaks; not an allocator peak."
+        },
+        "best": {
+          "native_seconds": 32.19719991995953,
+          "whole_card_5s_sample_max_MiB": 4369.0,
+          "sampling_scope": "Whole-card nominal 5-second samples; may miss peaks; not an allocator peak."
+        },
+        "last": {
+          "native_seconds": 32.208470250014216,
+          "whole_card_5s_sample_max_MiB": 4369.0,
+          "sampling_scope": "Whole-card nominal 5-second samples; may miss peaks; not an allocator peak."
+        }
+      },
+      "native_train_seconds_per_epoch": 129.84465022803772,
+      "COCO_scorer_actual_events": {
+        "train": {
+          "actual_failed_attempt_count": 0,
+          "failed_attempt_events": [],
+          "recovered_events": [],
+          "independent_native_attempts": 1,
+          "scope": "Actual printed failed/recovered events, not configured maximum attempts."
+        },
+        "best": {
+          "actual_failed_attempt_count": 0,
+          "failed_attempt_events": [],
+          "recovered_events": [],
+          "independent_native_attempts": 1,
+          "scope": "Actual printed failed/recovered events, not configured maximum attempts."
+        },
+        "last": {
+          "actual_failed_attempt_count": 0,
+          "failed_attempt_events": [],
+          "recovered_events": [],
+          "independent_native_attempts": 1,
+          "scope": "Actual printed failed/recovered events, not configured maximum attempts."
+        }
+      },
+      "smoke_completion": {
+        "passed": true,
+        "issue": 112,
+        "smokes": {
+          "SQ1": {
+            "passed": true,
+            "native_receipt": {
+              "sha256": "30057c235de66c496be53c28bbe5bc8e02da6553eac953242b8e7a9768f979f0",
+              "bytes": 1599
+            },
+            "gpu_5s_sample_max_mib": 19023.0,
+            "validator": {
+              "path": "/home/seu/Desktop/detr/.code_sync/issue112_20261109_current_v1/SQ1_smoke_validate112_proof.json",
+              "sha256": "202695f7dca80d62dee7d0c70b56d9b472b80d041fafbfd7bca1f15ec8eb8c70",
+              "bytes": 8129
+            }
+          },
+          "SQ2": {
+            "passed": true,
+            "native_receipt": {
+              "sha256": "b3831290ad181aff6b94e00c7328fb4098a9f7b3eb0d87f70cfd3b756ca0b319",
+              "bytes": 1599
+            },
+            "gpu_5s_sample_max_mib": 19023.0,
+            "validator": {
+              "path": "/home/seu/Desktop/detr/.code_sync/issue112_20261109_current_v1/SQ2_smoke_validate112_proof.json",
+              "sha256": "b504f4a943f44916fa30d7ab4a7e779f3fb80f8fcd5112fb38c72216edc1d686",
+              "bytes": 8071
+            }
+          },
+          "SQ3": {
+            "passed": true,
+            "native_receipt": {
+              "sha256": "fdde9ce387103854b7819934e0d972f26c27e8ad2b681bf1d249f4c3a815fa31",
+              "bytes": 1599
+            },
+            "gpu_5s_sample_max_mib": 18969.0,
+            "validator": {
+              "path": "/home/seu/Desktop/detr/.code_sync/issue112_20261109_current_v1/SQ3_smoke_validate112_proof.json",
+              "sha256": "fe5a5a33d60b411c0d22e8f8e0f264cfa843ebec205ee15325b40ed8095ede00",
+              "bytes": 8415
+            }
+          },
+          "SQ4": {
+            "passed": true,
+            "native_receipt": {
+              "sha256": "f3546688db33dcaf5d3e328bfc1458a62b4f520feec6470c1cce486048f0a4ce",
+              "bytes": 1597
+            },
+            "gpu_5s_sample_max_mib": 18969.0,
+            "validator": {
+              "path": "/home/seu/Desktop/detr/.code_sync/issue112_20261109_current_v1/SQ4_smoke_validate112_proof.json",
+              "sha256": "7cdaaacc13b35e77437291dddceca4644e465bc0f2105825b19059aba4b96c39",
+              "bytes": 8414
+            }
+          },
+          "SQ5": {
+            "passed": true,
+            "native_receipt": {
+              "sha256": "14ab5ff768fbf6a160d81a54854da455de166cb4c2505de4ba5d18f6f403ce37",
+              "bytes": 1599
+            },
+            "gpu_5s_sample_max_mib": 18977.0,
+            "validator": {
+              "path": "/home/seu/Desktop/detr/.code_sync/issue112_20261109_current_v1/SQ5_smoke_validate112_proof.json",
+              "sha256": "739daa1aad44340897ecf26e5697e63f3404e5b299dbdb19a4af5360ff447a45",
+              "bytes": 9210
+            }
+          }
+        },
+        "skipped": {},
+        "native_seconds": {
+          "SQ1": 56.87768422398949,
+          "SQ2": 49.79627864199574,
+          "SQ3": 48.82877055299468,
+          "SQ4": 48.81748214698746,
+          "SQ5": 48.798615544015775
+        },
+        "at": 1794233177.1121006
+      },
+      "all_smoke_COCO_evidence": {
+        "SQ1": {
+          "passed": true,
+          "COCO_WEIGHT_LOAD": {
+            "raw": "COCO_WEIGHT_LOAD {\"matched_keys\": 721, \"source_keys\": 736, \"model_keys\": 737, \"reinitialized_keys\": [\"decoder.denoising_class_embed.weight\", \"decoder.enc_score_head.weight\", \"decoder.enc_score_head.bias\", \"decoder.dec_score_head.0.weight\", \"decoder.dec_score_head.0.bias\", \"decoder.dec_score_head.1.weight\", \"decoder.dec_score_head.1.bias\", \"decoder.dec_score_head.2.weight\", \"decoder.dec_score_head.2.bias\", \"decoder.dec_score_head.3.weight\", \"decoder.dec_score_head.3.bias\", \"decoder.dec_score_head.4.weight\", \"decoder.dec_score_head.4.bias\", \"decoder.dec_score_head.5.weight\", \"decoder.dec_score_head.5.bias\", \"decoder.static_query.embed.weight\"]}",
+            "value": {
+              "matched_keys": 721,
+              "source_keys": 736,
+              "model_keys": 737,
+              "reinitialized_keys": [
+                "decoder.denoising_class_embed.weight",
+                "decoder.enc_score_head.weight",
+                "decoder.enc_score_head.bias",
+                "decoder.dec_score_head.0.weight",
+                "decoder.dec_score_head.0.bias",
+                "decoder.dec_score_head.1.weight",
+                "decoder.dec_score_head.1.bias",
+                "decoder.dec_score_head.2.weight",
+                "decoder.dec_score_head.2.bias",
+                "decoder.dec_score_head.3.weight",
+                "decoder.dec_score_head.3.bias",
+                "decoder.dec_score_head.4.weight",
+                "decoder.dec_score_head.4.bias",
+                "decoder.dec_score_head.5.weight",
+                "decoder.dec_score_head.5.bias",
+                "decoder.static_query.embed.weight"
+              ]
+            }
+          },
+          "exact_COCO_reinitialization_keys": [
+            "decoder.dec_score_head.0.bias",
+            "decoder.dec_score_head.0.weight",
+            "decoder.dec_score_head.1.bias",
+            "decoder.dec_score_head.1.weight",
+            "decoder.dec_score_head.2.bias",
+            "decoder.dec_score_head.2.weight",
+            "decoder.dec_score_head.3.bias",
+            "decoder.dec_score_head.3.weight",
+            "decoder.dec_score_head.4.bias",
+            "decoder.dec_score_head.4.weight",
+            "decoder.dec_score_head.5.bias",
+            "decoder.dec_score_head.5.weight",
+            "decoder.denoising_class_embed.weight",
+            "decoder.enc_score_head.bias",
+            "decoder.enc_score_head.weight",
+            "decoder.static_query.embed.weight"
+          ],
+          "proof": {
+            "sha256": "202695f7dca80d62dee7d0c70b56d9b472b80d041fafbfd7bca1f15ec8eb8c70",
+            "bytes": 8129
+          },
+          "native_receipt": {
+            "sha256": "30057c235de66c496be53c28bbe5bc8e02da6553eac953242b8e7a9768f979f0",
+            "bytes": 1599
+          },
+          "gpu_5s_sample_max_mib": 19023.0
+        },
+        "SQ2": {
+          "passed": true,
+          "COCO_WEIGHT_LOAD": {
+            "raw": "COCO_WEIGHT_LOAD {\"matched_keys\": 721, \"source_keys\": 736, \"model_keys\": 737, \"reinitialized_keys\": [\"decoder.denoising_class_embed.weight\", \"decoder.enc_score_head.weight\", \"decoder.enc_score_head.bias\", \"decoder.dec_score_head.0.weight\", \"decoder.dec_score_head.0.bias\", \"decoder.dec_score_head.1.weight\", \"decoder.dec_score_head.1.bias\", \"decoder.dec_score_head.2.weight\", \"decoder.dec_score_head.2.bias\", \"decoder.dec_score_head.3.weight\", \"decoder.dec_score_head.3.bias\", \"decoder.dec_score_head.4.weight\", \"decoder.dec_score_head.4.bias\", \"decoder.dec_score_head.5.weight\", \"decoder.dec_score_head.5.bias\", \"decoder.static_query.embed.weight\"]}",
+            "value": {
+              "matched_keys": 721,
+              "source_keys": 736,
+              "model_keys": 737,
+              "reinitialized_keys": [
+                "decoder.denoising_class_embed.weight",
+                "decoder.enc_score_head.weight",
+                "decoder.enc_score_head.bias",
+                "decoder.dec_score_head.0.weight",
+                "decoder.dec_score_head.0.bias",
+                "decoder.dec_score_head.1.weight",
+                "decoder.dec_score_head.1.bias",
+                "decoder.dec_score_head.2.weight",
+                "decoder.dec_score_head.2.bias",
+                "decoder.dec_score_head.3.weight",
+                "decoder.dec_score_head.3.bias",
+                "decoder.dec_score_head.4.weight",
+                "decoder.dec_score_head.4.bias",
+                "decoder.dec_score_head.5.weight",
+                "decoder.dec_score_head.5.bias",
+                "decoder.static_query.embed.weight"
+              ]
+            }
+          },
+          "exact_COCO_reinitialization_keys": [
+            "decoder.dec_score_head.0.bias",
+            "decoder.dec_score_head.0.weight",
+            "decoder.dec_score_head.1.bias",
+            "decoder.dec_score_head.1.weight",
+            "decoder.dec_score_head.2.bias",
+            "decoder.dec_score_head.2.weight",
+            "decoder.dec_score_head.3.bias",
+            "decoder.dec_score_head.3.weight",
+            "decoder.dec_score_head.4.bias",
+            "decoder.dec_score_head.4.weight",
+            "decoder.dec_score_head.5.bias",
+            "decoder.dec_score_head.5.weight",
+            "decoder.denoising_class_embed.weight",
+            "decoder.enc_score_head.bias",
+            "decoder.enc_score_head.weight",
+            "decoder.static_query.embed.weight"
+          ],
+          "proof": {
+            "sha256": "b504f4a943f44916fa30d7ab4a7e779f3fb80f8fcd5112fb38c72216edc1d686",
+            "bytes": 8071
+          },
+          "native_receipt": {
+            "sha256": "b3831290ad181aff6b94e00c7328fb4098a9f7b3eb0d87f70cfd3b756ca0b319",
+            "bytes": 1599
+          },
+          "gpu_5s_sample_max_mib": 19023.0
+        },
+        "SQ3": {
+          "passed": true,
+          "COCO_WEIGHT_LOAD": {
+            "raw": "COCO_WEIGHT_LOAD {\"matched_keys\": 721, \"source_keys\": 736, \"model_keys\": 739, \"reinitialized_keys\": [\"decoder.denoising_class_embed.weight\", \"decoder.enc_score_head.weight\", \"decoder.enc_score_head.bias\", \"decoder.dec_score_head.0.weight\", \"decoder.dec_score_head.0.bias\", \"decoder.dec_score_head.1.weight\", \"decoder.dec_score_head.1.bias\", \"decoder.dec_score_head.2.weight\", \"decoder.dec_score_head.2.bias\", \"decoder.dec_score_head.3.weight\", \"decoder.dec_score_head.3.bias\", \"decoder.dec_score_head.4.weight\", \"decoder.dec_score_head.4.bias\", \"decoder.dec_score_head.5.weight\", \"decoder.dec_score_head.5.bias\", \"decoder.static_query.embed.weight\", \"decoder.static_query.proj.weight\", \"decoder.static_query.proj.bias\"]}",
+            "value": {
+              "matched_keys": 721,
+              "source_keys": 736,
+              "model_keys": 739,
+              "reinitialized_keys": [
+                "decoder.denoising_class_embed.weight",
+                "decoder.enc_score_head.weight",
+                "decoder.enc_score_head.bias",
+                "decoder.dec_score_head.0.weight",
+                "decoder.dec_score_head.0.bias",
+                "decoder.dec_score_head.1.weight",
+                "decoder.dec_score_head.1.bias",
+                "decoder.dec_score_head.2.weight",
+                "decoder.dec_score_head.2.bias",
+                "decoder.dec_score_head.3.weight",
+                "decoder.dec_score_head.3.bias",
+                "decoder.dec_score_head.4.weight",
+                "decoder.dec_score_head.4.bias",
+                "decoder.dec_score_head.5.weight",
+                "decoder.dec_score_head.5.bias",
+                "decoder.static_query.embed.weight",
+                "decoder.static_query.proj.weight",
+                "decoder.static_query.proj.bias"
+              ]
+            }
+          },
+          "exact_COCO_reinitialization_keys": [
+            "decoder.dec_score_head.0.bias",
+            "decoder.dec_score_head.0.weight",
+            "decoder.dec_score_head.1.bias",
+            "decoder.dec_score_head.1.weight",
+            "decoder.dec_score_head.2.bias",
+            "decoder.dec_score_head.2.weight",
+            "decoder.dec_score_head.3.bias",
+            "decoder.dec_score_head.3.weight",
+            "decoder.dec_score_head.4.bias",
+            "decoder.dec_score_head.4.weight",
+            "decoder.dec_score_head.5.bias",
+            "decoder.dec_score_head.5.weight",
+            "decoder.denoising_class_embed.weight",
+            "decoder.enc_score_head.bias",
+            "decoder.enc_score_head.weight",
+            "decoder.static_query.embed.weight",
+            "decoder.static_query.proj.bias",
+            "decoder.static_query.proj.weight"
+          ],
+          "proof": {
+            "sha256": "fe5a5a33d60b411c0d22e8f8e0f264cfa843ebec205ee15325b40ed8095ede00",
+            "bytes": 8415
+          },
+          "native_receipt": {
+            "sha256": "fdde9ce387103854b7819934e0d972f26c27e8ad2b681bf1d249f4c3a815fa31",
+            "bytes": 1599
+          },
+          "gpu_5s_sample_max_mib": 18969.0
+        },
+        "SQ4": {
+          "passed": true,
+          "COCO_WEIGHT_LOAD": {
+            "raw": "COCO_WEIGHT_LOAD {\"matched_keys\": 721, \"source_keys\": 736, \"model_keys\": 739, \"reinitialized_keys\": [\"decoder.denoising_class_embed.weight\", \"decoder.enc_score_head.weight\", \"decoder.enc_score_head.bias\", \"decoder.dec_score_head.0.weight\", \"decoder.dec_score_head.0.bias\", \"decoder.dec_score_head.1.weight\", \"decoder.dec_score_head.1.bias\", \"decoder.dec_score_head.2.weight\", \"decoder.dec_score_head.2.bias\", \"decoder.dec_score_head.3.weight\", \"decoder.dec_score_head.3.bias\", \"decoder.dec_score_head.4.weight\", \"decoder.dec_score_head.4.bias\", \"decoder.dec_score_head.5.weight\", \"decoder.dec_score_head.5.bias\", \"decoder.static_query.embed.weight\", \"decoder.static_query.gate.weight\", \"decoder.static_query.gate.bias\"]}",
+            "value": {
+              "matched_keys": 721,
+              "source_keys": 736,
+              "model_keys": 739,
+              "reinitialized_keys": [
+                "decoder.denoising_class_embed.weight",
+                "decoder.enc_score_head.weight",
+                "decoder.enc_score_head.bias",
+                "decoder.dec_score_head.0.weight",
+                "decoder.dec_score_head.0.bias",
+                "decoder.dec_score_head.1.weight",
+                "decoder.dec_score_head.1.bias",
+                "decoder.dec_score_head.2.weight",
+                "decoder.dec_score_head.2.bias",
+                "decoder.dec_score_head.3.weight",
+                "decoder.dec_score_head.3.bias",
+                "decoder.dec_score_head.4.weight",
+                "decoder.dec_score_head.4.bias",
+                "decoder.dec_score_head.5.weight",
+                "decoder.dec_score_head.5.bias",
+                "decoder.static_query.embed.weight",
+                "decoder.static_query.gate.weight",
+                "decoder.static_query.gate.bias"
+              ]
+            }
+          },
+          "exact_COCO_reinitialization_keys": [
+            "decoder.dec_score_head.0.bias",
+            "decoder.dec_score_head.0.weight",
+            "decoder.dec_score_head.1.bias",
+            "decoder.dec_score_head.1.weight",
+            "decoder.dec_score_head.2.bias",
+            "decoder.dec_score_head.2.weight",
+            "decoder.dec_score_head.3.bias",
+            "decoder.dec_score_head.3.weight",
+            "decoder.dec_score_head.4.bias",
+            "decoder.dec_score_head.4.weight",
+            "decoder.dec_score_head.5.bias",
+            "decoder.dec_score_head.5.weight",
+            "decoder.denoising_class_embed.weight",
+            "decoder.enc_score_head.bias",
+            "decoder.enc_score_head.weight",
+            "decoder.static_query.embed.weight",
+            "decoder.static_query.gate.bias",
+            "decoder.static_query.gate.weight"
+          ],
+          "proof": {
+            "sha256": "7cdaaacc13b35e77437291dddceca4644e465bc0f2105825b19059aba4b96c39",
+            "bytes": 8414
+          },
+          "native_receipt": {
+            "sha256": "f3546688db33dcaf5d3e328bfc1458a62b4f520feec6470c1cce486048f0a4ce",
+            "bytes": 1597
+          },
+          "gpu_5s_sample_max_mib": 18969.0
+        },
+        "SQ5": {
+          "passed": true,
+          "COCO_WEIGHT_LOAD": {
+            "raw": "COCO_WEIGHT_LOAD {\"matched_keys\": 721, \"source_keys\": 736, \"model_keys\": 743, \"reinitialized_keys\": [\"decoder.denoising_class_embed.weight\", \"decoder.enc_score_head.weight\", \"decoder.enc_score_head.bias\", \"decoder.dec_score_head.0.weight\", \"decoder.dec_score_head.0.bias\", \"decoder.dec_score_head.1.weight\", \"decoder.dec_score_head.1.bias\", \"decoder.dec_score_head.2.weight\", \"decoder.dec_score_head.2.bias\", \"decoder.dec_score_head.3.weight\", \"decoder.dec_score_head.3.bias\", \"decoder.dec_score_head.4.weight\", \"decoder.dec_score_head.4.bias\", \"decoder.dec_score_head.5.weight\", \"decoder.dec_score_head.5.bias\", \"decoder.static_query.embed.weight\", \"decoder.static_query.gate.weight\", \"decoder.static_query.gate.bias\", \"decoder.static_query.attn.in_proj_weight\", \"decoder.static_query.attn.in_proj_bias\", \"decoder.static_query.attn.out_proj.weight\", \"decoder.static_query.attn.out_proj.bias\"]}",
+            "value": {
+              "matched_keys": 721,
+              "source_keys": 736,
+              "model_keys": 743,
+              "reinitialized_keys": [
+                "decoder.denoising_class_embed.weight",
+                "decoder.enc_score_head.weight",
+                "decoder.enc_score_head.bias",
+                "decoder.dec_score_head.0.weight",
+                "decoder.dec_score_head.0.bias",
+                "decoder.dec_score_head.1.weight",
+                "decoder.dec_score_head.1.bias",
+                "decoder.dec_score_head.2.weight",
+                "decoder.dec_score_head.2.bias",
+                "decoder.dec_score_head.3.weight",
+                "decoder.dec_score_head.3.bias",
+                "decoder.dec_score_head.4.weight",
+                "decoder.dec_score_head.4.bias",
+                "decoder.dec_score_head.5.weight",
+                "decoder.dec_score_head.5.bias",
+                "decoder.static_query.embed.weight",
+                "decoder.static_query.gate.weight",
+                "decoder.static_query.gate.bias",
+                "decoder.static_query.attn.in_proj_weight",
+                "decoder.static_query.attn.in_proj_bias",
+                "decoder.static_query.attn.out_proj.weight",
+                "decoder.static_query.attn.out_proj.bias"
+              ]
+            }
+          },
+          "exact_COCO_reinitialization_keys": [
+            "decoder.dec_score_head.0.bias",
+            "decoder.dec_score_head.0.weight",
+            "decoder.dec_score_head.1.bias",
+            "decoder.dec_score_head.1.weight",
+            "decoder.dec_score_head.2.bias",
+            "decoder.dec_score_head.2.weight",
+            "decoder.dec_score_head.3.bias",
+            "decoder.dec_score_head.3.weight",
+            "decoder.dec_score_head.4.bias",
+            "decoder.dec_score_head.4.weight",
+            "decoder.dec_score_head.5.bias",
+            "decoder.dec_score_head.5.weight",
+            "decoder.denoising_class_embed.weight",
+            "decoder.enc_score_head.bias",
+            "decoder.enc_score_head.weight",
+            "decoder.static_query.attn.in_proj_bias",
+            "decoder.static_query.attn.in_proj_weight",
+            "decoder.static_query.attn.out_proj.bias",
+            "decoder.static_query.attn.out_proj.weight",
+            "decoder.static_query.embed.weight",
+            "decoder.static_query.gate.bias",
+            "decoder.static_query.gate.weight"
+          ],
+          "proof": {
+            "sha256": "739daa1aad44340897ecf26e5697e63f3404e5b299dbdb19a4af5360ff447a45",
+            "bytes": 9210
+          },
+          "native_receipt": {
+            "sha256": "14ab5ff768fbf6a160d81a54854da455de166cb4c2505de4ba5d18f6f403ce37",
+            "bytes": 1599
+          },
+          "gpu_5s_sample_max_mib": 18977.0
+        }
+      },
+      "this_smoke_CPU_proof": {
+        "passed": true,
+        "issue": 112,
+        "experiment": "SQ5",
+        "stage": "smoke",
+        "actual_epochs": 2,
+        "best_epoch": 2,
+        "early_stopped": false,
+        "checkpoints": {
+          "best.pth": {
+            "sha256": "4e1d7b19d788aa958279180eb6614b99e94b7f4249a59b2f0ee442d1f5c5d4c2",
+            "bytes": 693105115
+          },
+          "checkpoint.pth": {
+            "sha256": "17de1a6a0f388c807c0de0c3ec001e3b8e7626bf50b1dfb6bcb473bd596f7b58",
+            "bytes": 693121147
+          }
+        },
+        "training_config": {
+          "version": "rtdetr",
+          "backbone": "PResNet50-vd",
+          "size": 1280,
+          "epochs": 2,
+          "lr": 0.0001,
+          "lr_backbone": 1e-05,
+          "lr_drop": 1,
+          "weight_decay": 0.0001,
+          "clip_max_norm": 0.1,
+          "seed": 42,
+          "batch_size": 6,
+          "effective_batch_size": 6,
+          "val_batch_size": 4,
+          "workers": 8,
+          "val_workers": 4,
+          "ema_decay": 0.9999,
+          "initialization": "coco",
+          "betas": [
+            0.9,
+            0.999
+          ],
+          "lr_gamma": 0.1,
+          "ema_warmups": 2000,
+          "zero_decay_patterns": [
+            "^(?=.*encoder(?=.*bias|.*norm.*weight)).*$",
+            "^(?=.*decoder(?=.*bias|.*norm.*weight)).*$"
+          ],
+          "validation_precision": "fp32",
+          "reference_config": "benchmarks/weld_only/configs/rtdetr.json",
+          "num_classes": 6,
+          "classes": [
+            "overlap",
+            "porosity",
+            "slag",
+            "spatter",
+            "undercut",
+            "weld"
+          ],
+          "dataset_root": "/home/seu/Desktop/detr/data/weld_only",
+          "experiment": "weld_only_six_classes",
+          "native_config": "/tmp/detr1_issue112_source_20261109_current_v1/rtdetr_vs_yolo26/configs/rtdetr_native_sq_cross_attn_gate.yml",
+          "early_stop_patience": 20,
+          "early_stopping_metric": "validation_COCO_mAP50_95",
+          "comparison": {
+            "experiment": "SQ5",
+            "title": "RT-DETR-R50 + 官方增强 + 选点内容对静态库做交叉注意力、门控加残差",
+            "resize": "stretch",
+            "augment": "official",
+            "weights": "/home/seu/Desktop/detr/weights/rtdetr_r50vd_coco.pth",
+            "weights_rule": "best-validation EMA (best.pth[\"ema\"]) is the reported number; training stops after 20 epochs without a new best, so last is the stopping epoch"
+          },
+          "repository_source": "/home/seu/Desktop/detr/rtdetr_pytorch",
+          "native_config_sha256": "838698e368441e208aa4e464b8ef49eea046a7f420823a7cfa48ed8ba8988ebc",
+          "model_source_sha256": {
+            "src/zoo/rtdetr/rtdetr_postprocessor.py": "a33a3afbc955866eb08587fdc77da0ae446153af952f42b721abc981f413444c",
+            "src/zoo/rtdetr/box_ops.py": "a670ce02bce95c3b2304a6708c7c609f281237a7bbe8d63bcef56393a80baa4c",
+            "src/zoo/rtdetr/rtdetr_criterion.py": "54e0f25364bf5c52ae60f8f9363dd2df7d9274657d97a881a2757b7805b739df",
+            "src/zoo/rtdetr/denoising.py": "2254d6b781879f54684e5726ada5e9c99414873398cf0a42c2e11d691bece595",
+            "src/zoo/rtdetr/rtdetr_decoder.py": "c2837740cb66f128b72e802463db57ee3653e15d964baa3b9cf58cc27a817588",
+            "src/zoo/rtdetr/utils.py": "dc7f50339c308651b24a236718789e1575e7fc6a4c9f2915b15470bfc393c1ad",
+            "src/zoo/rtdetr/__init__.py": "13207a9e06c5e188b647d39ab2334fe09052edd6b81b89030f6106d1f2d32446",
+            "src/zoo/rtdetr/rtdetr.py": "edc53f05ea571f47c1b7833e9f4af5bb2a5c295deeb83096d026b295baa6eaa1",
+            "src/zoo/rtdetr/hybrid_encoder.py": "3dff40011e125107fd1de2606429f04bc05d52a3d88e742b7ed655c5a07742c5",
+            "src/zoo/rtdetr/matcher.py": "7e364fbba500b0ab23e3e33b7430780cd8dcf4738bd3b961118a3b1f8acd020e"
+          },
+          "annotations_sha256": {
+            "instances_val.json": "d0d14670a74b0e5f8b3e63bc00acc8a37f6275c1ba706734f557c6641e5a11d9",
+            "instances_train.json": "9b39f1bca8eed468db25ca88d892775deeb9d09e0eb893e2467018708d5e80f3"
+          },
+          "dataset_images": {
+            "train": 1865,
+            "val": 349
+          },
+          "model": "rtdetr",
+          "gradient_accumulation": 1,
+          "max_train_batches": 40,
+          "max_val_images": 20,
+          "output": "/home/seu/Desktop/detr/outputs/rtdetr_vs_yolo26/smoke/sq_batch/SQ5_s42",
+          "command": [
+            "train.py",
+            "--model",
+            "rtdetr",
+            "--output",
+            "/home/seu/Desktop/detr/outputs/rtdetr_vs_yolo26/smoke/sq_batch/SQ5_s42",
+            "--init",
+            "coco",
+            "--early-stop-patience",
+            "20",
+            "--max-train-batches",
+            "40",
+            "--max-val-images",
+            "20"
+          ]
+        },
+        "native_report": {
+          "sha256": "2b2cd0fa49d5afe2ec4bc4a2b80a9a6b4402e88b44b53f48d946003295280273",
+          "bytes": 11409
+        },
+        "metric_rows": {
+          "sha256": "402facbcc2d283402d3504d404f8a961e6b77fc733d429879f9bab5434c8a4db",
+          "bytes": 1427
+        },
+        "COCO_load": {
+          "type": "COCO full detector",
+          "path": "/home/seu/Desktop/detr/weights/rtdetr_r50vd_coco.pth",
+          "init_remap": null,
+          "sha256": "dfaafa5a3d29958a360c35f1fad553a6f287bfae9967e8ee007e65cff21ddf45",
+          "matched_keys": 721,
+          "source_keys": 736,
+          "model_keys": 743,
+          "reinitialized_keys": [
+            "decoder.denoising_class_embed.weight",
+            "decoder.enc_score_head.weight",
+            "decoder.enc_score_head.bias",
+            "decoder.dec_score_head.0.weight",
+            "decoder.dec_score_head.0.bias",
+            "decoder.dec_score_head.1.weight",
+            "decoder.dec_score_head.1.bias",
+            "decoder.dec_score_head.2.weight",
+            "decoder.dec_score_head.2.bias",
+            "decoder.dec_score_head.3.weight",
+            "decoder.dec_score_head.3.bias",
+            "decoder.dec_score_head.4.weight",
+            "decoder.dec_score_head.4.bias",
+            "decoder.dec_score_head.5.weight",
+            "decoder.dec_score_head.5.bias",
+            "decoder.static_query.embed.weight",
+            "decoder.static_query.gate.weight",
+            "decoder.static_query.gate.bias",
+            "decoder.static_query.attn.in_proj_weight",
+            "decoder.static_query.attn.in_proj_bias",
+            "decoder.static_query.attn.out_proj.weight",
+            "decoder.static_query.attn.out_proj.bias"
+          ]
+        },
+        "COCO_WEIGHT_LOAD": {
+          "raw": "COCO_WEIGHT_LOAD {\"matched_keys\": 721, \"source_keys\": 736, \"model_keys\": 743, \"reinitialized_keys\": [\"decoder.denoising_class_embed.weight\", \"decoder.enc_score_head.weight\", \"decoder.enc_score_head.bias\", \"decoder.dec_score_head.0.weight\", \"decoder.dec_score_head.0.bias\", \"decoder.dec_score_head.1.weight\", \"decoder.dec_score_head.1.bias\", \"decoder.dec_score_head.2.weight\", \"decoder.dec_score_head.2.bias\", \"decoder.dec_score_head.3.weight\", \"decoder.dec_score_head.3.bias\", \"decoder.dec_score_head.4.weight\", \"decoder.dec_score_head.4.bias\", \"decoder.dec_score_head.5.weight\", \"decoder.dec_score_head.5.bias\", \"decoder.static_query.embed.weight\", \"decoder.static_query.gate.weight\", \"decoder.static_query.gate.bias\", \"decoder.static_query.attn.in_proj_weight\", \"decoder.static_query.attn.in_proj_bias\", \"decoder.static_query.attn.out_proj.weight\", \"decoder.static_query.attn.out_proj.bias\"]}",
+          "value": {
+            "matched_keys": 721,
+            "source_keys": 736,
+            "model_keys": 743,
+            "reinitialized_keys": [
+              "decoder.denoising_class_embed.weight",
+              "decoder.enc_score_head.weight",
+              "decoder.enc_score_head.bias",
+              "decoder.dec_score_head.0.weight",
+              "decoder.dec_score_head.0.bias",
+              "decoder.dec_score_head.1.weight",
+              "decoder.dec_score_head.1.bias",
+              "decoder.dec_score_head.2.weight",
+              "decoder.dec_score_head.2.bias",
+              "decoder.dec_score_head.3.weight",
+              "decoder.dec_score_head.3.bias",
+              "decoder.dec_score_head.4.weight",
+              "decoder.dec_score_head.4.bias",
+              "decoder.dec_score_head.5.weight",
+              "decoder.dec_score_head.5.bias",
+              "decoder.static_query.embed.weight",
+              "decoder.static_query.gate.weight",
+              "decoder.static_query.gate.bias",
+              "decoder.static_query.attn.in_proj_weight",
+              "decoder.static_query.attn.in_proj_bias",
+              "decoder.static_query.attn.out_proj.weight",
+              "decoder.static_query.attn.out_proj.bias"
+            ]
+          }
+        },
+        "exact_COCO_reinitialization_keys": [
+          "decoder.dec_score_head.0.bias",
+          "decoder.dec_score_head.0.weight",
+          "decoder.dec_score_head.1.bias",
+          "decoder.dec_score_head.1.weight",
+          "decoder.dec_score_head.2.bias",
+          "decoder.dec_score_head.2.weight",
+          "decoder.dec_score_head.3.bias",
+          "decoder.dec_score_head.3.weight",
+          "decoder.dec_score_head.4.bias",
+          "decoder.dec_score_head.4.weight",
+          "decoder.dec_score_head.5.bias",
+          "decoder.dec_score_head.5.weight",
+          "decoder.denoising_class_embed.weight",
+          "decoder.enc_score_head.bias",
+          "decoder.enc_score_head.weight",
+          "decoder.static_query.attn.in_proj_bias",
+          "decoder.static_query.attn.in_proj_weight",
+          "decoder.static_query.attn.out_proj.bias",
+          "decoder.static_query.attn.out_proj.weight",
+          "decoder.static_query.embed.weight",
+          "decoder.static_query.gate.bias",
+          "decoder.static_query.gate.weight"
+        ],
+        "original_log": {
+          "sha256": "51e7a3b6d9f965ab1a165390204aaa11fbf644d40dd5ed8295044d9cf7f48dfd",
+          "bytes": 5687
+        },
+        "native_configuration": {
+          "sha256": "838698e368441e208aa4e464b8ef49eea046a7f420823a7cfa48ed8ba8988ebc",
+          "bytes": 3858
+        },
+        "scope": "CPU metadata/log/raw-evaluation audit; no model/scorer/teacher forward or independent tensor reload.",
+        "elapsed_seconds": 2.1674808989919256,
+        "at": 1794233176.78922,
+        "inputs_unchanged": true
+      },
+      "checks": {
+        "passed": true,
+        "issue": 112,
+        "actual_tests": 257,
+        "actual_skips": 1,
+        "source_commit": "7ff899f596983f287ac146a33121fabd25597552",
+        "receipt": {
+          "sha256": "94cf13e4539593f52e6d94c834479817a364615d380943227b4b3fe4580b980d",
+          "bytes": 1339
+        },
+        "count_not_copied_from_old_issue_comment": true,
+        "at": 1794232910.7405932
+      },
+      "CPUS": "0,1,2,3,4,5,6,7,8,9,10,11,12,13,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31",
+      "affinity_plan": {
+        "passed": true,
+        "thread_siblings_raw": "14-15",
+        "excluded": [
+          14,
+          15
+        ],
+        "allowed": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          16,
+          17,
+          18,
+          19,
+          20,
+          21,
+          22,
+          23,
+          24,
+          25,
+          26,
+          27,
+          28,
+          29,
+          30,
+          31
+        ],
+        "CPUS": "0,1,2,3,4,5,6,7,8,9,10,11,12,13,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31"
+      },
+      "taskset_actual": {
+        "raw": "pid 1508197 的当前亲和力列表：0-13,16-31\n",
+        "actual_allowed": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          16,
+          17,
+          18,
+          19,
+          20,
+          21,
+          22,
+          23,
+          24,
+          25,
+          26,
+          27,
+          28,
+          29,
+          30,
+          31
+        ],
+        "scope": "Current live controller snapshot; original native placements remain in their actual receipts/observations."
+      },
+      "archive_validation": {
+        "status": "complete",
+        "errors": [],
+        "warnings": [],
+        "old_catalog_count": 107,
+        "new_catalog_count": 108,
+        "all_old_rows_duplicates_unchanged": true,
+        "file_count": 94
+      },
+      "remaining_formal_experiments": [],
+      "no_DISTILL_path": true,
+      "all_applicable_issue112_delivery_complete": false,
+      "no_push_or_ACK_here": true,
+      "scientific_interpretation_and_ledger_by": "Claude",
+      "at": 1794360471.5314415
     }
   },
   "all_applicable_issue112_delivery_complete": false
