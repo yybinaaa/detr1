@@ -1209,6 +1209,21 @@ entries:
         last: results/runs/rtdetr_vs_yolo26/SQ5Z_s42/eval/last_metrics.json
         curve: results/runs/rtdetr_vs_yolo26/SQ5Z_s42/metrics.jsonl
 
+  - id: SQ6
+    title: RT-DETR-R50 + 16 个全局 token（每层解码器 self-attention 的额外键值）
+    category: 模型结构
+    change: 同 A6，查询内容不变（static_fusion none），另加 16 个可学习的全局 token，拼到 6 层解码器每层 self-attention 的键和值里；token 不更新、没有参考框、不参与交叉注意力、匹配和损失，所有查询都能看到；20 轮早停
+    retrain: true
+    issue: 118
+    date: 2026-11-11
+    report: results/handoff/issue-118.md
+    note: 第 63 轮最好，第 83 轮早停，没有到第 100 轮降学习率，last 50.30；比 A6 seed 42 高 0.79，比 SQ1 低 0.16，是 SQ 各组里第二高；AP50 −0.61，AP75 +2.32；按到同一轮的最好值第 10 轮 45.64 对 44.04，第 20 轮 47.16 对 48.18，第 40 轮起高于 A6（49.82 对 49.14，第 60 轮 50.45 对 49.71）；与 A6 比 overlap +6.05（57.27），气孔 −1.26（13.52，AP50 43.09 对 46.18）、spatter +1.64（14.99，AP50 30.40 对 32.26，未到飞溅约 2 的噪声线）、slag −0.35（27.97）、undercut −0.54、weld −0.79；总分的提升全部来自 overlap：overlap 一类给总分贡献 +1.01，其余五类平均 49.15，比 A6 seed 42 的 49.41 低 0.26；A6 三个种子的 overlap 是 51.22、53.79、55.61，seed 42 恰好最低，三个种子其余五类平均在 49.14 到 49.44；按其余五类平均看，SQ 各组里只有 SQ1 高于 A6 三个种子（49.70），SQ2 到 SQ6 在 48.83 到 49.43；与 SQ1 比 slag −1.60、spatter −1.12、气孔 −0.51；小目标 AP（1280 长边）24.1 对 22.9，各类平均、波动大，见 SQ2 的说明；同批 SQ7（再加 1 个图像 token）还在 issue 118 里跑
+    runs:
+      42:
+        best: results/runs/rtdetr_vs_yolo26/SQ6_s42/eval/best_metrics.json
+        last: results/runs/rtdetr_vs_yolo26/SQ6_s42/eval/last_metrics.json
+        curve: results/runs/rtdetr_vs_yolo26/SQ6_s42/metrics.jsonl
+
 # 还没跑、讨论过的候选方向（跑完后移到 entries）
 planned:
   - title: D-FINE-X（约 62M 参数）
