@@ -1419,6 +1419,57 @@ improvements:
     native_config: rtdetr_vs_yolo26/configs/rtdetr_native_sq_global16_image.yml
     role: 与 SQ6 比，看整张图的上下文是否有帮助
 
+  # Built on SQ1 (2026-11-11): of SQ1-SQ4 only SQ1, which drops the encoder content d, left A6's seed range
+  # (50.66 against 49.71/50.17/50.22). static_query.py has the details.
+  SQ8:
+    title: RT-DETR-R50 + 官方增强 + 静态内容查询，训练时另加一组编码器内容查询（推理只留静态组）
+    base: SQ1
+    change: 同 SQ1，训练时再加一组 300 个查询：内容用 A6 的编码器内容 d，参考框与静态组相同，共用解码器和检测头；两组在 self-attention 里互相不可见（去噪查询只看静态组），各自逐层做匈牙利匹配，内容组 6 层输出的损失权重与主组相同；推理时只有静态组，结构、参数与 SQ1 相同；20 轮早停
+    family: rtdetr
+    scale: r50
+    train_config: rtdetr_vs_yolo26/configs/rtdetr_r50.json
+    weights: weights/rtdetr_r50vd_coco.pth
+    weights_sha256: dfaafa5a3d29958a360c35f1fad553a6f287bfae9967e8ee007e65cff21ddf45
+    resize: stretch
+    augment: official
+    epochs: 120
+    lr_drop: 100
+    early_stop_patience: 20
+    native_config: rtdetr_vs_yolo26/configs/rtdetr_native_sq_replace_group.yml
+    role: 两类 query 在训练里并存，给共用的解码器多一份监督；与 SQ1 比
+  SQ9:
+    title: RT-DETR-R50 + 官方增强 + 静态内容查询加编码器类别先验（c = S_i + Σ p_k·E_k）
+    base: SQ1
+    change: 同 SQ1，内容再加按编码器类别分数加权的类别嵌入：c = S_i + Σ_k p_k·E_k，p 是选点处编码器类别分数（sigmoid，不回传梯度），E 是去噪查询用的类别嵌入，不新增参数；20 轮早停
+    family: rtdetr
+    scale: r50
+    train_config: rtdetr_vs_yolo26/configs/rtdetr_r50.json
+    weights: weights/rtdetr_r50vd_coco.pth
+    weights_sha256: dfaafa5a3d29958a360c35f1fad553a6f287bfae9967e8ee007e65cff21ddf45
+    resize: stretch
+    augment: official
+    epochs: 120
+    lr_drop: 100
+    early_stop_patience: 20
+    native_config: rtdetr_vs_yolo26/configs/rtdetr_native_sq_replace_class.yml
+    role: 把编码器的类别判断而不是 256 维特征交给静态内容，内容形式与去噪查询一致；与 SQ1 比
+  SQ10:
+    title: RT-DETR-R50 + 官方增强 + 静态内容查询，逐层按名次注入内容（Rank-DETR 的加法形式）
+    base: SQ1
+    change: 同 SQ1，解码器第 2 到第 6 层之前，把 300 个匹配查询按上一层的最高类别分数排名次，给内容加上该层的名次向量 R_l[名次]（5×300×256，初始为 0，开始时与 SQ1 相同）；去噪查询不加；20 轮早停
+    family: rtdetr
+    scale: r50
+    train_config: rtdetr_vs_yolo26/configs/rtdetr_r50.json
+    weights: weights/rtdetr_r50vd_coco.pth
+    weights_sha256: dfaafa5a3d29958a360c35f1fad553a6f287bfae9967e8ee007e65cff21ddf45
+    resize: stretch
+    augment: official
+    epochs: 120
+    lr_drop: 100
+    early_stop_patience: 20
+    native_config: rtdetr_vs_yolo26/configs/rtdetr_native_sq_replace_rank.yml
+    role: SQ1 只在解码器输入处给一次名次内容；看每层按当前分数重新给是否更好；与 SQ1 比
+
 # Section 4.1: each scale enters the main table with its better recipe (mean AP50:95 over seeds).
 main_table:
   RT-DETR-R18: [A2]

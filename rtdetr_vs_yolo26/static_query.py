@@ -1,4 +1,4 @@
-"""Static (DETR-style) queries combined with RT-DETR's selected queries (SQ1-SQ7).
+"""Static (DETR-style) queries combined with RT-DETR's selected queries (SQ1-SQ10).
 
 RT-DETR picks the 300 encoder positions with the highest class score; the encoder box at each position becomes
 the query's reference box and the encoder feature there its content (`d`, detached, see
@@ -29,6 +29,27 @@ This decoder keeps RT-DETR's selection and reference boxes and adds learned stat
    path is not detached, so it also trains the encoder. The same tokens serve all six layers, each through its own
    attention projections. Unlike part 1, the tokens enter every layer, not only the decoder input.
 
+3. On top of static content (SQ8-SQ10, all built on SQ1's `static_fusion: replace`; SQ1 is the only fusion of
+   #112 that left A6's seed range, the ones that keep d did not):
+
+  train_content_group  SQ8   Training only. A second group of num_queries queries with A6's content d (detached)
+                             and the same reference boxes runs through the same decoder and heads. Each group
+                             sees only itself in self-attention (the denoising queries see the static group only,
+                             as in SQ1) and is matched to the targets on its own in every layer (Group DETR's
+                             separate matching; here the groups differ in content, not in initialisation). The
+                             group's six outputs follow the encoder output in `aux_outputs`, with the main
+                             group's loss weights. Inference is SQ1's: same parameters, no extra cost.
+  class_content        SQ9   c = c + sigmoid(encoder class logits at the selected position) @ E, E the first
+                             num_classes rows of `denoising_class_embed`, the content of the denoising queries.
+                             The encoder's class judgement reaches the query as a low-dimensional prior instead
+                             of the 256-d feature; the scores are detached, no new parameters.
+  layer_rank_content   SQ10  Before decoder layers 2..L the matching queries are ranked by the previous layer's
+                             maximum class score (detached) and R_l[rank] is added to their content
+                             (`static_query.rank_embed`, [L - 1, num_queries, C], zeros, so step 0 is SQ1).
+                             Rank-DETR's query rank layer (Pu et al., NeurIPS 2023) in additive form, without
+                             its concat-MLP or rank-adaptive classification head; SQ1 gives the rank content once,
+                             at the decoder input.
+
 S_i is the static entry paired with the i-th selected query. The selection is sorted by score, so in the
 rank-paired modes S_i pairs with the score rank, as the upstream tgt_embed and DINO do. cross_attn_gate instead lets
 every selected query attend over the whole bank (num_static_queries entries) and so does not tie an entry to a
@@ -38,15 +59,19 @@ selection, losses and post-processing are unchanged.
 
 A native config selects it with `RTDETR.decoder: StaticQueryTransformer` and a `StaticQueryTransformer` block
 (the RTDETRTransformer keys plus the options above). The COCO checkpoint loads unchanged; only the tensors under
-FRESH_PREFIX start from their own initialisation. With the defaults of the new options (no layer scale, no global
-tokens) SQ1-SQ5 build exactly the modules they built before.
+FRESH_PREFIX start from their own initialisation. With the defaults of the later options (no layer scale, no global
+tokens, no content group, class content or layer rank content) SQ1-SQ7 build exactly the modules and run exactly
+the computation they did before.
 """
+from functools import partial
+
 import torch
 import torch.nn.functional as F
 from torch import nn
 from torch.nn import init
 
 from src.core import register
+from src.zoo.rtdetr.denoising import get_contrastive_denoising_training_group
 from src.zoo.rtdetr.rtdetr_decoder import RTDETRTransformer, TransformerDecoderLayer
 
 MODES = ('none', 'replace', 'add', 'concat_linear', 'concat_gate', 'cross_attn_gate')
@@ -61,7 +86,7 @@ class StaticQueryFusion(nn.Module):
     tokens of the decoder's self-attention."""
 
     def __init__(self, mode, num_static, hidden_dim, num_queries, heads=8, layer_scale=None, num_tokens=0,
-                 image_token=False):
+                 image_token=False, rank_layers=0):
         super().__init__()
         if mode not in MODES:
             raise ValueError(f'static_fusion must be one of {MODES}, got {mode!r}')
@@ -94,6 +119,8 @@ class StaticQueryFusion(nn.Module):
             init.xavier_uniform_(self.tokens)
         if image_token:
             self.image_proj = nn.Linear(hidden_dim, hidden_dim)
+        if rank_layers:
+            self.rank_embed = nn.Parameter(torch.zeros(rank_layers, num_queries, hidden_dim))
 
     def scaled(self, x):
         return self.gamma * x if hasattr(self, 'gamma') else x
@@ -158,6 +185,17 @@ class GlobalTokenDecoderLayer(TransformerDecoderLayer):
         return tgt
 
 
+class RankContentDecoderLayer(GlobalTokenDecoderLayer):
+    """Decoder layer that first passes its input queries through `rank_inject` (set by StaticQueryTransformer for
+    one forward pass; None gives the parent layer). Same parameters as upstream."""
+
+    def forward(self, tgt, *args, **kwargs):
+        inject = getattr(self, 'rank_inject', None)
+        if inject is not None:
+            tgt = inject(tgt)
+        return super().forward(tgt, *args, **kwargs)
+
+
 @register
 class StaticQueryTransformer(RTDETRTransformer):
     __share__ = ['num_classes']
@@ -189,7 +227,10 @@ class StaticQueryTransformer(RTDETRTransformer):
                  static_attn_heads=8,
                  static_layer_scale=None,
                  num_global_tokens=0,
-                 global_image_token=False):
+                 global_image_token=False,
+                 train_content_group=False,
+                 class_content=False,
+                 layer_rank_content=False):
         if learnt_init_query:
             raise ValueError('StaticQueryTransformer sets the content itself; use static_fusion: replace instead '
                              'of learnt_init_query')
@@ -201,34 +242,124 @@ class StaticQueryTransformer(RTDETRTransformer):
                          num_denoising=num_denoising, label_noise_ratio=label_noise_ratio,
                          box_noise_scale=box_noise_scale, learnt_init_query=False,
                          eval_spatial_size=eval_spatial_size, eval_idx=eval_idx, eps=eps, aux_loss=aux_loss)
+        if train_content_group and static_fusion == 'none':
+            raise ValueError('train_content_group adds a group with content d; with static_fusion none the main '
+                             'group already has it')
+        if train_content_group and layer_rank_content:
+            raise ValueError('layer_rank_content ranks one group of matching queries; not with train_content_group')
+        if class_content and num_denoising <= 0:
+            raise ValueError('class_content uses denoising_class_embed, which needs num_denoising > 0')
         self.static_fusion = static_fusion
+        self.train_content_group = bool(train_content_group)
+        self.class_content = bool(class_content)
+        self.layer_rank_content = bool(layer_rank_content)
         self.static_query = StaticQueryFusion(static_fusion, num_static_queries, hidden_dim, num_queries,
                                               static_attn_heads, static_layer_scale, int(num_global_tokens),
-                                              bool(global_image_token))
+                                              bool(global_image_token),
+                                              num_decoder_layers - 1 if layer_rank_content else 0)
         if num_global_tokens:
             for layer in self.decoder.layers:
                 layer.__class__ = GlobalTokenDecoderLayer  # same parameters, self-attention also sees the tokens
                 layer.global_kv = None
+        if layer_rank_content:
+            for layer in self.decoder.layers[1:]:
+                layer.__class__ = RankContentDecoderLayer  # same parameters, input content gets the rank vectors
+                layer.global_kv = layer.rank_inject = None
 
-    def _get_decoder_input(self, memory, spatial_shapes, denoising_class=None, denoising_bbox_unact=None):
-        # Upstream selection without the denoising part: content d is the detached encoder feature at each of
-        # the num_queries selected positions, reference boxes the encoder boxes there (also detached).
-        target, ref_unact, enc_topk_bboxes, enc_topk_logits = super()._get_decoder_input(memory, spatial_shapes)
-        target = self.static_query(target)
-        if denoising_class is not None:
-            target = torch.concat([denoising_class, target], 1)
-            ref_unact = torch.concat([denoising_bbox_unact, ref_unact], 1)
-        # The decoder runs right after this call in RTDETRTransformer.forward; forward() clears the tokens after it.
+    def _selected_content(self, memory, spatial_shapes):
+        """Upstream selection without the denoising part. Returns the content of the matching queries, A6's
+        content d (the detached encoder feature at each selected position), the reference boxes (encoder boxes
+        there, also detached) and the encoder outputs for the auxiliary loss."""
+        d, ref_unact, enc_topk_bboxes, enc_topk_logits = super()._get_decoder_input(memory, spatial_shapes)
+        content = self.static_query(d)
+        if self.class_content:
+            scores = enc_topk_logits.detach().sigmoid()
+            content = content + scores @ self.denoising_class_embed.weight[:self.num_classes].to(scores.dtype)
+        return content, d, ref_unact.detach(), enc_topk_bboxes, enc_topk_logits
+
+    def _prepare_layers(self, memory, num_dn):
+        """Per-pass inputs of the decoder layers; forward() clears them after the decoder has run."""
         tokens = self.static_query.global_tokens(memory)
         if tokens is not None:
             for layer in self.decoder.layers:
                 layer.global_kv = tokens
+        if self.layer_rank_content:
+            for index, layer in enumerate(self.decoder.layers[1:]):
+                layer.rank_inject = partial(self._add_rank_content, index, num_dn)
+
+    def _add_rank_content(self, index, num_dn, tgt):
+        """tgt [B, num_dn + num_queries, C], the output of decoder layer `index` (0-based): add rank_embed[index]
+        to the matching queries by the rank of their maximum class score under that layer's head."""
+        queries = tgt[:, num_dn:]
+        scores = self.dec_score_head[index](queries).detach().max(-1).values
+        rank = scores.argsort(dim=1, descending=True, stable=True).argsort(dim=1)  # 0 for the highest score
+        queries = queries + self.static_query.rank_embed[index][rank].to(queries.dtype)
+        return torch.cat([tgt[:, :num_dn], queries], 1) if num_dn else queries
+
+    def _get_decoder_input(self, memory, spatial_shapes, denoising_class=None, denoising_bbox_unact=None):
+        target, _, ref_unact, enc_topk_bboxes, enc_topk_logits = self._selected_content(memory, spatial_shapes)
+        num_dn = 0
+        if denoising_class is not None:
+            num_dn = denoising_class.shape[1]
+            target = torch.concat([denoising_class, target], 1)
+            ref_unact = torch.concat([denoising_bbox_unact, ref_unact], 1)
+        # The decoder runs right after this call in RTDETRTransformer.forward.
+        self._prepare_layers(memory, num_dn)
         return target, ref_unact.detach(), enc_topk_bboxes, enc_topk_logits
+
+    def _forward_two_groups(self, feats, targets):
+        """RTDETRTransformer.forward for training with the content group (train_content_group): the queries are
+        [denoising | static group | content group]."""
+        memory, spatial_shapes, level_start_index = self._get_encoder_input(feats)
+        dn_class = dn_bbox_unact = dn_mask = dn_meta = None
+        if self.num_denoising > 0:
+            dn_class, dn_bbox_unact, dn_mask, dn_meta = get_contrastive_denoising_training_group(
+                targets, self.num_classes, self.num_queries, self.denoising_class_embed,
+                num_denoising=self.num_denoising, label_noise_ratio=self.label_noise_ratio,
+                box_noise_scale=self.box_noise_scale)
+        content, d, ref_unact, enc_topk_bboxes, enc_topk_logits = self._selected_content(memory, spatial_shapes)
+        q = self.num_queries
+        num_dn = dn_class.shape[1] if dn_class is not None else 0
+        target = torch.concat([content, d.to(content.dtype)], 1)
+        ref_unact = torch.concat([ref_unact, ref_unact], 1)
+        if num_dn:
+            target = torch.concat([dn_class, target], 1)
+            ref_unact = torch.concat([dn_bbox_unact, ref_unact], 1)
+        # True blocks attention. Upstream's mask covers [denoising | static group]; the content group sees only
+        # itself and nobody else sees it.
+        size = num_dn + 2 * q
+        attn_mask = torch.zeros(size, size, dtype=torch.bool, device=memory.device)
+        if dn_mask is not None:
+            attn_mask[:num_dn + q, :num_dn + q] = dn_mask
+        attn_mask[num_dn + q:, :num_dn + q] = True
+        attn_mask[:num_dn + q, num_dn + q:] = True
+        self._prepare_layers(memory, num_dn)
+
+        out_bboxes, out_logits = self.decoder(
+            target, ref_unact.detach(), memory, spatial_shapes, level_start_index, self.dec_bbox_head,
+            self.dec_score_head, self.query_pos_head, attn_mask=attn_mask)
+        dn_out_bboxes, out_bboxes, group_bboxes = torch.split(out_bboxes, [num_dn, q, q], dim=2)
+        dn_out_logits, out_logits, group_logits = torch.split(out_logits, [num_dn, q, q], dim=2)
+
+        out = {'pred_logits': out_logits[-1], 'pred_boxes': out_bboxes[-1]}
+        if self.aux_loss:
+            out['aux_outputs'] = self._set_aux_loss(out_logits[:-1], out_bboxes[:-1])
+            out['aux_outputs'].extend(self._set_aux_loss([enc_topk_logits], [enc_topk_bboxes]))
+            # Every layer of the content group, each matched to the targets on its own by the criterion.
+            out['aux_outputs'].extend(self._set_aux_loss(group_logits, group_bboxes))
+            if dn_meta is not None:
+                out['dn_aux_outputs'] = self._set_aux_loss(dn_out_logits, dn_out_bboxes)
+                out['dn_meta'] = dn_meta
+        return out
 
     def forward(self, feats, targets=None):
         try:
+            if self.training and self.train_content_group:
+                return self._forward_two_groups(feats, targets)
             return super().forward(feats, targets)
         finally:
             for layer in self.decoder.layers:
                 if isinstance(layer, GlobalTokenDecoderLayer):
                     layer.global_kv = None
+                if isinstance(layer, RankContentDecoderLayer):
+                    layer.rank_inject = None

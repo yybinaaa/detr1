@@ -187,6 +187,7 @@
 
 ### 新增
 
+- 2026-11-11：以 SQ1 为底的三种查询融合 SQ8、SQ9、SQ10（`rtdetr_vs_yolo26/static_query.py`，设计见 #120）。SQ8 训练时另加一组用编码器内容的查询，与静态组分开做自注意力和匈牙利匹配，推理只留静态组；SQ9 给静态内容加按编码器类别分数加权的类别嵌入；SQ10 在解码器第 2–6 层之前按当前分数名次再加一组名次向量。`StaticQueryTransformer` 新增可选项 `train_content_group`、`class_content`、`layer_rank_content`，默认关闭，SQ1–SQ7 的模型和计算不变。
 - 2026-11-09：SQ 的后续 SQ4Z、SQ5Z、SQ6、SQ7（`rtdetr_vs_yolo26/static_query.py`）。SQ4Z、SQ5Z 给门控分支加从 0 起步的 LayerScale，严格从 A6 开始；SQ6 给 6 层解码器每层的 self-attention 加 16 个可学习全局 token 作为额外键值，SQ7 再加 1 个由编码器输出平均得到的图像 token。`StaticQueryTransformer` 新增可选项 `static_layer_scale`、`num_global_tokens`、`global_image_token` 和内容方式 `none`，默认值不建新模块，SQ1–SQ5 不变。
 - 2026-11-08：静态查询与选点查询融合 SQ1–SQ5（`rtdetr_vs_yolo26/static_query.py`、`experiments.yaml`）。在 A6 上保留 RT-DETR 的选点和参考框，把 300 个查询的内容与 300 个可学习静态向量按五种方式融合：只用静态内容、相加、拼接加线性、拼接门控加残差、交叉注意力门控加残差。解码器换成注册类 `StaticQueryTransformer`，只在 SQ 的 native 配置里使用；COCO 权重照常加载，新模块从头初始化；已有实验的模型和计算不变。
 - 2026-11-08：去掉离群格的 CWD 特征蒸馏 OCW18、OCW18W（`rtdetr_vs_yolo26/experiments.yaml`，`distill.feature_outlier_share`）。#110 显示 A6 编码器特征最大的格子几乎总在左上角，KDGF18 的 CWD 有近一半梯度落在老师最大的 1% 格子上；两组在 CWD 里去掉这些格子，权重 5 和 10，与 KDGF18 比。已有实验的损失不变。
