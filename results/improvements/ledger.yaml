@@ -1194,6 +1194,21 @@ entries:
         last: results/runs/rtdetr_vs_yolo26/SQ4Z_s42/eval/last_metrics.json
         curve: results/runs/rtdetr_vs_yolo26/SQ4Z_s42/metrics.jsonl
 
+  - id: SQ5Z
+    title: RT-DETR-R50 + 选点内容对静态库交叉注意力门控加残差，LayerScale 从 0 起步（c = d + γ ⊙ g ⊙ r）
+    category: 模型结构
+    change: 同 SQ5，加的分支再乘逐通道可学习的 γ（LayerScale），γ 初始为 0（static_layer_scale 0.0），训练开始时与 A6 完全相同；选点、参考框、去噪、损失和后处理不变；20 轮早停
+    retrain: true
+    issue: 118
+    date: 2026-11-11
+    report: results/handoff/issue-118.md
+    note: 第 51 轮最好，第 71 轮早停，没有到第 100 轮降学习率，last 49.98；比 A6 seed 42 高 0.40，比 SQ5（门控从约 0.5 起步）高 0.21，与 SQ4Z 相同，比 SQ1 低 0.55；AP50 −0.19，AP75 +1.71；按到同一轮的最好值前期比 A6 快（第 10 轮 45.90 对 44.04，第 20 轮 48.67 对 48.18，第 40 轮 50.04 对 49.14），第 51 轮后不再上涨；与 A6 比 overlap +2.72，气孔 −0.90（13.87，AP50 43.68 对 46.18）、spatter +2.93（16.28，AP50 33.66 对 32.26，是 SQ 各组里飞溅最高的，比 SQ1 高 0.17）、slag −0.58（27.73）、undercut +0.07、weld −1.85；与 SQ5 比 spatter +2.09（AP50 33.66 对 27.00）、气孔 +0.56、slag +0.19；与 SQ1 比 slag −1.83；LayerScale 从 0 起步对 SQ5 有小幅帮助（+0.21），对 SQ4 没有（SQ4Z 比 SQ4 低 0.16），都在单种子噪声内；飞溅单类差值要到 2 左右才可信（见 planned 里飞溅重复采样一条），这里对 A6 +2.93、对 SQ5 +2.09 刚过线，需要重复才能确认；保留编码器内容 d 的六组（SQ2 到 SQ5、SQ4Z、SQ5Z）总分都在 49.90 到 50.27；小目标 AP（1280 长边）32.4 对 22.9，各类平均、波动大，见 SQ2 的说明；同批 SQ6、SQ7 还在 issue 118 里跑
+    runs:
+      42:
+        best: results/runs/rtdetr_vs_yolo26/SQ5Z_s42/eval/best_metrics.json
+        last: results/runs/rtdetr_vs_yolo26/SQ5Z_s42/eval/last_metrics.json
+        curve: results/runs/rtdetr_vs_yolo26/SQ5Z_s42/metrics.jsonl
+
 # 还没跑、讨论过的候选方向（跑完后移到 entries）
 planned:
   - title: D-FINE-X（约 62M 参数）
