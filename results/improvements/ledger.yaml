@@ -1224,6 +1224,21 @@ entries:
         last: results/runs/rtdetr_vs_yolo26/SQ6_s42/eval/last_metrics.json
         curve: results/runs/rtdetr_vs_yolo26/SQ6_s42/metrics.jsonl
 
+  - id: SQ7
+    title: RT-DETR-R50 + 16 个全局 token 加 1 个图像 token
+    category: 模型结构
+    change: 同 SQ6，全局 token 里再加 1 个图像 token：编码器输出在所有位置和层上的平均经一层线性变换（global_image_token，这条路径不截断梯度）；20 轮早停
+    retrain: true
+    issue: 118
+    date: 2026-11-11
+    report: results/handoff/issue-118.md
+    note: 第 41 轮最好，第 61 轮早停，没有到第 100 轮降学习率，last 49.72；比 A6 seed 42 高 0.12，比 SQ6 低 0.67，比 SQ1 低 0.83；AP50 −0.66，AP75 +1.39；按到同一轮的最好值第 10 轮 44.56 对 A6 44.04，第 20 轮 48.39 对 48.18，第 40 轮 49.63 对 49.14，之后不再上涨；与 A6 比 overlap +1.80（53.02），气孔 −0.51（14.27，AP50 43.91 对 46.18）、spatter +1.83（15.18，未到飞溅约 2 的噪声线）、slag −0.86（27.46）、undercut +0.18、weld −1.74；与 SQ6 比总分低 0.67，其中 overlap −4.25，其余五类平均 49.19 对 SQ6 的 49.15 几乎相同（A6 seed 42 为 49.41），说明 SQ6 与 SQ7 的总分差主要是 overlap 的波动，图像 token 没有带来可见变化；与 SQ1 比 slag −2.11、spatter −0.92、气孔 +0.24；小目标 AP（1280 长边）20.7 对 22.9，各类平均、波动大，见 SQ2 的说明
+    runs:
+      42:
+        best: results/runs/rtdetr_vs_yolo26/SQ7_s42/eval/best_metrics.json
+        last: results/runs/rtdetr_vs_yolo26/SQ7_s42/eval/last_metrics.json
+        curve: results/runs/rtdetr_vs_yolo26/SQ7_s42/metrics.jsonl
+
 # 还没跑、讨论过的候选方向（跑完后移到 entries）
 planned:
   - title: D-FINE-X（约 62M 参数）
