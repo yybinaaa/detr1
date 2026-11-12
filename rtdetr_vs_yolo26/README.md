@@ -340,6 +340,10 @@ bash rtdetr_vs_yolo26/run.sh fp32-gap A6 --seed 43
 | `unified_eval.py` | 统一评估（3.4、5.1） |
 | `iou_breakdown.py` | 逐 IoU 阈值 AP、五类 AP、weld+undercut 合并 AP、混淆表 |
 | `error_breakdown.py` | 漏检和误检的原因分解、按目标大小的召回、数据集尺寸统计、漏检框拼图 |
+| `static_query.py` | SQ1–SQ10 与 SQ9 消融的静态查询解码器 `StaticQueryTransformer` |
+| `class_prior_trace.py` | SQ9 类别先验与静态内容、各层解码器输出的范数之比（`class-prior-trace`） |
+| `score_fusion.py` | 推理时按编码器分数重打分（`evaluate --enc-score-fusion`） |
+| `size_class_ap.py` | 按类别 × 尺寸的 AP 与每格 GT 数（`size-class-ap`） |
 | `gt_selfcheck.py` | 真值当预测的自检 |
 | `profile_models.py`、`flops.py` | 参数量、GFLOPs、权重大小、延迟（3.5、5.2） |
 | `summarize.py` | 结果表、收敛检查、判读提示、第 2 轮命令、图 |
@@ -384,4 +388,25 @@ A025/A050 在 decoder 输入加 0.25e/0.5e；Gate 加 0.5 max(p)e；ClsOnly 在�
 配置项 class_content_alpha/gate/target 默认 1.0/none/decoder_input，与旧 SQ9 一致。
 ClsOnly 保留正常分类训练梯度；前向隔离不意味着训练时定位与分类完全解耦。
 
-代码验证通过后先执行 #123 诊断，再按 #124 的服务器任务做独立 smoke 和 seed42 训练、best/last 评估；不得复用 smoke 输出或覆盖旧运行。
+执行计划已由 #127 取代：四组里只训练 SQ9-ClsOnly，A025、A050、Gate 的代码和配置保留，等 #127 第 0 步的范数结果出来后再定是否训练强度组。
+
+## SQ9 类别先验的后续（#127）
+
+seed 42 下 SQ9 比 SQ1 低 0.36（50.30 对 50.66），但在 0.5 阈值下多检对 82 个框，1280 下 <8 px 气孔的召回 33.5% 对 28.7%；逐轮看第 50–68 轮，原图 APs（几乎全是气孔）19 轮全高于 SQ1、AP75 17 轮高，AP50:95 一轮也没有高过，差距主要在夹渣和飞溅的高 IoU。#127 先做三个不训练的诊断，再训练 SQ9-ClsOnly 与 SQ9-OwnE。
+
+| 编号 | 改动 | 看什么 |
+|---|---|---|
+| SQ9-ClsOnly | 见上（#124、#126） | 收益若来自打分、损失来自先验占用了查询内容，应保住小气孔、收回夹渣和飞溅 |
+| SQ9-OwnE | 先验用单独一份 6×256 的类别嵌入（`class_content_embed: own`，`decoder.static_query.class_embed`），不再与去噪查询共用；与重新初始化的去噪嵌入同为 N(0,1)，用固定种子的独立生成器生成，不消耗全局随机数，其余参数初值与 SQ9 相同 | SQ9 的匹配查询内容与去噪查询在同一个嵌入空间；共用是迁移还是干扰 |
+
+第 0 步诊断：
+
+- `class-prior-trace`（`class_prior_trace.py`，#126）：先验与静态内容、各层解码器输出的范数之比。去噪类别嵌入从 COCO 适配时按 N(0,1) 重新初始化（每行范数约 16），静态向量是 xavier（约 1），用来核对先验是否压过了静态内容。按模型配置取类别嵌入（SQ9-OwnE 用它自己的）。
+- `evaluate --enc-score-fusion W`（`score_fusion.py`）：推理时把每个查询的类别分数换成 `p_dec^(1−W)·p_enc^W`（`p_enc` 是同一选点、同一类别的编码器分数），框、类别和查询集合都不变，只改排序；默认输出 `<weights>_esf<W>_predictions.json` 和同名指标，也可用 `--output` 写到别处。看编码器先验只作排序信号时能否拿到 SQ9 的小气孔收益。
+- `size-class-ap`（`size_class_ap.py`）：按类别 × 尺寸给 AP 和每格 GT 数，三种口径（原图 COCO 档、1280 COCO 档、1280 √面积档）。逐轮验证和 `size_ap_1280` 的尺寸 AP 是对类别取平均，有的格子一个类只有 1–2 个框（1280 下 2 个焊瘤框是小目标、1 个夹渣框是大目标），却与气孔的 1600 个框同权，差值主要是噪声；这里逐格给出，并核对类别平均与 COCOeval 的汇总一致。
+
+```bash
+bash rtdetr_vs_yolo26/run.sh class-prior-trace --run SQ9_s42 --output outputs/rtdetr_vs_yolo26/<新目录>
+bash rtdetr_vs_yolo26/run.sh evaluate SQ1 --seed 42 --weights best --enc-score-fusion 0.2
+bash rtdetr_vs_yolo26/run.sh size-class-ap --pred SQ1=SQ1:42 --pred SQ9=SQ9:42 --weights best
+```

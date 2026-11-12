@@ -4,7 +4,7 @@
 # Commands (see README.md for the full order):
 #   preflight | checks | split | selfcheck | profile [--latency] | calib
 #   diagnose-bn [--stats-only] [--checkpoints RUN:TAG ...]   (YOLO BN/FP16 anomaly check)
-#   train <EXP> --seed N [--resume ...] | evaluate <EXP> --seed N [--weights last|best] [--size N | --tiles G (RT-DETR only)]
+#   train <EXP> --seed N [--resume ...] | evaluate <EXP> --seed N [--weights last|best] [--size N | --tiles G | --enc-score-fusion W (RT-DETR only)]
 #   summarize | plan --stage 1|2
 #   export <EXP> --seed N | engine <EXP> --seed N --precision fp32|fp16|int8
 #   quant-eval <EXP> --seed N --backend tensorrt|onnxruntime [--precision fp32|fp16|int8] | quant-table <RUN>...
@@ -15,6 +15,8 @@
 #   label-audit [--output DIR]   (label consistency on duplicate images, box granularity, degenerate boxes; no model)
 #   feature-focus --run EXP_sSEED --output DIR [--max-images N] | --summarize DIR   (where feature distillation puts its weight)
 #   query-trace --run EXP_sSEED --output DIR [--max-images N] | --summarize DIR     (which cells the queries come from, per GT box)
+#   class-prior-trace --run EXP_sSEED --output NEW_DIR   (norms of an SQ9-style class prior next to S and the decoder states)
+#   size-class-ap --pred NAME=PRED.json|EXP:SEED ... [--weights best|last] [--output DIR]   (AP per class x size with GT counts)
 #   exclude-images --exclude FILE_NAME ... --pred GROUP/NAME=PRED.json|EXP:SEED ... [--weights best|last] [--output DIR]   (AP without some val images, sensitivity check)
 #   stage-timing <EXP> --seed N --backend tensorrt|onnxruntime [--precision ...]   (read/decode/pre/infer/post)
 #   fp32-gap <EXP> --seed N [--variants ...]   (ORT FP32 vs PyTorch: TF32, CPU, box-level diff)
@@ -96,12 +98,13 @@ case "$cmd" in
     exit "$code" ;;
   evaluate)
     exp="$1"; shift
-    weights=last; seed=""; run=""; prediction=""; size=""; tiles=""; args=()
+    weights=last; seed=""; run=""; prediction=""; size=""; tiles=""; esf=""; args=()
     while [ $# -gt 0 ]; do
       case "$1" in
         --weights) weights="$2"; args+=("$1" "$2"); shift 2 ;;
         --size) size="$2"; args+=("$1" "$2"); shift 2 ;;
         --tiles) tiles="$2"; args+=("$1" "$2"); shift 2 ;;
+        --enc-score-fusion) esf="$2"; args+=("$1" "$2"); shift 2 ;;
         --seed) seed="$2"; args+=("$1" "$2"); shift 2 ;;
         --run) run="$2"; args+=("$1" "$2"); shift 2 ;;
         --output) prediction="$2"; args+=("$1" "$2"); shift 2 ;;
@@ -116,11 +119,12 @@ case "$cmd" in
       echo 'evaluate needs --seed or --run' >&2; exit 2
     fi
     if [ "$(family "$exp")" = rtdetr ]; then detr predict_rtdetr.py --exp "$exp" "${args[@]}"
-    elif [ -n "$size" ] || [ -n "$tiles" ]; then echo 'evaluate --size/--tiles is implemented for RT-DETR runs only' >&2; exit 2
+    elif [ -n "$size" ] || [ -n "$tiles" ] || [ -n "$esf" ]; then echo 'evaluate --size/--tiles/--enc-score-fusion is implemented for RT-DETR runs only' >&2; exit 2
     else yolo predict_yolo.py --exp "$exp" "${args[@]}"; fi
     tag="$weights"; [ "$tag" = last ] || [ "$tag" = best ] || tag=custom
     [ -z "$size" ] || tag="${tag}_s${size}"   # same name predict_rtdetr.py gives an explicit --size
     [ -z "$tiles" ] || [ "$tiles" = 0 ] || tag="${tag}_tiles${tiles}"   # and --tiles
+    [ -z "$esf" ] || tag="${tag}_esf${esf}"   # and --enc-score-fusion (as written on the command line)
     if [ -n "$prediction" ]; then
       prediction="$(cd "$HERE"; "$DETR_PY" common.py resolve "$prediction")"
       metrics="${prediction%.json}_metrics.json"
@@ -188,6 +192,13 @@ case "$cmd" in
       --message "exp(results): 归档检对框与误检的分数排序" ;;
   feature-focus) detr feature_focus.py "$@" ;;
   query-trace) detr query_trace.py "$@" ;;
+  size-class-ap)
+    out="$(rundir outputroot)/summary/size_class_ap"; prev=""; args=("$@")
+    for arg in "$@"; do [ "$prev" = --output ] && out="$(rundir resolve "$arg")"; prev="$arg"; done
+    case " $* " in *" --output "*) ;; *) args+=(--output "$out") ;; esac
+    detr size_class_ap.py "${args[@]}"
+    autogit publish --dest "results/rtdetr_vs_yolo26_size_class_$(date +%F)" --source "$out" \
+      --message "exp(results): 归档按类别 × 尺寸的 AP" ;;
   label-audit)
     out="$(rundir outputroot)/summary/label_audit"; prev=""
     for arg in "$@"; do [ "$prev" = --output ] && out="$(rundir resolve "$arg")"; prev="$arg"; done
