@@ -19,6 +19,9 @@ output is <weights>_s<size>_predictions.json, so the reported predictions are ne
 --tiles G adds a G x G grid of overlapping tiles cut from the original image, each stretched to the
 training size, and merges their detections of --tile-classes with the full-image pass (sliced.py). The
 default output is <weights>_tiles<G>_predictions.json.
+
+--enc-score-fusion W rescores every query with p_dec^(1-W) * p_enc^W (score_fusion.py; boxes unchanged). The
+default output is <weights>_esf<W>_predictions.json, with W written as given on the command line.
 """
 import argparse
 import json
@@ -31,6 +34,7 @@ from PIL import Image
 from torch.utils.data import DataLoader, Dataset, Subset
 
 import common
+import score_fusion
 import sliced
 
 
@@ -68,9 +72,17 @@ def main():
     p.add_argument('--tile-classes', nargs='+', default=['porosity', 'slag'], help='classes merged from tiles')
     p.add_argument('--merge-iou', type=float, default=0.5, help='per-class NMS IoU when merging')
     p.add_argument('--tile-edge', type=float, default=2.0, help='drop tile boxes this close (canvas px) to an inner tile side')
+    p.add_argument('--enc-score-fusion', metavar='W',
+                   help='rescore with decoder^(1-W) * encoder^W class scores, W in [0, 1] (score_fusion.py)')
     a = p.parse_args()
     if a.tiles and a.size:
         raise SystemExit('--tiles runs at the training size; do not combine it with --size')
+    fusion = None
+    if a.enc_score_fusion is not None:
+        if a.tiles or a.size:
+            raise SystemExit('--enc-score-fusion runs the full image at the training size; '
+                             'do not combine it with --tiles or --size')
+        fusion = score_fusion.parse_weight(a.enc_score_fusion)
     unknown = set(a.tile_classes) - set(common.CLASSES)
     if a.tiles and unknown:
         raise SystemExit(f'Unknown --tile-classes {sorted(unknown)}; choose from {common.CLASSES}')
@@ -102,6 +114,7 @@ def main():
         model.encoder.eval_spatial_size = None
         model.decoder.eval_spatial_size = None
     model = model.to(a.device).eval()
+    encoder_logits = score_fusion.EncoderLogits(model.decoder) if fusion is not None else None
     post = {'bbox': post['bbox'].to(a.device)}
     dataset = rtdetr_lib.ComparisonDataset('val', size, training=False, normalize=False)
     loader = DataLoader(dataset, batch_size=a.batch_size, shuffle=False, num_workers=4,
@@ -111,6 +124,8 @@ def main():
     with torch.inference_mode():
         for step, (images, targets) in enumerate(loader):
             outputs = model(images.to(a.device))
+            if fusion is not None:
+                outputs = encoder_logits.fuse(outputs, fusion)
             results.extend(rtdetr_lib.postprocess_batch(post['bbox'], outputs, targets, size, args.num_classes))
             ids.extend(int(t['image_id']) for t in targets)
             if step % 25 == 0:
@@ -141,6 +156,8 @@ def main():
         tag += f'_s{size}'
     if a.tiles:
         tag += f'_tiles{a.tiles}'
+    if fusion is not None:
+        tag += f'_esf{a.enc_score_fusion}'
     out = common.resolve(a.output) if a.output else run / 'eval' / f'{tag}_predictions.json'
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps({
@@ -149,7 +166,7 @@ def main():
         'input_size': size, 'train_size': train_size,
         'checkpoint_sha256': common.sha256(ck_path), 'split_fingerprint': fingerprint,
         'split_manifest_sha256': common.split_manifest_sha256(),
-        'precision': 'fp32', 'tiling': tiling, 'elapsed_seconds': time.time() - started}))
+        'precision': 'fp32', 'tiling': tiling, 'enc_score_fusion': fusion, 'elapsed_seconds': time.time() - started}))
     print('PREDICTIONS', out, len(results), flush=True)
 
 

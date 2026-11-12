@@ -1,4 +1,4 @@
-"""Static (DETR-style) queries combined with RT-DETR's selected queries (SQ1-SQ10).
+"""Static (DETR-style) queries combined with RT-DETR's selected queries (SQ1-SQ10 and the SQ9 ablations).
 
 RT-DETR picks the 300 encoder positions with the highest class score; the encoder box at each position becomes
 the query's reference box and the encoder feature there its content (`d`, detached, see
@@ -50,6 +50,17 @@ This decoder keeps RT-DETR's selection and reference boxes and adds learned stat
                              its concat-MLP or rank-adaptive classification head; SQ1 gives the rank content once,
                              at the decoder input.
 
+4. SQ9's class prior e = alpha * gate * sigmoid(detach(z)) @ E (#124, #127; all need class_content and static_fusion
+   replace, and the defaults give SQ9 exactly): class_content_alpha (SQ9-A025, SQ9-A050), class_content_gate
+   max_confidence (SQ9-Gate), class_content_target classification_head (SQ9-ClsOnly: e goes to the input of every
+   decoder layer's classification head for the matching queries, not to the decoder input) and
+   class_content_embed (#127):
+     denoising (SQ9)  E = the first num_classes rows of denoising_class_embed, shared with the denoising queries.
+     own (SQ9-OwnE)   E = `static_query.class_embed` [num_classes, C], used only by the prior. Drawn from N(0, 1)
+                      like the reinitialised denoising embedding, but from its own fixed generator, so the global
+                      RNG and every other initial value stay SQ9's.
+   class_embedding() returns E for the model and class_prior_trace.py.
+
 S_i is the static entry paired with the i-th selected query. The selection is sorted by score, so in the
 rank-paired modes S_i pairs with the score rank, as the upstream tgt_embed and DINO do. cross_attn_gate instead lets
 every selected query attend over the whole bank (num_static_queries entries) and so does not tie an entry to a
@@ -79,6 +90,8 @@ MODES = ('none', 'replace', 'add', 'concat_linear', 'concat_gate', 'cross_attn_g
 RANK_PAIRED = ('replace', 'add', 'concat_linear', 'concat_gate')
 RESIDUAL = ('add', 'concat_gate', 'cross_attn_gate')
 FRESH_PREFIX = 'decoder.static_query.'
+CLASS_EMBEDS = ('denoising', 'own')
+OWN_CLASS_EMBED_SEED = 20261113  # fixed generator for static_query.class_embed; leaves the global RNG alone
 DECODER_NAME = 'StaticQueryTransformer'
 
 
@@ -87,7 +100,7 @@ class StaticQueryFusion(nn.Module):
     tokens of the decoder's self-attention."""
 
     def __init__(self, mode, num_static, hidden_dim, num_queries, heads=8, layer_scale=None, num_tokens=0,
-                 image_token=False, rank_layers=0):
+                 image_token=False, rank_layers=0, class_embed_classes=0):
         super().__init__()
         if mode not in MODES:
             raise ValueError(f'static_fusion must be one of {MODES}, got {mode!r}')
@@ -122,6 +135,11 @@ class StaticQueryFusion(nn.Module):
             self.image_proj = nn.Linear(hidden_dim, hidden_dim)
         if rank_layers:
             self.rank_embed = nn.Parameter(torch.zeros(rank_layers, num_queries, hidden_dim))
+        if class_embed_classes:
+            # Created last and from its own generator: every tensor above, and everything built after this module,
+            # gets the same initial values as without it.
+            generator = torch.Generator().manual_seed(OWN_CLASS_EMBED_SEED)
+            self.class_embed = nn.Parameter(torch.randn(class_embed_classes, hidden_dim, generator=generator))
 
     def scaled(self, x):
         return self.gamma * x if hasattr(self, 'gamma') else x
@@ -252,7 +270,8 @@ class StaticQueryTransformer(RTDETRTransformer):
                  layer_rank_content=False,
                  class_content_alpha=1.0,
                  class_content_gate='none',
-                 class_content_target='decoder_input'):
+                 class_content_target='decoder_input',
+                 class_content_embed='denoising'):
         if learnt_init_query:
             raise ValueError('StaticQueryTransformer sets the content itself; use static_fusion: replace instead '
                              'of learnt_init_query')
@@ -278,13 +297,17 @@ class StaticQueryTransformer(RTDETRTransformer):
             raise ValueError('unknown class_content_gate')
         if class_content_target not in ('decoder_input', 'classification_head'):
             raise ValueError('unknown class_content_target')
-        ablation = alpha != 1.0 or class_content_gate != 'none' or class_content_target != 'decoder_input'
+        if class_content_embed not in CLASS_EMBEDS:
+            raise ValueError('unknown class_content_embed')
+        ablation = (alpha != 1.0 or class_content_gate != 'none' or class_content_target != 'decoder_input'
+                    or class_content_embed != 'denoising')
         if ablation and (not class_content or static_fusion != 'replace' or
                          train_content_group or layer_rank_content):
             raise ValueError('class-content ablations require replace + class_content, without group/rank content')
         self.class_content_alpha = alpha
         self.class_content_gate = class_content_gate
         self.class_content_target = class_content_target
+        self.class_content_embed = class_content_embed
         self._class_prior = None
         self.static_fusion = static_fusion
         self.train_content_group = bool(train_content_group)
@@ -293,7 +316,8 @@ class StaticQueryTransformer(RTDETRTransformer):
         self.static_query = StaticQueryFusion(static_fusion, num_static_queries, hidden_dim, num_queries,
                                               static_attn_heads, static_layer_scale, int(num_global_tokens),
                                               bool(global_image_token),
-                                              num_decoder_layers - 1 if layer_rank_content else 0)
+                                              num_decoder_layers - 1 if layer_rank_content else 0,
+                                              num_classes if class_content and class_content_embed == 'own' else 0)
         if class_content and class_content_target == 'classification_head':
             for head in self.dec_score_head:
                 if type(head) is not nn.Linear:
@@ -316,7 +340,7 @@ class StaticQueryTransformer(RTDETRTransformer):
         content = self.static_query(d)
         if self.class_content:
             scores = enc_topk_logits.detach().sigmoid()
-            prior = scores @ self.denoising_class_embed.weight[:self.num_classes].to(scores.dtype)
+            prior = scores @ self.class_embedding().to(scores.dtype)
             if self.class_content_gate == 'max_confidence':
                 prior = prior * scores.max(-1, keepdim=True).values
             if self.class_content_alpha != 1.0:
@@ -326,6 +350,12 @@ class StaticQueryTransformer(RTDETRTransformer):
             else:
                 content = content + prior
         return content, d, ref_unact.detach(), enc_topk_bboxes, enc_topk_logits
+
+    def class_embedding(self):
+        """E [num_classes, C] of the class prior: the denoising queries' class embedding, or its own (SQ9-OwnE)."""
+        if self.class_content_embed == 'own':
+            return self.static_query.class_embed
+        return self.denoising_class_embed.weight[:self.num_classes]
 
     def _prepare_layers(self, memory, num_dn):
         """Per-pass inputs of the decoder layers; forward() clears them after the decoder has run."""
