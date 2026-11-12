@@ -1517,6 +1517,22 @@ improvements:
     early_stop_patience: 20
     native_config: rtdetr_vs_yolo26/configs/rtdetr_native_sq_class_cls_only.yml
     role: 见 issue 124；与 SQ1、SQ9 比较，Gate 另与 A050 对照
+  SQ9-OwnE:
+    title: SQ9-OwnE 类别先验用单独的类别嵌入
+    base: SQ9
+    change: 同 SQ9，先验 e = Σ_k p_k·E_k 里的 E 换成单独一份 6×256 的类别嵌入（decoder.static_query.class_embed，与重新初始化的去噪类别嵌入同为 N(0,1)，用固定种子的独立生成器生成，不改动其他参数的初值），去噪查询仍用自己的类别嵌入；alpha=1、gate=none、target=decoder_input；seed42，120轮与20轮早停
+    family: rtdetr
+    scale: r50
+    train_config: rtdetr_vs_yolo26/configs/rtdetr_r50.json
+    weights: weights/rtdetr_r50vd_coco.pth
+    weights_sha256: dfaafa5a3d29958a360c35f1fad553a6f287bfae9967e8ee007e65cff21ddf45
+    resize: stretch
+    augment: official
+    epochs: 120
+    lr_drop: 100
+    early_stop_patience: 20
+    native_config: rtdetr_vs_yolo26/configs/rtdetr_native_sq_class_own.yml
+    role: 见 issue 127；SQ9 的匹配查询内容与去噪查询在同一个类别嵌入空间，看共用这份嵌入是迁移（OwnE 变差）还是干扰（OwnE 变好）；与 SQ9 比
   SQ10:
     title: RT-DETR-R50 + 官方增强 + 静态内容查询，逐层按名次注入内容（Rank-DETR 的加法形式）
     base: SQ1

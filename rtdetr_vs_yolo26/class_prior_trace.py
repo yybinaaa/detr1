@@ -29,7 +29,7 @@ class PriorObserver:
     def collect(self, out):
         dec = self.decoder
         scores = out[3].detach().sigmoid()
-        prior = scores @ dec.denoising_class_embed.weight[:dec.num_classes].to(scores.dtype)
+        prior = scores @ dec.class_embedding().to(scores.dtype)  # SQ9-OwnE has its own E
         static = dec.static_query.embed.weight[None].expand(scores.shape[0], -1, -1)
         gate = scores.max(-1, keepdim=True).values if dec.class_content_gate == 'max_confidence' else torch.ones_like(scores[..., :1])
         effective = dec.class_content_alpha * gate * prior
@@ -113,7 +113,8 @@ def main():
               'checkpoint_sha256': common.sha256(path), 'epoch': int(ck['epoch']) + 1,
               'split': fingerprint, 'image_ids': image_ids, 'epsilon': 1e-12,
               'alpha': dec.class_content_alpha, 'gate': dec.class_content_gate,
-              'target': dec.class_content_target, 'summary': observer.summary(),
+              'target': dec.class_content_target, 'class_embed': dec.class_content_embed,
+              'summary': observer.summary(),
               'seconds': time.time() - started,
               'layer_note': 'Hidden outputs of every executed decoder layer; no extra classification heads are evaluated.'}
     out_dir.mkdir(parents=True, exist_ok=False)

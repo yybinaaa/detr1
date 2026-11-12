@@ -31,11 +31,15 @@ ABLATIONS = {
     'SQ9-ClsOnly': {'class_content_alpha': 1.0, 'class_content_gate': 'none', 'class_content_target': 'classification_head'},
 }
 FOLLOWUPS.update({name: ('SQ9', options) for name, options in ABLATIONS.items()})
+# #127: the prior's class embedding of its own (one more tensor, so not among the parameter-identical ABLATIONS)
+OWN_EMBED = {'class_content_alpha': 1.0, 'class_content_gate': 'none', 'class_content_target': 'decoder_input',
+             'class_content_embed': 'own'}
+FOLLOWUPS['SQ9-OwnE'] = ('SQ9', OWN_EMBED)
 ALL = [*MODES, *FOLLOWUPS]
 OPTION_DEFAULTS = {'static_layer_scale': None, 'num_global_tokens': 0, 'global_image_token': False,
                    'train_content_group': False, 'class_content': False, 'layer_rank_content': False,
                    'class_content_alpha': 1.0, 'class_content_gate': 'none',
-                   'class_content_target': 'decoder_input'}
+                   'class_content_target': 'decoder_input', 'class_content_embed': 'denoising'}
 # decoder.static_query.* tensors per entry; SQ1-SQ5 must keep exactly the modules they were trained with in #112
 STATIC_TENSORS = {
     'SQ1': {'embed.weight'}, 'SQ2': {'embed.weight'},
@@ -49,6 +53,7 @@ STATIC_TENSORS.update(SQ4Z=STATIC_TENSORS['SQ4'] | {'gamma'}, SQ5Z=STATIC_TENSOR
                       SQ8={'embed.weight'}, SQ9={'embed.weight'}, SQ10={'embed.weight', 'rank_embed'})
 
 STATIC_TENSORS.update({name: {'embed.weight'} for name in ABLATIONS})
+STATIC_TENSORS['SQ9-OwnE'] = {'embed.weight', 'class_embed'}
 
 
 def native(path):
@@ -608,6 +613,81 @@ class SmallModelTests(unittest.TestCase):
                         {'class_content_alpha': .5, 'class_content': False},
                         {'class_content_target': 'classification_head', 'train_content_group': True}):
             with self.assertRaises(ValueError):
+                Transformer(num_classes=6, **{'static_fusion': 'replace', 'class_content': True, **options})
+
+
+    # ---- SQ9-OwnE (#127) ----
+
+    def test_own_class_embed_is_the_prior_embedding(self):
+        torch = self.torch
+        sq = self.static_query
+        model = self.share_sq1('SQ9-OwnE')
+        dec = model.decoder
+        own = dec.static_query.class_embed
+        self.assertEqual(tuple(own.shape), (6, 256))
+        self.assertIs(dec.class_embedding(), own)
+        want = torch.randn(6, 256, generator=torch.Generator().manual_seed(sq.OWN_CLASS_EMBED_SEED))
+        self.assertTrue(torch.equal(own.detach(), want))
+        self.assertEqual(set(model.state_dict()) - set(self.models['SQ9'].state_dict()),
+                         {'decoder.static_query.class_embed'})
+        with torch.no_grad():
+            feats = model.encoder(model.backbone(self.images))
+            memory, shapes, _ = dec._get_encoder_input(feats)
+            content, _, _, _, logits = dec._selected_content(memory, shapes)
+            static = dec.static_query.embed.weight[None].expand(2, -1, -1)
+            self.assertTrue(torch.allclose(content, static + logits.sigmoid() @ own, atol=1e-6))
+        # the denoising embedding no longer reaches the matching queries: eval outputs do not depend on it
+        before = self.outputs(model)
+        with torch.no_grad():
+            dec.denoising_class_embed.weight.mul_(3.0)
+        after = self.outputs(model)
+        for key in ('pred_logits', 'pred_boxes'):
+            self.assertTrue(torch.equal(before[key], after[key]), key)
+        # and with SQ9's embedding copied in, SQ9-OwnE computes SQ9
+        sq9 = self.share_sq1('SQ9')
+        with torch.no_grad():
+            own.copy_(sq9.decoder.denoising_class_embed.weight[:6])
+        got, ref = self.outputs(model), self.outputs(sq9)
+        for key in ('pred_logits', 'pred_boxes'):
+            self.assertTrue(torch.allclose(got[key], ref[key], atol=1e-6), key)
+
+    def test_own_class_embed_training_step(self):
+        torch = self.torch
+        model = self.share_sq1('SQ9-OwnE').train()
+        out = model(self.images, self.targets)
+        self.assertIn('dn_meta', out)
+        losses = self.criterion(out, self.targets)
+        loss = sum(v for k, v in losses.items() if k in self.criterion.weight_dict)
+        self.assertTrue(torch.isfinite(loss))
+        loss.backward()
+        dec = model.decoder
+        self.assertGreater(float(dec.static_query.class_embed.grad.abs().sum()), 0)
+        self.assertGreater(float(dec.denoising_class_embed.weight.grad[:6].abs().sum()), 0)  # denoising queries
+        model.zero_grad(set_to_none=True)
+        out = model.eval()(self.images)
+        (out['pred_logits'].sum() + out['pred_boxes'].sum()).backward()
+        self.assertIsNone(dec.enc_score_head.weight.grad)  # the scores are detached
+        self.assertIsNone(dec.denoising_class_embed.weight.grad)
+        self.assertGreater(float(dec.static_query.class_embed.grad.abs().sum()), 0)
+
+    def test_own_class_embed_initialisation_and_validation(self):
+        torch = self.torch
+        Transformer = self.static_query.StaticQueryTransformer
+        torch.manual_seed(71)
+        a = Transformer(num_classes=6, static_fusion='replace', class_content=True)
+        rng = torch.get_rng_state()
+        torch.manual_seed(71)
+        b = Transformer(num_classes=6, static_fusion='replace', class_content=True, class_content_embed='own')
+        self.assertTrue(torch.equal(torch.get_rng_state(), rng))
+        sa, sb = a.state_dict(), b.state_dict()
+        self.assertEqual(set(sb) - set(sa), {'static_query.class_embed'})
+        for key, value in sa.items():
+            self.assertTrue(torch.equal(value, sb[key]), key)
+        for options in ({'class_content_embed': 'shared'},
+                        {'class_content_embed': 'own', 'class_content': False},
+                        {'class_content_embed': 'own', 'train_content_group': True},
+                        {'class_content_embed': 'own', 'static_fusion': 'add'}):
+            with self.subTest(**options), self.assertRaises(ValueError):
                 Transformer(num_classes=6, **{'static_fusion': 'replace', 'class_content': True, **options})
 
 
