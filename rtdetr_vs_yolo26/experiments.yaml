@@ -1453,6 +1453,70 @@ improvements:
     early_stop_patience: 20
     native_config: rtdetr_vs_yolo26/configs/rtdetr_native_sq_replace_class.yml
     role: 把编码器的类别判断而不是 256 维特征交给静态内容，内容形式与去噪查询一致；与 SQ1 比
+  SQ9-A025:
+    title: SQ9-A025 类别内容消融
+    base: SQ9
+    change: 同 SQ9，仅调整类别先验 alpha=0.25、gate=none、target=decoder_input；seed42，120轮与20轮早停
+    family: rtdetr
+    scale: r50
+    train_config: rtdetr_vs_yolo26/configs/rtdetr_r50.json
+    weights: weights/rtdetr_r50vd_coco.pth
+    weights_sha256: dfaafa5a3d29958a360c35f1fad553a6f287bfae9967e8ee007e65cff21ddf45
+    resize: stretch
+    augment: official
+    epochs: 120
+    lr_drop: 100
+    early_stop_patience: 20
+    native_config: rtdetr_vs_yolo26/configs/rtdetr_native_sq_class_a025.yml
+    role: 见 issue 124；与 SQ1、SQ9 比较，Gate 另与 A050 对照
+  SQ9-A050:
+    title: SQ9-A050 类别内容消融
+    base: SQ9
+    change: 同 SQ9，仅调整类别先验 alpha=0.5、gate=none、target=decoder_input；seed42，120轮与20轮早停
+    family: rtdetr
+    scale: r50
+    train_config: rtdetr_vs_yolo26/configs/rtdetr_r50.json
+    weights: weights/rtdetr_r50vd_coco.pth
+    weights_sha256: dfaafa5a3d29958a360c35f1fad553a6f287bfae9967e8ee007e65cff21ddf45
+    resize: stretch
+    augment: official
+    epochs: 120
+    lr_drop: 100
+    early_stop_patience: 20
+    native_config: rtdetr_vs_yolo26/configs/rtdetr_native_sq_class_a050.yml
+    role: 见 issue 124；与 SQ1、SQ9 比较，Gate 另与 A050 对照
+  SQ9-Gate:
+    title: SQ9-Gate 类别内容消融
+    base: SQ9
+    change: 同 SQ9，仅调整类别先验 alpha=0.5、gate=max_confidence、target=decoder_input；seed42，120轮与20轮早停
+    family: rtdetr
+    scale: r50
+    train_config: rtdetr_vs_yolo26/configs/rtdetr_r50.json
+    weights: weights/rtdetr_r50vd_coco.pth
+    weights_sha256: dfaafa5a3d29958a360c35f1fad553a6f287bfae9967e8ee007e65cff21ddf45
+    resize: stretch
+    augment: official
+    epochs: 120
+    lr_drop: 100
+    early_stop_patience: 20
+    native_config: rtdetr_vs_yolo26/configs/rtdetr_native_sq_class_gate.yml
+    role: 见 issue 124；与 SQ1、SQ9 比较，Gate 另与 A050 对照
+  SQ9-ClsOnly:
+    title: SQ9-ClsOnly 类别内容消融
+    base: SQ9
+    change: 同 SQ9，仅调整类别先验 alpha=1、gate=none、target=classification_head；seed42，120轮与20轮早停
+    family: rtdetr
+    scale: r50
+    train_config: rtdetr_vs_yolo26/configs/rtdetr_r50.json
+    weights: weights/rtdetr_r50vd_coco.pth
+    weights_sha256: dfaafa5a3d29958a360c35f1fad553a6f287bfae9967e8ee007e65cff21ddf45
+    resize: stretch
+    augment: official
+    epochs: 120
+    lr_drop: 100
+    early_stop_patience: 20
+    native_config: rtdetr_vs_yolo26/configs/rtdetr_native_sq_class_cls_only.yml
+    role: 见 issue 124；与 SQ1、SQ9 比较，Gate 另与 A050 对照
   SQ10:
     title: RT-DETR-R50 + 官方增强 + 静态内容查询，逐层按名次注入内容（Rank-DETR 的加法形式）
     base: SQ1
