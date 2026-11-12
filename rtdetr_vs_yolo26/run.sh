@@ -58,6 +58,7 @@ cmd="${1:-}"; shift || true
 case "$cmd" in
   preflight) detr preflight.py "$@" ;;
   checks)    detr tests/run_checks.py "$@" ;;
+  class-prior-trace) detr class_prior_trace.py "$@" ;;
   split)     detr freeze_split.py "$@" ;;
   diagnose-bn) yolo diagnose_yolo_bn.py "$@" ;;
   selfcheck)
