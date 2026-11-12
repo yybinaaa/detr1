@@ -24,9 +24,18 @@ FOLLOWUPS = {'SQ4Z': ('SQ4', {'static_layer_scale': 0.0}),
              'SQ8': ('SQ1', {'train_content_group': True}),
              'SQ9': ('SQ1', {'class_content': True}),
              'SQ10': ('SQ1', {'layer_rank_content': True})}
+ABLATIONS = {
+    'SQ9-A025': {'class_content_alpha': 0.25, 'class_content_gate': 'none', 'class_content_target': 'decoder_input'},
+    'SQ9-A050': {'class_content_alpha': 0.5, 'class_content_gate': 'none', 'class_content_target': 'decoder_input'},
+    'SQ9-Gate': {'class_content_alpha': 0.5, 'class_content_gate': 'max_confidence', 'class_content_target': 'decoder_input'},
+    'SQ9-ClsOnly': {'class_content_alpha': 1.0, 'class_content_gate': 'none', 'class_content_target': 'classification_head'},
+}
+FOLLOWUPS.update({name: ('SQ9', options) for name, options in ABLATIONS.items()})
 ALL = [*MODES, *FOLLOWUPS]
 OPTION_DEFAULTS = {'static_layer_scale': None, 'num_global_tokens': 0, 'global_image_token': False,
-                   'train_content_group': False, 'class_content': False, 'layer_rank_content': False}
+                   'train_content_group': False, 'class_content': False, 'layer_rank_content': False,
+                   'class_content_alpha': 1.0, 'class_content_gate': 'none',
+                   'class_content_target': 'decoder_input'}
 # decoder.static_query.* tensors per entry; SQ1-SQ5 must keep exactly the modules they were trained with in #112
 STATIC_TENSORS = {
     'SQ1': {'embed.weight'}, 'SQ2': {'embed.weight'},
@@ -38,6 +47,8 @@ STATIC_TENSORS = {
 STATIC_TENSORS.update(SQ4Z=STATIC_TENSORS['SQ4'] | {'gamma'}, SQ5Z=STATIC_TENSORS['SQ5'] | {'gamma'},
                       SQ6={'tokens'}, SQ7={'tokens', 'image_proj.weight', 'image_proj.bias'},
                       SQ8={'embed.weight'}, SQ9={'embed.weight'}, SQ10={'embed.weight', 'rank_embed'})
+
+STATIC_TENSORS.update({name: {'embed.weight'} for name in ABLATIONS})
 
 
 def native(path):
@@ -471,6 +482,133 @@ class SmallModelTests(unittest.TestCase):
         for exp_id in ALL:
             cfg = rtdetr_lib.make_config(common.experiment(exp_id), 42)
             self.assertEqual((cfg['early_stop_patience'], cfg['comparison']['experiment']), (20, exp_id))
+
+    def test_ablation_formula_and_parameter_identity(self):
+        torch = self.torch
+        ref_keys = set(self.models['SQ9'].state_dict())
+        for name, options in ABLATIONS.items():
+            model = self.share_sq1(name)
+            self.assertEqual(set(model.state_dict()), ref_keys)
+            self.assertEqual(sum(p.numel() for p in model.parameters()),
+                             sum(p.numel() for p in self.models['SQ9'].parameters()))
+            dec = model.decoder
+            with torch.no_grad():
+                feats = model.encoder(model.backbone(self.images))
+                memory, shapes, _ = dec._get_encoder_input(feats)
+                content, _, _, _, logits = dec._selected_content(memory, shapes)
+                p = logits.sigmoid()
+                e = p @ dec.denoising_class_embed.weight[:6]
+                prior = options['class_content_alpha'] * e
+                if options['class_content_gate'] == 'max_confidence':
+                    prior = prior * p.max(-1, keepdim=True).values
+                static = dec.static_query.embed.weight[None].expand(2, -1, -1)
+                if options['class_content_target'] == 'classification_head':
+                    self.assertTrue(torch.equal(content, static))
+                    self.assertTrue(torch.allclose(dec._class_prior, prior, atol=1e-6))
+                else:
+                    self.assertTrue(torch.allclose(content, static + prior, atol=1e-6))
+                dec._class_prior = None
+
+    def test_ablation_zero_recovers_sq1_and_default_recovers_sq9(self):
+        torch = self.torch
+        ref = self.outputs(self.models['SQ1'])
+        for name in ABLATIONS:
+            model = self.share_sq1(name)
+            model.decoder.class_content_alpha = 0.0
+            out = self.outputs(model)
+            for key in ('pred_boxes', 'pred_logits'):
+                self.assertTrue(torch.equal(out[key], ref[key]), (name, key))
+        model = self.share_sq1('SQ9-A025')
+        model.decoder.class_content_alpha = 1.0
+        expected = self.outputs(self.share_sq1('SQ9'))
+        for key, value in self.outputs(model).items():
+            self.assertTrue(torch.equal(value, expected[key]), key)
+
+    def test_class_only_isolates_raw_boxes_and_preserves_dn_and_encoder_aux(self):
+        torch = self.torch
+        model = self.share_sq1('SQ9-ClsOnly')
+        baseline = copy.deepcopy(self.models['SQ1'])
+        for training in (False, True):
+            for empty in (False, True):
+                model.train(training)
+                baseline.train(training)
+                targets = self.targets if not empty else [
+                    {'labels': torch.zeros(0, dtype=torch.int64), 'boxes': torch.zeros(0, 4)} for _ in range(2)]
+                torch.manual_seed(42)
+                out = model(self.images, targets)
+                torch.manual_seed(42)
+                ref = baseline(self.images, targets)
+                self.assertTrue(torch.equal(out['pred_boxes'], ref['pred_boxes']))
+                self.assertFalse(torch.allclose(out['pred_logits'], ref['pred_logits']))
+                if training:
+                    for got, want in zip(out['aux_outputs'], ref['aux_outputs']):
+                        self.assertTrue(torch.equal(got['pred_boxes'], want['pred_boxes']))
+                    self.assertTrue(torch.equal(out['aux_outputs'][-1]['pred_logits'],
+                                                ref['aux_outputs'][-1]['pred_logits']))
+                    for got, want in zip(out.get('dn_aux_outputs', []), ref.get('dn_aux_outputs', [])):
+                        for key in ('pred_boxes', 'pred_logits'):
+                            self.assertTrue(torch.equal(got[key], want[key]))
+                self.assertIsNone(model.decoder._class_prior)
+                self.assertTrue(all(h.prior is None for h in model.decoder.dec_score_head))
+        model.eval()
+        model.decoder.decoder.eval_idx = 2
+        baseline.eval()
+        baseline.decoder.decoder.eval_idx = 2
+        out, ref = self.outputs(model), self.outputs(baseline)
+        self.assertTrue(torch.equal(out['pred_boxes'], ref['pred_boxes']))
+        self.assertFalse(torch.allclose(out['pred_logits'], ref['pred_logits']))
+
+    def test_ablation_gradients_and_class_only_exception_cleanup(self):
+        torch = self.torch
+        for name in ABLATIONS:
+            model = self.share_sq1(name).train()
+            out = model(self.images, self.targets)
+            out['pred_logits'].sum().backward()
+            dec = model.decoder
+            self.assertIsNone(dec.enc_score_head.weight.grad)
+            self.assertGreater(float(dec.denoising_class_embed.weight.grad[:6].abs().sum()), 0)
+            self.assertGreater(float(dec.static_query.embed.weight.grad.abs().sum()), 0)
+        model = self.share_sq1('SQ9-ClsOnly')
+        def fail(*args):
+            raise RuntimeError('injected test error')
+        handle = model.decoder.dec_score_head[0].register_forward_hook(fail)
+        try:
+            with self.assertRaisesRegex(RuntimeError, 'injected test error'):
+                model.train()(self.images, self.targets)
+        finally:
+            handle.remove()
+        self.assertIsNone(model.decoder._class_prior)
+        self.assertTrue(all(h.prior is None for h in model.decoder.dec_score_head))
+        before = self.outputs(model)
+        ema = copy.deepcopy(model)
+        ema.load_state_dict(model.state_dict(), strict=True)
+        for key, value in self.outputs(ema).items():
+            self.assertTrue(torch.equal(value, before[key]))
+        with torch.no_grad():
+            ema.decoder.denoising_class_embed.weight[:6].mul_(2)
+        changed = self.outputs(ema)
+        self.assertTrue(torch.equal(changed['pred_boxes'], before['pred_boxes']))
+        self.assertFalse(torch.allclose(changed['pred_logits'], before['pred_logits']))
+        self.assertTrue(torch.equal(self.outputs(model)['pred_logits'], before['pred_logits']))
+
+    def test_ablation_initialization_rng_and_validation(self):
+        torch = self.torch
+        Transformer = self.static_query.StaticQueryTransformer
+        for options in ABLATIONS.values():
+            torch.manual_seed(71)
+            a = Transformer(num_classes=6, static_fusion='replace', class_content=True)
+            rng = torch.get_rng_state()
+            torch.manual_seed(71)
+            b = Transformer(num_classes=6, static_fusion='replace', class_content=True, **options)
+            self.assertTrue(torch.equal(torch.get_rng_state(), rng))
+            for key, value in a.state_dict().items():
+                self.assertTrue(torch.equal(value, b.state_dict()[key]), key)
+        for options in ({'class_content_alpha': float('nan')}, {'class_content_alpha': -1},
+                        {'class_content_gate': 'bad'}, {'class_content_target': 'bad'},
+                        {'class_content_alpha': .5, 'class_content': False},
+                        {'class_content_target': 'classification_head', 'train_content_group': True}):
+            with self.assertRaises(ValueError):
+                Transformer(num_classes=6, **{'static_fusion': 'replace', 'class_content': True, **options})
 
 
 if __name__ == '__main__':

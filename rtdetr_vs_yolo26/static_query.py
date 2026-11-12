@@ -63,6 +63,7 @@ FRESH_PREFIX start from their own initialisation. With the defaults of the later
 tokens, no content group, class content or layer rank content) SQ1-SQ7 build exactly the modules and run exactly
 the computation they did before.
 """
+import math
 from functools import partial
 
 import torch
@@ -196,6 +197,24 @@ class RankContentDecoderLayer(GlobalTokenDecoderLayer):
         return super().forward(tgt, *args, **kwargs)
 
 
+class ClassPriorLinear(nn.Linear):
+    """A score head with a per-forward prior on matching queries only.
+
+    Changing the class of the existing Linear preserves parameter names, initialization,
+    checkpoint keys and EMA deepcopy. The owner installs/clears context every forward.
+    """
+    prior = None
+    num_dn = 0
+
+    def forward(self, x):
+        prior = self.prior
+        if prior is None:
+            return super().forward(x)
+        matching = x[:, self.num_dn:] + prior.to(x.dtype)
+        cls_input = torch.cat((x[:, :self.num_dn], matching), 1) if self.num_dn else matching
+        return super().forward(cls_input)
+
+
 @register
 class StaticQueryTransformer(RTDETRTransformer):
     __share__ = ['num_classes']
@@ -230,7 +249,10 @@ class StaticQueryTransformer(RTDETRTransformer):
                  global_image_token=False,
                  train_content_group=False,
                  class_content=False,
-                 layer_rank_content=False):
+                 layer_rank_content=False,
+                 class_content_alpha=1.0,
+                 class_content_gate='none',
+                 class_content_target='decoder_input'):
         if learnt_init_query:
             raise ValueError('StaticQueryTransformer sets the content itself; use static_fusion: replace instead '
                              'of learnt_init_query')
@@ -249,6 +271,21 @@ class StaticQueryTransformer(RTDETRTransformer):
             raise ValueError('layer_rank_content ranks one group of matching queries; not with train_content_group')
         if class_content and num_denoising <= 0:
             raise ValueError('class_content uses denoising_class_embed, which needs num_denoising > 0')
+        alpha = float(class_content_alpha)
+        if not math.isfinite(alpha) or alpha < 0:
+            raise ValueError('class_content_alpha must be finite and nonnegative')
+        if class_content_gate not in ('none', 'max_confidence'):
+            raise ValueError('unknown class_content_gate')
+        if class_content_target not in ('decoder_input', 'classification_head'):
+            raise ValueError('unknown class_content_target')
+        ablation = alpha != 1.0 or class_content_gate != 'none' or class_content_target != 'decoder_input'
+        if ablation and (not class_content or static_fusion != 'replace' or
+                         train_content_group or layer_rank_content):
+            raise ValueError('class-content ablations require replace + class_content, without group/rank content')
+        self.class_content_alpha = alpha
+        self.class_content_gate = class_content_gate
+        self.class_content_target = class_content_target
+        self._class_prior = None
         self.static_fusion = static_fusion
         self.train_content_group = bool(train_content_group)
         self.class_content = bool(class_content)
@@ -257,6 +294,11 @@ class StaticQueryTransformer(RTDETRTransformer):
                                               static_attn_heads, static_layer_scale, int(num_global_tokens),
                                               bool(global_image_token),
                                               num_decoder_layers - 1 if layer_rank_content else 0)
+        if class_content and class_content_target == 'classification_head':
+            for head in self.dec_score_head:
+                if type(head) is not nn.Linear:
+                    raise TypeError('classification_head requires the upstream Linear score heads')
+                head.__class__ = ClassPriorLinear
         if num_global_tokens:
             for layer in self.decoder.layers:
                 layer.__class__ = GlobalTokenDecoderLayer  # same parameters, self-attention also sees the tokens
@@ -274,11 +316,22 @@ class StaticQueryTransformer(RTDETRTransformer):
         content = self.static_query(d)
         if self.class_content:
             scores = enc_topk_logits.detach().sigmoid()
-            content = content + scores @ self.denoising_class_embed.weight[:self.num_classes].to(scores.dtype)
+            prior = scores @ self.denoising_class_embed.weight[:self.num_classes].to(scores.dtype)
+            if self.class_content_gate == 'max_confidence':
+                prior = prior * scores.max(-1, keepdim=True).values
+            if self.class_content_alpha != 1.0:
+                prior = prior * self.class_content_alpha
+            if self.class_content_target == 'classification_head':
+                self._class_prior = prior
+            else:
+                content = content + prior
         return content, d, ref_unact.detach(), enc_topk_bboxes, enc_topk_logits
 
     def _prepare_layers(self, memory, num_dn):
         """Per-pass inputs of the decoder layers; forward() clears them after the decoder has run."""
+        if self.class_content and self.class_content_target == 'classification_head':
+            for head in self.dec_score_head:
+                head.prior, head.num_dn = self._class_prior, num_dn
         tokens = self.static_query.global_tokens(memory)
         if tokens is not None:
             for layer in self.decoder.layers:
@@ -358,6 +411,10 @@ class StaticQueryTransformer(RTDETRTransformer):
                 return self._forward_two_groups(feats, targets)
             return super().forward(feats, targets)
         finally:
+            self._class_prior = None
+            for head in self.dec_score_head:
+                if isinstance(head, ClassPriorLinear):
+                    head.prior, head.num_dn = None, 0
             for layer in self.decoder.layers:
                 if isinstance(layer, GlobalTokenDecoderLayer):
                     layer.global_kv = None
