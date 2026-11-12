@@ -374,3 +374,14 @@ bash rtdetr_vs_yolo26/run.sh fp32-gap A6 --seed 43
 bash rtdetr_vs_yolo26/run.sh train B2 --seed 42 --output outputs/rtdetr_vs_yolo26/smoke_B2 --max-train-batches 4 --max-val-images 16
 bash rtdetr_vs_yolo26/run.sh train A4 --seed 42 --output outputs/rtdetr_vs_yolo26/smoke_A4 --smoke
 ```
+
+
+## SQ9 类别先验消融（#124）
+
+新增 SQ9-A025、SQ9-A050、SQ9-Gate、SQ9-ClsOnly，均沿用 SQ9 的训练配方。
+类别先验 e = sigmoid(detach(encoder_logits)) @ E，E 复用可训练的去噪类别嵌入。
+A025/A050 在 decoder 输入加 0.25e/0.5e；Gate 加 0.5 max(p)e；ClsOnly 在各层 matching query 的分类头前加 e，bbox 和递推状态不注入。
+配置项 class_content_alpha/gate/target 默认 1.0/none/decoder_input，与旧 SQ9 一致。
+ClsOnly 保留正常分类训练梯度；前向隔离不意味着训练时定位与分类完全解耦。
+
+代码验证通过后先执行 #123 诊断，再按 #124 的服务器任务做独立 smoke 和 seed42 训练、best/last 评估；不得复用 smoke 输出或覆盖旧运行。
