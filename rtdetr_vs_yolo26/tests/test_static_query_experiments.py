@@ -657,7 +657,10 @@ class SmallModelTests(unittest.TestCase):
         out = model(self.images, self.targets)
         self.assertIn('dn_meta', out)
         losses = self.criterion(out, self.targets)
-        loss = sum(v for k, v in losses.items() if k in self.criterion.weight_dict)
+        # every loss, as the trainer sums them for RT-DETR (benchmarks/weld_only/train.py, training_loss), so the
+        # denoising losses are in
+        loss = sum(losses.values())
+        self.assertTrue(any('_dn_' in k for k in losses))
         self.assertTrue(torch.isfinite(loss))
         loss.backward()
         dec = model.decoder
