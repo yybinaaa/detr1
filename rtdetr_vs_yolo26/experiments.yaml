@@ -1549,6 +1549,22 @@ improvements:
     early_stop_patience: 20
     native_config: rtdetr_vs_yolo26/configs/rtdetr_native_sq_replace_rank.yml
     role: SQ1 只在解码器输入处给一次名次内容；看每层按当前分数重新给是否更好；与 SQ1 比
+  SQ1-V3K:
+    title: RT-DETR-R50 + 官方增强 + 静态内容查询 + VFL 权重 3 + 匹配分类代价 1（SQ1 加 V3K 的损失配方）
+    base: SQ1
+    change: 同 SQ1，损失和匹配换成 V3K 的：VFL 权重 1 改为 3，匈牙利匹配的分类代价 2 改为 1；结构、选点、静态向量和后处理与 SQ1 相同；20 轮早停
+    family: rtdetr
+    scale: r50
+    train_config: rtdetr_vs_yolo26/configs/rtdetr_r50.json
+    weights: weights/rtdetr_r50vd_coco.pth
+    weights_sha256: dfaafa5a3d29958a360c35f1fad553a6f287bfae9967e8ee007e65cff21ddf45
+    resize: stretch
+    augment: official
+    epochs: 120
+    lr_drop: 100
+    early_stop_patience: 20
+    native_config: rtdetr_vs_yolo26/configs/rtdetr_native_sq_replace_vfl3_cls1.yml
+    role: 见 issue 125 的方向 B；SQ1 改查询内容，V3K 改分类损失和匹配，看两个单种子收益能否相加；与 SQ1、V3K 比
 
 # Section 4.1: each scale enters the main table with its better recipe (mean AP50:95 over seeds).
 main_table:

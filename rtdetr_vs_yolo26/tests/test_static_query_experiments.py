@@ -111,6 +111,24 @@ class DefinitionTests(unittest.TestCase):
                 self.assertEqual({k: block.pop(k) for k in added}, added)
                 self.assertEqual(cfg, ref)
 
+    def test_sq1_v3k_is_sq1_with_v3k_losses(self):
+        """#125 direction B: SQ1's network and V3K's loss recipe (VFL weight 3, class cost 1), nothing else."""
+        e = common.experiment('SQ1-V3K')
+        self.assertEqual(e['base'], 'SQ1')
+        self.assertNotIn('SQ1-V3K', common.matrix()['experiments'])
+        cfg, a6 = native(e['native_config']), native(A6_NATIVE)
+        sq1, v3k = (native(common.experiment(x)['native_config']) for x in ('SQ1', 'V3K'))
+        self.assertEqual((v3k['SetCriterion']['weight_dict']['loss_vfl'], v3k['SetCriterion']['matcher']['weight_dict']
+                          ['cost_class']), (3, 1))
+        self.assertEqual(cfg['SetCriterion'], v3k['SetCriterion'])
+        self.assertEqual(sq1['SetCriterion'], a6['SetCriterion'])
+        rest = lambda c: {k: v for k, v in c.items() if k != 'SetCriterion'}  # noqa: E731
+        self.assertEqual(rest(cfg), rest(sq1))
+        self.assertEqual(rest(v3k), rest(a6))
+        a6_entry = common.experiment('A6')
+        self.assertEqual({**{k: v for k, v in a6_entry.items() if k not in DESCRIPTIVE}, 'early_stop_patience': 20},
+                         {k: v for k, v in e.items() if k not in DESCRIPTIVE})
+
     def test_followup_entries_differ_from_a6_only_where_stated(self):
         a6 = common.experiment('A6')
         for exp_id in FOLLOWUPS:
