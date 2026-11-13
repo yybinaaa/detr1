@@ -344,6 +344,7 @@ bash rtdetr_vs_yolo26/run.sh fp32-gap A6 --seed 43
 | `class_prior_trace.py` | SQ9 类别先验与静态内容、各层解码器输出的范数之比（`class-prior-trace`） |
 | `score_fusion.py` | 推理时按编码器分数重打分（`evaluate --enc-score-fusion`） |
 | `size_class_ap.py` | 按类别 × 尺寸的 AP 与每格 GT 数（`size-class-ap`） |
+| `oracle_ap.py` | 分数修正与框修正的 AP 上限，分清小缺陷该修分数还是修框（`oracle-ap`） |
 | `gt_selfcheck.py` | 真值当预测的自检 |
 | `profile_models.py`、`flops.py` | 参数量、GFLOPs、权重大小、延迟（3.5、5.2） |
 | `summarize.py` | 结果表、收敛检查、判读提示、第 2 轮命令、图 |
@@ -409,4 +410,21 @@ seed 42 下 SQ9 比 SQ1 低 0.36（50.30 对 50.66），但在 0.5 阈值下多�
 bash rtdetr_vs_yolo26/run.sh class-prior-trace --run SQ9_s42 --output outputs/rtdetr_vs_yolo26/<新目录>
 bash rtdetr_vs_yolo26/run.sh evaluate SQ1 --seed 42 --weights best --enc-score-fusion 0.2
 bash rtdetr_vs_yolo26/run.sh size-class-ap --pred SQ1=SQ1:42 --pred SQ9=SQ9:42 --weights best
+```
+
+### 分数修正与框修正的上限（U0）
+
+`oracle-ap`（`oracle_ap.py`）回答小缺陷“该修分数还是修框”。#119 的选点追踪说明气孔、飞溅、夹渣框几乎都被选中，漏检出在选中之后（分数低于阈值或框不准）。这里不训练，只在已有预测上做理想修正：每个 GT 先按 IoU 一对一关联一个同类预测框（IoU ≥ 0.1，不看分数，所以位置好但分数低的框也算），再分别
+
+- `score_cls`：关联框排到所有框之前，保持模型自己的顺序（前景、背景分得完全对）；
+- `score_iou`：关联框排到最前，按与 GT 的 IoU 排序（分数完全跟随定位质量，即 VFL 的目标）；
+- `box_fine`：只把 IoU ≥ 0.5 的关联框换成 GT 框，分数不变（只修精细定位）；
+- `box`：所有关联框换成 GT 框，分数不变；
+- `both`：分数和框都修正。
+
+每个变体都走 `unified_eval.py` 的口径（StableCOCOeval），给出原图下的总体与六类 AP50:95、AP50、AP75，长边 1280 下按 √面积分档的各类 AP，以及每类每档有多少 GT 关联到框、IoU 和分数的分位数。不修正的 `base` 必须与运行自己的正式指标文件一致（差 ≤ 1e-9），否则报错退出。这些是同一模型已有框的上限，不是能达到的数，用来在尺度感知的 VFL 目标（修分数）和小框 L1 加权（修框）之间排先后。
+
+```bash
+bash rtdetr_vs_yolo26/run.sh oracle-ap --pred A6=A6:42 --pred SQ1=SQ1:42 --pred SQ9=SQ9:42 --weights best \
+  --output outputs/rtdetr_vs_yolo26/<新目录>
 ```
