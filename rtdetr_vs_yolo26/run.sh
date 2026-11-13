@@ -17,6 +17,7 @@
 #   query-trace --run EXP_sSEED --output DIR [--max-images N] | --summarize DIR     (which cells the queries come from, per GT box)
 #   class-prior-trace --run EXP_sSEED --output NEW_DIR   (norms of an SQ9-style class prior next to S and the decoder states)
 #   size-class-ap --pred NAME=PRED.json|EXP:SEED ... [--weights best|last] [--output DIR]   (AP per class x size with GT counts)
+#   oracle-ap --pred NAME=PRED.json|EXP:SEED ... [--weights best|last] [--assoc-iou 0.1] --output NEW_DIR   (AP if the scores or boxes were perfect)
 #   exclude-images --exclude FILE_NAME ... --pred GROUP/NAME=PRED.json|EXP:SEED ... [--weights best|last] [--output DIR]   (AP without some val images, sensitivity check)
 #   stage-timing <EXP> --seed N --backend tensorrt|onnxruntime [--precision ...]   (read/decode/pre/infer/post)
 #   fp32-gap <EXP> --seed N [--variants ...]   (ORT FP32 vs PyTorch: TF32, CPU, box-level diff)
@@ -199,6 +200,13 @@ case "$cmd" in
     detr size_class_ap.py "${args[@]}"
     autogit publish --dest "results/rtdetr_vs_yolo26_size_class_$(date +%F)" --source "$out" \
       --message "exp(results): 归档按类别 × 尺寸的 AP" ;;
+  oracle-ap)
+    out=""; prev=""
+    for arg in "$@"; do [ "$prev" = --output ] && out="$(rundir resolve "$arg")"; prev="$arg"; done
+    [ -n "$out" ] || { echo "oracle-ap: give --output NEW_DIR" >&2; exit 2; }
+    detr oracle_ap.py "$@"
+    autogit publish --dest "results/rtdetr_vs_yolo26_oracle_ap_$(date +%F)" --source "$out" \
+      --message "exp(results): 归档分数修正与框修正的 AP 上限" ;;
   label-audit)
     out="$(rundir outputroot)/summary/label_audit"; prev=""
     for arg in "$@"; do [ "$prev" = --output ] && out="$(rundir resolve "$arg")"; prev="$arg"; done
