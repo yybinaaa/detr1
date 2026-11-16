@@ -6,6 +6,9 @@
 
 ## [Unreleased]
 
+- 2026-11-17：#127 SQ9-OwnE 已完成真实运行、产物完整性和旧输入保护核对；归档于 `results/runs/rtdetr_vs_yolo26/SQ9-OwnE_s42`。执行源码 `bdd70943250b308519f8801e8135c193de707dc8`，不将发布commit当作运行commit；不提交权重或原始预测。 recorder inspect状态complete，catalog已更新。 SQ9-ClsOnly因服务器重启中断，保留原始证据后用官方--resume恢复第8轮验证并从第9轮继续；第0步及两组smoke复用既有成功回执。ClsOnly恢复段资源统计单列，首段精确耗时/退出码未知，不宣称未中断等价。
+
+
 - 2026-11-16：#127 SQ9-ClsOnly 已完成真实运行、产物完整性和旧输入保护核对；归档于 `results/runs/rtdetr_vs_yolo26/SQ9-ClsOnly_s42`。执行源码 `bdd70943250b308519f8801e8135c193de707dc8`，不将发布commit当作运行commit；不提交权重或原始预测。 recorder inspect状态complete，catalog已更新。 SQ9-ClsOnly因服务器重启中断，保留原始证据后用官方--resume恢复第8轮验证并从第9轮继续；第0步及两组smoke复用既有成功回执。ClsOnly恢复段资源统计单列，首段精确耗时/退出码未知，不宣称未中断等价。
 
 
