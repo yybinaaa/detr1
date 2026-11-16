@@ -1284,6 +1284,21 @@ entries:
         last: results/runs/rtdetr_vs_yolo26/SQ10_s42/eval/last_metrics.json
         curve: results/runs/rtdetr_vs_yolo26/SQ10_s42/metrics.jsonl
 
+  - id: SQ9-ClsOnly
+    title: RT-DETR-R50 + 静态内容查询，编码器类别先验只加到分类头输入
+    category: 模型结构
+    change: 同 SQ9，类别先验 e = Σ_k p_k·E_k 不再加到解码器输入的内容上（内容与 SQ1 相同），改为加到每层分类头对匹配查询的输入上；E 仍是去噪查询用的类别嵌入，去噪查询不加，不新增参数（class_content_target classification_head）；设计见 issue 127；20 轮早停
+    retrain: true
+    issue: 127
+    date: 2026-11-16
+    report: results/handoff/issue-127.md
+    note: 第 62 轮最好，第 82 轮早停，没有到第 100 轮降学习率，last 50.33；第 8 轮训练完、验证前服务器重启，用官方 --resume 从第 8 轮的 checkpoint（含优化器、EMA、随机数状态）补做验证后从第 9 轮继续，不能当作与不中断完全等价；比 A6 seed 42 高 0.61，比 SQ1 低 0.33，与 SQ9 持平（+0.02）；AP50 −0.18（70.93，比 SQ1 低 0.39、比 SQ9 低 0.54），AP75 +2.27（49.43，比 SQ1 低 1.11、比 SQ9 低 0.51），AR50@100 90.56（SQ9 91.21）；按到同一轮的最好值第 30 轮前与 SQ9 相近，第 40 到 60 轮低于 SQ1 和 SQ9（第 40 轮 49.30 对 49.93、49.80，第 60 轮 50.22 对 50.74、50.29）；与 A6 比 overlap +2.75、spatter +2.08、slag +0.58、undercut +0.29，气孔 −0.77（14.00，AP50 44.67 对 46.18）、weld −1.24；与 SQ1 比 overlap −1.48、slag −0.67、spatter −0.68、气孔 −0.02；与 SQ9 比 spatter +0.94、气孔 −0.29、overlap −1.34；除 overlap 外五类平均 49.60（A6 seed 42 49.41，SQ1 49.70，SQ9 49.30）；小目标 AP（1280 长边）29.4（A6 22.9、SQ1 18.4、SQ9 16.0），各类平均、波动大，见 SQ2 的说明；恢复段训练每轮约 128 秒，训练显存 allocated 峰值 16724 MiB（SQ1 16721 MiB）；把先验从解码器输入挪到分类头，没有把 slag、AP75 拉回 SQ1 的水平，只有 spatter 回升一部分，各项差值都在单种子噪声内；误差分解和尺寸×类别 AP 等 issue 127 的两组训练完后一起做
+    runs:
+      42:
+        best: results/runs/rtdetr_vs_yolo26/SQ9-ClsOnly_s42/eval/best_metrics.json
+        last: results/runs/rtdetr_vs_yolo26/SQ9-ClsOnly_s42/eval/last_metrics.json
+        curve: results/runs/rtdetr_vs_yolo26/SQ9-ClsOnly_s42/metrics.jsonl
+
 # 还没跑、讨论过的候选方向（跑完后移到 entries）
 planned:
   - title: D-FINE-X（约 62M 参数）
