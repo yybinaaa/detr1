@@ -6,6 +6,9 @@
 
 ## [Unreleased]
 
+- 2026-11-17：#132 final原生运行和完整性核对完成，归档于`results/rtdetr_vs_yolo26_sq1_v3k_followup_2026-11-17`；执行源码`627c134708345f8ef1adf8990e2d0ec3fec3a380`，旧模型/预测/原目录Git元数据保护通过。
+
+
 - 2026-11-17：#132 SQ1-V3K原生运行和完整性核对完成，归档于`results/runs/rtdetr_vs_yolo26/SQ1-V3K_s42`；执行源码`627c134708345f8ef1adf8990e2d0ec3fec3a380`，旧模型/预测/原目录Git元数据保护通过。 recorder inspect状态complete，catalog已更新。
 
 
