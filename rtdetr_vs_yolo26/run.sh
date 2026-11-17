@@ -19,6 +19,7 @@
 #   size-class-ap --pred NAME=PRED.json|EXP:SEED ... [--weights best|last] [--output DIR]   (AP per class x size with GT counts)
 #   oracle-ap --pred NAME=PRED.json|EXP:SEED ... [--weights best|last] [--assoc-iou 0.1] --output NEW_DIR   (AP if the scores or boxes were perfect)
 #   ensemble-ap --pair NAME=X+Y ... [--control NAME ...] [--weights best|last] [--iou 0.55] --output NEW_DIR   (AP of two runs' fused predictions)
+#   fp-review --pred NAME=PRED.json|EXP:SEED ... [--classes spatter] [--conf 0.5] [--max 96] --output NEW_DIR   (numbered tiles of high-scoring false positives)
 #   exclude-images --exclude FILE_NAME ... --pred GROUP/NAME=PRED.json|EXP:SEED ... [--weights best|last] [--output DIR]   (AP without some val images, sensitivity check)
 #   stage-timing <EXP> --seed N --backend tensorrt|onnxruntime [--precision ...]   (read/decode/pre/infer/post)
 #   fp32-gap <EXP> --seed N [--variants ...]   (ORT FP32 vs PyTorch: TF32, CPU, box-level diff)
@@ -215,6 +216,13 @@ case "$cmd" in
     detr ensemble_ap.py "$@"
     autogit publish --dest "results/rtdetr_vs_yolo26_ensemble_ap_$(date +%F)" --source "$out" \
       --message "exp(results): 归档两个运行预测融合后的 AP" ;;
+  fp-review)
+    out=""; prev=""
+    for arg in "$@"; do [ "$prev" = --output ] && out="$(rundir resolve "$arg")"; prev="$arg"; done
+    [ -n "$out" ] || { echo "fp-review: give --output NEW_DIR" >&2; exit 2; }
+    detr fp_review.py "$@"
+    autogit publish --dest "results/rtdetr_vs_yolo26_fp_review_$(date +%F)" --source "$out" \
+      --message "exp(results): 归档高分误检核查拼图" ;;
   label-audit)
     out="$(rundir outputroot)/summary/label_audit"; prev=""
     for arg in "$@"; do [ "$prev" = --output ] && out="$(rundir resolve "$arg")"; prev="$arg"; done
