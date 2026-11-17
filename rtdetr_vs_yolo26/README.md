@@ -346,6 +346,7 @@ bash rtdetr_vs_yolo26/run.sh fp32-gap A6 --seed 43
 | `size_class_ap.py` | 按类别 × 尺寸的 AP 与每格 GT 数（`size-class-ap`） |
 | `oracle_ap.py` | 分数修正与框修正的 AP 上限，分清小缺陷该修分数还是修框（`oracle-ap`） |
 | `ensemble_ap.py` | 两个运行的预测融合后的 AP，看两种模型的错误是否互补（`ensemble-ap`） |
+| `class_repeat.py` | 按类别重复采样训练图，每轮步数不变（实验条目的 `class_repeat`，SQ1-RFS2） |
 | `gt_selfcheck.py` | 真值当预测的自检 |
 | `profile_models.py`、`flops.py` | 参数量、GFLOPs、权重大小、延迟（3.5、5.2） |
 | `summarize.py` | 结果表、收敛检查、判读提示、第 2 轮命令、图 |
@@ -444,3 +445,14 @@ bash rtdetr_vs_yolo26/run.sh oracle-ap --pred A6=A6:42 --pred SQ1=SQ1:42 --pred 
 bash rtdetr_vs_yolo26/run.sh ensemble-ap --pair SQ1+SQ9=SQ1:42+SQ9:42 \
   --pair A6s42+A6s43=A6:42+A6:43 --control A6s42+A6s43 --weights best --output outputs/rtdetr_vs_yolo26/<新目录>
 ```
+
+## 飞溅图加倍采样（SQ1-RFS2）
+
+#131 的上限诊断里，飞溅的框已经准（SQ1 关联框 IoU 中位 0.77），损失主要在分数（只修分数 +27.8，只修框 +5.7）；飞溅也是框数最少的缺陷（训练集 478 个框、148 张图）。#134 的两两融合说明 SQ1 与 SQ9 的错误高度重合，查询融合这条线收尾，SQ1 作为查询设计不再改。
+
+SQ1-RFS2 与 SQ1 只差训练采样（`class_repeat: {spatter: 2}`，`class_repeat.py`）：
+
+- 图像的重复因子取其框里各类别因子的最大值，没有列出的类别为 1；含飞溅框的图因子为 2。
+- 每轮把每张图放 ⌊r⌋ 份（小数部分按概率多放一份），打乱后取前 N 张，N 为训练图数，所以每轮步数、学习率下降轮次和早停的含义与 SQ1 相同；因子为 r 的图每轮约抽到 r·N/Σr 次。
+- 打乱用的随机数从 torch 的全局生成器取（同 `RandomSampler`），从检查点续训时顺序不变。
+- 只替换训练用的那个 `shuffle=True` 的 DataLoader；验证、模型、损失、增强不变。建 loader 时把因子、各因子的图数和每轮期望抽到次数写入 `<运行目录>/class_repeat.json`，并打印一行 `CLASS_REPEAT`。

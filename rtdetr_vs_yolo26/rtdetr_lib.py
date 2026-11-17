@@ -16,6 +16,7 @@ from pathlib import Path
 
 import torch
 import yaml
+from torch.utils.data import DataLoader as TorchDataLoader
 from PIL import Image
 from torchvision.transforms import functional as TF
 
@@ -334,6 +335,13 @@ def configure(exp, cfg_dir, resume_config=None):
     weld_train.WeldDataset = ComparisonDataset
     weld_train.evaluate = evaluate
     weld_train.build = build_with_extra_losses
+    # SQ1-RFS2: class-aware repeat sampling of the training images (class_repeat.py); every other experiment
+    # keeps torch's DataLoader with shuffle=True
+    weld_train.DataLoader = TorchDataLoader
+    if exp.get('class_repeat'):
+        import class_repeat
+        weld_train.DataLoader = class_repeat.loader_factory(exp['class_repeat'], TorchDataLoader,
+                                                            record=Path(cfg_dir).parent / 'class_repeat.json')
     vfm = (exp.get('distill') or {}).get('vfm')
     fresh = ()
     if vfm:
