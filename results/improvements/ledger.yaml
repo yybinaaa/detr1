@@ -1329,6 +1329,21 @@ entries:
         last: results/runs/rtdetr_vs_yolo26/SQ1-V3K_s42/eval/last_metrics.json
         curve: results/runs/rtdetr_vs_yolo26/SQ1-V3K_s42/metrics.jsonl
 
+  - id: SQ1-RFS2
+    title: RT-DETR-R50 + 静态内容查询 + 含飞溅的训练图采样权重 2
+    category: 训练策略
+    change: 同 SQ1，只改训练采样：含飞溅框的训练图每轮放两份、其余各一份，打乱后取前 1865 张，每轮步数与 SQ1 相同（每轮 310 批），含飞溅的 148 张图每轮约抽到 1.85 次，其余 1717 张约 0.93 次（class_repeat.py，class_repeat spatter 2）；模型、损失、增强、验证不变；20 轮早停
+    retrain: true
+    issue: 137
+    date: 2026-11-17
+    report: results/handoff/issue-137.md
+    note: 第 36 轮最好，第 56 轮早停，last 48.63；与 A6 seed 42 持平（+0.06），比 SQ1 低 0.89；按 issue 137 事先定的判据，飞溅 AP50:95 13.81 比 SQ1 低 2.30（AP50 30.54 对 33.17），判为无效；按到同一轮的最好值第 36 轮前与 SQ1 相近（第 30 轮 49.12 对 48.85，第 36 轮 49.84 对 49.93），之后逐轮回落，第 41 到 56 轮每轮都低于 SQ1（平均 −1.61），SQ1 同期升到 50.74，像是重复看飞溅图后过拟合（推断）；与 SQ1 比 AP75 −2.19，气孔 −1.16、slag −0.97、undercut −0.99、spatter −2.30，overlap、weld 持平；除 overlap 外五类平均 48.64（SQ1 49.70，A6 seed 42 49.41）；0.5 阈值下飞溅检对 41.5%（SQ1 35.4%）、分数低于阈值 48.5%（SQ1 53.1%），检对的框多了 8 个，但框不准的误检从 28 个增到 38 个，背景误检同为 35；oracle-ap 飞溅只修分数 +28.4（SQ1 +27.8）、关联框分数中位 0.20（SQ1 0.25），排序没有变好；训练每轮约 129 秒，训练显存 allocated 峰值 16721 MiB；SQ1 的漏检飞溅拼图里，标了的飞溅旁常有形状相似却没标的斑点，模型的高分飞溅框也常比标注框大、盖住一片斑点，飞溅的标注范围可能不一致（看图得出的推断，待核实）
+    runs:
+      42:
+        best: results/runs/rtdetr_vs_yolo26/SQ1-RFS2_s42/eval/best_metrics.json
+        last: results/runs/rtdetr_vs_yolo26/SQ1-RFS2_s42/eval/last_metrics.json
+        curve: results/runs/rtdetr_vs_yolo26/SQ1-RFS2_s42/metrics.jsonl
+
 # 还没跑、讨论过的候选方向（跑完后移到 entries）
 planned:
   - title: D-FINE-X（约 62M 参数）
