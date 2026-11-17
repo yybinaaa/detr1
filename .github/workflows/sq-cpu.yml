@@ -29,6 +29,22 @@ jobs:
       - name: Require native model imports
         run: |
           PYTHONPATH=rtdetr_pytorch:rtdetr_vs_yolo26 python -c "import src.zoo.rtdetr, static_query, rtdetr_lib"
+      - name: Discover the whole comparison suite like run.sh checks
+        run: |
+          # Loads every rtdetr_vs_yolo26/tests module the way tests/run_checks.py does (top-level names, one
+          # process), so a module that imports rtdetr_lib at import time and shadows a later test module fails here
+          python - <<'PY'
+          import sys, unittest
+          from pathlib import Path
+          root = Path('rtdetr_vs_yolo26').resolve()
+          sys.path.insert(0, str(root))
+          loader = unittest.TestLoader()
+          suite = loader.discover(str(root / 'tests'), pattern='test_*.py')
+          for error in loader.errors:
+              print(error)
+          print('discovered', suite.countTestCases(), 'tests,', len(loader.errors), 'import errors')
+          raise SystemExit(1 if loader.errors else 0)
+          PY
       - name: Test static queries and ablations
         run: |
           python -m py_compile rtdetr_vs_yolo26/static_query.py rtdetr_vs_yolo26/class_prior_trace.py \
