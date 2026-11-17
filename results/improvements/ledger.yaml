@@ -1299,6 +1299,36 @@ entries:
         last: results/runs/rtdetr_vs_yolo26/SQ9-ClsOnly_s42/eval/last_metrics.json
         curve: results/runs/rtdetr_vs_yolo26/SQ9-ClsOnly_s42/metrics.jsonl
 
+  - id: SQ9-OwnE
+    title: RT-DETR-R50 + 静态内容查询加编码器类别先验，类别嵌入单独一份（不与去噪查询共用）
+    category: 模型结构
+    change: 同 SQ9，先验 e = Σ_k p_k·E_k 里的 E 换成单独一份 6×256 的类别嵌入（decoder.static_query.class_embed，N(0,1)，固定种子的独立生成器），只给先验用；去噪查询仍用原来的类别嵌入；新增 1536 个参数（class_content_embed own）；设计见 issue 127；20 轮早停
+    retrain: true
+    issue: 127
+    date: 2026-11-17
+    report: results/rtdetr_vs_yolo26_sq9_prior_followup_2026-11-17/REPORT_issue127.md
+    note: 第 51 轮最好，第 71 轮早停，没有到第 100 轮降学习率，last 49.96；比 A6 seed 42 高 0.49，比 SQ1 低 0.46，比 SQ9 低 0.10；AP50 −0.76（70.35，是 SQ 各组里最低的，比 SQ9 低 1.12），AP75 +3.09（50.24，比 SQ1 低 0.30、比 SQ9 高 0.30）；按到同一轮的最好值第 40 到 68 轮只有 1 轮高于 SQ1（平均 −0.54），第 40 到 71 轮有 5 轮高于 SQ9（平均 −0.12）；与 A6 比 overlap +4.24、slag +1.23、spatter +0.41，气孔 −0.52（14.26）、weld −2.18；与 SQ1 比 slag、overlap 持平，spatter −2.35（13.76，AP50 30.31 对 33.17）、气孔 +0.23；与 SQ9 比 slag +0.71、spatter −0.73；除 overlap 外五类平均 49.15（A6 seed 42 49.41，SQ1 49.70，SQ9 49.30）；0.5 阈值下总体 F1 57.4%，是 A6、SQ1、SQ9 和两组消融里最高的（精度 60.0%）；<8 px 气孔召回 29.1%（SQ9 33.5%，SQ1 28.7%）；训练后先验与静态内容的范数比中位 0.90（SQ9 0.68）；训练每轮约 129 秒，训练显存 allocated 峰值 16721 MiB；与 SQ9-ClsOnly 一起看，类别先验的三种加法（SQ9、ClsOnly、OwnE）都在 50.2 到 50.3，都比 SQ1 低 0.3 到 0.5，SQ9 的小气孔召回优势在两组消融里都没有保住
+    runs:
+      42:
+        best: results/runs/rtdetr_vs_yolo26/SQ9-OwnE_s42/eval/best_metrics.json
+        last: results/runs/rtdetr_vs_yolo26/SQ9-OwnE_s42/eval/last_metrics.json
+        curve: results/runs/rtdetr_vs_yolo26/SQ9-OwnE_s42/metrics.jsonl
+
+  - id: SQ1-V3K
+    title: RT-DETR-R50 + 静态内容查询 + VFL 权重 3 + 匹配分类代价 1（SQ1 加 V3K 的损失配方）
+    category: 损失函数
+    change: 同 SQ1，损失和匹配换成 V3K 的：VFL 权重 1 改为 3，匈牙利匹配的分类代价 2 改为 1；结构、选点、静态向量和后处理与 SQ1 相同；20 轮早停
+    retrain: true
+    issue: 132
+    date: 2026-11-17
+    report: results/rtdetr_vs_yolo26_sq1_v3k_followup_2026-11-17/REPORT_issue132.md
+    note: 第 96 轮最好，第 116 轮早停，是 SQ 各组里唯一到了第 100 轮降学习率的，降学习率后没有再创新高，last 49.36；与 A6 seed 42 持平（+0.05），比 SQ1 低 0.89、比 V3K 低 0.86，两项单独的收益没有叠加；AP50 −1.28（69.83），AP75 +2.10（49.26，比 SQ1 低 1.28、比 V3K 低 0.86）；按到同一轮的最好值从第 10 轮起一直低于 SQ1 和 V3K（第 10 轮 41.21 对 42.27、45.16，第 40 轮 48.70 对 49.93、49.78，第 60 轮 49.18 对 50.74、50.51），到第 96 轮才追平 A6 的最好值；与 SQ1 比 spatter −1.76、overlap −1.60、slag −1.03、气孔 +0.35；与 V3K 比 overlap −3.68，其余五类在 ±0.7 内；除 overlap 外五类平均 48.95（A6 seed 42 49.41，SQ1 49.70，V3K 49.25）；0.5 阈值下气孔分数低于阈值 35.8%（SQ1 29.0%，V3K 34.0%）、框不准 7.7%（SQ1 11.4%），与 V3K 一样是框更准、分数更低；分数修正上限（oracle-ap 的 score_cls）六类平均 +11.1，比 SQ1 的 +8.3 大；训练每轮约 129 秒，训练显存 allocated 峰值 16721 MiB
+    runs:
+      42:
+        best: results/runs/rtdetr_vs_yolo26/SQ1-V3K_s42/eval/best_metrics.json
+        last: results/runs/rtdetr_vs_yolo26/SQ1-V3K_s42/eval/last_metrics.json
+        curve: results/runs/rtdetr_vs_yolo26/SQ1-V3K_s42/metrics.jsonl
+
 # 还没跑、讨论过的候选方向（跑完后移到 entries）
 planned:
   - title: D-FINE-X（约 62M 参数）
