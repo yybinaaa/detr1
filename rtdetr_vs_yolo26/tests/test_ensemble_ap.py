@@ -22,30 +22,41 @@ def det(image, cat, box, score):
 
 class WbfTests(unittest.TestCase):
     def test_same_box_from_both_runs(self):
-        boxes, scores = ensemble_ap.wbf_group([[0, 0, 10, 10], [0, 0, 10, 10]], [0.8, 0.6], 0.55)
+        boxes, scores = ensemble_ap.wbf_group([[0, 0, 10, 10], [0, 0, 10, 10]], [0.8, 0.6], [0, 1], 0.55)
         self.assertEqual(len(boxes), 1)
         np.testing.assert_allclose(boxes[0], [0, 0, 10, 10])
         self.assertAlmostEqual(scores[0], 0.7)
 
     def test_box_from_one_run_keeps_half_its_score(self):
-        boxes, scores = ensemble_ap.wbf_group([[0, 0, 10, 10], [50, 50, 60, 60]], [0.8, 0.6], 0.55)
+        boxes, scores = ensemble_ap.wbf_group([[0, 0, 10, 10], [50, 50, 60, 60]], [0.8, 0.6], [0, 1], 0.55)
         self.assertEqual(len(boxes), 2)
         self.assertEqual(sorted(np.round(scores, 6)), [0.3, 0.4])
 
     def test_score_weighted_box_and_threshold(self):
         # IoU of [0,0,10,10] and [2,0,12,10] is 80 / 120 = 0.667
-        boxes, scores = ensemble_ap.wbf_group([[0, 0, 10, 10], [2, 0, 12, 10]], [0.75, 0.25], 0.55)
+        boxes, scores = ensemble_ap.wbf_group([[0, 0, 10, 10], [2, 0, 12, 10]], [0.75, 0.25], [0, 1], 0.55)
         np.testing.assert_allclose(boxes, [[0.5, 0, 10.5, 10]])
         self.assertAlmostEqual(scores[0], 0.5)
-        boxes, _ = ensemble_ap.wbf_group([[0, 0, 10, 10], [2, 0, 12, 10]], [0.75, 0.25], 0.7)
+        boxes, _ = ensemble_ap.wbf_group([[0, 0, 10, 10], [2, 0, 12, 10]], [0.75, 0.25], [0, 1], 0.7)
         self.assertEqual(len(boxes), 2)
 
-    def test_joins_the_best_cluster_and_caps_the_count(self):
-        # three boxes on one place (two from the same run): score is the mean, x min(3, 2) / 2 = the mean
-        boxes, scores = ensemble_ap.wbf_group([[0, 0, 10, 10]] * 3 + [[100, 100, 110, 110]], [0.9, 0.6, 0.3, 0.5], 0.55)
+    def test_a_run_counts_once_per_cluster(self):
+        # three boxes on one place, two of them from run 0: (max of run 0 + run 1) / 2 = (0.9 + 0.3) / 2
+        boxes, scores = ensemble_ap.wbf_group([[0, 0, 10, 10]] * 3 + [[100, 100, 110, 110]], [0.9, 0.6, 0.3, 0.5],
+                                              [0, 0, 1, 1], 0.55)
         self.assertEqual(len(boxes), 2)
         self.assertAlmostEqual(sorted(scores)[1], 0.6)
         self.assertAlmostEqual(sorted(scores)[0], 0.25)
+        np.testing.assert_allclose(boxes[0], [0, 0, 10, 10])
+        # #134 review: two identical boxes from X, none from Y -> X's best score, halved (not their mean)
+        out = ensemble_ap.fuse([det(1, 1, [0, 0, 10, 10], 0.8), det(1, 1, [0, 0, 10, 10], 0.6)], [], 'wbf', 0.55)
+        self.assertEqual(len(out), 1)
+        self.assertAlmostEqual(out[0]['score'], 0.4)
+        # the same two boxes from different runs agree: their mean
+        out = ensemble_ap.fuse([det(1, 1, [0, 0, 10, 10], 0.8)], [det(1, 1, [0, 0, 10, 10], 0.6)], 'wbf', 0.55)
+        self.assertAlmostEqual(out[0]['score'], 0.7)
+        with self.assertRaises(ValueError):
+            ensemble_ap.wbf_group([[0, 0, 1, 1]], [0.5], [2], 0.55)
 
     def test_images_and_classes_never_merge(self):
         x = [det(1, 1, [0, 0, 10, 10], 0.8)]

@@ -9,8 +9,9 @@ eval/<--weights>_predictions.json). Fusion is per image and class; X is the firs
 
   wbf          weighted boxes fusion (Solovyev et al. 2021) of both sets: boxes taken by score join the cluster
                whose fused box has the highest IoU with them, if that IoU > --iou, else start one; the fused box is
-               the score-weighted mean of the cluster, its score the cluster's mean score x min(size, 2) / 2, so a box
-               that only one run has keeps half its score
+               the score-weighted mean of the cluster. Its score is (s_X + s_Y) / 2, s_X the highest score among
+               the cluster's X boxes (0 if it has none), so a box that only one run has keeps half its score however
+               many overlapping boxes that run has there (unlike ensemble_boxes, which counts boxes, not runs)
   score_avg    X's boxes, each scored (s_X + s_Y) / 2, s_Y the score of Y's box with the highest IoU with it (0 if
                that IoU <= --iou): Y re-ranks X's boxes, no box moves
   score_avg_r  the same with X and Y swapped
@@ -34,7 +35,7 @@ import oracle_ap
 
 VARIANTS = ('wbf', 'score_avg', 'score_avg_r', 'box_avg', 'box_avg_r')
 VARIANT_TEXT = {
-    'wbf': '加权框融合（WBF）：两组框按 IoU 聚类，框取分数加权平均，分数取平均（只有一组有的框分数减半）',
+    'wbf': '加权框融合（WBF）：两组框按 IoU 聚类，框取分数加权平均；分数取两组各自在簇内最高分的平均，簇内没有某组的框按 0 算（只有一组有的框分数减半，同组重复框只算一次）',
     'score_avg': '只融合分数：用 X 的框，分数取 X 与 Y 对应框的平均（Y 没有对应框时按 0 算）',
     'score_avg_r': '同上，X、Y 互换',
     'box_avg': '只融合框：用 X 的框和分数，框移到与 Y 对应框的分数加权平均',
@@ -64,9 +65,14 @@ def iou_one(box, boxes):
         return np.where(union > 0, inter / union, 0.0)
 
 
-def wbf_group(boxes, scores, iou_thr, n_models=N_MODELS):
-    """Weighted boxes fusion of one image and class. boxes (n, 4) xyxy, scores (n,) -> (fused boxes, scores)."""
+def wbf_group(boxes, scores, sources, iou_thr, n_models=N_MODELS):
+    """Weighted boxes fusion of one image and class. boxes (n, 4) xyxy, scores (n,), sources (n,) the run of each
+    box (0 .. n_models - 1) -> (fused boxes, scores). A cluster's score is the mean over runs of each run's highest
+    score in it, a run without a box there counting 0."""
     boxes, scores = np.asarray(boxes, dtype=float).reshape(-1, 4), np.asarray(scores, dtype=float)
+    sources = np.asarray(sources, dtype=int).reshape(-1)
+    if len(sources) != len(scores) or (len(sources) and (sources.min() < 0 or sources.max() >= n_models)):
+        raise ValueError('one source in 0 .. n_models - 1 per box')
     fused = np.zeros((len(boxes), 4))
     members = []
     for i in np.argsort(-scores, kind='stable'):
@@ -80,7 +86,8 @@ def wbf_group(boxes, scores, iou_thr, n_models=N_MODELS):
                 continue
         fused[len(members)] = boxes[i]
         members.append([i])
-    out_scores = np.array([scores[m].mean() * min(len(m), n_models) / n_models for m in members])
+    out_scores = np.array([sum(scores[[i for i in m if sources[i] == r]].max(initial=0.0) for r in range(n_models))
+                           / n_models for m in members])
     return fused[:len(members)], out_scores
 
 
@@ -116,7 +123,8 @@ def fuse_wbf(x, y, iou_thr):
     out = []
     for key in sorted(set(gx) | set(gy)):
         items = [x[i] for i in gx.get(key, [])] + [y[i] for i in gy.get(key, [])]
-        boxes, scores = wbf_group(xyxy([d['bbox'] for d in items]), [d['score'] for d in items], iou_thr)
+        sources = [0] * len(gx.get(key, [])) + [1] * len(gy.get(key, []))
+        boxes, scores = wbf_group(xyxy([d['bbox'] for d in items]), [d['score'] for d in items], sources, iou_thr)
         out.extend(det(key[0], key[1], b, s) for b, s in zip(xywh(boxes), scores))
     return out
 
