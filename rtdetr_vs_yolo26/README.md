@@ -347,6 +347,7 @@ bash rtdetr_vs_yolo26/run.sh fp32-gap A6 --seed 43
 | `oracle_ap.py` | 分数修正与框修正的 AP 上限，分清小缺陷该修分数还是修框（`oracle-ap`） |
 | `ensemble_ap.py` | 两个运行的预测融合后的 AP，看两种模型的错误是否互补（`ensemble-ap`） |
 | `class_repeat.py` | 按类别重复采样训练图，每轮步数不变（实验条目的 `class_repeat`，SQ1-RFS2） |
+| `fp_review.py` | 一个运行的高分误检按分数编号出拼图和核查表，看误检里有多少是漏标（`fp-review`） |
 | `gt_selfcheck.py` | 真值当预测的自检 |
 | `profile_models.py`、`flops.py` | 参数量、GFLOPs、权重大小、延迟（3.5、5.2） |
 | `summarize.py` | 结果表、收敛检查、判读提示、第 2 轮命令、图 |
@@ -456,3 +457,19 @@ SQ1-RFS2 与 SQ1 只差训练采样（`class_repeat: {spatter: 2}`，`class_repe
 - 每轮把每张图放 ⌊r⌋ 份（小数部分按概率多放一份），打乱后取前 N 张，N 为训练图数，所以每轮步数、学习率下降轮次和早停的含义与 SQ1 相同；因子为 r 的图每轮约抽到 r·N/Σr 次。
 - 打乱用的随机数从 torch 的全局生成器取（同 `RandomSampler`），从检查点续训时顺序不变。
 - 只替换训练用的那个 `shuffle=True` 的 DataLoader；验证、模型、损失、增强不变。建 loader 时把因子、各因子的图数和每轮期望抽到次数写入 `<运行目录>/class_repeat.json`，并打印一行 `CLASS_REPEAT`。
+
+## 高分误检核查（fp-review）
+
+SQ1-RFS2（#137）多给飞溅图曝光反而让飞溅变差。漏检拼图里，标了的飞溅旁常有形状相似却没标的斑点，模型的高分飞溅框也常比标注框大。`fp-review`（`fp_review.py`）把一个运行里分数 ≥ `--conf` 却不算检对的检测（误差标签同 `error_breakdown.py`）按分数从高到低编号出拼图：红 = 该检测，黄 = 同类标注，青 = 他类标注，绿 = 该图检对的同类框。`fp_review.csv` 每张一行，给出与同类标注的最高 IoU、检测落在标注框里的比例（`ioa_det`）和盖住标注框的比例（`ioa_gt`），留空的 `review` 栏按下面的代码填：
+
+- A：漏标的该类缺陷（框里明显是该类缺陷，附近没有该类标注）；
+- B：已标，但框的范围不同（与该类标注重叠，只是框了不同的部分或大小）；
+- C：不是该类缺陷（焊缝表面、气孔、划痕、污渍、字、边缘等）；
+- D：看不清。
+
+高分误检里 A、B 的比例，就是该类 AP 受标注影响的程度。注意 `error_breakdown.py` 把与标注 IoU < 0.1 的检测记为背景误检，即使它整个落在标注框里；这种情况看 `ioa_det`。
+
+```bash
+bash rtdetr_vs_yolo26/run.sh fp-review --pred SQ1=SQ1:42 --classes spatter --conf 0.5 --max 96 \
+  --output outputs/rtdetr_vs_yolo26/<新目录>
+```
