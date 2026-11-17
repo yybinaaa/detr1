@@ -1565,6 +1565,24 @@ improvements:
     early_stop_patience: 20
     native_config: rtdetr_vs_yolo26/configs/rtdetr_native_sq_replace_vfl3_cls1.yml
     role: 见 issue 125 的方向 B；SQ1 改查询内容，V3K 改分类损失和匹配，看两个单种子收益能否相加；与 SQ1、V3K 比
+  SQ1-RFS2:
+    title: RT-DETR-R50 + 官方增强 + 静态内容查询 + 含飞溅的训练图采样权重 2
+    base: SQ1
+    change: 同 SQ1，只改训练时的采样：含飞溅框的训练图每轮放两份、其余各一份，打乱后取前 N 张（N 为训练图数），每轮步数与 SQ1 相同，含飞溅的图每轮约抽到 2N/(N+含飞溅图数) 次，其余约 N/(N+含飞溅图数) 次（class_repeat.py）；模型、损失、增强、验证不变；20 轮早停
+    family: rtdetr
+    scale: r50
+    train_config: rtdetr_vs_yolo26/configs/rtdetr_r50.json
+    weights: weights/rtdetr_r50vd_coco.pth
+    weights_sha256: dfaafa5a3d29958a360c35f1fad553a6f287bfae9967e8ee007e65cff21ddf45
+    resize: stretch
+    augment: official
+    epochs: 120
+    lr_drop: 100
+    early_stop_patience: 20
+    native_config: rtdetr_vs_yolo26/configs/rtdetr_native_sq_replace.yml
+    class_repeat:
+      spatter: 2
+    role: issue 131 的分数与框修正上限里飞溅输在分数（SQ1 只修分数 +27.8、只修框 +5.7，关联框 IoU 中位 0.77），飞溅框数最少（训练集 478 个、148 张图）；看多给飞溅图曝光能否抬高飞溅的分数；与 SQ1 比
 
 # Section 4.1: each scale enters the main table with its better recipe (mean AP50:95 over seeds).
 main_table:
