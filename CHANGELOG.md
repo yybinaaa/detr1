@@ -6,6 +6,9 @@
 
 ## [Unreleased]
 
+- 2026-11-17：#137 SQ1-RFS2原生运行和完整性核对完成，归档于`results/runs/rtdetr_vs_yolo26/SQ1-RFS2_s42`；执行源码`7677cd605e214b8a09896a721a0c5a14ce027bc7`，旧权重/预测/数据和原目录Git元数据保护通过。 recorder inspect状态complete，catalog已更新；训练/正式best与last分列。
+
+
 - 2026-11-17：新增 SQ1-RFS2（`class_repeat.py`）：SQ1 的训练图里含飞溅的图每轮采样权重为 2，每轮步数不变，模型、损失、增强与评估同 SQ1。实验条目可用 `class_repeat` 指定按类别的重复因子；不设时训练 loader 与以前完全相同，已有实验不受影响。
 
 - 2026-11-17：按#134与已合并#135的来源计分口径完成U1既有预测CPU融合诊断，归档8运行/10对/5变体供Claude判读；14项原生测试（含2项COCO、0跳过）通过，8组official_check均ok且max_abs_diff=0，861个保护文件stat、16输入SHA和原目录Git元数据保护通过。实测248.022秒、RSS695460kbytes；原生env.sh覆盖OMP/MKL调用上限及1线程快照已写入交接。未训练或重跑模型正式评估，不作科学结论。
