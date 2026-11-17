@@ -172,6 +172,7 @@ class EntryTests(unittest.TestCase):
 
 
 def rtdetr_lib():
+    """rtdetr_lib, or None outside the server's torch / torchvision 0.15 environment; call only inside a test."""
     try:
         import rtdetr_lib as lib
     except Exception:  # needs the server's torch / torchvision 0.15 environment
@@ -180,9 +181,13 @@ def rtdetr_lib():
 
 
 class HookTests(unittest.TestCase):
-    @unittest.skipUnless(rtdetr_lib(), 'needs the server rtdetr_pytorch environment')
+    # Checked when the test runs, not in a decorator: importing rtdetr_lib puts benchmarks/weld_only first on
+    # sys.path, and doing that while run_checks.py is still discovering modules makes the later top-level
+    # `test_early_stopping` resolve to benchmarks/weld_only/test_early_stopping.py (#137).
     def test_configure_installs_and_removes_the_sampler(self):
         lib = rtdetr_lib()
+        if lib is None:
+            self.skipTest('needs the server rtdetr_pytorch environment')
         from torch.utils.data import DataLoader
         with tempfile.TemporaryDirectory() as d:
             cfg_dir = Path(d) / 'experiment_config'
