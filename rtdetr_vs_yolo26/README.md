@@ -345,6 +345,7 @@ bash rtdetr_vs_yolo26/run.sh fp32-gap A6 --seed 43
 | `score_fusion.py` | 推理时按编码器分数重打分（`evaluate --enc-score-fusion`） |
 | `size_class_ap.py` | 按类别 × 尺寸的 AP 与每格 GT 数（`size-class-ap`） |
 | `oracle_ap.py` | 分数修正与框修正的 AP 上限，分清小缺陷该修分数还是修框（`oracle-ap`） |
+| `ensemble_ap.py` | 两个运行的预测融合后的 AP，看两种模型的错误是否互补（`ensemble-ap`） |
 | `gt_selfcheck.py` | 真值当预测的自检 |
 | `profile_models.py`、`flops.py` | 参数量、GFLOPs、权重大小、延迟（3.5、5.2） |
 | `summarize.py` | 结果表、收敛检查、判读提示、第 2 轮命令、图 |
@@ -427,4 +428,19 @@ bash rtdetr_vs_yolo26/run.sh size-class-ap --pred SQ1=SQ1:42 --pred SQ9=SQ9:42 -
 ```bash
 bash rtdetr_vs_yolo26/run.sh oracle-ap --pred A6=A6:42 --pred SQ1=SQ1:42 --pred SQ9=SQ9:42 --weights best \
   --output outputs/rtdetr_vs_yolo26/<新目录>
+```
+
+### 两个运行的预测融合（U1）
+
+`ensemble-ap`（`ensemble_ap.py`）回答“两种模型的错误是否互补”：把两个已有运行的预测按图像、类别融合后再评，看能不能高过两者中较好的一个，以及高出的部分是否超过“同一模型换个种子”也能得到的融合增益。融合方式：
+
+- `wbf`：加权框融合（WBF），两组框按 IoU 聚类，框取分数加权平均，分数取平均（只有一组有的框分数减半）；
+- `score_avg` / `score_avg_r`：只融合分数，用 X（或 Y）的框，分数取与另一组 IoU 最高的同类框的平均，框不动；
+- `box_avg` / `box_avg_r`：只融合框，用 X（或 Y）的框和分数，框移到与另一组对应框的分数加权平均。
+
+`--control` 指定的组（如 A6 的两个种子）给出只靠换种子能拿到的增益，其余各组另报“增益 − 对照组最大增益”。融合后同 `unified_eval.py` 的口径（score ≥ 0.001、每图最多 300 框、maxDets 100），各运行自身的 AP 与正式指标文件逐位核对。两次前向的融合不是方法，只是把两种查询合进一个模型时的参考上限；`score_avg` 与 `box_avg` 的差别说明互补在分数还是在框。
+
+```bash
+bash rtdetr_vs_yolo26/run.sh ensemble-ap --pair SQ1+SQ9=SQ1:42+SQ9:42 \
+  --pair A6s42+A6s43=A6:42+A6:43 --control A6s42+A6s43 --weights best --output outputs/rtdetr_vs_yolo26/<新目录>
 ```
