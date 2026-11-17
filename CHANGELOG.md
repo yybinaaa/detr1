@@ -6,6 +6,9 @@
 
 ## [Unreleased]
 
+- 2026-11-17：#137 final原生运行和完整性核对完成，归档于`results/rtdetr_vs_yolo26_sq1_rfs2_followup_2026-11-17`；执行源码`7677cd605e214b8a09896a721a0c5a14ce027bc7`，旧权重/预测/数据和原目录Git元数据保护通过。 固定0.5工作点的误差分解与原生oracle核验通过，仅报告事实，不作科研判读。
+
+
 - 2026-11-17：#137 SQ1-RFS2原生运行和完整性核对完成，归档于`results/runs/rtdetr_vs_yolo26/SQ1-RFS2_s42`；执行源码`7677cd605e214b8a09896a721a0c5a14ce027bc7`，旧权重/预测/数据和原目录Git元数据保护通过。 recorder inspect状态complete，catalog已更新；训练/正式best与last分列。
 
 
