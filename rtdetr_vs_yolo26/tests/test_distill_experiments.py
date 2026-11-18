@@ -790,6 +790,9 @@ class SmallModelTests(unittest.TestCase):
         cfg = yaml.safe_load(common.repo_path(native_config).read_text())
         for block in ('HybridEncoder', 'RTDETRTransformer'):
             cfg[block]['eval_spatial_size'] = [cls.SIZE, cls.SIZE]
+        # rtdetr_pytorch merges every config into one shared registry: without this, a model built earlier in the
+        # same process with the upstream learnt_init_query (test_static_query_experiments) would turn it on here.
+        cfg['RTDETRTransformer'].setdefault('learnt_init_query', False)
         path = Path(cls.tmp.name) / f'{name}.yml'
         path.write_text(yaml.safe_dump(cfg))
         return path

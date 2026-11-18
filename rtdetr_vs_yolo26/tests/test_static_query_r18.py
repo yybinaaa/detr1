@@ -20,6 +20,12 @@ DESCRIPTIVE = {'id', 'title', 'role', 'base', 'change'}
 R18_SQ = 'rtdetr_vs_yolo26/configs/rtdetr_r18_native_sq_replace.yml'
 STATIC_KEYS = {'static_fusion': 'replace', 'num_static_queries': 300, 'static_attn_heads': 8}
 NEW = ('SQ1-R18', 'KDG18-SQ1', 'KDG18-SQ1E')
+# Every StaticQueryTransformer option at its default, and the upstream learnt_init_query off (see small_config)
+DECODER_DEFAULTS = {'learnt_init_query': False}
+STATIC_DEFAULTS = {'static_layer_scale': None, 'num_global_tokens': 0, 'global_image_token': False,
+                   'train_content_group': False, 'class_content': False, 'layer_rank_content': False,
+                   'class_content_alpha': 1.0, 'class_content_gate': 'none',
+                   'class_content_target': 'decoder_input', 'class_content_embed': 'denoising'}
 
 
 def native(path):
@@ -138,6 +144,14 @@ class SmallModelTests(unittest.TestCase):
         for block in ('HybridEncoder', 'RTDETRTransformer', 'StaticQueryTransformer'):
             if block in cfg:
                 cfg[block]['eval_spatial_size'] = [cls.SIZE, cls.SIZE]
+        # rtdetr_pytorch merges every config into one shared registry, so an option a config leaves out keeps the
+        # value of the config built before it in this process (test_static_query_experiments builds upstream
+        # learnt_init_query and SQ9's class content); training builds one config per process.
+        for block, defaults in (('RTDETRTransformer', DECODER_DEFAULTS),
+                                ('StaticQueryTransformer', {**DECODER_DEFAULTS, **STATIC_DEFAULTS})):
+            for key, value in defaults.items():
+                if block in cfg:
+                    cfg[block].setdefault(key, value)
         path = Path(cls.tmp.name) / f'{name}.yml'
         path.write_text(yaml.safe_dump(cfg))
         return path
