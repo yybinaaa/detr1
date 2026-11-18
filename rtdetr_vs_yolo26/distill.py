@@ -5,8 +5,9 @@ training step, losses that pull the model towards frozen teachers run on the sam
 
 Detector teacher (`teacher` and the keys next to it; DF18, DQ18, DFQ18, DFQ18K, KDG18, KDGK18, KDS18, KDGF18,
 KDP18, KDM18, KDR18, KDA18, KDG50, TQI18, TQS18, TQIF18, FLI18, FLS18, DW18, DWC18, FGD18, FGDS18, FGDN18,
-PKD18, OCW18 and OCW18W): a
-trained RT-DETR-R50 (A6 or V3K, seed 42 best EMA) distilled into an RT-DETR-R18 student (an R50 one in KDG50).
+PKD18, OCW18, OCW18W, KDG18-SQ1 and KDG18-SQ1E): a
+trained RT-DETR-R50 (A6 or V3K, seed 42 best EMA) distilled into an RT-DETR-R18 student (an R50 one in KDG50;
+an R18 with SQ1's static content queries in KDG18-SQ1 and KDG18-SQ1E).
 
 * feature distillation (`feature_weight` > 0): channel-wise distillation (CWD, Shu et al., ICCV 2021)
   between the student's and the teacher's HybridEncoder outputs. Both encoders emit 256 channels at
@@ -30,6 +31,19 @@ trained RT-DETR-R50 (A6 or V3K, seed 42 best EMA) distilled into an RT-DETR-R18 
   scores; the specific points are the teacher's own top-k encoder positions with its initial boxes; the
   normalisation is ours; and the encoder-head term has no counterpart in the paper's DAB/Deformable-DETR
   setting.
+* static-query students (`student_query_content`; KDG18-SQ1, KDG18-SQ1E; our addition). SQ1's decoder
+  (static_query.py, static_fusion replace) builds its matching queries from learned static vectors S_i paired
+  with the score rank i, not from the encoder content. `encoder` (the default; every other run and KDG18-SQ1E)
+  keeps the student passes above: the student decodes every point from its own encoder content, a kind of
+  query its detection pass never builds (SQ8 trained an SQ1 decoder on such queries as well and lost 1.13 to
+  SQ1). `static` (KDG18-SQ1) builds the content the way the student builds its own queries,
+  decoder.static_query applied to that content, so the i-th point of a set gets S_i: the specific points are
+  the teacher's selection in score order, so S_i meets the teacher's rank i as it meets the student's own rank
+  i (on the student's own selection the pass reproduces its detection queries), while the general points come
+  in random draw order and get the entries in that order. Points, teacher passes, weights and losses are
+  unchanged; with `static` the static vectors also get the distillation gradient. KD-DETR shares the same
+  object queries (content and position) between teacher and student; A6 has no static vectors to share, so
+  each model builds the content at a shared point by its own rule.
 * small-box boost (`small_boost` > 1; KDS18, our addition): every point's weight is further multiplied by
   clamp(SMALL_SIDE / sqrt(w h), 1, small_boost), with w, h the teacher's box at that point (its final box in
   the decoder term, its encoder box in the encoder-head term), normalised to the image, so SMALL_SIDE =
@@ -149,8 +163,9 @@ DETECTOR_KEYS = {'teacher', 'teacher_native_config', 'teacher_weights', 'teacher
                  'feature_weight', 'feature_tau', 'logit_weight'}
 OPTIONAL_DETECTOR_KEYS = {'general_points', 'small_boost', 'gt_points', 'matched_iou_weight', 'matched_iou_target',
                           'score_floor', 'point_weight', 'feature_loss', 'feature_levels', 'feature_norm',
-                          'feature_outlier_share'}
+                          'feature_outlier_share', 'student_query_content'}
 SCORE_FLOORS = ('teacher_iou', 'teacher_score')
+STUDENT_CONTENTS = ('encoder', 'static')  # student_query_content; the first is the default
 POINT_WEIGHTS = ('teacher_score', 'difference', 'difference_cls')  # the first is KD-DETR's, the default
 FEATURE_LOSSES = ('cwd', 'fgd', 'pkd')  # the first is the default
 FEATURE_NORMS = ('standardize',)  # feature_norm left out: the maps as the encoders emit them
@@ -257,6 +272,11 @@ def check_spec(spec):
             if not fw or spec.get('feature_loss', FEATURE_LOSSES[0]) != 'cwd':
                 raise ValueError('feature_outlier_share leaves cells out of the CWD feature distillation '
                                  '(feature_weight > 0, feature_loss cwd)')
+        if 'student_query_content' in spec:
+            if spec['student_query_content'] not in STUDENT_CONTENTS:
+                raise ValueError(f'student_query_content must be one of {list(STUDENT_CONTENTS)}')
+            if not lw:
+                raise ValueError("student_query_content builds the student's distillation queries (logit_weight > 0)")
     if 'vfm' in spec:
         check_vfm(spec['vfm'])
     return spec
@@ -680,12 +700,31 @@ def gt_point_batch(proposals, gt, k, pad):
     return index, mask
 
 
-def decode_points(dec, memory_out, index, ref_unact, memory, shapes, starts):
+def decode_points(dec, memory_out, index, ref_unact, memory, shapes, starts, content_rule=None):
     """RT-DETR decoder on distillation points: content from memory_out at index (detached, as RT-DETR
-    does for its own queries), initial boxes ref_unact (inverse sigmoid). Returns stacked boxes, logits."""
+    does for its own queries), passed through content_rule when given (student_query_content static: the
+    student's decoder.static_query), initial boxes ref_unact (inverse sigmoid). Returns stacked boxes, logits."""
     content = gather_rows(memory_out, index).detach()
+    if content_rule is not None:
+        content = content_rule(content)
     return dec.decoder(content, ref_unact, memory, shapes, starts, dec.dec_bbox_head, dec.dec_score_head,
                        dec.query_pos_head, attn_mask=None)
+
+
+def check_static_student(dec):
+    """student_query_content static: the student must build its matching queries from decoder.static_query
+    alone (static_query.py, a rank-paired static_fusion and none of the later options), so that the rule
+    decode_points applies is the whole of the student's own content."""
+    import static_query
+    if not isinstance(dec, static_query.StaticQueryTransformer):
+        raise ValueError('student_query_content static needs a StaticQueryTransformer student (SQ1-style decoder)')
+    extras = [name for name, on in (('class_content', dec.class_content), ('layer_rank_content', dec.layer_rank_content),
+                                    ('train_content_group', dec.train_content_group),
+                                    ('num_global_tokens', hasattr(dec.static_query, 'tokens'))) if on]
+    if dec.static_fusion not in static_query.RANK_PAIRED or extras:
+        raise ValueError(f'student_query_content static covers a rank-paired static_fusion without later options; '
+                         f'got {dec.static_fusion} with {extras}')
+    return dec.static_query.embed.num_embeddings
 
 
 class Distiller:
@@ -702,6 +741,8 @@ class Distiller:
         self.iou_target = bool(spec.get('matched_iou_target', False))
         self.score_floor = spec.get('score_floor')
         self.point_weight = spec.get('point_weight', POINT_WEIGHTS[0])
+        self.student_content = spec.get('student_query_content', STUDENT_CONTENTS[0])
+        self.static_slots = None  # student_query_content static: the number of static vectors S
         self.feature_loss = spec.get('feature_loss', FEATURE_LOSSES[0])
         self.feature_levels = spec.get('feature_levels')  # None: every encoder level
         self.feature_norm = spec.get('feature_norm')  # None: the maps as the encoders emit them
@@ -753,6 +794,12 @@ class Distiller:
                 raise ValueError('student and teacher need the same number of queries and hidden size')
             if list(sd.feat_strides) != list(td.feat_strides) or sd.num_levels != td.num_levels:
                 raise ValueError('student and teacher need the same feature levels')
+            if self.student_content == 'static':
+                self.static_slots = check_static_student(sd)
+                widest = max(td.num_queries, self.general_points, GT_POINTS_PER_IMAGE if self.gt_points else 0)
+                if widest > self.static_slots:
+                    raise ValueError(f'student_query_content static pairs point i of a set with S_i: {widest} points '
+                                     f'in a set, {self.static_slots} static vectors')
             self._hook(student, self.s)
             self._hook(self.teacher, self.t)
             line = {**self.record, 'feature_weight': self.feature_weight, 'feature_tau': self.feature_tau,
@@ -764,7 +811,9 @@ class Distiller:
                                ('point_weight', self.point_weight != POINT_WEIGHTS[0] and self.point_weight),
                                ('feature_loss', self.feature_loss != FEATURE_LOSSES[0] and self.feature_loss),
                                ('feature_levels', self.feature_levels), ('feature_norm', self.feature_norm),
-                               ('feature_outlier_share', self.feature_outlier_share)):
+                               ('feature_outlier_share', self.feature_outlier_share),
+                               ('student_query_content',
+                                self.student_content != STUDENT_CONTENTS[0] and self.student_content)):
                 if value:  # likewise only when set
                     line[key] = value
             if self.feature_levels and self.feature_levels[-1] >= len(sd.feat_strides):
@@ -872,7 +921,12 @@ class Distiller:
 
     def _student_pass(self, memory, shapes, starts, index, ref_unact):
         dec, s = self.student.decoder, self.s
-        boxes, logits = decode_points(dec, s['memory_out'], index, ref_unact, memory, shapes, starts)
+        rule = None
+        if self.student_content == 'static':
+            if index.shape[1] > self.static_slots:  # attach() bounds every set; this guards the shapes
+                raise ValueError(f'{index.shape[1]} points in a set, {self.static_slots} static vectors')
+            rule = dec.static_query
+        boxes, logits = decode_points(dec, s['memory_out'], index, ref_unact, memory, shapes, starts, rule)
         anchors, _ = dec._generate_anchors(shapes, device=memory.device)
         return {'s_logits': logits, 's_boxes': boxes, 's_enc_logits': gather_rows(s['enc_logits'], index),
                 's_enc_boxes': torch.sigmoid(gather_rows(s['enc_box'] + anchors, index))}

@@ -1583,6 +1583,73 @@ improvements:
     class_repeat:
       spatter: 2
     role: issue 131 的分数与框修正上限里飞溅输在分数（SQ1 只修分数 +27.8、只修框 +5.7，关联框 IoU 中位 0.77），飞溅框数最少（训练集 478 个、148 张图）；看多给飞溅图曝光能否抬高飞溅的分数；与 SQ1 比
+  SQ1-R18:
+    family: rtdetr
+    title: RT-DETR-R18 + 官方增强 + 静态内容查询（R18A 的解码器换成 SQ1 的静态内容）
+    base: R18A
+    change: 同 R18A，300 个选点查询的内容从编码器特征换成 300 个可学习的静态向量（按分数名次一一对应），与 SQ1 对 A6 的改动相同；参考框、选点、损失和后处理不变；R18 的 COCO 权重照常加载，只有静态向量重新初始化；20 轮早停
+    scale: r18
+    train_config: rtdetr_vs_yolo26/configs/rtdetr_r18.json
+    native_config: rtdetr_vs_yolo26/configs/rtdetr_r18_native_sq_replace.yml
+    weights: weights/rtdetr_r18vd_dec3_6x_coco.pth
+    weights_sha256: 3ba8b5c909c9a1c4f21e96d0a7251ab1a485093955ca327d0061fef8d33c66f0
+    resize: stretch
+    augment: official
+    epochs: 120
+    lr_drop: 100
+    early_stop_patience: 20
+    role: 看 SQ1 在 R50 上的单种子收益（比 A6 seed 42 高 0.95）在 R18 上是否还在；与 R18A 比；也是 KDG18-SQ1、KDG18-SQ1E 的无蒸馏对照
+  KDG18-SQ1:
+    family: rtdetr
+    title: RT-DETR-R18 + 静态内容查询 + A6 查询蒸馏（学生在蒸馏点上按自己的规则用静态向量）
+    base: KDG18
+    change: 同 KDG18，学生的解码器换成 SQ1 的静态内容查询（同 SQ1-R18）；老师、蒸馏点、权重和损失与 KDG18 相同，学生在蒸馏点上按自己建查询的规则取内容：一组点里第 i 个点用静态向量 S_i（distill.student_query_content static）；专用点是老师按分数排好的 300 个选点，S_i 对上老师的第 i 名，与学生自己的选点一样，通用点按随机抽取的顺序取 S_i；静态向量也得到蒸馏梯度；推理结构与 SQ1-R18 相同；20 轮早停
+    scale: r18
+    train_config: rtdetr_vs_yolo26/configs/rtdetr_r18.json
+    native_config: rtdetr_vs_yolo26/configs/rtdetr_r18_native_sq_replace.yml
+    weights: weights/rtdetr_r18vd_dec3_6x_coco.pth
+    weights_sha256: 3ba8b5c909c9a1c4f21e96d0a7251ab1a485093955ca327d0061fef8d33c66f0
+    resize: stretch
+    augment: official
+    epochs: 120
+    lr_drop: 100
+    early_stop_patience: 20
+    distill:
+      teacher: A6
+      teacher_native_config: benchmarks/weld_only/configs/rtdetr_native.yml
+      teacher_weights: outputs/rtdetr_vs_yolo26/A6_s42/best.pth
+      teacher_weights_sha256: 48ae4d391d07ddeb10473d606b721481ddab917df4c8894975e9a29eb7308c28
+      feature_weight: 0
+      feature_tau: 1.0
+      logit_weight: 1
+      general_points: 300
+      student_query_content: static
+    role: 主实验：两个改进点（SQ1 的静态内容查询、KDG18 的查询蒸馏）能否叠加；与 KDG18、SQ1-R18 比
+  KDG18-SQ1E:
+    family: rtdetr
+    title: RT-DETR-R18 + 静态内容查询 + A6 查询蒸馏（学生在蒸馏点上仍用编码器内容）
+    base: KDG18
+    change: 同 KDG18-SQ1，只是学生在蒸馏点上仍像 KDG18 那样用自己的编码器内容解码（student_query_content 取默认 encoder），蒸馏部分与 KDG18 一字不差；这类查询学生自己的检测分支不会产生（SQ8 在 R50 上让 SQ1 的解码器同时训练这类查询，比 SQ1 低 1.13）；20 轮早停
+    scale: r18
+    train_config: rtdetr_vs_yolo26/configs/rtdetr_r18.json
+    native_config: rtdetr_vs_yolo26/configs/rtdetr_r18_native_sq_replace.yml
+    weights: weights/rtdetr_r18vd_dec3_6x_coco.pth
+    weights_sha256: 3ba8b5c909c9a1c4f21e96d0a7251ab1a485093955ca327d0061fef8d33c66f0
+    resize: stretch
+    augment: official
+    epochs: 120
+    lr_drop: 100
+    early_stop_patience: 20
+    distill:
+      teacher: A6
+      teacher_native_config: benchmarks/weld_only/configs/rtdetr_native.yml
+      teacher_weights: outputs/rtdetr_vs_yolo26/A6_s42/best.pth
+      teacher_weights_sha256: 48ae4d391d07ddeb10473d606b721481ddab917df4c8894975e9a29eb7308c28
+      feature_weight: 0
+      feature_tau: 1.0
+      logit_weight: 1
+      general_points: 300
+    role: 消融：蒸馏点内容的取法；与 KDG18-SQ1 比，也与 KDG18 比
 
 # Section 4.1: each scale enters the main table with its better recipe (mean AP50:95 over seeds).
 main_table:

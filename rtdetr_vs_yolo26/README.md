@@ -340,7 +340,7 @@ bash rtdetr_vs_yolo26/run.sh fp32-gap A6 --seed 43
 | `unified_eval.py` | 统一评估（3.4、5.1） |
 | `iou_breakdown.py` | 逐 IoU 阈值 AP、五类 AP、weld+undercut 合并 AP、混淆表 |
 | `error_breakdown.py` | 漏检和误检的原因分解、按目标大小的召回、数据集尺寸统计、漏检框拼图 |
-| `static_query.py` | SQ1–SQ10 与 SQ9 消融的静态查询解码器 `StaticQueryTransformer` |
+| `static_query.py` | SQ1–SQ10、SQ9 消融与 SQ1-R18、KDG18-SQ1、KDG18-SQ1E 的静态查询解码器 `StaticQueryTransformer` |
 | `class_prior_trace.py` | SQ9 类别先验与静态内容、各层解码器输出的范数之比（`class-prior-trace`） |
 | `score_fusion.py` | 推理时按编码器分数重打分（`evaluate --enc-score-fusion`） |
 | `size_class_ap.py` | 按类别 × 尺寸的 AP 与每格 GT 数（`size-class-ap`） |
@@ -473,3 +473,17 @@ SQ1-RFS2（#137）多给飞溅图曝光反而让飞溅变差。漏检拼图里�
 bash rtdetr_vs_yolo26/run.sh fp-review --pred SQ1=SQ1:42 --classes spatter --conf 0.5 --max 96 \
   --output outputs/rtdetr_vs_yolo26/<新目录>
 ```
+
+## 静态查询与查询蒸馏的组合（SQ1-R18、KDG18-SQ1、KDG18-SQ1E）
+
+到 #140 为止的两个改进点分别在两个尺寸上：静态内容查询 SQ1 在 R50 上（seed 42 best 比 A6 高 0.95），A6 老师的查询蒸馏 KDG18 在 R18 上（比 R18A 高 1.33）。下面三组把 SQ1 的解码器改动（同一份改法，`configs/rtdetr_r18_native_sq_replace.yml` 相对 R18 配置只改解码器名和三个静态键）搬到 R18 学生上，看两个点能不能叠加：
+
+| ID | 与谁比 | 改动 |
+|---|---|---|
+| SQ1-R18 | R18A | 只换解码器内容：300 个选点查询的内容用可学习静态向量 `S_i`，不蒸馏 |
+| KDG18-SQ1 | KDG18、SQ1-R18 | KDG18 的学生换成 SQ1-R18 的解码器；学生在蒸馏点上按自己建查询的规则取内容：一组点里第 i 个点用 `S_i`（`distill.student_query_content: static`） |
+| KDG18-SQ1E | KDG18、KDG18-SQ1 | 同 KDG18-SQ1，但学生在蒸馏点上仍像 KDG18 那样用自己的编码器内容（默认 `encoder`），蒸馏部分与 KDG18 一字不差 |
+
+- 蒸馏点在 RT-DETR 里是"位置 + 老师在那里的初始框"，两边各用自己的内容解码。静态查询学生自己的检测分支只用 `S_i`，所以蒸馏点内容有两种取法：`static` 让蒸馏查询和学生自己的查询同构（学生在自己的选点上走蒸馏分支，输出与检测分支完全一致，测试核对），专用点是老师按分数排好的 300 个选点，`S_i` 对上老师的第 i 名；通用点是随机抽的，按抽取顺序取 `S_i`，名次先验对它们没有意义。`encoder` 保留 KDG18 的蒸馏，但学生解码器要同时处理两种内容的查询，SQ8 在 R50 上这样训练比 SQ1 低 1.13。
+- `student_query_content` 不写时就是 `encoder`，此前全部蒸馏条目的计算与日志都不变；`static` 只接受只用 `decoder.static_query` 建内容的学生（按名次配对的 `static_fusion`，不带 SQ6–SQ10 的选项），每组点数不能超过静态向量个数。
+- 三组都只跑 seed 42，120 轮加 20 轮早停，按 best 比较；台账按规则与 A6 seed 42 配对给结论，与 R18A、KDG18 的比较写在说明里。
