@@ -6,6 +6,10 @@
 
 ## [Unreleased]
 
+- 2026-11-19：按#141固定配方与A6_s42教师补齐R18A、KDG18的43/44种子；四组训练及正式best/last评估通过，归档并核对recorder complete，三种子事实表见results/handoff/issue-141.md。原始seed42及历史数据/权重保持只读；best选于同一验证集，科研判读交Claude。
+
+
+
 - 2026-11-18：新增 SQ1-R18、KDG18-SQ1、KDG18-SQ1E 三个实验条目和 R18 静态查询配置 `rtdetr_r18_native_sq_replace.yml`，检验 SQ1 的静态内容查询与 KDG18 的查询蒸馏能否在 R18 学生上叠加；蒸馏新增可选项 `distill.student_query_content`（`encoder` 默认 / `static`），不写时此前全部蒸馏条目的行为不变。新条目只跑 seed 42，与 R18A、KDG18 比较。
 
 - 2026-11-17：#140按冻结SOURCE生成SQ1高分误检核查材料（飞溅/夹渣/气孔），原生RC0、5+4项测试实际通过、输入与历史保护核对通过；归档于results/rtdetr_vs_yolo26_fp_review_2026-11-17，CSV人工review/note保持空白，不改变数据、评估或科研结论。
