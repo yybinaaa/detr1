@@ -782,12 +782,20 @@ entries:
     issue: 89
     date: 2026-11-01
     report: results/handoff/issue-89.md
-    note: 跑满 120 轮没有早停，降学习率前最好 49.61（第 95 轮），best 在降学习率后的第 110 轮，last 49.51；同骨干、只有颜色扰动和翻转的 A2 是 46.21，官方增强让 R18 涨了 3.43；与 A6 总分只差 0.07，但这是 overlap +3.39 撑起来的，其余五类合计 −3.83（气孔 −1.78、spatter −1.31、weld −1.49，slag +0.14、undercut +0.60），气孔、spatter 的 AP50 分别低 5.4、6.5，R50 老师的优势在小缺陷的检出；它是 KDG18、DQ18、VD18 三个蒸馏学生的对照，那三个看的是与 R18A 的差和气孔、spatter 能不能补回来
+    note: 跑满 120 轮没有早停，降学习率前最好 49.61（第 95 轮），best 在降学习率后的第 110 轮，last 49.51；同骨干、只有颜色扰动和翻转的 A2 是 46.21，官方增强让 R18 涨了 3.43；与 A6 总分只差 0.07，但这是 overlap +3.39 撑起来的，其余五类合计 −3.83（气孔 −1.78、spatter −1.31、weld −1.49，slag +0.14、undercut +0.60），气孔、spatter 的 AP50 分别低 5.4、6.5，R50 老师的优势在小缺陷的检出；它是 KDG18、DQ18、VD18 三个蒸馏学生的对照，那三个看的是与 R18A 的差和气孔、spatter 能不能补回来；#141 为论文主对比补了 seed 43、44（破一次单种子规则，配方不变）：best 49.79、49.50，三种子 49.64 ± 0.14，与 A6 三种子均值差 −0.39，在种子噪声内
     runs:
       42:
         best: results/runs/rtdetr_vs_yolo26/R18A_s42/eval/best_metrics.json
         last: results/runs/rtdetr_vs_yolo26/R18A_s42/eval/last_metrics.json
         curve: results/runs/rtdetr_vs_yolo26/R18A_s42/metrics.jsonl
+      43:
+        best: results/runs/rtdetr_vs_yolo26/R18A_s43/eval/best_metrics.json
+        last: results/runs/rtdetr_vs_yolo26/R18A_s43/eval/last_metrics.json
+        curve: results/runs/rtdetr_vs_yolo26/R18A_s43/metrics.jsonl
+      44:
+        best: results/runs/rtdetr_vs_yolo26/R18A_s44/eval/best_metrics.json
+        last: results/runs/rtdetr_vs_yolo26/R18A_s44/eval/last_metrics.json
+        curve: results/runs/rtdetr_vs_yolo26/R18A_s44/metrics.jsonl
 
   - id: KDG18
     title: R18 学生 + A6 老师的查询蒸馏（KD-DETR，专用点加通用点）
@@ -797,12 +805,20 @@ entries:
     issue: 89
     date: 2026-11-01
     report: results/handoff/issue-89.md
-    note: 第 116 轮最好，跑满 120 轮没有早停，last 50.92 与 best 几乎一样；R18 学生超过了 R50 老师 A6（49.71），也超过之前单种子最好的 V3K（50.63）；与学生基线 R18A（49.64）比 +1.33，六类全涨：spatter +3.57（AP50 +8.3）、overlap +1.67、slag +1.21、undercut +0.75、weld +0.42、气孔 +0.37；与 A6 比，除 overlap 外五类合计 +2.49（spatter +2.26、slag +1.35、undercut +1.35），气孔 −1.41、weld −1.07 仍低于老师；收敛明显加快，第 10 轮 40.7（R18A 34.2），第 30 轮 48.2（R18A 45.1）；训练时间是 R18A 的 1.76 倍（14154 秒对 8051 秒），显存峰值 10.6 GB 对 7.3 GB
+    note: 第 116 轮最好，跑满 120 轮没有早停，last 50.92 与 best 几乎一样；R18 学生超过了 R50 老师 A6（49.71），也超过之前单种子最好的 V3K（50.63）；与学生基线 R18A（49.64）比 +1.33，六类全涨：spatter +3.57（AP50 +8.3）、overlap +1.67、slag +1.21、undercut +0.75、weld +0.42、气孔 +0.37；与 A6 比，除 overlap 外五类合计 +2.49（spatter +2.26、slag +1.35、undercut +1.35），气孔 −1.41、weld −1.07 仍低于老师；收敛明显加快，第 10 轮 40.7（R18A 34.2），第 30 轮 48.2（R18A 45.1）；训练时间是 R18A 的 1.76 倍（14154 秒对 8051 秒），显存峰值 10.6 GB 对 7.3 GB；#141 补了 seed 43、44（老师仍是 A6_s42）：best 50.24、50.53，三种子 50.58 ± 0.37，seed 42 是三个里最高的；与 R18A 同种子配对 +1.33、+0.45、+1.03，平均 +0.94 ± 0.45，按 #141 事先定的判据（三个都 > 0 且平均 ≥ 0.56）有效；三个种子都超过所用老师权重 A6_s42（49.71），与 A6 三种子均值差 +0.55，略低于台账 2 倍标准差线 0.56，只能说 R18 学生追平 R50；三种子类别差（对 R18A）：spatter +2.72、slag +0.94、undercut +0.79、overlap +0.65、weld +0.28、气孔 +0.24
     runs:
       42:
         best: results/runs/rtdetr_vs_yolo26/KDG18_s42/eval/best_metrics.json
         last: results/runs/rtdetr_vs_yolo26/KDG18_s42/eval/last_metrics.json
         curve: results/runs/rtdetr_vs_yolo26/KDG18_s42/metrics.jsonl
+      43:
+        best: results/runs/rtdetr_vs_yolo26/KDG18_s43/eval/best_metrics.json
+        last: results/runs/rtdetr_vs_yolo26/KDG18_s43/eval/last_metrics.json
+        curve: results/runs/rtdetr_vs_yolo26/KDG18_s43/metrics.jsonl
+      44:
+        best: results/runs/rtdetr_vs_yolo26/KDG18_s44/eval/best_metrics.json
+        last: results/runs/rtdetr_vs_yolo26/KDG18_s44/eval/last_metrics.json
+        curve: results/runs/rtdetr_vs_yolo26/KDG18_s44/metrics.jsonl
 
   - id: DQ18
     title: R18 学生 + A6 老师的查询蒸馏（只有专用点）
