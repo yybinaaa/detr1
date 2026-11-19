@@ -1360,6 +1360,51 @@ entries:
         last: results/runs/rtdetr_vs_yolo26/SQ1-RFS2_s42/eval/last_metrics.json
         curve: results/runs/rtdetr_vs_yolo26/SQ1-RFS2_s42/metrics.jsonl
 
+  - id: SQ1-R18
+    title: RT-DETR-R18 + 官方增强 + 静态内容查询（R18A 的解码器换成 SQ1 的静态内容）
+    category: 查询设计
+    change: 同 R18A，300 个选点查询的内容从编码器特征换成 300 个可学习的静态向量（按分数名次一一对应），与 SQ1 对 A6 的改动相同；参考框、选点、损失和后处理不变；只有静态向量重新初始化；20 轮早停
+    retrain: true
+    issue: 143
+    date: 2026-11-19
+    report: results/handoff/issue-143.md
+    note: 第 97 轮最好，第 117 轮早停，last 49.79；按 #143 事先定的判据，与 R18A seed 42（49.64）比 +0.61，有效（单种子）；比 R18A 三种子均值高 0.61、比 R18A 三个种子里最高的高 0.46，也比 A6 seed 42 高 0.53；类别差（对 R18A seed 42）spatter +2.26、overlap +1.54、slag +0.47，气孔、weld 持平，undercut −0.54；AP50 +1.16，AP75 +0.30；按到同一轮的最好值第 10 轮 36.49 对 R18A 34.20，第 60 轮 49.21 对 48.18；不需要老师，训练每轮约 66 秒、显存 allocated 峰值 7297 MiB，与 R18A 相同；SQ1 在 R50（+0.95）、R18（+0.61）两种骨干上单种子都有效
+    runs:
+      42:
+        best: results/runs/rtdetr_vs_yolo26/SQ1-R18_s42/eval/best_metrics.json
+        last: results/runs/rtdetr_vs_yolo26/SQ1-R18_s42/eval/last_metrics.json
+        curve: results/runs/rtdetr_vs_yolo26/SQ1-R18_s42/metrics.jsonl
+
+  - id: KDG18-SQ1
+    title: RT-DETR-R18 + 静态内容查询 + A6 查询蒸馏（学生在蒸馏点上按自己的规则用静态向量）
+    category: 蒸馏
+    change: 同 KDG18，学生的解码器换成 SQ1-R18 的静态内容查询；老师、蒸馏点、权重和损失与 KDG18 相同，学生在蒸馏点上按自己建查询的规则取内容（一组点里第 i 个点用静态向量 S_i，distill.student_query_content static）；20 轮早停
+    retrain: true
+    issue: 143
+    date: 2026-11-19
+    report: results/handoff/issue-143.md
+    note: 第 67 轮最好，第 87 轮早停（没到第 100 轮降学习率；已到降学习率的六个 R18A、KDG18 运行降学习率后最多再涨 0.11），last 50.37；按 #143 事先定的判据，与 KDG18 seed 42（50.97）比 −0.45，判为冲突；但 KDG18 seed 42 是它三个种子里最高的，与 KDG18 三种子均值（50.58）比 −0.06，与 SQ1-R18 比 +0.27，所以读作两项没有叠加、组合不比单独蒸馏好；类别差（对 KDG18 seed 42）overlap +1.28，spatter −1.23、undercut −0.96、slag −0.94、气孔 −0.54；AP75 +0.77、AP50 −0.94；收敛更快（第 30 轮 49.00 对 KDG18 48.23，第 60 轮 50.38 对 50.11），但第 67 轮后不再上涨；SQ1-R18 与 KDG18 对 R18A 都主要补 spatter（+2.26、+3.57），两者补的是同一处（推断）
+    runs:
+      42:
+        best: results/runs/rtdetr_vs_yolo26/KDG18-SQ1_s42/eval/best_metrics.json
+        last: results/runs/rtdetr_vs_yolo26/KDG18-SQ1_s42/eval/last_metrics.json
+        curve: results/runs/rtdetr_vs_yolo26/KDG18-SQ1_s42/metrics.jsonl
+
+  - id: KDG18-SQ1E
+    title: RT-DETR-R18 + 静态内容查询 + A6 查询蒸馏（学生在蒸馏点上仍用编码器内容）
+    category: 蒸馏
+    change: 同 KDG18-SQ1，只是学生在蒸馏点上仍像 KDG18 那样用自己的编码器内容解码（student_query_content 默认 encoder），蒸馏部分与 KDG18 相同；20 轮早停
+    retrain: true
+    issue: 143
+    date: 2026-11-19
+    report: results/handoff/issue-143.md
+    note: 第 69 轮最好，第 89 轮早停（没到降学习率），last 50.17；按 #143 事先定的判据，与 KDG18 seed 42 比 −0.65，判为冲突；与 KDG18 三种子均值比 −0.26，比 KDG18-SQ1 低 0.20（只作描述）；类别差（对 KDG18 seed 42）slag −1.33、undercut −1.25、weld −0.94，spatter、气孔、overlap 持平；两种蒸馏点内容的取法都没有叠加，静态向量取法略好，与 SQ8 在 R50 上看到的方向一致（同时训练两种内容的查询更差）
+    runs:
+      42:
+        best: results/runs/rtdetr_vs_yolo26/KDG18-SQ1E_s42/eval/best_metrics.json
+        last: results/runs/rtdetr_vs_yolo26/KDG18-SQ1E_s42/eval/last_metrics.json
+        curve: results/runs/rtdetr_vs_yolo26/KDG18-SQ1E_s42/metrics.jsonl
+
 # 还没跑、讨论过的候选方向（跑完后移到 entries）
 planned:
   - title: D-FINE-X（约 62M 参数）
