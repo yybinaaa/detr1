@@ -6,6 +6,10 @@
 
 ## [Unreleased]
 
+- 2026-11-19：按#143固定seed42配方执行KDG18-SQ1、SQ1-R18与KDG18-SQ1E三组组合实验；两组GPU冒烟、三组训练及正式best/last评估通过，原生归档和recorder complete核对完成，事实与单种子描述比较见results/handoff/issue-143.md。历史结果只读，best选于同一验证集，科研判读交Claude。
+
+
+
 - 2026-11-19：按#141固定配方与A6_s42教师补齐R18A、KDG18的43/44种子；四组训练及正式best/last评估通过，归档并核对recorder complete，三种子事实表见results/handoff/issue-141.md。原始seed42及历史数据/权重保持只读；best选于同一验证集，科研判读交Claude。
 
 
