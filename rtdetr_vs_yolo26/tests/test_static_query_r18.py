@@ -84,10 +84,11 @@ class DefinitionTests(unittest.TestCase):
                 self.assertEqual(rest(e, 'distill'), rest(kdg18, 'distill'))
         self.assertEqual(common.experiment('KDG18-SQ1E')['distill'], kdg18['distill'])
         self.assertEqual(common.experiment('KDG18-SQ1')['distill'], {**kdg18['distill'], 'student_query_content': 'static'})
-        # no earlier distillation entry sets the option
+        # only the static-query students set the option (KDG18-SQ1 here; the SQ9 and teacher-side grid in
+        # test_query_factorial.py)
         mx = common.matrix()
         for exp_id, entry in {**mx['experiments'], **mx['improvements']}.items():
-            if exp_id != 'KDG18-SQ1':
+            if exp_id not in ('KDG18-SQ1', 'KDG18-SQ1TS', 'KDG18-SQ9', 'KDG18-SQ9TS'):
                 self.assertNotIn('student_query_content', entry.get('distill') or {}, exp_id)
 
     def test_new_entries_are_single_seed_with_early_stopping(self):
