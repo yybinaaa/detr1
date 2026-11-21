@@ -2,7 +2,11 @@
 KDG18-SQ9TS): SQ1's static content or SQ9's static content plus class prior on the teacher side, the student
 side or both, with KDG18's query distillation. The entries change only what they say and pin the archived
 teacher checkpoints; on small real models each static decoder's own content rule reproduces its detection
-queries on its own selection (student and teacher side, SQ1 and SQ9), and a training step runs with both."""
+queries on its own selection (student and teacher side, SQ1 and SQ9), and a training step runs with both.
+
+The fusion follow-ups of KDG18-SQ1TS change one option each: KDG18-SQ1SH shares the teacher's content at every
+distillation point (student_query_content teacher), KDG18-SQ1TI starts the student's static vectors from the
+teacher's (static_init teacher)."""
 import copy
 import hashlib
 import importlib.util
@@ -31,6 +35,9 @@ GRID = {
     'KDG18-SQ9T': ('SQ9', R18, False, True),
     'KDG18-SQ9TS': ('SQ9', R18_SQ9, True, True),
 }
+# KDG18-SQ1TS plus one option each: (where the option sits, the option)
+FUSION = {'KDG18-SQ1SH': ('distill', {'student_query_content': 'teacher'}),
+          'KDG18-SQ1TI': ('entry', {'static_init': 'teacher'})}
 DECODER_DEFAULTS = {'learnt_init_query': False}
 STATIC_DEFAULTS = {'static_layer_scale': None, 'num_global_tokens': 0, 'global_image_token': False,
                    'train_content_group': False, 'class_content': False, 'layer_rank_content': False,
@@ -44,6 +51,14 @@ def native(path):
 
 def rest(entry, *drop):
     return {k: v for k, v in entry.items() if k not in DESCRIPTIVE | {'native_config', *drop}}
+
+
+def base_forward(name, m, x, t, args, training):
+    return m(x, t if training else None), None
+
+
+def base_loss_for(name, crit, outputs, t, extra):
+    return crit(outputs, t)
 
 
 def torch_available():
@@ -109,8 +124,32 @@ class DefinitionTests(unittest.TestCase):
                     pinned.add(common.experiment('KDG18')['distill']['teacher_weights_sha256'])
                 self.assertEqual(pinned, {record['checkpoint_sha256']})
 
+    def test_fusion_entries_are_kdg18_sq1ts_with_one_option(self):
+        ts = common.experiment('KDG18-SQ1TS')
+        for exp_id, (where, option) in FUSION.items():
+            with self.subTest(exp_id):
+                e = common.experiment(exp_id)
+                self.assertEqual((e['base'], e['native_config']), ('KDG18-SQ1TS', ts['native_config']))
+                if where == 'distill':
+                    self.assertEqual(rest(e, 'distill'), rest(ts, 'distill'))
+                    self.assertEqual(e['distill'], {**ts['distill'], **option})
+                else:
+                    self.assertEqual(rest(e, *option), rest(ts))
+                    self.assertEqual({k: e[k] for k in option}, option)
+        mx = common.matrix()
+        owners = [k for k, v in {**mx['experiments'], **mx['improvements']}.items() if 'static_init' in v]
+        self.assertEqual(owners, ['KDG18-SQ1TI'])
+
+    def test_teacher_init_runs_only_on_a_fresh_start_before_the_ema(self):
+        """train.py loads the COCO weights (and with them the teacher's static vectors) only when not resuming,
+        and copies the EMA afterwards, so the EMA starts from them too and a resumed run keeps its own."""
+        src = (common.REPO / 'benchmarks/weld_only/train.py').read_text()
+        load = src.index("report['pretrained']=load_coco_weights(cli.model,model)")
+        self.assertIn('if cfg["initialization"]=="coco" and not cli.resume:', src[max(0, load - 120):load])
+        self.assertLess(load, src.index('ema=copy.deepcopy(model)'))
+
     def test_new_entries_are_single_seed_r18_with_early_stopping(self):
-        for exp_id in ('SQ9-R18', *GRID):
+        for exp_id in ('SQ9-R18', *GRID, *FUSION):
             with self.subTest(exp_id):
                 e = common.experiment(exp_id)
                 self.assertNotIn(exp_id, common.matrix()['experiments'])
@@ -127,6 +166,28 @@ class DefinitionTests(unittest.TestCase):
                 distill.check_spec({**spec, 'teacher_query_content': bad})
         with self.assertRaises(ValueError):  # without general or ground-truth points the option changes nothing
             distill.check_spec({**spec, 'general_points': 0})
+        shared = dict(common.experiment('KDG18-SQ1SH')['distill'])
+        distill.check_spec(shared)
+        for teacher_content in ('encoder', None):  # the shared content is a static teacher's at every set
+            bad = {k: v for k, v in shared.items() if k != 'teacher_query_content'}
+            if teacher_content:
+                bad['teacher_query_content'] = teacher_content
+            with self.assertRaises(ValueError):
+                distill.check_spec(bad)
+
+    @unittest.skipUnless(torch_available(), 'needs torch')
+    def test_static_init_source(self):
+        try:
+            import rtdetr_lib
+        except Exception as error:  # the trainer's imports are not available here
+            self.skipTest(f'rtdetr_lib: {error}')
+        ti = common.experiment('KDG18-SQ1TI')
+        self.assertEqual(rtdetr_lib.static_init_source(ti), ti['distill'])
+        self.assertIsNone(rtdetr_lib.static_init_source(common.experiment('KDG18-SQ1TS')))
+        for bad in ({**ti, 'static_init': 'coco'}, {k: v for k, v in ti.items() if k != 'distill'},
+                    {**common.experiment('KDG18-SQ1T'), 'static_init': 'teacher'}):  # last: no static student
+            with self.assertRaises(ValueError):
+                rtdetr_lib.static_init_source(bad)
 
 
 @unittest.skipUnless(rtdetr_available(), 'needs torch and rtdetr_pytorch')
@@ -186,11 +247,13 @@ class SmallModelTests(unittest.TestCase):
                    {'labels': torch.tensor([5]), 'boxes': torch.tensor([[0.5, 0.5, 0.4, 0.6]])}]
         return images, targets
 
-    def distiller(self, teacher, student, student_static=False, teacher_static=False):
+    def distiller(self, teacher, student, student_static=False, teacher_static=False, student_content=None):
         import distill
         spec = {**common.experiment('KDG18')['distill'], **self.teachers[teacher], 'general_points': 40}
         if student_static:
             spec['student_query_content'] = 'static'
+        if student_content:
+            spec['student_query_content'] = student_content
         if teacher_static:
             spec['teacher_query_content'] = 'static'
         self.torch.manual_seed(0)
@@ -277,12 +340,6 @@ class SmallModelTests(unittest.TestCase):
         """KDG18-SQ9TS-like: an SQ9 teacher and an SQ9-R18 student, both with their own rule."""
         torch = self.torch
         images, targets = self.batch()
-
-        def base_forward(name, m, x, t, args, training):
-            return m(x, t if training else None), None
-
-        def base_loss_for(name, crit, outputs, t, extra):
-            return crit(outputs, t)
         for teacher, student in (('SQ9', 'SQ9-R18'), ('SQ1', 'SQ1-R18'), ('SQ1', 'R18A')):
             with self.subTest(f'{teacher} -> {student}'):
                 model, criterion, d = self.distiller(teacher, student, student_static=student != 'R18A',
@@ -297,6 +354,100 @@ class SmallModelTests(unittest.TestCase):
                 if student != 'R18A':
                     grad = model.decoder.static_query.embed.weight.grad
                     self.assertTrue(grad is not None and grad.abs().sum() > 0)
+
+    def test_shared_content_is_the_teachers_static_vectors(self):
+        """KDG18-SQ1SH: at every point set the student decodes the teacher's S_i (SQ1: replace), i.e. exactly
+        what its own rule gives once its static vectors are the teacher's, and not what its own S_i give; the
+        teacher's targets do not change."""
+        torch = self.torch
+        images, targets = self.batch()
+        got = {}
+        with torch.no_grad():
+            for name in ('shared', 'copied', 'own'):
+                model, _, d = self.distiller('SQ1', 'SQ1-R18', teacher_static=True,
+                                             student_content='teacher' if name == 'shared' else 'static')
+                d.attach(model, torch.device('cpu'))
+                teacher_static = d.teacher.decoder.static_query.embed.weight
+                if name == 'copied':
+                    model.decoder.static_query.embed.weight.copy_(teacher_static)
+                model(images, targets)  # fills the student's hooks (encoder side only)
+                torch.manual_seed(7)  # the same general points every time
+                kd = d.teacher_targets(images, targets)
+                got[name] = (kd, d.student_queries(kd), teacher_static.clone())
+                d.s.clear()
+        kd, shared, static = got['shared']
+        self.assertTrue(torch.equal(kd['t_content'], static[None, :300].expand(2, -1, -1)))
+        self.assertTrue(torch.equal(kd['g_t_content'], static[None, :40].expand(2, -1, -1)))
+        self.assertNotIn('t_content', got['own'][0])
+        for key in ('t_logits', 'g_t_logits', 'g_t_boxes'):
+            self.assertTrue(torch.allclose(kd[key], got['own'][0][key]))
+        for key in ('s_logits', 's_boxes'):
+            self.assertTrue(torch.allclose(shared[key], got['copied'][1][key], atol=1e-5), key)
+        self.assertFalse(torch.allclose(shared['s_logits'], got['own'][1]['s_logits'], atol=1e-3))
+
+    def test_shared_content_needs_a_static_teacher_and_student(self):
+        for teacher, student in (('SQ1', 'R18A'), ('A6', 'SQ1-R18')):
+            with self.subTest(f'{teacher} -> {student}'):
+                model, _, d = self.distiller(teacher, student, teacher_static=True, student_content='teacher')
+                with self.assertRaises(ValueError):
+                    d.attach(model, self.torch.device('cpu'))
+
+    def test_training_step_with_shared_content(self):
+        """The distillation loss trains the student's decoder on the teacher's content; the student's own static
+        vectors take no part in it (only the detection loss updates them)."""
+        torch = self.torch
+        images, targets = self.batch()
+        model, criterion, d = self.distiller('SQ1', 'SQ1-R18', teacher_static=True, student_content='teacher')
+        outputs, extra = d.wrap_forward(base_forward)('rtdetr', model, images, targets, None, True)
+        self.assertEqual(tuple(outputs['kd']['s_logits'].shape), (3, 2, 340, 6))
+        losses = d.wrap_loss(base_loss_for)('rtdetr', criterion.train(), outputs, targets, extra)
+        kd = sum(losses[k] for k in ('loss_kd_cls', 'loss_kd_box'))
+        self.assertTrue(torch.isfinite(kd) and float(kd) > 0)
+        kd.backward()
+        self.assertFalse(any(p.grad is not None for p in d.teacher.parameters()))
+        grad = model.decoder.static_query.embed.weight.grad
+        self.assertTrue(grad is None or float(grad.abs().sum()) == 0)
+        layers = [p.grad for p in model.decoder.decoder.parameters() if p.grad is not None]
+        self.assertTrue(layers and any(float(g.abs().sum()) > 0 for g in layers))
+
+    def test_teacher_init_copies_the_static_queries(self):
+        """KDG18-SQ1TI: after the COCO load the student's static vectors are the pinned teacher's exactly (and so
+        is the EMA copied from the model afterwards); without static_init they keep their own initialisation."""
+        torch = self.torch
+        try:
+            import rtdetr_lib
+        except Exception as error:  # the trainer's imports are not available here
+            self.skipTest(f'rtdetr_lib: {error}')
+        spec = self.teachers['SQ1']
+        static = torch.load(spec['teacher_weights'], map_location='cpu')['ema']['decoder.static_query.embed.weight']
+        fresh = ('decoder.static_query.',)
+        with tempfile.TemporaryDirectory() as tmp:
+            coco = Path(tmp) / 'coco.pth'  # an R18 detector without static queries, as the COCO checkpoint
+            torch.save({'ema': {'module': self.students['R18A'][0].state_dict()}}, coco)
+            for init in (None, spec):
+                with self.subTest(static_init=bool(init)):
+                    model = copy.deepcopy(self.students['SQ1-R18'][0])
+                    own = model.decoder.static_query.embed.weight.detach().clone()
+                    self.assertFalse(torch.equal(own, static))
+                    report = rtdetr_lib.load_coco_weights_from(coco, fresh_prefixes=fresh,
+                                                               static_init=init)('rtdetr', model)
+                    self.assertTrue(report['reinitialized_keys'])
+                    self.assertTrue(all(k.startswith(fresh[0]) for k in report['reinitialized_keys']))
+                    weight = model.decoder.static_query.embed.weight
+                    if init is None:
+                        self.assertNotIn('static_init', report)
+                        self.assertTrue(torch.equal(weight, own))
+                    else:
+                        self.assertTrue(torch.equal(weight, static))
+                        self.assertTrue(weight.requires_grad)
+                        self.assertEqual(report['static_init']['keys'], ['decoder.static_query.embed.weight'])
+                        self.assertEqual(report['static_init']['sha256'], spec['teacher_weights_sha256'])
+                        self.assertTrue(torch.equal(copy.deepcopy(model).decoder.static_query.embed.weight, static))
+        with self.assertRaises(SystemExit):  # not the pinned checkpoint
+            rtdetr_lib.copy_static_queries(copy.deepcopy(self.students['SQ1-R18'][0]),
+                                           {**spec, 'teacher_weights_sha256': '0' * 64})
+        with self.assertRaises(ValueError):  # a student without static queries
+            rtdetr_lib.copy_static_queries(copy.deepcopy(self.students['R18A'][0]), spec)
 
 
 if __name__ == '__main__':

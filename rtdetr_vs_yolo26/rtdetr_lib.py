@@ -230,13 +230,64 @@ def evaluate(name, model, post, loader, args, out, max_images):
     return evaluation['metrics'], len(ids)
 
 
-def load_coco_weights_from(path, init_remap=None, fresh_prefixes=()):
+STATIC_PREFIX = 'decoder.static_query.'
+
+
+def static_init_source(exp):
+    """static_init teacher (KDG18-SQ1TI): the student's static queries start from the distillation teacher's
+    (its pinned seed-42 best checkpoint) instead of their own initialisation. Returns the distill spec whose
+    teacher checkpoint is copied, or None."""
+    mode = exp.get('static_init')
+    if mode is None:
+        return None
+    if mode != 'teacher':
+        raise ValueError(f"static_init must be 'teacher', got {mode!r}")
+    spec = exp.get('distill') or {}
+    if 'teacher_weights' not in spec:
+        raise ValueError('static_init teacher copies the distillation teacher: the entry needs distill.teacher_weights')
+    if STATIC_PREFIX not in native_fresh_prefixes(exp):
+        raise ValueError('static_init teacher needs a StaticQueryTransformer student (native_config)')
+    return spec
+
+
+def copy_static_queries(model, spec):
+    """Overwrite the model's static-query tensors (decoder.static_query.*) with the teacher checkpoint's EMA
+    ones, after verifying its pinned SHA256; both must hold the same tensor names and shapes. Returns the
+    record train.py keeps next to the COCO load."""
+    import distill
+    path, digest = distill.verify_teacher(spec)
+    checkpoint = torch.load(path, map_location='cpu', weights_only=False)
+    state = checkpoint['ema'] if isinstance(checkpoint, dict) and 'ema' in checkpoint else checkpoint
+    if isinstance(state, dict) and 'module' in state:
+        state = state['module']
+    state = {k.removeprefix('module.'): v for k, v in state.items()}
+    source = {k: v for k, v in state.items() if k.startswith(STATIC_PREFIX)}
+    current = {k: v for k, v in model.state_dict().items() if k.startswith(STATIC_PREFIX)}
+    if not current or sorted(source) != sorted(current):
+        raise ValueError(f'static_init: teacher static tensors {sorted(source)} != student {sorted(current)}')
+    shapes = {k: (list(source[k].shape), list(current[k].shape)) for k in current
+              if source[k].shape != current[k].shape}
+    if shapes:
+        raise ValueError(f'static_init: teacher/student shapes differ {shapes}')
+    with torch.no_grad():
+        for key, tensor in current.items():  # state_dict tensors share the parameters' storage
+            tensor.copy_(source[key].to(tensor.dtype))
+    record = {'source': spec['teacher'], 'path': str(path), 'sha256': digest,
+              'epoch': checkpoint.get('epoch') if isinstance(checkpoint, dict) else None,
+              'keys': sorted(current), 'numel': sum(v.numel() for v in current.values())}
+    print('STATIC_INIT', json.dumps(record), flush=True)
+    return record
+
+
+def load_coco_weights_from(path, init_remap=None, fresh_prefixes=(), static_init=None):
     """train.load_coco_weights with the experiment's checkpoint path. Only class-specific tensors
     (score heads, denoising class embedding) may be left unloaded (doc table 3 note on A2).
     init_remap 'stride4' (F4) first maps the three-level checkpoint onto the four-level model
     (stride4_init.py); the new stride-4 modules are then the only other tensors left unloaded.
     fresh_prefixes names further modules that start from their own initialisation (the training-only DSI
-    projector of the vfm distillation entries, the static queries and fusion layers of SQ1-SQ5)."""
+    projector of the vfm distillation entries, the static queries and fusion layers of SQ1-SQ5).
+    static_init (a distill spec, static_init_source) then copies the static queries from that teacher.
+    train.py calls this only on a fresh start, before the EMA copy, so a resumed run keeps its own."""
     path = Path(path)
     fresh = lambda key: False
     if init_remap == 'stride4':
@@ -270,6 +321,8 @@ def load_coco_weights_from(path, init_remap=None, fresh_prefixes=()):
                   'reinitialized_keys': list(missing)}
         print('COCO_WEIGHT_LOAD', json.dumps({k: report[k] for k in ['matched_keys', 'source_keys', 'model_keys',
                                                                       'reinitialized_keys']}), flush=True)
+        if static_init is not None:
+            report['static_init'] = copy_static_queries(model, static_init)
         return report
     return load
 
@@ -349,7 +402,7 @@ def configure(exp, cfg_dir, resume_config=None):
         fresh = (f'encoder.{distill.PROJECTOR}.',)
     fresh += native_fresh_prefixes(exp)
     weld_train.load_coco_weights = load_coco_weights_from(common.resolve(exp['weights']), exp.get('init_remap'),
-                                                          fresh_prefixes=fresh)
+                                                          fresh_prefixes=fresh, static_init=static_init_source(exp))
     # Distillation entries (DF18, DQ18, KDG18, VD18, ...) add teacher losses to the training step; evaluation
     # and every other experiment use the trainer's own forward and loss.
     weld_train.forward, weld_train.loss_for = _base_forward, _base_loss_for

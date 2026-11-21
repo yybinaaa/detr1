@@ -88,7 +88,8 @@ class DefinitionTests(unittest.TestCase):
         # test_query_factorial.py)
         mx = common.matrix()
         for exp_id, entry in {**mx['experiments'], **mx['improvements']}.items():
-            if exp_id not in ('KDG18-SQ1', 'KDG18-SQ1TS', 'KDG18-SQ9', 'KDG18-SQ9TS'):
+            if exp_id not in ('KDG18-SQ1', 'KDG18-SQ1TS', 'KDG18-SQ9', 'KDG18-SQ9TS', 'KDG18-SQ1SH',
+                              'KDG18-SQ1TI'):  # the last two: test_query_factorial.py
                 self.assertNotIn('student_query_content', entry.get('distill') or {}, exp_id)
 
     def test_new_entries_are_single_seed_with_early_stopping(self):
