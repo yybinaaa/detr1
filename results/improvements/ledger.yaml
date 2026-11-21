@@ -1128,12 +1128,20 @@ entries:
     issue: 112
     date: 2026-11-09
     report: results/handoff/issue-112.md
-    note: 第 48 轮最好，第 68 轮早停，没有到第 100 轮降学习率，last 50.56；比 A6 seed 42 高 0.95，也比 A6 三个种子的均值 50.03 高 0.63（A6 种子标准差 0.28）；AP50 +0.21，AP75 +3.39，提升主要在定位更准；按到同一轮的最好值前期低于 A6（第 10 轮 42.27 对 44.04，第 20 轮 47.30 对 48.18），第 40 轮起反超（49.93 对 49.14，第 48 轮 50.74 对 49.63）；A6 最好在第 59 轮；与 A6 比除 overlap（+4.24）外气孔 −0.75（14.03，AP50 43.52 对 46.18）、weld −1.59、undercut −0.23，spatter +2.76（16.11）、slag +1.25（29.57）；小目标 AP（1280 长边）18.4 对 22.9，中目标 32.3 对 30.9，大目标 57.2 对 64.4；同批 SQ2–SQ5（相加、拼接加线性、拼接门控、交叉注意力门控）还在 issue 112 里跑
+    note: 第 48 轮最好，第 68 轮早停，没有到第 100 轮降学习率，last 50.56；比 A6 seed 42 高 0.95，也比 A6 三个种子的均值 50.03 高 0.63（A6 种子标准差 0.28）；AP50 +0.21，AP75 +3.39，提升主要在定位更准；按到同一轮的最好值前期低于 A6（第 10 轮 42.27 对 44.04，第 20 轮 47.30 对 48.18），第 40 轮起反超（49.93 对 49.14，第 48 轮 50.74 对 49.63）；A6 最好在第 59 轮；与 A6 比除 overlap（+4.24）外气孔 −0.75（14.03，AP50 43.52 对 46.18）、weld −1.59、undercut −0.23，spatter +2.76（16.11）、slag +1.25（29.57）；小目标 AP（1280 长边）18.4 对 22.9，中目标 32.3 对 30.9，大目标 57.2 对 64.4；同批 SQ2–SQ5（相加、拼接加线性、拼接门控、交叉注意力门控）还在 issue 112 里跑；#144 为论文补了 seed 43、44（配方不变，第 59、58 轮最好，第 79、78 轮早停）：best 50.00、50.45，三种子 50.37 ± 0.34；与 A6 同种子配对 +0.95、−0.17、+0.23，平均 +0.34 ± 0.57，有一个为负，未达 #144 事先定的有效线（三个都 > 0 且平均 ≥ 0.56），只能写成趋势；seed 42 是三个里最高的；三种子类别差（对 A6）overlap +2.45、slag +0.65、spatter +0.41（−1.47 到 +2.76），undercut −0.67、weld −0.65
     runs:
       42:
         best: results/runs/rtdetr_vs_yolo26/SQ1_s42/eval/best_metrics.json
         last: results/runs/rtdetr_vs_yolo26/SQ1_s42/eval/last_metrics.json
         curve: results/runs/rtdetr_vs_yolo26/SQ1_s42/metrics.jsonl
+      43:
+        best: results/runs/rtdetr_vs_yolo26/SQ1_s43/eval/best_metrics.json
+        last: results/runs/rtdetr_vs_yolo26/SQ1_s43/eval/last_metrics.json
+        curve: results/runs/rtdetr_vs_yolo26/SQ1_s43/metrics.jsonl
+      44:
+        best: results/runs/rtdetr_vs_yolo26/SQ1_s44/eval/best_metrics.json
+        last: results/runs/rtdetr_vs_yolo26/SQ1_s44/eval/last_metrics.json
+        curve: results/runs/rtdetr_vs_yolo26/SQ1_s44/metrics.jsonl
 
   - id: SQ2
     title: RT-DETR-R50 + 静态与选点内容相加（c = d + S_i）
@@ -1368,12 +1376,20 @@ entries:
     issue: 143
     date: 2026-11-19
     report: results/handoff/issue-143.md
-    note: 第 97 轮最好，第 117 轮早停，last 49.79；按 #143 事先定的判据，与 R18A seed 42（49.64）比 +0.61，有效（单种子）；比 R18A 三种子均值高 0.61、比 R18A 三个种子里最高的高 0.46，也比 A6 seed 42 高 0.53；类别差（对 R18A seed 42）spatter +2.26、overlap +1.54、slag +0.47，气孔、weld 持平，undercut −0.54；AP50 +1.16，AP75 +0.30；按到同一轮的最好值第 10 轮 36.49 对 R18A 34.20，第 60 轮 49.21 对 48.18；不需要老师，训练每轮约 66 秒、显存 allocated 峰值 7297 MiB，与 R18A 相同；SQ1 在 R50（+0.95）、R18（+0.61）两种骨干上单种子都有效
+    note: 第 97 轮最好，第 117 轮早停，last 49.79；按 #143 事先定的判据，与 R18A seed 42（49.64）比 +0.61，有效（单种子）；比 R18A 三种子均值高 0.61、比 R18A 三个种子里最高的高 0.46，也比 A6 seed 42 高 0.53；类别差（对 R18A seed 42）spatter +2.26、overlap +1.54、slag +0.47，气孔、weld 持平，undercut −0.54；AP50 +1.16，AP75 +0.30；按到同一轮的最好值第 10 轮 36.49 对 R18A 34.20，第 60 轮 49.21 对 48.18；不需要老师，训练每轮约 66 秒、显存 allocated 峰值 7297 MiB，与 R18A 相同；SQ1 在 R50（+0.95）、R18（+0.61）两种骨干上单种子都有效；#144 补了 seed 43、44（第 99、110 轮最好，s43 第 119 轮早停，s44 跑满）：best 49.79、50.14，三种子 50.06 ± 0.24；与 R18A 同种子配对 +0.61、+0.01、+0.64，平均 +0.42 ± 0.36，三个都不为负但平均低于 0.56，按 #144 的判据只能写成趋势；last 权重配对 +0.27、+0.23、+0.64（平均 +0.38）；比 KDG18 三种子均值低 0.52，与 A6 三种子均值持平（+0.03）；三种子类别差（对 R18A）spatter +1.68、overlap +1.04，其余在 ±0.4 内
     runs:
       42:
         best: results/runs/rtdetr_vs_yolo26/SQ1-R18_s42/eval/best_metrics.json
         last: results/runs/rtdetr_vs_yolo26/SQ1-R18_s42/eval/last_metrics.json
         curve: results/runs/rtdetr_vs_yolo26/SQ1-R18_s42/metrics.jsonl
+      43:
+        best: results/runs/rtdetr_vs_yolo26/SQ1-R18_s43/eval/best_metrics.json
+        last: results/runs/rtdetr_vs_yolo26/SQ1-R18_s43/eval/last_metrics.json
+        curve: results/runs/rtdetr_vs_yolo26/SQ1-R18_s43/metrics.jsonl
+      44:
+        best: results/runs/rtdetr_vs_yolo26/SQ1-R18_s44/eval/best_metrics.json
+        last: results/runs/rtdetr_vs_yolo26/SQ1-R18_s44/eval/last_metrics.json
+        curve: results/runs/rtdetr_vs_yolo26/SQ1-R18_s44/metrics.jsonl
 
   - id: KDG18-SQ1
     title: RT-DETR-R18 + 静态内容查询 + A6 查询蒸馏（学生在蒸馏点上按自己的规则用静态向量）
