@@ -173,8 +173,10 @@ OPTIONAL_DETECTOR_KEYS = {'general_points', 'small_boost', 'gt_points', 'matched
                           'score_floor', 'point_weight', 'feature_loss', 'feature_levels', 'feature_norm',
                           'feature_outlier_share', 'student_query_content', 'teacher_query_content'}
 SCORE_FLOORS = ('teacher_iou', 'teacher_score')
-STUDENT_CONTENTS = ('encoder', 'static')  # student_query_content; the first is the default
-TEACHER_CONTENTS = STUDENT_CONTENTS  # teacher_query_content; the same two rules
+# student_query_content; the first is the default. teacher: the student decodes the content the teacher
+# used at each point (shared queries, KDG18-SQ1SH)
+STUDENT_CONTENTS = ('encoder', 'static', 'teacher')
+TEACHER_CONTENTS = ('encoder', 'static')  # teacher_query_content; the first is the default
 POINT_WEIGHTS = ('teacher_score', 'difference', 'difference_cls')  # the first is KD-DETR's, the default
 FEATURE_LOSSES = ('cwd', 'fgd', 'pkd')  # the first is the default
 FEATURE_NORMS = ('standardize',)  # feature_norm left out: the maps as the encoders emit them
@@ -286,6 +288,9 @@ def check_spec(spec):
                 raise ValueError(f'student_query_content must be one of {list(STUDENT_CONTENTS)}')
             if not lw:
                 raise ValueError("student_query_content builds the student's distillation queries (logit_weight > 0)")
+            if spec['student_query_content'] == 'teacher' and spec.get('teacher_query_content') != 'static':
+                raise ValueError('student_query_content teacher shares the content of a static teacher at every '
+                                 'point set (teacher_query_content static)')
         if 'teacher_query_content' in spec:
             if spec['teacher_query_content'] not in TEACHER_CONTENTS:
                 raise ValueError(f'teacher_query_content must be one of {list(TEACHER_CONTENTS)}')
@@ -715,13 +720,19 @@ def gt_point_batch(proposals, gt, k, pad):
     return index, mask
 
 
-def decode_points(dec, memory_out, index, ref_unact, memory, shapes, starts, content_rule=None):
-    """RT-DETR decoder on distillation points: content from memory_out at index (detached, as RT-DETR
-    does for its own queries), passed through content_rule(content, index) when given (the model's own rule,
-    own_content_rule), initial boxes ref_unact (inverse sigmoid). Returns stacked boxes, logits."""
+def point_content(memory_out, index, content_rule=None):
+    """Query content at distillation points: memory_out at index (detached, as RT-DETR does for its own
+    queries), passed through content_rule(content, index) when given (the model's own rule, own_content_rule)."""
     content = gather_rows(memory_out, index).detach()
-    if content_rule is not None:
-        content = content_rule(content, index)
+    return content_rule(content, index) if content_rule is not None else content
+
+
+def decode_points(dec, memory_out, index, ref_unact, memory, shapes, starts, content_rule=None, content=None):
+    """RT-DETR decoder on distillation points: content point_content(memory_out, index, content_rule), or the
+    given content instead (student_query_content teacher: the teacher's), initial boxes ref_unact (inverse
+    sigmoid). Returns stacked boxes, logits."""
+    if content is None:
+        content = point_content(memory_out, index, content_rule)
     return dec.decoder(content, ref_unact, memory, shapes, starts, dec.dec_bbox_head, dec.dec_score_head,
                        dec.query_pos_head, attn_mask=None)
 
@@ -838,7 +849,7 @@ class Distiller:
             if list(sd.feat_strides) != list(td.feat_strides) or sd.num_levels != td.num_levels:
                 raise ValueError('student and teacher need the same feature levels')
             widest = max(td.num_queries, self.general_points, GT_POINTS_PER_IMAGE if self.gt_points else 0)
-            if self.student_content == 'static':
+            if self.student_content in ('static', 'teacher'):  # teacher: the student is static too (SQ1-R18)
                 self.static_slots = check_static_student(sd)
                 if widest > self.static_slots:
                     raise ValueError(f'student_query_content static pairs point i of a set with S_i: {widest} points '
@@ -950,19 +961,28 @@ class Distiller:
                     memory, shapes, starts = flatten_levels([t[f'proj{i}'] for i in range(dec.num_levels)])
                     usable = torch.isfinite(anchors).all(-1).float().reshape(1, -1)
                 rule = own_content_rule(dec, t) if self.teacher_content == 'static' else None
+                share = self.student_content == 'teacher'
+                if share:  # the content the teacher's own forward used at its top-k (point i: S_i)
+                    targets['t_content'] = point_content(t['memory_out'], topk, rule)
                 if self.general_points:
                     gidx = torch.multinomial(usable.repeat(len(images), 1), self.general_points, replacement=False)
                     g_ref = gather_rows(proposals, gidx)
-                    boxes, logits = decode_points(dec, t['memory_out'], gidx, g_ref, memory, shapes, starts, rule)
+                    g_content = point_content(t['memory_out'], gidx, rule)
+                    boxes, logits = decode_points(dec, None, gidx, g_ref, memory, shapes, starts, content=g_content)
                     targets.update(gidx=gidx, g_ref_unact=g_ref, g_valid=torch.isfinite(g_ref).all(-1).float(),
                                    g_t_logits=logits[-1], g_t_boxes=boxes[-1],
                                    g_t_enc_logits=gather_rows(enc_logits, gidx), g_t_enc_boxes=torch.sigmoid(g_ref))
+                    if share:
+                        targets['g_t_content'] = g_content
                 if self.gt_points:
                     if gt is None:
                         raise ValueError('gt_points need the batch targets')
                     oidx, present = gt_point_batch(proposals, gt, self.gt_points, int(usable[0].argmax()))
                     o_ref = gather_rows(proposals, oidx)
-                    boxes, logits = decode_points(dec, t['memory_out'], oidx, o_ref, memory, shapes, starts, rule)
+                    o_content = point_content(t['memory_out'], oidx, rule)
+                    boxes, logits = decode_points(dec, None, oidx, o_ref, memory, shapes, starts, content=o_content)
+                    if share:
+                        targets['o_t_content'] = o_content
                     targets.update(oidx=oidx, o_ref_unact=o_ref,
                                    o_valid=present * torch.isfinite(o_ref).all(-1).float(),
                                    o_t_logits=logits[-1], o_t_boxes=boxes[-1],
@@ -970,14 +990,19 @@ class Distiller:
         t.clear()
         return targets
 
-    def _student_pass(self, memory, shapes, starts, index, ref_unact):
+    def _student_pass(self, memory, shapes, starts, index, ref_unact, content=None):
+        """The student's decoder at one point set; content (student_query_content teacher) is the teacher's
+        content at those points, used in place of the student's own."""
         dec, s = self.student.decoder, self.s
         rule = None
+        if self.student_content == 'teacher' and content is None:
+            raise ValueError("student_query_content teacher needs the teacher's content at every point set")
         if self.student_content == 'static':
             if index.shape[1] > self.static_slots:  # attach() bounds every set; this guards the shapes
                 raise ValueError(f'{index.shape[1]} points in a set, {self.static_slots} static vectors')
             rule = own_content_rule(dec, s)
-        boxes, logits = decode_points(dec, s['memory_out'], index, ref_unact, memory, shapes, starts, rule)
+        boxes, logits = decode_points(dec, s['memory_out'], index, ref_unact, memory, shapes, starts, rule,
+                                      content=content)
         anchors, _ = dec._generate_anchors(shapes, device=memory.device)
         return {'s_logits': logits, 's_boxes': boxes, 's_enc_logits': gather_rows(s['enc_logits'], index),
                 's_enc_boxes': torch.sigmoid(gather_rows(s['enc_box'] + anchors, index))}
@@ -987,10 +1012,10 @@ class Distiller:
         ground-truth points)."""
         s = self.s
         memory, shapes, starts = flatten_levels([s[f'proj{i}'] for i in range(len(s['feats']))])
-        out = self._student_pass(memory, shapes, starts, kd['topk'], kd['ref_unact'])
-        for index, ref in (('gidx', 'g_ref_unact'), ('oidx', 'o_ref_unact')):
+        out = self._student_pass(memory, shapes, starts, kd['topk'], kd['ref_unact'], kd.get('t_content'))
+        for index, ref, content in (('gidx', 'g_ref_unact', 'g_t_content'), ('oidx', 'o_ref_unact', 'o_t_content')):
             if index in kd:
-                g = self._student_pass(memory, shapes, starts, kd[index], kd[ref])
+                g = self._student_pass(memory, shapes, starts, kd[index], kd[ref], kd.get(content))
                 out = {k: torch.concat([out[k], g[k]], dim=2 if k in ('s_logits', 's_boxes') else 1) for k in out}
         return out
 

@@ -503,3 +503,16 @@ bash rtdetr_vs_yolo26/run.sh fp-review --pred SQ1=SQ1:42 --classes spatter --con
 - 老师在专用点上的目标就是它自己的检测输出；在通用点上，新选项 `distill.teacher_query_content: static` 让老师按自己的规则取内容（第 i 个点用 `S_i`，SQ9 再加该点编码器的类别先验）。不写时（`encoder`）老师在通用点上解码编码器内容，SQ1、SQ9 老师自己的前向从来不会产生这种输入。
 - `student_query_content: static` 现在也覆盖 SQ9 学生：内容是 `S_i` 加学生自己编码器在该点的类别先验。测试核对两侧、两种解码器在各自的选点上按规则解码都与检测输出一致。
 - 两个选项不写时，此前所有蒸馏条目的计算与日志都不变。新条目只跑 seed 42，120 轮加 20 轮早停。
+
+## 共享查询与老师初始化（KDG18-SQ1SH、KDG18-SQ1TI）
+
+两组都在 KDG18-SQ1TS（SQ1 老师、SQ1-R18 学生，两侧在蒸馏点上各用自己的 `S_i`）上只改一处，检验"老师与学生用同一组查询内容"是否让查询设计与蒸馏叠加：
+
+| 条目 | 与 KDG18-SQ1TS 的唯一差别 |
+|---|---|
+| KDG18-SQ1SH（共享查询） | `distill.student_query_content: teacher`：专用点、通用点上学生都解码老师在该点用的内容（SQ1 老师即老师的 `S_i`），老师与学生解的是同一组查询；学生自己的 `S_i` 只出现在检测损失里，蒸馏损失不更新它 |
+| KDG18-SQ1TI（老师初始化） | 条目级 `static_init: teacher`：从头训练时先载 COCO 权重，再把老师 checkpoint（按 `teacher_weights_sha256` 核对）EMA 里的 `decoder.static_query.*` 整体复制给学生，EMA 随后从模型复制，所以也从老师的向量开始；续训不再复制。日志多一行 `STATIC_INIT`，`run_report.json` 的 `pretrained.static_init` 记来源、SHA256 和复制的张量 |
+
+- `student_query_content: teacher` 要求 `teacher_query_content: static`，老师、学生都必须是按名次配对的 StaticQueryTransformer。测试核对：共享内容就是老师的 `S_i`；学生解码结果与"把学生的 `S_i` 换成老师的再按自己规则解码"完全一致，与用学生自己的 `S_i` 不同；老师的目标不变；蒸馏损失不给学生的 `S_i` 梯度。
+- `static_init: teacher` 只接受带 `distill.teacher_weights` 且学生是 StaticQueryTransformer 的条目；测试核对复制后学生（及之后复制出的 EMA）的静态向量与老师逐元素相同，不写时保持自己的初始化。
+- 训练第一步两组在蒸馏点上的输入完全相同，之后 KDG18-SQ1TI 的学生向量随训练变化，KDG18-SQ1SH 的蒸馏点始终用老师的。两个选项不写时此前全部条目不变；只跑 seed 42，120 轮加 20 轮早停，按 best 与 KDG18-SQ1TS、KDG18 比较。

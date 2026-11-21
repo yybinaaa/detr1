@@ -6,6 +6,8 @@
 
 ## [Unreleased]
 
+- 2026-11-21：新增共享查询 KDG18-SQ1SH 与老师初始化 KDG18-SQ1TI 两个条目，在 KDG18-SQ1TS 上各改一处：前者在蒸馏点上让学生解码老师的静态向量（`distill.student_query_content: teacher`），后者把学生的静态向量初值复制为 SQ1 老师的（条目级 `static_init: teacher`，从头训练时生效）。不写这两个选项时此前全部条目的行为不变；新条目只跑 seed 42，与 KDG18-SQ1TS、KDG18 比较。
+
 - 2026-11-21：归档 #147 的 KDG18 与 SQ1-R18 CPU 预测融合及误差分解，用于量化两者相对种子对照的增益和各类误差变化。18 项测试、10 个运行 AP 核对及输入哈希复查通过，详见 results/handoff/issue-147.md。
 
 - 2026-11-21：按#144具名多种子例外完成SQ1与SQ1-R18各seed43/44训练及正式best/last评估，四组原生归档和recorder complete核对通过；多种子完整指标、六类、耗时显存、原始权重哈希与机械配对统计见results/handoff/issue-144.md。历史结果只读，执行源码5e707009，科研判读及台账交Claude。
