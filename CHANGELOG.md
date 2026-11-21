@@ -6,6 +6,10 @@
 
 ## [Unreleased]
 
+- 2026-11-21：按#144具名多种子例外完成SQ1与SQ1-R18各seed43/44训练及正式best/last评估，四组原生归档和recorder complete核对通过；多种子完整指标、六类、耗时显存、原始权重哈希与机械配对统计见results/handoff/issue-144.md。历史结果只读，执行源码5e707009，科研判读及台账交Claude。
+
+
+
 - 2026-11-20：新增老师 × 学生查询组合的六个条目（SQ9-R18、KDG18-SQ9、KDG18-SQ1T、KDG18-SQ1TS、KDG18-SQ9T、KDG18-SQ9TS）和 R18 的 SQ9 配置 `rtdetr_r18_native_sq_replace_class.yml`，把 SQ1、SQ9 分别放到老师、学生、两侧；蒸馏新增 `distill.teacher_query_content`（`encoder` 默认 / `static`），`student_query_content: static` 扩展到 SQ9 学生。不写这两个选项时此前全部蒸馏条目的行为不变；新条目只跑 seed 42。
 
 - 2026-11-19：按#143固定seed42配方执行KDG18-SQ1、SQ1-R18与KDG18-SQ1E三组组合实验；两组GPU冒烟、三组训练及正式best/last评估通过，原生归档和recorder complete核对完成，事实与单种子描述比较见results/handoff/issue-143.md。历史结果只读，best选于同一验证集，科研判读交Claude。
