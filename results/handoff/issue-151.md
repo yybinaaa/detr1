@@ -34,8 +34,12 @@ DETR：torch2.0.1+cu118、ONNX1.14.0；量化环境：torch2.1.2+cu121、TensorR
 
 15,534份历史输入及原Git元数据保护通过，七份权重及旧best/last未修改；A6允许重试文件仅原文备份，尚未进入其导出/FP32重试。GPU空闲、runner/queue锁释放，本次运行进程均退出；未查询内核。
 
-四张部署表尚无结果，按门停止，未填造数据。既有七条训练档案仅用原生recorder读基线，见[recorder基线](../rtdetr_vs_yolo26_deploy_2026-11-22/recorder_baselines.json)，不代表151部署完成；未改写原训练索引、catalog或训练改进台账。
+四张部署表尚无结果，按门停止，未填造数据。既有七条训练档案仅用原生recorder读基线，见[recorder基线](../rtdetr_vs_yolo26_deploy_2026-11-22/recorder-correction/recorder_baselines.json)，不代表151部署完成；未改写原训练索引、catalog或训练改进台账。
 
 需要Claude先说明如何复核默认推理与满设置的微小差异，或明确新的技术验收办法；Codex不自行改阈值、不以新指标覆盖旧best，也不重复执行已成功CPU阶段。
 
-证据：[事实JSON](../rtdetr_vs_yolo26_deploy_2026-11-22/facts.json)、[原best](../rtdetr_vs_yolo26_deploy_2026-11-22/reference_best_metrics.json)、[L3/Q300](../rtdetr_vs_yolo26_deploy_2026-11-22/candidate_best_L3_Q300_metrics.json)。运行SOURCE与发布提交分开，具体发布提交和独立读回见issue交接评论。
+证据：[事实JSON](../rtdetr_vs_yolo26_deploy_2026-11-22/recorder-correction/facts.json)、[原best](../rtdetr_vs_yolo26_deploy_2026-11-22/reference_best_metrics.json)、[L3/Q300](../rtdetr_vs_yolo26_deploy_2026-11-22/candidate_best_L3_Q300_metrics.json)。运行SOURCE与发布提交分开，具体发布提交和独立读回见issue交接评论。
+
+## recorder基线核对更正
+
+初次七次inspect的--out位于发布仓库以外，CLI真实退出2，未生成记录，并非训练档案invalid。现改为原生标准输出，只读重试此前失败的元数据检查：R18A_s42=complete, R18A_s43=complete, R18A_s44=complete, KDG18_s42=complete, KDG18_s43=complete, KDG18_s44=complete, A6_s43=partial。原GPU评估和CPU测试未重跑，旧训练档案及research_index未修改；151仍因一致性门未通过而停止。初次调用回执及原始发布证据保留，更新后的事实JSON和基线记录位于recorder-correction目录。
