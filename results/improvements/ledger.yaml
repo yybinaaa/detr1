@@ -1421,6 +1421,96 @@ entries:
         last: results/runs/rtdetr_vs_yolo26/KDG18-SQ1E_s42/eval/last_metrics.json
         curve: results/runs/rtdetr_vs_yolo26/KDG18-SQ1E_s42/metrics.jsonl
 
+  - id: SQ9-R18
+    title: RT-DETR-R18 + 官方增强 + 静态内容加编码器类别先验（R18A 的解码器换成 SQ9 的内容）
+    category: 查询设计
+    change: 同 SQ1-R18，选点查询的内容再加上编码器类别分数加权的类别嵌入（与 SQ9 对 A6 的改动相同，class_content true）；不蒸馏；20 轮早停
+    retrain: true
+    issue: 146
+    date: 2026-11-22
+    report: results/handoff/issue-146.md
+    note: 第 81 轮最好，第 101 轮早停，last 49.48；按 #146 事先定的判据，与 R18A 三种子均值 49.64 比 −0.01，持平；比 SQ1-R18 seed 42 低 0.62，类别先验在 R18 上抵掉了静态内容的收益，与 R50 上 SQ9 比 SQ1 低 0.36 同方向；类别差（对 SQ1-R18 seed 42）spatter −1.89、undercut −1.25、slag −0.84；台账按规则与 A6 seed 42 比 −0.08
+    runs:
+      42:
+        best: results/runs/rtdetr_vs_yolo26/SQ9-R18_s42/eval/best_metrics.json
+        last: results/runs/rtdetr_vs_yolo26/SQ9-R18_s42/eval/last_metrics.json
+        curve: results/runs/rtdetr_vs_yolo26/SQ9-R18_s42/metrics.jsonl
+
+  - id: KDG18-SQ9
+    title: RT-DETR-R18 + SQ9 内容 + A6 查询蒸馏（只有学生用 SQ9）
+    category: 蒸馏
+    change: 同 KDG18-SQ1，学生的解码器换成 SQ9-R18 的内容（静态向量加编码器类别先验），学生在蒸馏点上按自己的规则取内容（student_query_content static）；老师 A6；20 轮早停
+    retrain: true
+    issue: 146
+    date: 2026-11-22
+    report: results/handoff/issue-146.md
+    note: 第 62 轮最好，第 82 轮早停，last 50.59；按 #146 事先定的判据（与 KDG18 三种子均值 50.58 比，±0.9 内为持平），+0.18，持平；与 KDG18 seed 42（50.97）比 −0.21；类别差（对 KDG18 seed 42）overlap +1.53、slag −1.13、undercut −0.64；台账按规则与 A6 seed 42 比 +1.05，这一提升来自蒸馏本身，不是 SQ9
+    runs:
+      42:
+        best: results/runs/rtdetr_vs_yolo26/KDG18-SQ9_s42/eval/best_metrics.json
+        last: results/runs/rtdetr_vs_yolo26/KDG18-SQ9_s42/eval/last_metrics.json
+        curve: results/runs/rtdetr_vs_yolo26/KDG18-SQ9_s42/metrics.jsonl
+
+  - id: KDG18-SQ1T
+    title: RT-DETR-R18 + SQ1 老师的查询蒸馏（只有老师用 SQ1）
+    category: 蒸馏
+    change: 同 KDG18，老师从 A6 换成 SQ1（seed 42 best），老师在通用点上按自己的规则取内容（teacher_query_content static）；学生是普通 R18；20 轮早停
+    retrain: true
+    issue: 146
+    date: 2026-11-22
+    report: results/handoff/issue-146.md
+    note: 第 104 轮最好，跑满 120 轮，last 50.34；按 #146 事先定的判据（与 KDG18 三种子均值 50.58 比，±0.9 内为持平），−0.19，持平；与 KDG18 seed 42 比 −0.58；SQ1 老师单独比 A6 高 0.95，但换上它学生没有变好；类别差（对 KDG18 seed 42）spatter −1.41、undercut −1.35；台账按规则与 A6 seed 42 比 +0.68，来自蒸馏本身
+    runs:
+      42:
+        best: results/runs/rtdetr_vs_yolo26/KDG18-SQ1T_s42/eval/best_metrics.json
+        last: results/runs/rtdetr_vs_yolo26/KDG18-SQ1T_s42/eval/last_metrics.json
+        curve: results/runs/rtdetr_vs_yolo26/KDG18-SQ1T_s42/metrics.jsonl
+
+  - id: KDG18-SQ1TS
+    title: RT-DETR-R18 + SQ1 内容 + SQ1 老师的查询蒸馏（老师、学生都用 SQ1）
+    category: 蒸馏
+    change: 同 KDG18-SQ1T，学生换成 SQ1-R18 的解码器，两侧在蒸馏点上各按自己的规则用自己的静态向量 S_i；20 轮早停
+    retrain: true
+    issue: 146
+    date: 2026-11-22
+    report: results/handoff/issue-146.md
+    note: 第 84 轮最好，第 104 轮早停，last 50.12；按 #146 事先定的判据（与 KDG18 三种子均值 50.58 比，±0.9 内为持平），−0.02，持平；与 KDG18 seed 42 比 −0.41；比只换老师的 KDG18-SQ1T 高 0.17、比只换学生的 KDG18-SQ1 高 0.04；类别差（对 KDG18 seed 42）slag −1.10、undercut −0.97，spatter 持平；#149 的共享查询、老师初始化以它为对照；台账按规则与 A6 seed 42 比 +0.85，来自蒸馏本身
+    runs:
+      42:
+        best: results/runs/rtdetr_vs_yolo26/KDG18-SQ1TS_s42/eval/best_metrics.json
+        last: results/runs/rtdetr_vs_yolo26/KDG18-SQ1TS_s42/eval/last_metrics.json
+        curve: results/runs/rtdetr_vs_yolo26/KDG18-SQ1TS_s42/metrics.jsonl
+
+  - id: KDG18-SQ9T
+    title: RT-DETR-R18 + SQ9 老师的查询蒸馏（只有老师用 SQ9）
+    category: 蒸馏
+    change: 同 KDG18，老师从 A6 换成 SQ9（seed 42 best），老师在通用点上按自己的规则取内容（含类别先验）；学生是普通 R18；20 轮早停
+    retrain: true
+    issue: 146
+    date: 2026-11-22
+    report: results/handoff/issue-146.md
+    note: 第 80 轮最好，第 100 轮早停，last 49.97；按 #146 事先定的判据（与 KDG18 三种子均值 50.58 比，±0.9 内为持平），−0.52，持平；与 KDG18 seed 42 比 −0.91，是六组里最低的；类别差（对 KDG18 seed 42）undercut −1.83、spatter −1.46、overlap −1.09；台账按规则与 A6 seed 42 比 +0.35
+    runs:
+      42:
+        best: results/runs/rtdetr_vs_yolo26/KDG18-SQ9T_s42/eval/best_metrics.json
+        last: results/runs/rtdetr_vs_yolo26/KDG18-SQ9T_s42/eval/last_metrics.json
+        curve: results/runs/rtdetr_vs_yolo26/KDG18-SQ9T_s42/metrics.jsonl
+
+  - id: KDG18-SQ9TS
+    title: RT-DETR-R18 + SQ9 内容 + SQ9 老师的查询蒸馏（老师、学生都用 SQ9）
+    category: 蒸馏
+    change: 同 KDG18-SQ9T，学生换成 SQ9-R18 的解码器，两侧在蒸馏点上各按自己的规则取内容；20 轮早停
+    retrain: true
+    issue: 146
+    date: 2026-11-22
+    report: results/handoff/issue-146.md
+    note: 第 65 轮最好，第 85 轮早停，last 50.64；按 #146 事先定的判据（与 KDG18 三种子均值 50.58 比，±0.9 内为持平），+0.18，持平；与 KDG18 seed 42 比 −0.21；比只换老师的 KDG18-SQ9T 高 0.70；类别差（对 KDG18 seed 42）overlap +1.35、slag −1.14、weld −1.11；台账按规则与 A6 seed 42 比 +1.04，来自蒸馏本身
+    runs:
+      42:
+        best: results/runs/rtdetr_vs_yolo26/KDG18-SQ9TS_s42/eval/best_metrics.json
+        last: results/runs/rtdetr_vs_yolo26/KDG18-SQ9TS_s42/eval/last_metrics.json
+        curve: results/runs/rtdetr_vs_yolo26/KDG18-SQ9TS_s42/metrics.jsonl
+
 # 还没跑、讨论过的候选方向（跑完后移到 entries）
 planned:
   - title: D-FINE-X（约 62M 参数）

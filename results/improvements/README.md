@@ -101,6 +101,12 @@
 | [SQ1-R18](../../results/handoff/issue-143.md) | RT-DETR-R18 + 官方增强 + 静态内容查询（R18A 的解码器换成 SQ1 的静态内容） | 查询设计 | 是 | 42/43/44 | 50.06 ± 0.24 | +0.03（+0.53、-0.38、-0.08） | 49.78 | -0.84 | -0.17 | -0.70 | **无提升** | [#143](https://github.com/yybinaaa/detr1/issues/143) |
 | [KDG18-SQ1](../../results/handoff/issue-143.md) | RT-DETR-R18 + 静态内容查询 + A6 查询蒸馏（学生在蒸馏点上按自己的规则用静态向量） | 蒸馏 | 是 | 42 | 50.52 | +0.81（+0.81） | 50.37 | -1.95 | +0.41 | +1.03 | **有效提升** | [#143](https://github.com/yybinaaa/detr1/issues/143) |
 | [KDG18-SQ1E](../../results/handoff/issue-143.md) | RT-DETR-R18 + 静态内容查询 + A6 查询蒸馏（学生在蒸馏点上仍用编码器内容） | 蒸馏 | 是 | 42 | 50.32 | +0.61（+0.61） | 50.17 | -1.63 | +0.03 | +2.40 | **有效提升** | [#143](https://github.com/yybinaaa/detr1/issues/143) |
+| [SQ9-R18](../../results/handoff/issue-146.md) | RT-DETR-R18 + 官方增强 + 静态内容加编码器类别先验（R18A 的解码器换成 SQ9 的内容） | 查询设计 | 是 | 42 | 49.63 | -0.08（-0.08） | 49.48 | -1.69 | -0.23 | -0.94 | **无提升** | [#146](https://github.com/yybinaaa/detr1/issues/146) |
+| [KDG18-SQ9](../../results/handoff/issue-146.md) | RT-DETR-R18 + SQ9 内容 + A6 查询蒸馏（只有学生用 SQ9） | 蒸馏 | 是 | 42 | 50.76 | +1.05（+1.05） | 50.59 | -1.62 | +0.22 | +1.93 | **有效提升** | [#146](https://github.com/yybinaaa/detr1/issues/146) |
+| [KDG18-SQ1T](../../results/handoff/issue-146.md) | RT-DETR-R18 + SQ1 老师的查询蒸馏（只有老师用 SQ1） | 蒸馏 | 是 | 42 | 50.39 | +0.68（+0.68） | 50.34 | -1.20 | +1.11 | +0.86 | **有效提升** | [#146](https://github.com/yybinaaa/detr1/issues/146) |
+| [KDG18-SQ1TS](../../results/handoff/issue-146.md) | RT-DETR-R18 + SQ1 内容 + SQ1 老师的查询蒸馏（老师、学生都用 SQ1） | 蒸馏 | 是 | 42 | 50.56 | +0.85（+0.85） | 50.12 | -1.40 | +0.25 | +2.34 | **有效提升** | [#146](https://github.com/yybinaaa/detr1/issues/146) |
+| [KDG18-SQ9T](../../results/handoff/issue-146.md) | RT-DETR-R18 + SQ9 老师的查询蒸馏（只有老师用 SQ9） | 蒸馏 | 是 | 42 | 50.06 | +0.35（+0.35） | 49.97 | -1.58 | +1.02 | +0.80 | **有效提升** | [#146](https://github.com/yybinaaa/detr1/issues/146) |
+| [KDG18-SQ9TS](../../results/handoff/issue-146.md) | RT-DETR-R18 + SQ9 内容 + SQ9 老师的查询蒸馏（老师、学生都用 SQ9） | 蒸馏 | 是 | 42 | 50.76 | +1.04（+1.04） | 50.64 | -1.54 | +0.21 | +2.50 | **有效提升** | [#146](https://github.com/yybinaaa/detr1/issues/146) |
 
 气孔、夹渣、飞溅三列是该类 AP50:95 与 A6 的同种子平均差。
 
@@ -209,6 +215,12 @@
 - **SQ1-R18 RT-DETR-R18 + 官方增强 + 静态内容查询（R18A 的解码器换成 SQ1 的静态内容）**（2026-11-19）：同 R18A，300 个选点查询的内容从编码器特征换成 300 个可学习的静态向量（按分数名次一一对应），与 SQ1 对 A6 的改动相同；参考框、选点、损失和后处理不变；只有静态向量重新初始化；20 轮早停。第 97 轮最好，第 117 轮早停，last 49.79；按。[结果说明](../../results/handoff/issue-143.md)
 - **KDG18-SQ1 RT-DETR-R18 + 静态内容查询 + A6 查询蒸馏（学生在蒸馏点上按自己的规则用静态向量）**（2026-11-19）：同 KDG18，学生的解码器换成 SQ1-R18 的静态内容查询；老师、蒸馏点、权重和损失与 KDG18 相同，学生在蒸馏点上按自己建查询的规则取内容（一组点里第 i 个点用静态向量 S_i，distill.student_query_content static）；20 轮早停。第 67 轮最好，第 87 轮早停（没到第 100 轮降学习率；已到降学习率的六个 R18A、KDG18 运行降学习率后最多再涨 0.11），last 50.37；按。[结果说明](../../results/handoff/issue-143.md)
 - **KDG18-SQ1E RT-DETR-R18 + 静态内容查询 + A6 查询蒸馏（学生在蒸馏点上仍用编码器内容）**（2026-11-19）：同 KDG18-SQ1，只是学生在蒸馏点上仍像 KDG18 那样用自己的编码器内容解码（student_query_content 默认 encoder），蒸馏部分与 KDG18 相同；20 轮早停。第 69 轮最好，第 89 轮早停（没到降学习率），last 50.17；按。[结果说明](../../results/handoff/issue-143.md)
+- **SQ9-R18 RT-DETR-R18 + 官方增强 + 静态内容加编码器类别先验（R18A 的解码器换成 SQ9 的内容）**（2026-11-22）：同 SQ1-R18，选点查询的内容再加上编码器类别分数加权的类别嵌入（与 SQ9 对 A6 的改动相同，class_content true）；不蒸馏；20 轮早停。第 81 轮最好，第 101 轮早停，last 49.48；按。[结果说明](../../results/handoff/issue-146.md)
+- **KDG18-SQ9 RT-DETR-R18 + SQ9 内容 + A6 查询蒸馏（只有学生用 SQ9）**（2026-11-22）：同 KDG18-SQ1，学生的解码器换成 SQ9-R18 的内容（静态向量加编码器类别先验），学生在蒸馏点上按自己的规则取内容（student_query_content static）；老师 A6；20 轮早停。第 62 轮最好，第 82 轮早停，last 50.59；按。[结果说明](../../results/handoff/issue-146.md)
+- **KDG18-SQ1T RT-DETR-R18 + SQ1 老师的查询蒸馏（只有老师用 SQ1）**（2026-11-22）：同 KDG18，老师从 A6 换成 SQ1（seed 42 best），老师在通用点上按自己的规则取内容（teacher_query_content static）；学生是普通 R18；20 轮早停。第 104 轮最好，跑满 120 轮，last 50.34；按。[结果说明](../../results/handoff/issue-146.md)
+- **KDG18-SQ1TS RT-DETR-R18 + SQ1 内容 + SQ1 老师的查询蒸馏（老师、学生都用 SQ1）**（2026-11-22）：同 KDG18-SQ1T，学生换成 SQ1-R18 的解码器，两侧在蒸馏点上各按自己的规则用自己的静态向量 S_i；20 轮早停。第 84 轮最好，第 104 轮早停，last 50.12；按。[结果说明](../../results/handoff/issue-146.md)
+- **KDG18-SQ9T RT-DETR-R18 + SQ9 老师的查询蒸馏（只有老师用 SQ9）**（2026-11-22）：同 KDG18，老师从 A6 换成 SQ9（seed 42 best），老师在通用点上按自己的规则取内容（含类别先验）；学生是普通 R18；20 轮早停。第 80 轮最好，第 100 轮早停，last 49.97；按。[结果说明](../../results/handoff/issue-146.md)
+- **KDG18-SQ9TS RT-DETR-R18 + SQ9 内容 + SQ9 老师的查询蒸馏（老师、学生都用 SQ9）**（2026-11-22）：同 KDG18-SQ9T，学生换成 SQ9-R18 的解码器，两侧在蒸馏点上各按自己的规则取内容；20 轮早停。第 65 轮最好，第 85 轮早停，last 50.64；按。[结果说明](../../results/handoff/issue-146.md)
 
 ## 候选方向（未跑）
 
