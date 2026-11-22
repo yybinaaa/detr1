@@ -1511,6 +1511,36 @@ entries:
         last: results/runs/rtdetr_vs_yolo26/KDG18-SQ9TS_s42/eval/last_metrics.json
         curve: results/runs/rtdetr_vs_yolo26/KDG18-SQ9TS_s42/metrics.jsonl
 
+  - id: KDG18-SQ1SH
+    title: RT-DETR-R18 + SQ1 内容 + SQ1 老师的共享查询蒸馏（蒸馏点上学生用老师的静态向量）
+    category: 蒸馏
+    change: 同 KDG18-SQ1TS，只改学生在蒸馏点上的内容：专用点、通用点上学生都解码老师在该点用的内容（老师的 S_i，student_query_content teacher）；学生自己的 S_i 只在检测损失里用；20 轮早停
+    retrain: true
+    issue: 149
+    date: 2026-11-22
+    report: results/handoff/issue-149.md
+    note: 第 102 轮最好，跑满 120 轮，last 49.80；按 #149 事先定的判据（训练前由 ±0.9 改为 ±0.5），与 KDG18-SQ1TS seed 42（50.56）比 −0.03，分不出；与 KDG18 三种子均值 50.58 比 −0.05，不补种子；与 KDG18 seed 42 比 −0.44；类别差（对 KDG18-SQ1TS）spatter −1.10、slag +0.52、undercut +0.50，AP75 +1.06；共享查询没有让静态查询与蒸馏叠加；台账按规则与 A6 seed 42 比 +0.82，来自蒸馏本身
+    runs:
+      42:
+        best: results/runs/rtdetr_vs_yolo26/KDG18-SQ1SH_s42/eval/best_metrics.json
+        last: results/runs/rtdetr_vs_yolo26/KDG18-SQ1SH_s42/eval/last_metrics.json
+        curve: results/runs/rtdetr_vs_yolo26/KDG18-SQ1SH_s42/metrics.jsonl
+
+  - id: KDG18-SQ1TI
+    title: RT-DETR-R18 + SQ1 内容（老师初始化）+ SQ1 老师的查询蒸馏
+    category: 蒸馏
+    change: 同 KDG18-SQ1TS，只改学生静态向量的初值：从头训练时载完 COCO 权重后，把 SQ1 seed 42 best 的 EMA 静态向量复制给学生（static_init teacher），之后照常训练；20 轮早停
+    retrain: true
+    issue: 149
+    date: 2026-11-22
+    report: results/handoff/issue-149.md
+    note: 第 74 轮最好，第 94 轮早停，last 50.58；STATIC_INIT 复制 decoder.static_query.embed.weight（76800 个元素），SHA 与老师固定值一致；按 #149 事先定的判据（训练前由 ±0.9 改为 ±0.5），与 KDG18-SQ1TS 比 +0.15，分不出；与 KDG18 三种子均值比 +0.13，不补种子；与 KDG18 seed 42 比 −0.26；类别差（对 KDG18-SQ1TS）spatter −1.44、overlap +0.80、weld +0.75，AP75 +1.26；比共享查询 KDG18-SQ1SH 高 0.18（只描述）；台账按规则与 A6 seed 42 比 +1.00，来自蒸馏本身
+    runs:
+      42:
+        best: results/runs/rtdetr_vs_yolo26/KDG18-SQ1TI_s42/eval/best_metrics.json
+        last: results/runs/rtdetr_vs_yolo26/KDG18-SQ1TI_s42/eval/last_metrics.json
+        curve: results/runs/rtdetr_vs_yolo26/KDG18-SQ1TI_s42/metrics.jsonl
+
 # 还没跑、讨论过的候选方向（跑完后移到 entries）
 planned:
   - title: D-FINE-X（约 62M 参数）

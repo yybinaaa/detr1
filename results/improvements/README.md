@@ -107,6 +107,8 @@
 | [KDG18-SQ1TS](../../results/handoff/issue-146.md) | RT-DETR-R18 + SQ1 内容 + SQ1 老师的查询蒸馏（老师、学生都用 SQ1） | 蒸馏 | 是 | 42 | 50.56 | +0.85（+0.85） | 50.12 | -1.40 | +0.25 | +2.34 | **有效提升** | [#146](https://github.com/yybinaaa/detr1/issues/146) |
 | [KDG18-SQ9T](../../results/handoff/issue-146.md) | RT-DETR-R18 + SQ9 老师的查询蒸馏（只有老师用 SQ9） | 蒸馏 | 是 | 42 | 50.06 | +0.35（+0.35） | 49.97 | -1.58 | +1.02 | +0.80 | **有效提升** | [#146](https://github.com/yybinaaa/detr1/issues/146) |
 | [KDG18-SQ9TS](../../results/handoff/issue-146.md) | RT-DETR-R18 + SQ9 内容 + SQ9 老师的查询蒸馏（老师、学生都用 SQ9） | 蒸馏 | 是 | 42 | 50.76 | +1.04（+1.04） | 50.64 | -1.54 | +0.21 | +2.50 | **有效提升** | [#146](https://github.com/yybinaaa/detr1/issues/146) |
+| [KDG18-SQ1SH](../../results/handoff/issue-149.md) | RT-DETR-R18 + SQ1 内容 + SQ1 老师的共享查询蒸馏（蒸馏点上学生用老师的静态向量） | 蒸馏 | 是 | 42 | 50.53 | +0.82（+0.82） | 49.80 | -1.18 | +0.77 | +1.25 | **有效提升** | [#149](https://github.com/yybinaaa/detr1/issues/149) |
+| [KDG18-SQ1TI](../../results/handoff/issue-149.md) | RT-DETR-R18 + SQ1 内容（老师初始化）+ SQ1 老师的查询蒸馏 | 蒸馏 | 是 | 42 | 50.71 | +1.00（+1.00） | 50.58 | -1.66 | +0.79 | +0.91 | **有效提升** | [#149](https://github.com/yybinaaa/detr1/issues/149) |
 
 气孔、夹渣、飞溅三列是该类 AP50:95 与 A6 的同种子平均差。
 
@@ -221,6 +223,8 @@
 - **KDG18-SQ1TS RT-DETR-R18 + SQ1 内容 + SQ1 老师的查询蒸馏（老师、学生都用 SQ1）**（2026-11-22）：同 KDG18-SQ1T，学生换成 SQ1-R18 的解码器，两侧在蒸馏点上各按自己的规则用自己的静态向量 S_i；20 轮早停。第 84 轮最好，第 104 轮早停，last 50.12；按。[结果说明](../../results/handoff/issue-146.md)
 - **KDG18-SQ9T RT-DETR-R18 + SQ9 老师的查询蒸馏（只有老师用 SQ9）**（2026-11-22）：同 KDG18，老师从 A6 换成 SQ9（seed 42 best），老师在通用点上按自己的规则取内容（含类别先验）；学生是普通 R18；20 轮早停。第 80 轮最好，第 100 轮早停，last 49.97；按。[结果说明](../../results/handoff/issue-146.md)
 - **KDG18-SQ9TS RT-DETR-R18 + SQ9 内容 + SQ9 老师的查询蒸馏（老师、学生都用 SQ9）**（2026-11-22）：同 KDG18-SQ9T，学生换成 SQ9-R18 的解码器，两侧在蒸馏点上各按自己的规则取内容；20 轮早停。第 65 轮最好，第 85 轮早停，last 50.64；按。[结果说明](../../results/handoff/issue-146.md)
+- **KDG18-SQ1SH RT-DETR-R18 + SQ1 内容 + SQ1 老师的共享查询蒸馏（蒸馏点上学生用老师的静态向量）**（2026-11-22）：同 KDG18-SQ1TS，只改学生在蒸馏点上的内容：专用点、通用点上学生都解码老师在该点用的内容（老师的 S_i，student_query_content teacher）；学生自己的 S_i 只在检测损失里用；20 轮早停。第 102 轮最好，跑满 120 轮，last 49.80；按。[结果说明](../../results/handoff/issue-149.md)
+- **KDG18-SQ1TI RT-DETR-R18 + SQ1 内容（老师初始化）+ SQ1 老师的查询蒸馏**（2026-11-22）：同 KDG18-SQ1TS，只改学生静态向量的初值：从头训练时载完 COCO 权重后，把 SQ1 seed 42 best 的 EMA 静态向量复制给学生（static_init teacher），之后照常训练；20 轮早停。第 74 轮最好，第 94 轮早停，last 50.58；STATIC_INIT 复制 decoder.static_query.embed.weight（76800 个元素），SHA 与老师固定值一致；按。[结果说明](../../results/handoff/issue-149.md)
 
 ## 候选方向（未跑）
 
