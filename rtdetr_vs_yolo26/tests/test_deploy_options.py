@@ -164,10 +164,10 @@ class TruncationTests(unittest.TestCase):
         import predict_rtdetr
         cls.torch, cls.predict = torch, predict_rtdetr
         torch.manual_seed(0)
-        cls.make = lambda: RTDETRTransformer(num_classes=6, hidden_dim=32, num_queries=60,
+        cls.make = staticmethod(lambda: RTDETRTransformer(num_classes=6, hidden_dim=32, num_queries=60,
                                              feat_channels=[32, 32, 32], feat_strides=[8, 16, 32], num_levels=3,
                                              nhead=4, num_decoder_layers=3, dim_feedforward=64,
-                                             num_denoising=0, eval_spatial_size=None)
+                                             num_denoising=0, eval_spatial_size=None))
         cls.feats = [torch.randn(2, 32, s, s) for s in (16, 8, 4)]
 
     def model(self):
