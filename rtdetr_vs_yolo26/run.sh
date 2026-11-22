@@ -4,10 +4,10 @@
 # Commands (see README.md for the full order):
 #   preflight | checks | split | selfcheck | profile [--latency] | calib
 #   diagnose-bn [--stats-only] [--checkpoints RUN:TAG ...]   (YOLO BN/FP16 anomaly check)
-#   train <EXP> --seed N [--resume ...] | evaluate <EXP> --seed N [--weights last|best] [--size N | --tiles G | --enc-score-fusion W (RT-DETR only)]
+#   train <EXP> --seed N [--resume ...] | evaluate <EXP> --seed N [--weights last|best] [--size N | --tiles G | --enc-score-fusion W | --decoder-layers N --num-queries K --time-runs R (RT-DETR only)]
 #   summarize | plan --stage 1|2
 #   export <EXP> --seed N | engine <EXP> --seed N --precision fp32|fp16|int8
-#   quant-eval <EXP> --seed N --backend tensorrt|onnxruntime [--precision fp32|fp16|int8] | quant-table <RUN>...
+#   quant-eval <EXP> --seed N --backend tensorrt|onnxruntime [--precision fp32|fp16|int8] [--preprocess VARIANT] | quant-table <RUN>...
 #   compare-cases --pred NAME=PRED.json --pred NAME=PRED.json [--output DIR]   (side-by-side failure cases)
 #   iou-breakdown --pred GROUP/NAME=PRED.json|EXP:SEED ... [--output DIR]   (per-IoU AP, five-class, weld/undercut)
 #   error-breakdown --pred GROUP/NAME=PRED.json|EXP:SEED ... [--weights best|last] [--output DIR]   (miss/false-alarm causes, missed-box tiles)
@@ -21,7 +21,7 @@
 #   ensemble-ap --pair NAME=X+Y ... [--control NAME ...] [--weights best|last] [--iou 0.55] --output NEW_DIR   (AP of two runs' fused predictions)
 #   fp-review --pred NAME=PRED.json|EXP:SEED ... [--classes spatter] [--conf 0.5] [--max 96] --output NEW_DIR   (numbered tiles of high-scoring false positives)
 #   exclude-images --exclude FILE_NAME ... --pred GROUP/NAME=PRED.json|EXP:SEED ... [--weights best|last] [--output DIR]   (AP without some val images, sensitivity check)
-#   stage-timing <EXP> --seed N --backend tensorrt|onnxruntime [--precision ...]   (read/decode/pre/infer/post)
+#   stage-timing <EXP> --seed N --backend tensorrt|onnxruntime [--precision ...] [--preprocess VARIANT]   (read/decode/pre/infer/post)
 #   fp32-gap <EXP> --seed N [--variants ...]   (ORT FP32 vs PyTorch: TF32, CPU, box-level diff)
 #   legacy --exp A1|A3 --source <old run dir>   (section 7 dry run with the old weights)
 set -euo pipefail
@@ -101,13 +101,15 @@ case "$cmd" in
     exit "$code" ;;
   evaluate)
     exp="$1"; shift
-    weights=last; seed=""; run=""; prediction=""; size=""; tiles=""; esf=""; args=()
+    weights=last; seed=""; run=""; prediction=""; size=""; tiles=""; esf=""; layers=""; queries=""; args=()
     while [ $# -gt 0 ]; do
       case "$1" in
         --weights) weights="$2"; args+=("$1" "$2"); shift 2 ;;
         --size) size="$2"; args+=("$1" "$2"); shift 2 ;;
         --tiles) tiles="$2"; args+=("$1" "$2"); shift 2 ;;
         --enc-score-fusion) esf="$2"; args+=("$1" "$2"); shift 2 ;;
+        --decoder-layers) layers="$2"; args+=("$1" "$2"); shift 2 ;;
+        --num-queries) queries="$2"; args+=("$1" "$2"); shift 2 ;;
         --seed) seed="$2"; args+=("$1" "$2"); shift 2 ;;
         --run) run="$2"; args+=("$1" "$2"); shift 2 ;;
         --output) prediction="$2"; args+=("$1" "$2"); shift 2 ;;
@@ -122,12 +124,15 @@ case "$cmd" in
       echo 'evaluate needs --seed or --run' >&2; exit 2
     fi
     if [ "$(family "$exp")" = rtdetr ]; then detr predict_rtdetr.py --exp "$exp" "${args[@]}"
-    elif [ -n "$size" ] || [ -n "$tiles" ] || [ -n "$esf" ]; then echo 'evaluate --size/--tiles/--enc-score-fusion is implemented for RT-DETR runs only' >&2; exit 2
+    elif [ -n "$size" ] || [ -n "$tiles" ] || [ -n "$esf" ] || [ -n "$layers" ] || [ -n "$queries" ]; then
+      echo 'evaluate --size/--tiles/--enc-score-fusion/--decoder-layers/--num-queries is implemented for RT-DETR runs only' >&2; exit 2
     else yolo predict_yolo.py --exp "$exp" "${args[@]}"; fi
     tag="$weights"; [ "$tag" = last ] || [ "$tag" = best ] || tag=custom
     [ -z "$size" ] || tag="${tag}_s${size}"   # same name predict_rtdetr.py gives an explicit --size
     [ -z "$tiles" ] || [ "$tiles" = 0 ] || tag="${tag}_tiles${tiles}"   # and --tiles
     [ -z "$esf" ] || tag="${tag}_esf${esf}"   # and --enc-score-fusion (as written on the command line)
+    [ -z "$layers" ] || tag="${tag}_L${layers}"   # and --decoder-layers
+    [ -z "$queries" ] || tag="${tag}_Q${queries}"   # and --num-queries
     if [ -n "$prediction" ]; then
       prediction="$(cd "$HERE"; "$DETR_PY" common.py resolve "$prediction")"
       metrics="${prediction%.json}_metrics.json"

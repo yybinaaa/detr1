@@ -5,7 +5,8 @@ Splits the accuracy-pass time of evaluate_backend.py into disk read, decode, pre
 (resize/letterbox + normalisation), inference (H2D + execution + D2H) and postprocess,
 with the same backends, engines and pre/post-processing. The first pass over the images
 warms the page cache and is reported separately; later passes are the measurement.
-Writes quant/stage_timing_<backend>_<precision>.json in the run directory.
+Writes quant/stage_timing_<backend>_<precision>.json in the run directory; --preprocess (RT-DETR, TensorRT
+only) times a deployment variant of quant/pipeline.py and adds a _pre-<variant> suffix.
 """
 import argparse
 import json
@@ -31,16 +32,19 @@ def summary(values):
             'min': float(v.min()), 'max': float(v.max()), 'n': int(v.size)}
 
 
-def timed_pass(backend, family, images):
+def timed_pass(backend, family, images, variant=pipeline.DEFAULT_VARIANT):
+    decode, transform, _ = pipeline.steps(family, variant)
     times = {stage: [] for stage in STAGES + ['total']}
     for info in images:
         t0 = time.perf_counter()
         with open(common.DATA_ROOT / 'images/val' / info['file_name'], 'rb') as handle:
             data = handle.read()
         t1 = time.perf_counter()
-        decoded = pipeline.DECODE[family](data)
+        decoded = decode(data)
         t2 = time.perf_counter()
-        x, meta, (w, h) = pipeline.TRANSFORM[family](decoded)
+        x, meta, (w, h) = transform(decoded)
+        if (w, h) != (info['width'], info['height']):
+            raise ValueError(f"{info['file_name']} decodes to {(w, h)}, COCO says {(info['width'], info['height'])}")
         t3 = time.perf_counter()
         outputs = backend(x)  # returns host arrays: H2D + execution + D2H finished
         t4 = time.perf_counter()
@@ -63,6 +67,8 @@ def main():
     p.add_argument('--passes', type=int, default=2, help='passes over the images; the first only warms the page cache')
     p.add_argument('--warmup', type=int, default=50, help='inference calls on the first image before timing')
     p.add_argument('--limit', type=int, default=0)
+    p.add_argument('--preprocess', choices=pipeline.VARIANTS, default=pipeline.DEFAULT_VARIANT,
+                   help='RT-DETR deployment preprocessing (TensorRT only); default: the training transform')
     a = p.parse_args()
     if a.passes < 2:
         p.error('--passes must be at least 2 (one warm-up pass plus measurement)')
@@ -78,19 +84,25 @@ def main():
     else:
         if a.precision != 'fp32':
             p.error('ONNX Runtime uses the FP32 export')
+        if a.preprocess != pipeline.DEFAULT_VARIANT:
+            p.error('--preprocess is TensorRT only')
         engine_path = Path(export['onnx'])
         backend = OnnxRuntimeBackend(engine_path, a.device)
     gt = json.loads(common.annotation_path('val').read_text())
     images = sorted(gt['images'], key=lambda x: x['id'])[:a.limit or None]
-    first_x, _, _ = pipeline.PREPROCESS[family](common.DATA_ROOT / 'images/val' / images[0]['file_name'])
+    try:
+        _, _, preprocess = pipeline.steps(family, a.preprocess)
+    except ValueError as error:
+        p.error(str(error))
+    first_x, _, _ = preprocess(common.DATA_ROOT / 'images/val' / images[0]['file_name'])
     for _ in range(a.warmup):
         backend(first_x)
-    passes = [timed_pass(backend, family, images) for _ in range(a.passes)]
+    passes = [timed_pass(backend, family, images, a.preprocess) for _ in range(a.passes)]
     measured = {stage: [v for times in passes[1:] for v in times[stage]] for stage in STAGES + ['total']}
     total_mean = float(np.mean(measured['total']))
     report = {
         'run': str(run), 'experiment': export.get('experiment'), 'family': family,
-        'backend': a.backend, 'precision': a.precision, 'device': a.device,
+        'backend': a.backend, 'precision': a.precision, 'preprocess': a.preprocess, 'device': a.device,
         'engine': str(engine_path), 'engine_sha256': common.sha256(engine_path),
         'images': len(images), 'passes': a.passes, 'warmup_calls': a.warmup,
         'stages_ms': {stage: summary(measured[stage]) for stage in STAGES + ['total']},
@@ -98,7 +110,8 @@ def main():
         'first_pass_ms': {stage: summary(passes[0][stage]) for stage in STAGES + ['total']},
         'definitions': {
             'read': 'open + read of the encoded file (page cache warm after the first pass)',
-            'decode': 'PIL (RT-DETR) or OpenCV (YOLO) decode of the bytes, as in quant/pipeline.py',
+            'decode': 'PIL (RT-DETR) or OpenCV (YOLO) decode of the bytes, as in quant/pipeline.py; a --preprocess '
+                      'variant uses its own decode (PIL draft or OpenCV, optionally at half resolution)',
             'preprocess': 'resize/letterbox, channel order and [0, 1] scaling to the 1280 input',
             'inference': 'host input -> H2D + execution + D2H host outputs, synchronised',
             'postprocess': 'score filter, top-300, canvas-to-original boxes, COCO records',
@@ -107,7 +120,7 @@ def main():
         'cpu_count': os.cpu_count(),
         'environment': common.environment_record(),
     }
-    out = qdir / f'stage_timing_{a.backend}_{a.precision}.json'
+    out = qdir / f'stage_timing_{a.backend}_{a.precision}{pipeline.variant_tag(a.preprocess)}.json'
     common.save_json(out, report)
     print('STAGE_TIMING', out, json.dumps({s: round(report['stages_ms'][s]['mean'], 3) for s in STAGES + ['total']}))
 

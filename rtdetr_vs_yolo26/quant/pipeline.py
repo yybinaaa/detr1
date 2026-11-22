@@ -5,6 +5,14 @@ Each family keeps its training-time preprocessing (doc 7.2):
   * YOLO26: OpenCV decode (as Ultralytics), LetterBox(1280, centre, pad 114, INTER_LINEAR), BGR->RGB, /255.
 Outputs are mapped back to original pixels with the same arithmetic as rtdetr_lib.canvas_to_original,
 then written as COCO results for unified_eval.py. numpy/PIL/OpenCV only, so it runs in either env.
+
+RT-DETR preprocessing variants (deployment probe, evaluate_backend.py / stage_timing.py --preprocess); the
+default stays the training transform above, and the ONNX Runtime FP32 check always uses it:
+  * pil_draft: PIL with JPEG draft decoding (DCT-domain 1/2, 1/4, 1/8 scaling, never below the 1280 canvas),
+    then the same bilinear stretch;
+  * cv2_area: OpenCV decode, INTER_AREA stretch to 1280x1280;
+  * cv2_reduced2: OpenCV decode at half resolution (IMREAD_REDUCED_COLOR_2), INTER_AREA stretch.
+Every variant keeps the original image size for mapping boxes back and ignores EXIF orientation, as PIL does.
 """
 import numpy as np
 from PIL import Image
@@ -60,10 +68,88 @@ def preprocess_yolo(path, size=SIZE):
         return transform_yolo(decode_yolo(handle.read()), size)
 
 
+def image_size(data):
+    """Original (width, height) from the encoded header, without decoding the pixels."""
+    import io
+    with Image.open(io.BytesIO(data)) as src:
+        return src.size
+
+
+def decode_rtdetr_draft(data, size=SIZE):
+    """PIL decode with JPEG draft scaling down to no less than the canvas -> (RGB image, original size)."""
+    import io
+    with Image.open(io.BytesIO(data)) as src:
+        original = src.size
+        if src.format == 'JPEG':
+            src.draft('RGB', (size, size))
+        return src.convert('RGB'), original
+
+
+def transform_rtdetr_decoded(decoded, size=SIZE):
+    """Bilinear stretch of a (PIL image, original size) pair; boxes map back to the original size."""
+    im, (w, h) = decoded
+    x, _, _ = transform_rtdetr(im, size)
+    return x, [size / w, size / h, 0.0, 0.0], (w, h)
+
+
+def _cv2_flags(reduced):
+    import cv2
+    base = cv2.IMREAD_REDUCED_COLOR_2 if reduced else cv2.IMREAD_COLOR
+    return base | cv2.IMREAD_IGNORE_ORIENTATION
+
+
+def decode_rtdetr_cv2(data, reduced=False):
+    """OpenCV decode (BGR, EXIF orientation ignored as in PIL) -> (array, original size)."""
+    import cv2
+    img = cv2.imdecode(np.frombuffer(data, np.uint8), _cv2_flags(reduced))
+    if img is None:
+        raise ValueError('OpenCV could not decode the image')
+    original = image_size(data) if reduced else (img.shape[1], img.shape[0])
+    if reduced and (abs(img.shape[1] * 2 - original[0]) > 2 or abs(img.shape[0] * 2 - original[1]) > 2):
+        raise ValueError(f'half-resolution decode {img.shape[1]}x{img.shape[0]} does not match {original}')
+    return img, original
+
+
+def transform_rtdetr_cv2(decoded, size=SIZE):
+    """INTER_AREA stretch of a BGR (array, original size) pair to the RGB [0, 1] canvas."""
+    import cv2
+    img, (w, h) = decoded
+    img = cv2.resize(img, (size, size), interpolation=cv2.INTER_AREA)
+    x = img[..., ::-1].transpose(2, 0, 1)[None].astype(np.float32) / 255.0
+    return np.ascontiguousarray(x), [size / w, size / h, 0.0, 0.0], (w, h)
+
+
 PREPROCESS = {'rtdetr': preprocess_rtdetr, 'yolo': preprocess_yolo}
 # Split steps for per-stage timing (quant/stage_timing.py); PREPROCESS = TRANSFORM(DECODE(bytes)).
 DECODE = {'rtdetr': decode_rtdetr, 'yolo': decode_yolo}
 TRANSFORM = {'rtdetr': transform_rtdetr, 'yolo': transform_yolo}
+DEFAULT_VARIANT = 'default'
+# RT-DETR deployment variants: name -> (decode(bytes), transform(decoded)); 'default' is the training transform
+RTDETR_VARIANTS = {
+    'pil_draft': (decode_rtdetr_draft, transform_rtdetr_decoded),
+    'cv2_area': (decode_rtdetr_cv2, transform_rtdetr_cv2),
+    'cv2_reduced2': (lambda data: decode_rtdetr_cv2(data, reduced=True), transform_rtdetr_cv2),
+}
+VARIANTS = (DEFAULT_VARIANT, *RTDETR_VARIANTS)
+
+
+def steps(family, variant=DEFAULT_VARIANT):
+    """(decode, transform, preprocess(path)) of a family and preprocessing variant."""
+    if variant == DEFAULT_VARIANT:
+        return DECODE[family], TRANSFORM[family], PREPROCESS[family]
+    if family != 'rtdetr' or variant not in RTDETR_VARIANTS:
+        raise ValueError(f'preprocessing variant {variant!r} is defined for RT-DETR only: {sorted(RTDETR_VARIANTS)}')
+    decode, transform = RTDETR_VARIANTS[variant]
+
+    def preprocess(path):
+        with open(path, 'rb') as handle:
+            return transform(decode(handle.read()))
+    return decode, transform, preprocess
+
+
+def variant_tag(variant):
+    """Suffix of the output files of a non-default variant, so the training-transform results stay as they are."""
+    return '' if variant == DEFAULT_VARIANT else f'_pre-{variant}'
 
 
 def canvas_to_original(boxes, meta, w, h):

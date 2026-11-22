@@ -24,7 +24,8 @@ jobs:
           python-version: '3.10'
       - name: Install CPU test dependencies
         run: |
-          python -m pip install 'numpy<2' pyyaml scipy pillow pycocotools tqdm tensorboard matplotlib transformers==4.38.2 psutil
+          python -m pip install 'numpy<2' pyyaml scipy pillow pycocotools tqdm tensorboard matplotlib transformers==4.38.2 psutil \
+            'opencv-python-headless<4.11'
           python -m pip install torch==2.0.1 torchvision==0.15.2 --index-url https://download.pytorch.org/whl/cpu
       - name: Require native model imports
         run: |
@@ -51,7 +52,8 @@ jobs:
             rtdetr_vs_yolo26/score_fusion.py rtdetr_vs_yolo26/predict_rtdetr.py rtdetr_vs_yolo26/size_class_ap.py \
             rtdetr_vs_yolo26/oracle_ap.py rtdetr_vs_yolo26/ensemble_ap.py rtdetr_vs_yolo26/class_repeat.py \
             rtdetr_vs_yolo26/fp_review.py rtdetr_vs_yolo26/distill.py \
-            rtdetr_vs_yolo26/rtdetr_lib.py
+            rtdetr_vs_yolo26/rtdetr_lib.py rtdetr_vs_yolo26/quant/pipeline.py rtdetr_vs_yolo26/quant/evaluate_backend.py \
+            rtdetr_vs_yolo26/quant/stage_timing.py
           bash -n rtdetr_vs_yolo26/run.sh
           python -m unittest -v rtdetr_vs_yolo26.tests.test_static_query_experiments \
             rtdetr_vs_yolo26.tests.test_score_fusion rtdetr_vs_yolo26.tests.test_size_class_ap \
@@ -59,4 +61,4 @@ jobs:
             rtdetr_vs_yolo26.tests.test_class_repeat rtdetr_vs_yolo26.tests.test_fp_review \
             rtdetr_vs_yolo26.tests.test_error_breakdown rtdetr_vs_yolo26.tests.test_static_query_r18 \
             rtdetr_vs_yolo26.tests.test_query_factorial \
-            rtdetr_vs_yolo26.tests.test_distill_experiments
+            rtdetr_vs_yolo26.tests.test_distill_experiments rtdetr_vs_yolo26.tests.test_deploy_options
