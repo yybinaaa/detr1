@@ -208,6 +208,9 @@ class TruncationTests(unittest.TestCase):
             self.predict.truncate(model, Post(), decoder_layers=1)
             first = model(self.feats)
             model.train()
+            for m in model.modules():  # the input projections' batch norm must keep its running statistics
+                if isinstance(m, torch.nn.modules.batchnorm._BatchNorm):
+                    m.eval()
             train = model(self.feats)
         self.assertEqual(model.decoder.decoder.eval_idx, 0)
         self.assertEqual(first['pred_logits'].shape, (2, 60, 6))
