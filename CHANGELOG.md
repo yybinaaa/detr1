@@ -6,6 +6,10 @@
 
 ## [Unreleased]
 
+- 2026-11-22：#151原生CPU370项（367通过、3跳过）及量化环境预处理8项通过；KDG18满层满查询评估正常退出0，但AP50:95与旧best相差+0.001302754个百分点且per_class不全等，按预设严格相等门停止，未执行后续量化/裁剪/计时。历史权重与best/last不变，具体事实与待Claude复核项见results/handoff/issue-151.md。
+
+
+
 - 2026-11-22：新增免训练的部署探针：`evaluate` 支持 `--decoder-layers`、`--num-queries`（推理时截断解码层、减少查询，输出带 `_L<N>_Q<K>`）和 `--time-runs`（PyTorch batch 1 前向计时）；`quant-eval`、`stage-timing` 支持 `--preprocess pil_draft|cv2_area|cv2_reduced2`（RT-DETR、TensorRT，文件名带 `_pre-<变体>`）。不加这些选项时，此前全部评估、量化和计时的行为不变。
 
 - 2026-11-22：#149 判读并登记两个条目到改进实验台账：共享查询 KDG18-SQ1SH 50.53、老师初始化 KDG18-SQ1TI 50.71，与对照 KDG18-SQ1TS（50.56）差 −0.03、+0.15，与 KDG18 三种子均值差 −0.05、+0.13，按训练前定的 ±0.5 判据都分不出，不补种子。查询设计与查询蒸馏的融合线（#143、#146、#149 共八组，50.06–50.76）关闭，论文以蒸馏为主改进。判读稿 `research_reviews/drafts/shared_query_149/review.md`。
