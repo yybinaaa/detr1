@@ -1,45 +1,15 @@
-# Issue #151：一致性门未通过，按预设停止
+# Issue #151：修订后执行事实
 
-执行审核：有小建议并执行预检/CPU检查；真实GPU一致性门未通过后严格停止，未开始后续量化、裁剪扫描和计时。执行SOURCE：a82b3bbd69d222fee79d8c251a02f2421a5139c5。
+SOURCE a82b3bbd69d222fee79d8c251a02f2421a5139c5；原停止证据保留，CPU检查复用，不训练。新版一致性门PASS，r1=0.5097380115779672，r2=0.5097391554249223，L3/Q300=0.5097216590040632，容差=0.0001（比例）。
 
-## 一致性检查
+原生扫描结束=True；裁剪成功 54/54；失败原生命令 0。所有真实RC、耗时、日志尾部、七运行FP32门与四张完整事实表见新目录；失败项不填写推测值。
 
-实际命令：taskset -c $CPUS bash rtdetr_vs_yolo26/run.sh evaluate KDG18 --seed 42 --weights best --decoder-layers 3 --num-queries 300。原生评估真实退出0，墙钟29.683238595956936秒，5秒采样整卡峰2654.0MiB；控制器因严格相等断言失败退出1，错误为CONSISTENCY_DIFF。
+- [四张表与说明](../rtdetr_vs_yolo26_deploy_2026-11-22/resume-v2/README.md)
+- [完整事实JSON](../rtdetr_vs_yolo26_deploy_2026-11-22/resume-v2/facts.json)
+- [recorder状态](../rtdetr_vs_yolo26_deploy_2026-11-22/resume-v2/recorder_status151.json)
 
-|来源|AP50:95 比例|AP50:95 (%)|
-|---|---:|---:|
-|原best|0.50971004506554241|50.971004506554|
-|L3/Q300|0.50972307260553029|50.972307260553|
+CPUS=0,1,2,3,4,5,6,7,8,9,10,11,12,13,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31，固定排除14/15；未安装升级环境，未重新生成校准清单，原历史best/last与权重均保护。PyTorch计时只测seed42的eager前向，其他种子不补造；分段计时和精度通过相同INT8引擎SHA绑定。
 
-差值为0.0013027539987886527个百分点，per_class也不完全相等。幅度虽小，正文要求完全相等且不相等停止，未自行放宽。原与新预测的EMA权重SHA、epoch116、1280输入、完整split一致；新配置实测为3/3层、300/300查询。只读证据不能确定数值差异成因，未重评无截断历史best或修改历史指标。
+原生autogit按issue重建七运行发布manifest，旧manifest和允许替换的A6重试JSON已备份；训练源码仍以comparison_run环境记录为准，本次部署SOURCE单列。此前停止目录的全部已有blob保持不变。
 
-|类别|原AP50:95 (%)|L3/Q300 AP50:95 (%)|差(pp)|
-|---|---:|---:|---:|
-|overlap|56.282032665179|56.292955320745|+0.010922655567|
-|porosity|13.366050375639|13.366188880575|+0.000138504936|
-|slag|29.668915477436|29.652816299076|-0.016099178359|
-|spatter|15.611866496005|15.624799931943|+0.012933435939|
-|undercut|95.988939066832|95.988906797266|-0.000032269565|
-|weld|94.908222958236|94.908176333712|-0.000046624524|
-
-## 实际CPU检查与前置
-
-原生checks370项：367实际通过、3跳过（DINOv2可选pin、DETR无OpenCV的2项）；五项原生torch截断测试实际通过。实际量化环境预处理测试8/8通过、0跳过。墙钟分别86.10826016997453秒与1.0094469661125913秒，两者真实退出0。
-
-CPUS：0,1,2,3,4,5,6,7,8,9,10,11,12,13,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31，排除14/15，实际进程affinity核对通过。校准清单原文503行，3注释、500个唯一且存在的冻结训练集图像；SHA256 815b333621611519a157d5ac4e6ec47c00c5c561a878b42247fd52cea0183f39，未重新生成。
-
-DETR：torch2.0.1+cu118、ONNX1.14.0；量化环境：torch2.1.2+cu121、TensorRT10.13.3.9、ORT1.18.0、OpenCV4.11.0。未安装或升级包。首次预检将OpenCV误作DETR必需项而退出1，保留原文后按环境职责修正；后续原生检查通过。
-
-## 保护与停止后的交接
-
-15,534份历史输入及原Git元数据保护通过，七份权重及旧best/last未修改；A6允许重试文件仅原文备份，尚未进入其导出/FP32重试。GPU空闲、runner/queue锁释放，本次运行进程均退出；未查询内核。
-
-四张部署表尚无结果，按门停止，未填造数据。既有七条训练档案仅用原生recorder读基线，见[recorder基线](../rtdetr_vs_yolo26_deploy_2026-11-22/recorder-correction/recorder_baselines.json)，不代表151部署完成；未改写原训练索引、catalog或训练改进台账。
-
-需要Claude先说明如何复核默认推理与满设置的微小差异，或明确新的技术验收办法；Codex不自行改阈值、不以新指标覆盖旧best，也不重复执行已成功CPU阶段。
-
-证据：[事实JSON](../rtdetr_vs_yolo26_deploy_2026-11-22/recorder-correction/facts.json)、[原best](../rtdetr_vs_yolo26_deploy_2026-11-22/reference_best_metrics.json)、[L3/Q300](../rtdetr_vs_yolo26_deploy_2026-11-22/candidate_best_L3_Q300_metrics.json)。运行SOURCE与发布提交分开，具体发布提交和独立读回见issue交接评论。
-
-## recorder基线核对更正
-
-初次七次inspect的--out位于发布仓库以外，CLI真实退出2，未生成记录，并非训练档案invalid。现改为原生标准输出，只读重试此前失败的元数据检查：R18A_s42=complete, R18A_s43=complete, R18A_s44=complete, KDG18_s42=complete, KDG18_s43=complete, KDG18_s44=complete, A6_s43=partial。原GPU评估和CPU测试未重跑，旧训练档案及research_index未修改；151仍因一致性门未通过而停止。初次调用回执及原始发布证据保留，更新后的事实JSON和基线记录位于recorder-correction目录。
+recorder原生检查已完成，具体complete/partial见记录；不代表每个部署后端都通过。

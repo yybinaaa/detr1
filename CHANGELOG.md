@@ -6,6 +6,10 @@
 
 ## [Unreleased]
 
+- 2026-11-23：依据Claude修订后的同次对比门解除#151原严格相等门阻塞，复用已通过CPU检查并保留旧停止证据。一致性门PASS；量化完整链7/7、裁剪成功54/54、分段计时7/7、预处理变体精度3/3，原生失败命令0；A6_s43本次FP32门=passed。recorder：R18A_s42=complete,R18A_s43=complete,R18A_s44=complete,KDG18_s42=complete,KDG18_s43=complete,KDG18_s44=complete,A6_s43=complete；catalog RC=0。历史best/last、权重及原停止证据blob保持不变，未测值不补造，完整事实和限制见results/handoff/issue-151.md。
+
+
+
 - 2026-11-22：更正#151既有训练档案recorder基线核对的CLI输出位置：原--out在仓库外导致退出2且无记录，改为读取原生标准输出后七条基线状态已取得。旧档案/索引和已执行GPU评估不重跑不改写；151仍按一致性门停止，初次回执和事实保留，新增更正证据与回报链接。
 
 
