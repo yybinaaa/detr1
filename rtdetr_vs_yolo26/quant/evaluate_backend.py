@@ -6,6 +6,9 @@ and D2H. Accuracy-pass timing also includes decode, preprocessing and COCO
 postprocessing. All GPU operations finish before wall-clock timing ends.
 Loading memory is distinct from inference peaks. NVML polls only this PID;
 PyTorch allocator counters exclude ORT/TRT's own allocations.
+
+--preprocess (RT-DETR, TensorRT only) swaps the training transform for a deployment variant of
+quant/pipeline.py; its files carry a _pre-<variant> suffix, so the default results are never replaced.
 """
 import argparse
 import json
@@ -168,6 +171,8 @@ def main():
     p.add_argument('--fp32-class-tolerance', type=float, default=DEFAULT_CLASS_TOLERANCE,
                    help='per-class tolerance, proportion (1e-2 = 1 point)')
     p.add_argument('--eval-python', default=str(common.ROOT / 'benchmarks/.venv/bin/python'))
+    p.add_argument('--preprocess', choices=pipeline.VARIANTS, default=pipeline.DEFAULT_VARIANT,
+                   help='RT-DETR deployment preprocessing (TensorRT only); default: the training transform')
     a = p.parse_args()
     if a.limit < 0 or a.latency_runs < 1 or a.warmup < 0:
         p.error('limit/warmup must be nonnegative and latency-runs positive')
@@ -187,6 +192,8 @@ def main():
     else:
         if a.precision != 'fp32':
             p.error('ONNX Runtime pipeline verification uses the FP32 export')
+        if a.preprocess != pipeline.DEFAULT_VARIANT:
+            p.error('ONNX Runtime FP32 verification uses the training preprocessing; --preprocess is TensorRT only')
         engine_path = Path(export['onnx'])
     # Separate loading measurements; no inference result uses a loading delta as a peak.
     with GpuMemoryMonitor(a.device) as loading:
@@ -197,7 +204,10 @@ def main():
         images = images[:a.limit]
     if not images:
         raise ValueError('Validation set is empty')
-    preprocess = pipeline.PREPROCESS[family]
+    try:
+        _, _, preprocess = pipeline.steps(family, a.preprocess)
+    except ValueError as error:
+        p.error(str(error))
     first_x, _, _ = preprocess(common.DATA_ROOT / 'images/val' / images[0]['file_name'])
     for _ in range(a.warmup):
         backend(first_x)
@@ -215,10 +225,10 @@ def main():
             ids.append(info['id'])
             if n % 50 == 0:
                 print('BACKEND_EVAL', n, len(images), flush=True)
-    tag = f'{a.backend}_{a.precision}' + (f'_first{a.limit}' if a.limit else '')
+    tag = f'{a.backend}_{a.precision}' + pipeline.variant_tag(a.preprocess) + (f'_first{a.limit}' if a.limit else '')
     pred_path = qdir / f'{tag}_predictions.json'
     common.save_json(pred_path, {'ids': ids, 'results': results, 'backend': a.backend,
-                               'precision': a.precision, 'engine': str(engine_path),
+                               'precision': a.precision, 'preprocess': a.preprocess, 'engine': str(engine_path),
                                'engine_sha256': common.sha256(engine_path)})
     metric_path = qdir / f'{tag}_metrics.json'
     cmd = [a.eval_python, str(common.HERE / 'unified_eval.py'), '--predictions', str(pred_path), '--output', str(metric_path)]
@@ -249,7 +259,7 @@ def main():
                note='Different validation images; accuracy-pass timing, not repeated one-image steady-state timing')
     phase_memory = [item['memory']['nvml_process']['peak_mib'] for item in [pure, transfer, end]]
     phase_memory = [item for item in phase_memory if item is not None]
-    latency = {'backend': a.backend, 'precision': a.precision, 'device': a.device,
+    latency = {'backend': a.backend, 'precision': a.precision, 'preprocess': a.preprocess, 'device': a.device,
                'engine': str(engine_path), 'engine_sha256': common.sha256(engine_path),
                'engine_mb': Path(engine_path).stat().st_size / 2 ** 20,
                'providers': getattr(backend, 'providers', None), 'fp32_verification': verification,

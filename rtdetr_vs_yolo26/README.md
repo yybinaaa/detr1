@@ -321,6 +321,25 @@ bash rtdetr_vs_yolo26/run.sh stage-timing A6 --seed 42 --backend tensorrt --prec
 bash rtdetr_vs_yolo26/run.sh fp32-gap A6 --seed 43
 ```
 
+### 部署探针：免训练裁剪与预处理变体
+
+都不训练，只换推理设置，默认结果不被覆盖：
+
+```bash
+# 解码层截断与查询数：用第 N 层解码器的输出（RT-DETR 的 eval_idx），只保留前 K 个编码器候选；
+# 输出 eval/best_L<N>_Q<K>_predictions.json 与 _metrics.json。--time-runs R 另测 R 次 batch 1 前向
+# （PyTorch，--time-half 加 FP16 autocast），写 eval/best_L<N>_Q<K>_pytorch_latency.json，只作相对比较
+bash rtdetr_vs_yolo26/run.sh evaluate KDG18 --seed 42 --weights best --decoder-layers 2 --num-queries 150 --time-runs 300
+# 预处理变体（只限 RT-DETR、TensorRT）：pil_draft（JPEG 解码时按 1/2、1/4、1/8 缩小，不小于 1280）、
+# cv2_area（OpenCV 解码 + INTER_AREA）、cv2_reduced2（OpenCV 半分辨率解码 + INTER_AREA）；
+# 文件名带 _pre-<变体>，ONNX Runtime FP32 核对仍用训练时的预处理
+bash rtdetr_vs_yolo26/run.sh quant-eval KDG18 --seed 42 --backend tensorrt --precision int8 --preprocess pil_draft
+bash rtdetr_vs_yolo26/run.sh stage-timing KDG18 --seed 42 --backend tensorrt --precision int8 --preprocess pil_draft
+```
+
+- 截断：`--decoder-layers` 取 1 到训练层数；`--num-queries` 不超过训练的 300，且查询数 × 类别数不少于后处理保留的 300 个框（6 类即 ≥ 50）；不能与 `--tiles`、`--size`、`--enc-score-fusion` 同用。测试核对：取满层数、满查询时输出不变；第 1 层的输出等于训练前向里第 1 层的辅助输出。
+- 预处理变体都保留原图尺寸用来映射框，忽略 EXIF 方向（与 PIL 一致）；测试核对画布形状、取值范围、框映射，以及与训练预处理的像素差。
+
 `--pred` 的名字按 `/` 前的部分分组，组内给均值 ± 样本标准差；值可以是预测文件路径，也可以是 `实验:种子`（取该 run 的 `eval/last_predictions.json`）。`engine --precision fp32 --no-tf32` 可关掉 TensorRT 默认的 TF32。
 
 ## 文件

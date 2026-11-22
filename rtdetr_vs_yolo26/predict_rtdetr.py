@@ -22,6 +22,13 @@ default output is <weights>_tiles<G>_predictions.json.
 
 --enc-score-fusion W rescores every query with p_dec^(1-W) * p_enc^W (score_fusion.py; boxes unchanged). The
 default output is <weights>_esf<W>_predictions.json, with W written as given on the command line.
+
+Training-free decoder truncation (deployment probe, no retraining): --decoder-layers N returns the N-th decoder
+layer's prediction (RT-DETR's eval_idx; the layers after it are skipped), --num-queries K keeps the top K
+encoder proposals instead of the trained 300. The default output adds _L<N> / _Q<K>, e.g.
+best_L2_Q150_predictions.json. --time-runs R also times R batch-one forward passes of the model on the first
+validation image (PyTorch, after 50 warm-up passes; FP32, and FP16 autocast with --time-half) and writes
+<tag>_pytorch_latency.json beside the predictions; these are relative PyTorch numbers, not TensorRT ones.
 """
 import argparse
 import json
@@ -36,6 +43,51 @@ from torch.utils.data import DataLoader, Dataset, Subset
 import common
 import score_fusion
 import sliced
+
+
+def truncate(model, post, decoder_layers=None, num_queries=None):
+    """Training-free truncation of an RT-DETR detector for inference: decoder_layers N uses the N-th layer's
+    output (eval_idx = N - 1), num_queries K keeps the top K proposals. Returns the settings actually in use."""
+    dec = model.decoder
+    layers = dec.decoder.num_layers
+    trained = dec.num_queries
+    if decoder_layers is not None:
+        if not 1 <= decoder_layers <= layers:
+            raise SystemExit(f'--decoder-layers must be in 1..{layers}, got {decoder_layers}')
+        dec.decoder.eval_idx = decoder_layers - 1
+    if num_queries is not None:
+        if getattr(dec, 'learnt_init_query', False):
+            raise SystemExit('--num-queries needs selected (not learnt) initial queries')
+        static = getattr(dec, 'static_query', None)
+        if static is not None and num_queries > static.embed.weight.shape[0]:
+            raise SystemExit(f'--num-queries {num_queries} exceeds the {static.embed.weight.shape[0]} static vectors')
+        top = post.num_top_queries
+        if not 1 <= num_queries <= trained or num_queries * post.num_classes < top:
+            raise SystemExit(f'--num-queries must be in {-(-top // post.num_classes)}..{trained} '
+                             f'(the post-processor keeps the top {top} of queries x classes), got {num_queries}')
+        dec.num_queries = num_queries
+    return {'decoder_layers': dec.decoder.eval_idx + 1, 'decoder_layers_trained': layers,
+            'num_queries': dec.num_queries, 'num_queries_trained': trained}
+
+
+def truncation_tag(decoder_layers=None, num_queries=None):
+    return (f'_L{decoder_layers}' if decoder_layers else '') + (f'_Q{num_queries}' if num_queries else '')
+
+
+def time_forward(model, image, device, runs, half=False):
+    """Batch-one forward latency on one image (PyTorch; synchronised on CUDA)."""
+    from performance_metrics import measure_calls
+    x = image[None].to(device)
+    cuda = str(device).startswith('cuda')
+    sync = torch.cuda.synchronize if cuda else None
+
+    def forward():
+        with torch.autocast('cuda', dtype=torch.float16, enabled=half and cuda):
+            return model(x)
+    return measure_calls(forward, warmup=50, runs=runs, synchronize=sync, device=str(device),
+                         torch_module=torch if cuda else None,
+                         scope='preprocessed 1280 input on the device -> model forward (no post-processing); '
+                               + ('FP16 autocast' if half else 'FP32'))
 
 
 class TileDataset(Dataset):
@@ -74,7 +126,16 @@ def main():
     p.add_argument('--tile-edge', type=float, default=2.0, help='drop tile boxes this close (canvas px) to an inner tile side')
     p.add_argument('--enc-score-fusion', metavar='W',
                    help='rescore with decoder^(1-W) * encoder^W class scores, W in [0, 1] (score_fusion.py)')
+    p.add_argument('--decoder-layers', type=int, help='use the N-th decoder layer\'s output (training-free truncation)')
+    p.add_argument('--num-queries', type=int, help='keep the top K encoder proposals instead of the trained number')
+    p.add_argument('--time-runs', type=int, default=0, help='also time R batch-one forward passes (PyTorch)')
+    p.add_argument('--time-half', action='store_true', help='with --time-runs, also time FP16 autocast')
     a = p.parse_args()
+    if (a.decoder_layers or a.num_queries) and (a.tiles or a.size or a.enc_score_fusion is not None):
+        raise SystemExit('--decoder-layers/--num-queries run the full image at the training size; '
+                         'do not combine them with --tiles, --size or --enc-score-fusion')
+    if a.time_runs < 0 or (a.time_half and not a.time_runs):
+        raise SystemExit('--time-runs must be >= 0, and --time-half needs --time-runs')
     if a.tiles and a.size:
         raise SystemExit('--tiles runs at the training size; do not combine it with --size')
     fusion = None
@@ -114,6 +175,10 @@ def main():
         model.encoder.eval_spatial_size = None
         model.decoder.eval_spatial_size = None
     model = model.to(a.device).eval()
+    truncation = None
+    if a.decoder_layers is not None or a.num_queries is not None:
+        truncation = truncate(model, post['bbox'], a.decoder_layers, a.num_queries)
+        print('TRUNCATION', json.dumps(truncation), flush=True)
     encoder_logits = score_fusion.EncoderLogits(model.decoder) if fusion is not None else None
     post = {'bbox': post['bbox'].to(a.device)}
     dataset = rtdetr_lib.ComparisonDataset('val', size, training=False, normalize=False)
@@ -158,6 +223,7 @@ def main():
         tag += f'_tiles{a.tiles}'
     if fusion is not None:
         tag += f'_esf{a.enc_score_fusion}'
+    tag += truncation_tag(a.decoder_layers, a.num_queries)
     out = common.resolve(a.output) if a.output else run / 'eval' / f'{tag}_predictions.json'
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps({
@@ -166,8 +232,26 @@ def main():
         'input_size': size, 'train_size': train_size,
         'checkpoint_sha256': common.sha256(ck_path), 'split_fingerprint': fingerprint,
         'split_manifest_sha256': common.split_manifest_sha256(),
-        'precision': 'fp32', 'tiling': tiling, 'enc_score_fusion': fusion, 'elapsed_seconds': time.time() - started}))
+        'precision': 'fp32', 'tiling': tiling, 'enc_score_fusion': fusion, 'truncation': truncation,
+        'elapsed_seconds': time.time() - started}))
     print('PREDICTIONS', out, len(results), flush=True)
+    if a.time_runs:
+        image = dataset[0][0]
+        with torch.inference_mode():
+            timing = {'fp32': time_forward(model, image, a.device, a.time_runs)}
+            if a.time_half:
+                timing['fp16_autocast'] = time_forward(model, image, a.device, a.time_runs, half=True)
+        cuda = str(a.device).startswith('cuda')
+        latency = {'experiment': exp['id'], 'seed': cfg['seed'], 'checkpoint_sha256': common.sha256(ck_path),
+                   'device': a.device, 'device_name': torch.cuda.get_device_name() if cuda else None,
+                   'input_size': size, 'truncation': truncation, 'batch_size': 1, 'timing': timing,
+                   'note': 'PyTorch eager forward only; relative numbers for the truncation sweep, '
+                           'not deployment latency'}
+        stem = out.name[:-len('_predictions.json')] if out.name.endswith('_predictions.json') else out.stem
+        latency_path = out.with_name(stem + '_pytorch_latency.json')
+        latency_path.write_text(json.dumps(latency, indent=2))
+        means = {k: round(v['mean'], 3) for k, v in timing.items()}
+        print('PYTORCH_LATENCY', latency_path, json.dumps(means), flush=True)
 
 
 if __name__ == '__main__':
