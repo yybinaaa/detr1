@@ -6,6 +6,10 @@
 
 ## [Unreleased]
 
+- 2026-11-22：完成#149共享查询SH与老师初始化TI两组seed42训练及正式best/last评估；原生归档与recorder complete核对通过，完整六类、轮次、耗时显存、CPU与冒烟/初始化证据见results/handoff/issue-149.md。历史运行只读，执行源码13fd90e0，科研判读及台账交Claude。
+
+
+
 - 2026-11-22：#146 判读并登记六个条目到改进实验台账：静态查询（SQ1）或类别先验（SQ9）加到老师一侧、学生一侧或两侧，五个蒸馏格 best 为 50.06–50.76，与 KDG18 三种子均值 50.58 都在 ±0.9 内，按事先定的判据全部持平；SQ9-R18 与 R18A 持平、比 SQ1-R18 低 0.62。老师/学生各用各的查询这条组合线关闭；台账里这些格子对 A6 的“有效提升”来自蒸馏本身。判读稿 `research_reviews/drafts/query_grid_146/review.md`。
 
 - 2026-11-22：完成#146老师与学生两侧查询组合的六组seed42训练及正式best/last评估；原生归档与recorder complete核对通过，完整六类、轮次、实测耗时显存、冒烟及CPU检查见results/handoff/issue-146.md。历史结果只读，执行源码5e4c643，科研判读及台账交Claude。
