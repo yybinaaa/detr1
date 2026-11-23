@@ -20,7 +20,7 @@ Cost per image: canvases = forward passes in units of one training-size canvas (
 (1600/1280)^2); seconds = measured batch-one wall clock (base pass + views used x the preset's mean seconds
 per re-check crop for CR variants).
 
-Writes OUT/summary/recheck.json (everything) and recheck.md (tables, gate); OUT/summary/SMOKE when any run was
+Writes OUT/summary/recheck.json (everything), recheck.md (tables, gate), manifests/<run>.json; OUT/summary/SMOKE when any run was
 a --limit smoke run (run.sh then does not archive).
 """
 import argparse
@@ -471,6 +471,10 @@ def main():
     summary['elapsed_seconds'] = round(time.time() - started, 1)
     out = root / 'summary'
     out.mkdir(exist_ok=True)
+    # Run manifests (checkpoint SHA-256, resolved presets, timing) travel with the summary; raw.npz stays here.
+    (out / 'manifests').mkdir(exist_ok=True)
+    for path, m in manifests.items():
+        common.save_json(out / 'manifests' / f'{Path(path).name}.json', m)
     common.save_json(out / 'recheck.json', summary)
     (out / 'recheck.md').write_text(markdown(summary, ev_cfg))
     smoke_marker = out / 'SMOKE'
