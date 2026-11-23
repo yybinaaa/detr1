@@ -365,6 +365,8 @@ bash rtdetr_vs_yolo26/run.sh stage-timing KDG18 --seed 42 --backend tensorrt --p
 | `size_class_ap.py` | 按类别 × 尺寸的 AP 与每格 GT 数（`size-class-ap`） |
 | `oracle_ap.py` | 分数修正与框修正的 AP 上限，分清小缺陷该修分数还是修框（`oracle-ap`） |
 | `ensemble_ap.py` | 两个运行的预测融合后的 AP，看两种模型的错误是否互补（`ensemble-ap`） |
+| `recheck_core.py` | 与检测器无关的复检：PR #47 的 SAHI + V4E 流水线移植，以及在整图预测上对弱响应区域做 CR 式复检的四种融合（追加、改分、重排、改框） |
+| `recheck_predict.py` / `recheck_eval.py` | 复检探针的 GPU 推理（原始检测存 npz）与 CPU 派生、评估、关卡 1（`recheck predict` / `recheck evaluate`，配置 `configs/recheck.yaml`） |
 | `class_repeat.py` | 按类别重复采样训练图，每轮步数不变（实验条目的 `class_repeat`，SQ1-RFS2） |
 | `fp_review.py` | 一个运行的高分误检按分数编号出拼图和核查表，看误检里有多少是漏标（`fp-review`） |
 | `gt_selfcheck.py` | 真值当预测的自检 |
@@ -535,3 +537,21 @@ bash rtdetr_vs_yolo26/run.sh fp-review --pred SQ1=SQ1:42 --classes spatter --con
 - `student_query_content: teacher` 要求 `teacher_query_content: static`，老师、学生都必须是按名次配对的 StaticQueryTransformer。测试核对：共享内容就是老师的 `S_i`；学生解码结果与"把学生的 `S_i` 换成老师的再按自己规则解码"完全一致，与用学生自己的 `S_i` 不同；老师的目标不变；蒸馏损失不给学生的 `S_i` 梯度。
 - `static_init: teacher` 只接受带 `distill.teacher_weights` 且学生是 StaticQueryTransformer 的条目；测试核对复制后学生（及之后复制出的 EMA）的静态向量与老师逐元素相同，不写时保持自己的初始化。
 - 训练第一步两组在蒸馏点上的输入完全相同，之后 KDG18-SQ1TI 的学生向量随训练变化，KDG18-SQ1SH 的蒸馏点始终用老师的。两个选项不写时此前全部条目不变；只跑 seed 42，120 轮加 20 轮早停，按 best 与 KDG18-SQ1TS、KDG18 比较。
+
+## 复检探针：V4E 整套流水线与 CR 弱响应区域复检（免训练）
+
+回答两个问题：整套切片（SAHI → 重切片 V3E → 双尺度复检 V4E）在 RT-DETR 上有没有用；只对每图少数几个弱响应区域放大复检（CR 式，参考 Applied Sciences 2025 的置信度引导重检测）能不能用很小的代价找回气孔、飞溅这类弱目标。都不重训，用已有 best 权重。
+
+- `recheck predict`：每张图跑整图（必须复现已归档的 AP50:95，差 ≤ 0.1 点）、免训练的 1600 输入、`configs/recheck.yaml` 里的 4 个 CR 预设（两档触发区间 × 两种裁块）、V4E 整套流水线。每次检测都是 batch 1 并计时。CR 预设保存全部复检框，所以融合方式、区域数 k、尺度子集都留到评估时派生，不再占用 GPU。
+- `recheck evaluate`：派生全部变体（整图、1600、两种 TTA、V4E 六个阶段、CR 网格与代价扫描），按 unified_eval.py 的口径评估全验证集和固定的两半（排序后图像 id 的偶数位 A、奇数位 B），与同种子整图配对相减、多种子取均值 ± 标准差。关卡 1：在 A 半选出门控模型（KDG18）最好的 CR 变体，在 B 半核对，AP50:95 ≥ +0.3 点或气孔 / 飞溅每图 1 误检召回 ≥ +2 点，并且不输给同模型免训练 1600 推理（或比它省时）。在近 80 个变体里挑最好的，选择和报告用同一批图会高估增益，所以分开。
+- 裁块：`square` 是原版 640 / 1280 正方形；`magnify` 保持原图长宽比，裁 `(W/f, H/f)`，拉伸到画布后目标正好放大 f 倍、畸变与训练一致。融合：`append` 原版追加（在全量 AP 口径下大多被已有弱框挡掉）、`rescore` 确认后取两次分数的较大值、`rerank` 再把复检没看到的候选分数减半、`refine` 再换成复检框。
+- `v4e` 的 `sahi_base` / `v3e` / `v4e` 只保留 ≥0.18 的框（原方案口径，AP 被截断，看召回列），`*_all` 不截断。首轮下限从 0.05 降到 0.001 只为保留低分框，阈值后的三份结果与 PR #47 完全相同（随机场景对比，单元测试另核对了 NMS 与阈值的可交换性）。
+
+```bash
+OUT=outputs/rtdetr_vs_yolo26/recheck_probe
+bash rtdetr_vs_yolo26/run.sh recheck predict --exp KDG18 --seed 42 --weights best --output $OUT   # 全部模式
+bash rtdetr_vs_yolo26/run.sh recheck predict --exp KDG18 --seed 43 --weights best --output $OUT --modes base,s1600,cr
+bash rtdetr_vs_yolo26/run.sh recheck predict --exp A3 --seed 42 --weights best --output $OUT --modes base,v4e
+bash rtdetr_vs_yolo26/run.sh recheck evaluate --output $OUT --workers 8   # 归档到 results/rtdetr_vs_yolo26_recheck_<日期>/
+```
+

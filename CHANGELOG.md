@@ -6,6 +6,8 @@
 
 ## [Unreleased]
 
+- 2026-11-23：新增免训练的复检探针（`run.sh recheck predict|evaluate`）：移植 PR #47 的 SAHI + V4E 整套流水线到 RT-DETR 与 YOLO26（阈值后结果与原实现逐框一致），新增在整图预测上对弱响应区域做 CR 式复检的四种融合（追加、改分、重排、改框）与两种裁块（原版正方形、保持长宽比的放大倍数），并与免训练 1600 输入、1280+1600 TTA 同表比较；评估在固定的两半验证图上分开选择与核对，自动给出关卡 1。不改训练与评估口径，已有结果不受影响。
+
 - 2026-11-22：#151 判读：R18A、KDG18 的 TensorRT INT8 三种子平均掉 0.32、0.30（按事先定的 ±0.3 标准刚好不算近无损，不需要量化感知蒸馏），INT8 下蒸馏增益 +0.96 保住；INT8 的 KDG18（50.28）不低于 FP32 的 R50（50.03），纯推理 1.42 ms、引擎 33 MiB。免训练截断解码层、减少查询没有实际提速。端到端约 100 ms 里推理不到 3%，改用 JPEG 半分辨率解码（cv2_reduced2）降到 46.5 ms，精度不变。判读稿 `research_reviews/drafts/deploy_151/review.md`。
 
 - 2026-11-23：依据Claude修订后的同次对比门解除#151原严格相等门阻塞，复用已通过CPU检查并保留旧停止证据。一致性门PASS；量化完整链7/7、裁剪成功54/54、分段计时7/7、预处理变体精度3/3，原生失败命令0；A6_s43本次FP32门=passed。recorder：R18A_s42=complete,R18A_s43=complete,R18A_s44=complete,KDG18_s42=complete,KDG18_s43=complete,KDG18_s44=complete,A6_s43=complete；catalog RC=0。历史best/last、权重及原停止证据blob保持不变，未测值不补造，完整事实和限制见results/handoff/issue-151.md。
