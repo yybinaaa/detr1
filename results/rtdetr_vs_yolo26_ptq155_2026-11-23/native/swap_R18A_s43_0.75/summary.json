@@ -1,0 +1,355 @@
+{
+  "annotations_sha256": "d0d14670a74b0e5f8b3e63bc00acc8a37f6275c1ba706734f557c6641e5a11d9",
+  "images": 349,
+  "predictions": {
+    "fp16": {
+      "backend": "tensorrt",
+      "precision": "fp16",
+      "preprocess": "default",
+      "engine": "/home/seu/Desktop/detr/outputs/rtdetr_vs_yolo26/R18A_s43/quant/fp16.engine",
+      "engine_sha256": "194d7fda93a427a8cd77cc48066afa36eb4772e8879cca99ebea9e3a3930f6d8",
+      "path": "/home/seu/Desktop/detr/outputs/rtdetr_vs_yolo26/R18A_s43/quant/tensorrt_fp16_predictions.json",
+      "file_sha256": "21f826a9e471c3387555626c803b9f4033d19e69a47041ed1f655f637d6064f5",
+      "onnx_sha256": "7da26bc4a0d26415062e2f986489a4da7080725664e7dd1c056ee1f99b0a87cb",
+      "build_sha256": "32acd728d261292e3de058a1842e55de676789a3d3855342e746d3cf6c83b9ed",
+      "metrics_sha256": "8aa87cf72613c1ef0eea54a9d820a13d32aee915346528a142cc5e58d36c0487"
+    },
+    "int8": {
+      "backend": "tensorrt",
+      "precision": "int8",
+      "preprocess": "default",
+      "engine": "/home/seu/Desktop/detr/outputs/rtdetr_vs_yolo26/R18A_s43/quant/int8.engine",
+      "engine_sha256": "6748dce11e8c2bae24801c9daeeced63c908c09bc6561df90dd362ba5d6897cf",
+      "path": "/home/seu/Desktop/detr/outputs/rtdetr_vs_yolo26/R18A_s43/quant/tensorrt_int8_predictions.json",
+      "file_sha256": "44d5e6374903a4505778c4ea4501c6719eaf07dbf992a6456d5a737fc7385153",
+      "onnx_sha256": "7da26bc4a0d26415062e2f986489a4da7080725664e7dd1c056ee1f99b0a87cb",
+      "build_sha256": "92bd016f565b79501b1559c4a3b9acdabbd20e31af54c5b38d7450c321195186",
+      "metrics_sha256": "def9fb3c6904fd2bbe7c66962eba48f56f6d0c0c1759e9a54ae2d097a479f853"
+    }
+  },
+  "association": {
+    "min_iou": 0.75,
+    "method": "greedy largest IoU per image and class; ties by anchor then donor box coordinates, then native retained order for identical geometry",
+    "score_floor": 0.001,
+    "max_candidates_per_image": 300
+  },
+  "coverage": {
+    "overall": {
+      "matched": 75911,
+      "int8": 104700,
+      "fp16": 104700,
+      "unmatched_int8": 28789,
+      "unmatched_fp16": 28789,
+      "matched_fraction_int8": 0.7250334288443171,
+      "matched_fraction_fp16": 0.7250334288443171
+    },
+    "per_class": {
+      "overlap": {
+        "matched": 6887,
+        "int8": 9575,
+        "fp16": 9201,
+        "unmatched_int8": 2688,
+        "unmatched_fp16": 2314,
+        "matched_fraction_int8": 0.7192689295039164,
+        "matched_fraction_fp16": 0.7485055972176937
+      },
+      "porosity": {
+        "matched": 21125,
+        "int8": 26123,
+        "fp16": 27118,
+        "unmatched_int8": 4998,
+        "unmatched_fp16": 5993,
+        "matched_fraction_int8": 0.808674348275466,
+        "matched_fraction_fp16": 0.7790028763183126
+      },
+      "slag": {
+        "matched": 26042,
+        "int8": 38978,
+        "fp16": 37840,
+        "unmatched_int8": 12936,
+        "unmatched_fp16": 11798,
+        "matched_fraction_int8": 0.6681204782184822,
+        "matched_fraction_fp16": 0.6882135306553911
+      },
+      "spatter": {
+        "matched": 16200,
+        "int8": 22083,
+        "fp16": 22991,
+        "unmatched_int8": 5883,
+        "unmatched_fp16": 6791,
+        "matched_fraction_int8": 0.7335959788072273,
+        "matched_fraction_fp16": 0.7046235483450045
+      },
+      "undercut": {
+        "matched": 3617,
+        "int8": 5087,
+        "fp16": 4758,
+        "unmatched_int8": 1470,
+        "unmatched_fp16": 1141,
+        "matched_fraction_int8": 0.7110281108708473,
+        "matched_fraction_fp16": 0.7601933585540143
+      },
+      "weld": {
+        "matched": 2040,
+        "int8": 2854,
+        "fp16": 2792,
+        "unmatched_int8": 814,
+        "unmatched_fp16": 752,
+        "matched_fraction_int8": 0.7147862648913805,
+        "matched_fraction_fp16": 0.7306590257879656
+      }
+    }
+  },
+  "metric_units": "AP in [0,1], COCO maxDets=100; paired AP50:95 contrasts in percentage points",
+  "scope": "INT8 anchor set fixed. Unmatched INT8 rows remain, unmatched FP16 rows enter only the native FP16 baseline. Associations describe final same-class detections and do not identify internal query correspondences.",
+  "variants": {
+    "fp16": {
+      "overall": {
+        "ap50_95": 0.4947096947448123,
+        "ap50": 0.7042658185963445,
+        "ap75": 0.49007842797007295
+      },
+      "per_class": {
+        "overlap": {
+          "ap50_95": 0.5429368533598734,
+          "ap50": 0.8797081374490556,
+          "ap75": 0.6213297265412225
+        },
+        "porosity": {
+          "ap50_95": 0.1275917054431071,
+          "ap50": 0.4077098542020037,
+          "ap75": 0.051883517404656125
+        },
+        "slag": {
+          "ap50_95": 0.27897806974009304,
+          "ap50": 0.6320523504380522,
+          "ap75": 0.21124451996629368
+        },
+        "spatter": {
+          "ap50_95": 0.12955508761379284,
+          "ap50": 0.315916493787681,
+          "ap75": 0.08333092167702018
+        },
+        "undercut": {
+          "ap50_95": 0.9486384834320558,
+          "ap50": 0.997011129684397,
+          "ap75": 0.997011129684397
+        },
+        "weld": {
+          "ap50_95": 0.9405579688799514,
+          "ap50": 0.9931969460168774,
+          "ap75": 0.9756707525468474
+        }
+      }
+    },
+    "int8": {
+      "overall": {
+        "ap50_95": 0.49465116682162436,
+        "ap50": 0.7049555570173731,
+        "ap75": 0.4869999459287299
+      },
+      "per_class": {
+        "overlap": {
+          "ap50_95": 0.5442883249879282,
+          "ap50": 0.8914458408639873,
+          "ap75": 0.6329591781546317
+        },
+        "porosity": {
+          "ap50_95": 0.12839537912816576,
+          "ap50": 0.4053697071633123,
+          "ap75": 0.04860927074591503
+        },
+        "slag": {
+          "ap50_95": 0.28215094478530134,
+          "ap50": 0.6306983019878281,
+          "ap75": 0.19680006053781504
+        },
+        "spatter": {
+          "ap50_95": 0.12844906256026145,
+          "ap50": 0.31424443537145996,
+          "ap75": 0.0822331564225868
+        },
+        "undercut": {
+          "ap50_95": 0.9473490395642656,
+          "ap50": 0.9977239103220669,
+          "ap75": 0.9897853365615713
+        },
+        "weld": {
+          "ap50_95": 0.9372742499038238,
+          "ap50": 0.9902511463955844,
+          "ap75": 0.9716126731498597
+        }
+      }
+    },
+    "int8_score": {
+      "overall": {
+        "ap50_95": 0.4930316552507244,
+        "ap50": 0.6998478194039526,
+        "ap75": 0.49210087564009275
+      },
+      "per_class": {
+        "overlap": {
+          "ap50_95": 0.5395513607736889,
+          "ap50": 0.8775377914613296,
+          "ap75": 0.6587964765493043
+        },
+        "porosity": {
+          "ap50_95": 0.1284564054960817,
+          "ap50": 0.40286709423546563,
+          "ap75": 0.05015349108557904
+        },
+        "slag": {
+          "ap50_95": 0.28127813567738547,
+          "ap50": 0.6308980330932531,
+          "ap75": 0.19597949917135846
+        },
+        "spatter": {
+          "ap50_95": 0.12280624219847716,
+          "ap50": 0.29757592193239213,
+          "ap75": 0.07578982120267055
+        },
+        "undercut": {
+          "ap50_95": 0.9476464630534722,
+          "ap50": 0.997011129684397,
+          "ap75": 0.997011129684397
+        },
+        "weld": {
+          "ap50_95": 0.9384513243052408,
+          "ap50": 0.9931969460168774,
+          "ap75": 0.9748748361472471
+        }
+      }
+    },
+    "int8_box": {
+      "overall": {
+        "ap50_95": 0.49478365391032747,
+        "ap50": 0.7059807668293229,
+        "ap75": 0.48929745558612625
+      },
+      "per_class": {
+        "overlap": {
+          "ap50_95": 0.5508366538626384,
+          "ap50": 0.8914458408639873,
+          "ap75": 0.6305545647406997
+        },
+        "porosity": {
+          "ap50_95": 0.12735137348117573,
+          "ap50": 0.40695132573036663,
+          "ap75": 0.05100538603669656
+        },
+        "slag": {
+          "ap50_95": 0.2800538125700417,
+          "ap50": 0.6317481475594939,
+          "ap75": 0.20995742764180547
+        },
+        "spatter": {
+          "ap50_95": 0.12623070722247448,
+          "ap50": 0.3177642301044386,
+          "ap75": 0.08264717284661514
+        },
+        "undercut": {
+          "ap50_95": 0.9467854872161846,
+          "ap50": 0.9977239103220669,
+          "ap75": 0.9897853365615713
+        },
+        "weld": {
+          "ap50_95": 0.9374438891094501,
+          "ap50": 0.9902511463955844,
+          "ap75": 0.9718348456893694
+        }
+      }
+    },
+    "int8_both": {
+      "overall": {
+        "ap50_95": 0.4941127316001457,
+        "ap50": 0.7010346646979153,
+        "ap75": 0.4893722262509906
+      },
+      "per_class": {
+        "overlap": {
+          "ap50_95": 0.5435320944866985,
+          "ap50": 0.8775377914613296,
+          "ap75": 0.6235509544758948
+        },
+        "porosity": {
+          "ap50_95": 0.12759250411725584,
+          "ap50": 0.40536607492068577,
+          "ap75": 0.05198906775997948
+        },
+        "slag": {
+          "ap50_95": 0.27966390731319196,
+          "ap50": 0.6316815764029677,
+          "ap75": 0.2114719254831448
+        },
+        "spatter": {
+          "ap50_95": 0.12369695179207811,
+          "ap50": 0.3014144697012344,
+          "ap75": 0.07652741820431608
+        },
+        "undercut": {
+          "ap50_95": 0.9487063882336368,
+          "ap50": 0.997011129684397,
+          "ap75": 0.997011129684397
+        },
+        "weld": {
+          "ap50_95": 0.9414845436580132,
+          "ap50": 0.9931969460168774,
+          "ap75": 0.9756828618982113
+        }
+      }
+    }
+  },
+  "ap50_95_contrasts_pp": {
+    "overall": {
+      "score_minus_int8": -0.16195115708999563,
+      "box_minus_int8": 0.013248708870311487,
+      "both_minus_int8": -0.05384352214786725,
+      "swap_interaction": 0.0948589260718169,
+      "fp16_minus_both": 0.05969631446666179
+    },
+    "per_class": {
+      "overlap": {
+        "score_minus_int8": -0.4736964214239303,
+        "box_minus_int8": 0.654832887471013,
+        "both_minus_int8": -0.07562305012297488,
+        "swap_interaction": -0.25675951617005754,
+        "fp16_minus_both": -0.05952411268250746
+      },
+      "porosity": {
+        "score_minus_int8": 0.006102636791593952,
+        "box_minus_int8": -0.10440056469900316,
+        "both_minus_int8": -0.08028750109099203,
+        "swap_interaction": 0.01801042681641718,
+        "fp16_minus_both": -7.986741487331361e-05
+      },
+      "slag": {
+        "score_minus_int8": -0.08728091079158729,
+        "box_minus_int8": -0.2097132215259645,
+        "both_minus_int8": -0.2487037472109377,
+        "swap_interaction": 0.0482903851066141,
+        "fp16_minus_both": -0.06858375730989241
+      },
+      "spatter": {
+        "score_minus_int8": -0.564282036178429,
+        "box_minus_int8": -0.22183553377869702,
+        "both_minus_int8": -0.475211076818334,
+        "swap_interaction": 0.3109064931387906,
+        "fp16_minus_both": 0.5858135821714725
+      },
+      "undercut": {
+        "score_minus_int8": 0.0297423489206583,
+        "box_minus_int8": -0.056355234808103116,
+        "both_minus_int8": 0.13573486693712056,
+        "swap_interaction": 0.16234775282456537,
+        "fp16_minus_both": -0.006790480158103129
+      },
+      "weld": {
+        "score_minus_int8": 0.11770744014170109,
+        "box_minus_int8": 0.016963920562629298,
+        "both_minus_int8": 0.42102937541893537,
+        "swap_interaction": 0.286358014714605,
+        "fp16_minus_both": -0.0926574778061795
+      }
+    }
+  }
+}

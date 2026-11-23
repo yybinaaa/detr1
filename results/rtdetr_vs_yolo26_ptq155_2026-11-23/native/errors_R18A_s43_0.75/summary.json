@@ -1,0 +1,470 @@
+{
+  "annotations": "/home/seu/Desktop/detr/data/weld_only/annotations/instances_val.json",
+  "annotations_sha256": "d0d14670a74b0e5f8b3e63bc00acc8a37f6275c1ba706734f557c6641e5a11d9",
+  "predictions": {
+    "fp16": {
+      "backend": "tensorrt",
+      "precision": "fp16",
+      "preprocess": "default",
+      "engine": "/home/seu/Desktop/detr/outputs/rtdetr_vs_yolo26/R18A_s43/quant/fp16.engine",
+      "engine_sha256": "194d7fda93a427a8cd77cc48066afa36eb4772e8879cca99ebea9e3a3930f6d8",
+      "path": "/home/seu/Desktop/detr/outputs/rtdetr_vs_yolo26/R18A_s43/quant/tensorrt_fp16_predictions.json",
+      "file_sha256": "21f826a9e471c3387555626c803b9f4033d19e69a47041ed1f655f637d6064f5"
+    },
+    "int8": {
+      "backend": "tensorrt",
+      "precision": "int8",
+      "preprocess": "default",
+      "engine": "/home/seu/Desktop/detr/outputs/rtdetr_vs_yolo26/R18A_s43/quant/int8.engine",
+      "engine_sha256": "6748dce11e8c2bae24801c9daeeced63c908c09bc6561df90dd362ba5d6897cf",
+      "path": "/home/seu/Desktop/detr/outputs/rtdetr_vs_yolo26/R18A_s43/quant/tensorrt_int8_predictions.json",
+      "file_sha256": "44d5e6374903a4505778c4ea4501c6719eaf07dbf992a6456d5a737fc7385153"
+    }
+  },
+  "image_count": 349,
+  "iou": 0.75,
+  "fp_per_image_budget": 1.0,
+  "candidate_filter": {
+    "score_floor": 0.001,
+    "max_detections_per_image": 300,
+    "per_category_cap": null
+  },
+  "threshold_source": "fitted_on_evaluated_images",
+  "same_annotations_as_threshold_fit": true,
+  "ci_definition": "Per-engine-pair conditional 95% percentile CI for recall(INT8) - recall(FP16) in points. Sample all images with replacement, preserving GT pairing within images and holding thresholds fixed. Zero-GT draws excluded. Assumes independent images; does not include threshold-selection, seed or class-selection uncertainty; no CI for a budget fitted in this evaluation.",
+  "definition": "Greedy same-class score matching; ignore=1 is single-use, crowd uses repeatable detection-area overlap. FP/image uses all images including empty ones. Equal scores are indivisible. Read fitted operating points as descriptive.",
+  "classes": {
+    "overlap": {
+      "fixed": {
+        "fp16": {
+          "cutoff": 0.5,
+          "tp": 76,
+          "fn": 36,
+          "fp": 51,
+          "ignored_detections": 0,
+          "recall": 0.6785714285714286,
+          "precision": 0.5984251968503937,
+          "fp_per_image": 0.14613180515759314
+        },
+        "int8": {
+          "cutoff": 0.5,
+          "tp": 76,
+          "fn": 36,
+          "fp": 48,
+          "ignored_detections": 0,
+          "recall": 0.6785714285714286,
+          "precision": 0.6129032258064516,
+          "fp_per_image": 0.13753581661891118
+        },
+        "evaluable_gt": 112,
+        "paired": {
+          "retained": 76,
+          "lost": 0,
+          "gained": 0,
+          "missed_both": 36
+        },
+        "recall_delta_pp": 0.0,
+        "recall_delta_ci": {
+          "percentiles_2_5_and_97_5_pp": [
+            0.0,
+            0.0
+          ],
+          "nonempty_draws": 2000,
+          "requested_draws": 2000,
+          "seed": 151
+        }
+      },
+      "budget": {
+        "fp16": {
+          "cutoff": 0.060516357421875,
+          "tp": 82,
+          "fn": 30,
+          "fp": 346,
+          "ignored_detections": 0,
+          "recall": 0.7321428571428571,
+          "precision": 0.19158878504672897,
+          "fp_per_image": 0.9914040114613181
+        },
+        "int8": {
+          "cutoff": 0.0604248046875,
+          "tp": 82,
+          "fn": 30,
+          "fp": 348,
+          "ignored_detections": 0,
+          "recall": 0.7321428571428571,
+          "precision": 0.19069767441860466,
+          "fp_per_image": 0.997134670487106
+        },
+        "evaluable_gt": 112,
+        "paired": {
+          "retained": 82,
+          "lost": 0,
+          "gained": 0,
+          "missed_both": 30
+        },
+        "recall_delta_pp": 0.0,
+        "recall_delta_ci": null
+      }
+    },
+    "porosity": {
+      "fixed": {
+        "fp16": {
+          "cutoff": 0.5,
+          "tp": 198,
+          "fn": 1438,
+          "fp": 1136,
+          "ignored_detections": 0,
+          "recall": 0.12102689486552567,
+          "precision": 0.14842578710644677,
+          "fp_per_image": 3.2550143266475646
+        },
+        "int8": {
+          "cutoff": 0.5,
+          "tp": 189,
+          "fn": 1447,
+          "fp": 1086,
+          "ignored_detections": 0,
+          "recall": 0.11552567237163815,
+          "precision": 0.14823529411764705,
+          "fp_per_image": 3.1117478510028653
+        },
+        "evaluable_gt": 1636,
+        "paired": {
+          "retained": 170,
+          "lost": 28,
+          "gained": 19,
+          "missed_both": 1419
+        },
+        "recall_delta_pp": -0.5501222493887531,
+        "recall_delta_ci": {
+          "percentiles_2_5_and_97_5_pp": [
+            -1.258329494414373,
+            0.11711201079622048
+          ],
+          "nonempty_draws": 2000,
+          "requested_draws": 2000,
+          "seed": 151
+        }
+      },
+      "budget": {
+        "fp16": {
+          "cutoff": 0.6259765625,
+          "tp": 122,
+          "fn": 1514,
+          "fp": 349,
+          "ignored_detections": 0,
+          "recall": 0.0745721271393643,
+          "precision": 0.25902335456475584,
+          "fp_per_image": 1.0
+        },
+        "int8": {
+          "cutoff": 0.6142578125,
+          "tp": 119,
+          "fn": 1517,
+          "fp": 349,
+          "ignored_detections": 0,
+          "recall": 0.07273838630806846,
+          "precision": 0.25427350427350426,
+          "fp_per_image": 1.0
+        },
+        "evaluable_gt": 1636,
+        "paired": {
+          "retained": 102,
+          "lost": 20,
+          "gained": 17,
+          "missed_both": 1497
+        },
+        "recall_delta_pp": -0.18337408312958436,
+        "recall_delta_ci": null
+      }
+    },
+    "slag": {
+      "fixed": {
+        "fp16": {
+          "cutoff": 0.5,
+          "tp": 140,
+          "fn": 313,
+          "fp": 378,
+          "ignored_detections": 0,
+          "recall": 0.3090507726269316,
+          "precision": 0.2702702702702703,
+          "fp_per_image": 1.0830945558739256
+        },
+        "int8": {
+          "cutoff": 0.5,
+          "tp": 137,
+          "fn": 316,
+          "fp": 369,
+          "ignored_detections": 0,
+          "recall": 0.30242825607064017,
+          "precision": 0.2707509881422925,
+          "fp_per_image": 1.0573065902578798
+        },
+        "evaluable_gt": 453,
+        "paired": {
+          "retained": 133,
+          "lost": 7,
+          "gained": 4,
+          "missed_both": 309
+        },
+        "recall_delta_pp": -0.6622516556291391,
+        "recall_delta_ci": {
+          "percentiles_2_5_and_97_5_pp": [
+            -1.8183199778944459,
+            0.45777160040376014
+          ],
+          "nonempty_draws": 2000,
+          "requested_draws": 2000,
+          "seed": 151
+        }
+      },
+      "budget": {
+        "fp16": {
+          "cutoff": 0.517578125,
+          "tp": 140,
+          "fn": 313,
+          "fp": 348,
+          "ignored_detections": 0,
+          "recall": 0.3090507726269316,
+          "precision": 0.28688524590163933,
+          "fp_per_image": 0.997134670487106
+        },
+        "int8": {
+          "cutoff": 0.509765625,
+          "tp": 135,
+          "fn": 318,
+          "fp": 349,
+          "ignored_detections": 0,
+          "recall": 0.2980132450331126,
+          "precision": 0.27892561983471076,
+          "fp_per_image": 1.0
+        },
+        "evaluable_gt": 453,
+        "paired": {
+          "retained": 132,
+          "lost": 8,
+          "gained": 3,
+          "missed_both": 310
+        },
+        "recall_delta_pp": -1.1037527593818985,
+        "recall_delta_ci": null
+      }
+    },
+    "spatter": {
+      "fixed": {
+        "fp16": {
+          "cutoff": 0.5,
+          "tp": 22,
+          "fn": 108,
+          "fp": 127,
+          "ignored_detections": 0,
+          "recall": 0.16923076923076924,
+          "precision": 0.1476510067114094,
+          "fp_per_image": 0.3638968481375358
+        },
+        "int8": {
+          "cutoff": 0.5,
+          "tp": 21,
+          "fn": 109,
+          "fp": 109,
+          "ignored_detections": 0,
+          "recall": 0.16153846153846155,
+          "precision": 0.16153846153846155,
+          "fp_per_image": 0.3123209169054441
+        },
+        "evaluable_gt": 130,
+        "paired": {
+          "retained": 20,
+          "lost": 2,
+          "gained": 1,
+          "missed_both": 107
+        },
+        "recall_delta_pp": -0.7692307692307693,
+        "recall_delta_ci": {
+          "percentiles_2_5_and_97_5_pp": [
+            -3.509080800593032,
+            1.7861164736164714
+          ],
+          "nonempty_draws": 2000,
+          "requested_draws": 2000,
+          "seed": 151
+        }
+      },
+      "budget": {
+        "fp16": {
+          "cutoff": 0.3525390625,
+          "tp": 29,
+          "fn": 101,
+          "fp": 349,
+          "ignored_detections": 0,
+          "recall": 0.2230769230769231,
+          "precision": 0.07671957671957672,
+          "fp_per_image": 1.0
+        },
+        "int8": {
+          "cutoff": 0.340087890625,
+          "tp": 30,
+          "fn": 100,
+          "fp": 349,
+          "ignored_detections": 0,
+          "recall": 0.23076923076923078,
+          "precision": 0.079155672823219,
+          "fp_per_image": 1.0
+        },
+        "evaluable_gt": 130,
+        "paired": {
+          "retained": 27,
+          "lost": 2,
+          "gained": 3,
+          "missed_both": 98
+        },
+        "recall_delta_pp": 0.7692307692307693,
+        "recall_delta_ci": null
+      }
+    },
+    "undercut": {
+      "fixed": {
+        "fp16": {
+          "cutoff": 0.5,
+          "tp": 75,
+          "fn": 2,
+          "fp": 0,
+          "ignored_detections": 0,
+          "recall": 0.974025974025974,
+          "precision": 1.0,
+          "fp_per_image": 0.0
+        },
+        "int8": {
+          "cutoff": 0.5,
+          "tp": 75,
+          "fn": 2,
+          "fp": 1,
+          "ignored_detections": 0,
+          "recall": 0.974025974025974,
+          "precision": 0.9868421052631579,
+          "fp_per_image": 0.0028653295128939827
+        },
+        "evaluable_gt": 77,
+        "paired": {
+          "retained": 74,
+          "lost": 1,
+          "gained": 1,
+          "missed_both": 1
+        },
+        "recall_delta_pp": 0.0,
+        "recall_delta_ci": {
+          "percentiles_2_5_and_97_5_pp": [
+            -3.75,
+            3.751186708860753
+          ],
+          "nonempty_draws": 2000,
+          "requested_draws": 2000,
+          "seed": 151
+        }
+      },
+      "budget": {
+        "fp16": {
+          "cutoff": 0.021575927734375,
+          "tp": 77,
+          "fn": 0,
+          "fp": 347,
+          "ignored_detections": 0,
+          "recall": 1.0,
+          "precision": 0.18160377358490565,
+          "fp_per_image": 0.994269340974212
+        },
+        "int8": {
+          "cutoff": 0.0218658447265625,
+          "tp": 77,
+          "fn": 0,
+          "fp": 349,
+          "ignored_detections": 0,
+          "recall": 1.0,
+          "precision": 0.1807511737089202,
+          "fp_per_image": 1.0
+        },
+        "evaluable_gt": 77,
+        "paired": {
+          "retained": 77,
+          "lost": 0,
+          "gained": 0,
+          "missed_both": 0
+        },
+        "recall_delta_pp": 0.0,
+        "recall_delta_ci": null
+      }
+    },
+    "weld": {
+      "fixed": {
+        "fp16": {
+          "cutoff": 0.5,
+          "tp": 104,
+          "fn": 2,
+          "fp": 9,
+          "ignored_detections": 0,
+          "recall": 0.9811320754716981,
+          "precision": 0.9203539823008849,
+          "fp_per_image": 0.025787965616045846
+        },
+        "int8": {
+          "cutoff": 0.5,
+          "tp": 104,
+          "fn": 2,
+          "fp": 10,
+          "ignored_detections": 0,
+          "recall": 0.9811320754716981,
+          "precision": 0.9122807017543859,
+          "fp_per_image": 0.02865329512893983
+        },
+        "evaluable_gt": 106,
+        "paired": {
+          "retained": 104,
+          "lost": 0,
+          "gained": 0,
+          "missed_both": 2
+        },
+        "recall_delta_pp": 0.0,
+        "recall_delta_ci": {
+          "percentiles_2_5_and_97_5_pp": [
+            0.0,
+            0.0
+          ],
+          "nonempty_draws": 2000,
+          "requested_draws": 2000,
+          "seed": 151
+        }
+      },
+      "budget": {
+        "fp16": {
+          "cutoff": 0.0224609375,
+          "tp": 104,
+          "fn": 2,
+          "fp": 349,
+          "ignored_detections": 0,
+          "recall": 0.9811320754716981,
+          "precision": 0.22958057395143489,
+          "fp_per_image": 1.0
+        },
+        "int8": {
+          "cutoff": 0.022125244140625,
+          "tp": 104,
+          "fn": 2,
+          "fp": 349,
+          "ignored_detections": 0,
+          "recall": 0.9811320754716981,
+          "precision": 0.22958057395143489,
+          "fp_per_image": 1.0
+        },
+        "evaluable_gt": 106,
+        "paired": {
+          "retained": 104,
+          "lost": 0,
+          "gained": 0,
+          "missed_both": 2
+        },
+        "recall_delta_pp": 0.0,
+        "recall_delta_ci": null
+      }
+    }
+  }
+}

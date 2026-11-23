@@ -1,0 +1,38 @@
+{
+  "build": [
+    "/home/seu/Desktop/detr/benchmarks/weld_only/.venv_quant/bin/python",
+    "/tmp/detr1_issue155_source_20261123_v1/rtdetr_vs_yolo26/quant/build_engine.py",
+    "--run",
+    "/home/seu/Desktop/detr/outputs/rtdetr_vs_yolo26/kdg18_ptq_parallel_issue155_t1cq7jpz/s43/cohort",
+    "--precision",
+    "int8",
+    "--calibrator",
+    "entropy2",
+    "--calib-list",
+    "/home/seu/Desktop/detr/outputs/rtdetr_vs_yolo26/kdg18_ptq_parallel_issue155_t1cq7jpz/s43/cohort/calibration_images.txt",
+    "--profiling",
+    "detailed",
+    "--workspace-gb",
+    "8"
+  ],
+  "evaluate": [
+    "/home/seu/Desktop/detr/benchmarks/weld_only/.venv_quant/bin/python",
+    "/tmp/detr1_issue155_source_20261123_v1/rtdetr_vs_yolo26/quant/evaluate_backend.py",
+    "--run",
+    "/home/seu/Desktop/detr/outputs/rtdetr_vs_yolo26/kdg18_ptq_parallel_issue155_t1cq7jpz/s43/cohort",
+    "--backend",
+    "tensorrt",
+    "--precision",
+    "int8",
+    "--preprocess",
+    "default",
+    "--eval-python",
+    "/home/seu/Desktop/detr/benchmarks/.venv/bin/python",
+    "--device",
+    "cuda:0",
+    "--warmup",
+    "50",
+    "--latency-runs",
+    "300"
+  ]
+}
