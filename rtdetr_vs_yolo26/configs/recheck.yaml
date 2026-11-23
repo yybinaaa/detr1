@@ -1,0 +1,49 @@
+# Re-check probe: recheck_predict.py (GPU passes) and recheck_eval.py (variants, metrics, gate).
+# Thresholds are scores in [0, 1]; distances are original-image pixels unless noted.
+
+# Training-free whole-image pass at a larger input (RT-DETR, dynamic position embedding / anchors).
+large_size: 1600
+
+# Historical V4E pipeline (recheck_core.V4E_DEFAULTS = PR #47 values). Only the first-round floor changes:
+# 0.05 -> 0.001 keeps low scores in the *_all stages for AP; every stage rule starts at 0.05 or higher, so the
+# thresholded sahi_base / v3e / v4e lists are the historical ones.
+v4e:
+  first_round: {conf: 0.001}
+
+cr:
+  # Shared by every preset (recheck_core.CR_DEFAULTS for the rest: covered_iou 0.30, cluster IoU 0.25 /
+  # IoM 0.55, merge 192 px, re-check boxes from 0.05, confirmed at 0.10 with IoU >= 0.10 or IoM >= 0.50,
+  # demote x0.5, refine IoU 0.30). Regions are ranked once; recheck_eval.py uses the first k of them.
+  shared: {max_regions: 4}
+  presets:
+    # band: the historical V4E weak band (YOLO26 scores; V4E's output threshold is 0.18).
+    # Square crops: the historical 640 / 1280 px, i.e. about 6.4x / 3.2x (horizontal) the whole-image scale
+    # of a 4096-wide original stretched to 1280.
+    b018_square: {band: [0.05, 0.18], crop: {mode: square, sizes: [640, 1280]}}
+    # Magnify crops keep the image's aspect ratio: (W / f, H / f) stretched to the canvas shows the region
+    # f times larger with the training distortion. f = 1.6 is V4E's own zoom (640 -> 1024 input);
+    # 2.5 is about the 2x2 tile scale of #77 (1.7x) plus one step.
+    b018_mag: {band: [0.05, 0.18], crop: {mode: magnify, factors: [1.6, 2.5]}}
+    # band: rescaled to RT-DETR's scores. A6's F1-optimal threshold is 0.55 (results/rtdetr_vs_yolo26_cases_
+    # 2026-10-09) against YOLO26-n's 0.20, and KDG18's porosity reaches 1 false positive per image at 0.56
+    # (KDG18_s42 best_metrics.json score_at_fppi1), so 0.15-0.50 is the RT-DETR analogue of 0.05-0.18.
+    b050_square: {band: [0.15, 0.50], crop: {mode: square, sizes: [640, 1280]}}
+    b050_mag: {band: [0.15, 0.50], crop: {mode: magnify, factors: [1.6, 2.5]}}
+
+evaluate:
+  # Every preset at k = 2 regions and both scales, all fusions (recheck_core.FUSIONS).
+  grid: {k: 2, fusions: [append, rescore, rerank, refine]}
+  # Cost sweep: every preset, these fusions, k regions, each scale alone and both.
+  sweep: {k: [1, 2, 4], fusions: [rescore, refine]}
+  tta: {nms_iou: 0.50, wbf_iou: 0.55}
+  # base must reproduce <run>/eval/<weights>_metrics.json AP50:95 within this (proportion; 0.001 = 0.1 point).
+  base_check_tolerance: 0.001
+  # Gate 1 (decided before the run). Variants are selected on validation half A (even positions of the sorted
+  # image ids) and checked on half B (odd positions): selecting among ~80 variants on the images that report
+  # them would overstate the gain.
+  gate:
+    model: KDG18          # the distilled R18 student is the main subject
+    reference: A6         # reported alongside, not gated
+    ap_gain: 0.3          # points of AP50:95, seed-mean paired difference to the same seed's base
+    recall_gain: 2.0      # points of recall at 1 false positive per image, porosity or spatter
+    recall_classes: [porosity, spatter]
