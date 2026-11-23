@@ -2,6 +2,8 @@
 
 要回答两个问题：KDG18 从 TensorRT FP16 切到同后端 INT8 后，哪些焊接缺陷判定发生了变化？调整校准算法或样本组成，能否在保住速度的同时，稳定挽回这部分精度？本轮沿用 #151 的模型、验证集和评估器，先做免训练实验。
 
+扩展方案增加了六组实验。可先用归档表判断蒸馏收益集中在哪些类别，再用预测文件拆分分数、框和阈值的影响，最后用校准交互与重建波动解释候选收益。运行顺序、预算和已完成的归档复算见[实验 5–10](PTQ_ABLATIONS.md)。
+
 ## 已知结果与实验取舍
 
 #151 在 349 张验证图、RTX 4090 和 TensorRT 10.13.3.9 上测得下表。AP 为六类 COCO AP50:95，表中差值为百分点（pp），按未取整数据计算。
@@ -93,35 +95,39 @@ bash "$RUN" ptq-replay --run "$P/KDG18_s43" \
 | baseline | Entropy2 | 原 #151 清单 | 检查同配方重建的漂移 |
 | minmax | MinMax | 原 #151 清单及顺序 | 算法改变的效果 |
 | cohort | Entropy2 | 等量训练图分层清单 | 采样组成改变的效果 |
+| minmax_cohort（扩展） | MinMax | 同一份分层清单 | 与前三组组成 2×2，估计交互作用 |
+| repeat_baseline（扩展） | Entropy2 | 原 #151 清单 | 独立重建，量化同配方波动 |
 
 ```bash
 bash "$RUN" ptq-cohort --baseline-list "$CAL" --baseline-build "$P/KDG18_s43/quant/int8_build.json" \
   --output "$OUT/cohorts"
+arms=(minmax cohort)
+if [[ "${PTQ_EXTENDED:-1}" == 1 ]]; then arms+=(minmax_cohort repeat_baseline); fi
 bash "$RUN" ptq-trial --run "$P/KDG18_s43" --baseline-list "$OUT/cohorts/original.txt" \
-  --cohort-list "$OUT/cohorts/stratified.txt" --arms minmax cohort --output "$OUT/s43"
-for arm in baseline minmax cohort; do
+  --cohort-list "$OUT/cohorts/stratified.txt" --arms "${arms[@]}" --output "$OUT/s43"
+for arm in baseline "${arms[@]}"; do
   bash "$RUN" ptq-errors --annotations "$GT" --fp16 "$P/KDG18_s43/quant/tensorrt_fp16_predictions.json" \
     --int8 "$OUT/s43/$arm/quant/tensorrt_int8_predictions.json" --score 0.5 --iou 0.50 \
     --fp-per-image 1 --output "$OUT/errors_s43_$arm"
 done
 ```
 
-清单生成器保留原清单字节，按少数缺陷、小框、仅焊缝和背景图抽样。小框取 `sqrt(w*h) * 1280/max(图宽, 图高) < 32`，其余名额按六类再随机补足；默认固定采样 seed 0。查看 `cohorts/manifest.json` 的各层可用量、实得量、两组重叠数和哈希。若另有封存集图像哈希，可加 `--holdout-sha256 文件` 检查训练池交叉。清单不增加稀有缺陷的独立样本数。`s43/baseline_check.json` 记录重建与归档的 AP 差；绝对值超过 **0.10 pp** 时程序停止，先查环境、校准和回执。`s43/summary.json` 中原生 AP 以 0–1 记，`delta_vs_baseline_pp` 以百分点记。三组只估计各自相对 baseline 的效果，算法与采样的交互需另加组合组。
+清单生成器保留原清单字节，按少数缺陷、小框、仅焊缝和背景图抽样。小框取 `sqrt(w*h) * 1280/max(图宽, 图高) < 32`，其余名额按六类再随机补足；默认固定采样 seed 0。查看 `cohorts/manifest.json` 的各层可用量、实得量、两组重叠数和哈希。若另有封存集图像哈希，可加 `--holdout-sha256 文件` 检查训练池交叉。`s43/baseline_check.json` 记录重建与归档的 AP 差；绝对值超过 **0.10 pp** 时程序停止，先查环境、校准和回执。`s43/summary.json` 中原生 AP 以 0–1 记，`delta_vs_baseline_pp` 以百分点记。以上命令默认跑五个分支。在运行前设置 `PTQ_EXTENDED=0` 可只跑原三组；这种情况下两因素的交互未估计。
 
 历史尺寸统计有 7,966 个训练小气孔框、1,057 个训练小夹渣框，训练小飞溅框只有 1 个，验证小飞溅框为 0 个。校准脚本会将稀缺小目标类的余下配额用于同类其他尺寸，并记录各组独立图像哈希数。小气孔、小夹渣可逐尺寸分析；飞溅报告全尺寸结果，验证小飞溅召回记为无可评估目标。见[冻结数据的尺寸统计](../../results/rtdetr_vs_yolo26_errors_2026-10-10/dataset_sizes.csv)。
 
 ## 实验 4 · 候选确认与配对计时（GPU）
 
-下面是本轮**预设筛选门槛**，不代表已经测得的性能或已有产线合同。先按 s43 相对同次 baseline 的 AP50:95 改善至少 0.10 pp 筛选。在固定阈值下，要求 `overlap/porosity/slag/spatter` 各类召回相对同次 baseline 的下降均不超过 1 pp，并列出 lost/gained 的绝对数量；样本少时一个 GT 即可触发复核。若两个分支都过线，选 AP 较高者，同分优先原样本清单的 minmax。无候选通过就保留现有 INT8，停止扩展。
+下面是本轮**预设筛选门槛**。先按 s43 相对同次 baseline 的 AP50:95 改善至少 0.10 pp 筛选。在固定阈值下，要求 `overlap/porosity/slag/spatter` 各类召回相对同次 baseline 的下降均不超过 1 pp，并列出 lost/gained 的绝对数量；样本少时一个 GT 即可触发复核。候选为 minmax、cohort 和已测的 minmax_cohort。若有多个过线，选 AP 较高者；精确同分依次优先 minmax、cohort、minmax_cohort。repeat_baseline 只用于评估重建波动。无候选通过就保留现有 INT8，停止后续 GPU 扩展。
 
 冻结唯一候选后，只在剩余两个种子重建该候选与 baseline。把上一段选出的分支名传给 `ARM`。
 
 ```bash
-: "${ARM:?请先按 seed 43 筛选结果设置 ARM=minmax 或 ARM=cohort}"
+: "${ARM:?请先按 seed 43 筛选结果设置 ARM}"
 case "$ARM" in
   minmax) extra=() ;;
-  cohort) extra=(--cohort-list "$OUT/cohorts/stratified.txt") ;;
-  *) echo 'ARM 仅可取 minmax 或 cohort' >&2; exit 2 ;;
+  cohort|minmax_cohort) extra=(--cohort-list "$OUT/cohorts/stratified.txt") ;;
+  *) echo 'ARM 仅可取 minmax、cohort 或 minmax_cohort' >&2; exit 2 ;;
 esac
 for seed in 42 44; do
   bash "$RUN" ptq-trial --run "$P/KDG18_s$seed" --baseline-list "$OUT/cohorts/original.txt" \
@@ -146,4 +152,4 @@ done
 
 若同输入重放通过、PTQ 仍无法消除有业务影响且可重复的缺陷漏检，下一层应在相同坐标网格上导出 **decoder 前**的 encoder 候选分数、位置编号和回归框。先验证插桩 FP16/INT8 与各自原引擎的输出，再对同一批 GT 比较四种组合：FP16 位置配 FP16 框、INT8 位置配 FP16 框、FP16 位置配 INT8 框、INT8 位置配 INT8 框。报告 top-K 位置交集、各尺度入选数，以及小目标 GT 在 IoU 0.50/0.75 下的覆盖率。能复现损失的组件才进入单模块 FP16 回退对照；每个回退重新验证实际精度分配、全验证集 AP 和端到端 P95。当前 `ptq-replay` 的 300 个结果已经经过 decoder 和最终排序，无法提供这些 encoder 位置。
 
-现有结果未触发 #151 的持续损失大于 0.50 pp 的 QAT 条件。若 PTQ 后在多个种子上仍越线，或独立测试确认了不可接受的关键缺陷漏检，再立项比较 T0 等预算浮点微调后按原配方 PTQ、T1 QAT、T2 QAT 加一项由探针定位的蒸馏损失。三组共用起点、数据顺序、训练步数与最终部署评估。内部探针、定点回退和这三组训练为条件性后续实验，本次可执行入口覆盖实验 1–4。
+现有结果未触发 #151 的持续损失大于 0.50 pp 的 QAT 条件。若 PTQ 后在多个种子上仍越线，或独立测试确认了不可接受的关键缺陷漏检，再立项比较 T0 等预算浮点微调后按原配方 PTQ、T1 QAT、T2 QAT 加一项由探针定位的蒸馏损失。三组共用起点、数据顺序、训练步数与最终部署评估。内部探针、定点回退和这三组训练为条件性后续实验。

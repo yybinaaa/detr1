@@ -1,4 +1,4 @@
-"""Rebuild the #151 INT8 control, then change one calibration variable per arm.
+"""Rebuild the #151 INT8 control and compare calibration algorithms and cohorts.
 
 Run in the TensorRT environment. Inputs are read from the original server run.
 Only export and verification metadata are copied; all builders, caches, engine
@@ -20,7 +20,10 @@ from quant.fp32_verification import require_verified_fp32
 
 
 BASELINE_TOLERANCE_PP = 0.10
-CALIBRATORS = {"baseline": "entropy2", "minmax": "minmax", "cohort": "entropy2"}
+CALIBRATORS = {"baseline": "entropy2", "repeat_baseline": "entropy2", "minmax": "minmax",
+               "cohort": "entropy2", "minmax_cohort": "minmax"}
+COHORT_ARMS = {"cohort", "minmax_cohort"}
+OPTIONAL_ARMS = tuple(name for name in CALIBRATORS if name != "baseline")
 TRT_CALIBRATORS = {"entropy2": "IInt8EntropyCalibrator2", "minmax": "IInt8MinMaxCalibrator"}
 BASELINE_LIST_SHA = "815b333621611519a157d5ac4e6ec47c00c5c561a878b42247fd52cea0183f39"
 
@@ -129,6 +132,23 @@ def check_recipe(build, method, list_sha):
         raise ValueError("Builder recipe or calibration list differs from the intended trial arm")
 
 
+def factorial_contrasts(arms):
+    """Within one seed and rebuild, compare the effect of MinMax on both cohorts."""
+    def effects(baseline, minmax, cohort, minmax_cohort):
+        original_effect = 100 * (minmax - baseline)
+        cohort_effect = 100 * (minmax_cohort - cohort)
+        return {"minmax_minus_entropy2_original": original_effect,
+                "minmax_minus_entropy2_stratified": cohort_effect,
+                "stratified_minus_original_entropy2": 100 * (cohort - baseline),
+                "stratified_minus_original_minmax": 100 * (minmax_cohort - minmax),
+                "interaction": cohort_effect - original_effect}
+
+    cells = [arms[name] for name in ("baseline", "minmax", "cohort", "minmax_cohort")]
+    return {"overall": effects(*(cell["ap50_95"] for cell in cells)),
+            "per_class": {c: effects(*(cell["per_class"][c]["ap50_95"] for cell in cells))
+                          for c in common.CLASSES}}
+
+
 def run_arm(name, run, output, list_path, eval_python, device):
     trial = output / name
     qdir = trial / "quant"
@@ -153,10 +173,10 @@ def run_arm(name, run, output, list_path, eval_python, device):
 
 def execute(run, output, arms, cohort_list, baseline_list, eval_python):
     run, output = run.resolve(), output.resolve()
-    if len(set(arms)) != len(arms) or any(name not in ("minmax", "cohort") for name in arms):
-        raise ValueError("Choose minmax and/or cohort at most once")
-    if ("cohort" in arms) != (cohort_list is not None):
-        raise ValueError("--cohort-list is required exactly when the cohort arm is requested")
+    if len(set(arms)) != len(arms) or not set(arms).issubset(OPTIONAL_ARMS):
+        raise ValueError(f"Choose each optional arm at most once from {OPTIONAL_ARMS}")
+    if bool(COHORT_ARMS.intersection(arms)) != (cohort_list is not None):
+        raise ValueError("--cohort-list is required exactly when cohort or minmax_cohort is requested")
     qdir = run / "quant"
     export = read_json(qdir / "export.json")
     if export["family"] != "rtdetr" or export["weights_selection"] != "best":
@@ -182,9 +202,7 @@ def execute(run, output, arms, cohort_list, baseline_list, eval_python):
             raise ValueError(f"TensorRT {trt.__version__} differs from the archive {archive['tensorrt']}")
         train = read_json(common.annotation_path("train"))
         validate_lists(baseline_list, cohort_list, {im["file_name"] for im in train["images"]}, 500)
-        list_hashes = {"baseline": baseline_sha, "minmax": baseline_sha}
-        if cohort_list is not None:
-            list_hashes["cohort"] = common.sha256(cohort_list)
+        cohort_sha = common.sha256(cohort_list) if cohort_list is not None else None
         archived = {p: collect_result(qdir, p, export, gate) for p in ("fp16", "int8")}
         summary = {"experiment": export["experiment"], "seed": export["seed"], "source_run": str(run),
                    "onnx_sha256": export["onnx_sha256"], "checkpoint_sha256": export["checkpoint_sha256"],
@@ -192,12 +210,19 @@ def execute(run, output, arms, cohort_list, baseline_list, eval_python):
                    "source_gate_sha256": common.sha256(qdir / "fp32_verification.json"),
                    "baseline_tolerance_pp": BASELINE_TOLERANCE_PP, "requested_arms": list(arms),
                    "archive_reference": references, "archived": archived, "arms": {}}
-        for name in ("baseline", *arms):
+        order = ["baseline"]
+        if "repeat_baseline" in arms:
+            order.append("repeat_baseline")
+        order.extend(name for name in arms if name != "repeat_baseline")
+        summary["build_order"] = order
+        for name in order:
             step = name
             common.save_json(status, {"state": "running", "step": name})
-            trial_qdir = run_arm(name, run, output, cohort_list if name == "cohort" else baseline_list,
+            use_cohort = name in COHORT_ARMS
+            trial_qdir = run_arm(name, run, output, cohort_list if use_cohort else baseline_list,
                                  eval_python, "cuda:0")
-            check_recipe(read_json(trial_qdir / "int8_build.json"), CALIBRATORS[name], list_hashes[name])
+            check_recipe(read_json(trial_qdir / "int8_build.json"), CALIBRATORS[name],
+                         cohort_sha if use_cohort else baseline_sha)
             result = collect_result(trial_qdir, "int8", export, gate)
             summary["arms"][name] = result
             result["delta_vs_baseline_pp"] = 100 * (result["ap50_95"] - summary["arms"]["baseline"]["ap50_95"])
@@ -209,6 +234,16 @@ def execute(run, output, arms, cohort_list, baseline_list, eval_python):
                                   "rebuilt": result, "archived": archived["int8"]})
                 if abs(delta) > BASELINE_TOLERANCE_PP + 1e-12:
                     raise ValueError(f"Baseline drift {delta:+.4f} pp exceeds {BASELINE_TOLERANCE_PP} pp")
+            elif name == "repeat_baseline":
+                delta = result["delta_vs_baseline_pp"]
+                repeat = {"delta_pp": delta, "tolerance_pp": BASELINE_TOLERANCE_PP,
+                          "baseline": summary["arms"]["baseline"], "repeat_baseline": result}
+                common.save_json(output / "repeat_baseline_check.json", repeat)
+                summary["repeat_baseline_delta_pp"] = delta
+                if abs(delta) > BASELINE_TOLERANCE_PP + 1e-12:
+                    raise ValueError(f"Repeat baseline drift {delta:+.4f} pp exceeds {BASELINE_TOLERANCE_PP} pp")
+        if {"minmax", "cohort", "minmax_cohort"}.issubset(arms):
+            summary["factorial_ap50_95_pp"] = factorial_contrasts(summary["arms"])
         common.save_json(output / "summary.json", summary)
         common.save_json(status, {"state": "complete"})
     except (KeyboardInterrupt, Exception, SystemExit) as error:
@@ -221,9 +256,9 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--run", type=Path, required=True, help="Original #151 server run containing quant/")
     parser.add_argument("--output", type=Path, required=True, help="New trial directory outside historical runs")
-    parser.add_argument("--arms", nargs="*", choices=["minmax", "cohort"], default=["minmax", "cohort"],
-                        help="Candidate arms after the obligatory rebuilt baseline; empty for baseline only")
-    parser.add_argument("--cohort-list", type=Path, help="Different 500-image training cohort for entropy2")
+    parser.add_argument("--arms", nargs="*", choices=OPTIONAL_ARMS, default=["minmax", "cohort"],
+                        help="Optional arms; repeat_baseline runs before candidates. Empty for baseline only")
+    parser.add_argument("--cohort-list", type=Path, help="Different 500-image training cohort shared by both cohort arms")
     parser.add_argument("--baseline-list", type=Path, help="Override path, with identical #151 SHA256")
     parser.add_argument("--eval-python", type=Path, default=common.ROOT / "benchmarks/.venv/bin/python")
     a = parser.parse_args()
