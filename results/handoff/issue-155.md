@@ -286,6 +286,8 @@ bash /tmp/detr1_issue155_source_20261123_v1/rtdetr_vs_yolo26/run.sh ptq-trial --
 ~~~
 RC=0；墙钟=2115.046177秒。
 
+未触发作业行的召回差均引用父s43门数值；42/44和draw1/2没有新增实测AP或召回。
+
 ## 结果事实
 
 ### KDG18 INT8 量化诊断与校准对照
@@ -298,7 +300,7 @@ RC=0；墙钟=2115.046177秒。
 
 实验2原生RC1：60张探针的TRT FP16、INT8均与历史输出逐框完全一致；ORT FP32为0/60通过，计数均为300。ORT最大分数绝对差0.009919822216033936，按历史顺序最大框坐标绝对差4328.510877227784原图像素；该按序差不等于已证实的物理位移。原因尚未确定，原比较顺序、1e-5分数和0.001像素坐标容差均未修改，首次失败JSON、NPZ及完整日志留服务器。
 
-已核查原图、冻结预处理源码、ONNX、引擎、预测哈希及版本；使用冻结#151预处理重建的当前张量与本次重放一致。#151没有保留输入张量dump，故不能声称直接比较过历史张量。身份核查后独立完成四组TRT测速。此次适用执行范围已完成，但全部验证通过为false。证据见 [replay.json](native/replay_s43/replay.json) 与 [身份核查范围](checks/replay_identity_scope.json)。
+已核查原图、冻结预处理源码、ONNX、引擎、预测哈希及版本；使用冻结#151预处理重建的当前张量与本次重放一致。#151没有保留输入张量dump，故不能声称直接比较过历史张量。身份核查后独立完成四组TRT测速。此次适用执行范围已完成，但全部验证通过为false。证据见 [replay.json](../rtdetr_vs_yolo26_ptq155_2026-11-23/native/replay_s43/replay.json) 与 [身份核查范围](../rtdetr_vs_yolo26_ptq155_2026-11-23/checks/replay_identity_scope.json)。
 
 ## 实验状态
 
@@ -327,11 +329,11 @@ s43：相对同次baseline，AP提升至少0.10pp，overlap/porosity/slag/spatte
 
 PASS43=[]；主要候选=None；PASS_DRAW=[]。
 
-跨种子和重抽样父门实测值见 [cross_seed155.json](checks/cross_seed155.json)、[selection_draw155.json](checks/selection_draw155.json) 与 [resampling.csv](resampling.csv)。未触发的从属作业在表内保留父门数值。
+跨种子和重抽样父门实测值见 [cross_seed155.json](../rtdetr_vs_yolo26_ptq155_2026-11-23/checks/cross_seed155.json)、[selection_draw155.json](../rtdetr_vs_yolo26_ptq155_2026-11-23/checks/selection_draw155.json) 与 [resampling.csv](../rtdetr_vs_yolo26_ptq155_2026-11-23/resampling.csv)。未触发的从属作业在表内保留父门数值。
 
 ## AP与召回对照
 
-AP使用0–100百分数，差值为百分点；固定阈值召回与COCO AP、AR分别记账。raw AP、逐类数值与未触发原因见 [accuracy_recall.csv](accuracy_recall.csv)。
+AP使用0–100百分数，差值为百分点；固定阈值召回与COCO AP、AR分别记账。raw AP、逐类数值与未触发原因见 [accuracy_recall.csv](../rtdetr_vs_yolo26_ptq155_2026-11-23/accuracy_recall.csv)。
 
 | 作业 | seed | 方法 | 状态 | AP / % | 同次baseline Δ / pp | 同权重TRT FP16 AP / % | PyTorch FP32 AP / % | 关键类固定召回差 / pp |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -358,21 +360,21 @@ AP使用0–100百分数，差值为百分点；固定阈值召回与COCO AP、A
 | Entropy2＋分层 | 2.0060 | 1.4244 | 1.5472 | 149.7544 | 84.7317 | 147.3623 | -0.2014 |
 | MinMax＋分层 | 2.0032 | 1.4200 | 1.5455 | 149.9717 | 84.2742 | 148.3601 | 0.4744 |
 
-纯执行P95相对FP16、端到端P95相对同次INT8 baseline的5%门及逐轮值见 [paired_p95.csv](paired_p95.csv)。
+纯执行P95相对FP16、端到端P95相对同次INT8 baseline的5%门及逐轮值见 [paired_p95.csv](../rtdetr_vs_yolo26_ptq155_2026-11-23/paired_p95.csv)。
 
 ## 独立诊断与交互
 
 逐目标诊断8份、48个类/IoU单元；分数/框交换4份，每份5个COCO控制及逐类覆盖率；两折阈值迁移4份、72个类/预算单元。GT、lost/gained、TP/FN/FP和全部349张图的分母已独立核对；阈值迁移按留出计数汇总，实际FP/image可超过拟合预算。
 
-蒸馏×精度：12个归档单元、3个种子；六类总体交互 -0.044175pp。总体与六类交互、分数/框覆盖及阈值明细见 [cpu_tables.json](cpu_tables.json) 和native中的原生summary。
+蒸馏×精度：12个归档单元、3个种子；六类总体交互 -0.044175pp。总体与六类交互、分数/框覆盖及阈值明细见 [cpu_tables.json](../rtdetr_vs_yolo26_ptq155_2026-11-23/cpu_tables.json) 和native中的原生summary。
 
-s43校准2×2交互、独立重建漂移见 [原生矩阵summary](native/s43/summary.json)、[baseline_check](native/s43/baseline_check.json)、[repeat_baseline_check](native/s43/repeat_baseline_check.json)。三份500图清单的SHA、独立图像哈希数和重叠见 [cohorts.json](cohorts.json)。
+s43校准2×2交互、独立重建漂移见 [原生矩阵summary](../rtdetr_vs_yolo26_ptq155_2026-11-23/native/s43/summary.json)、[baseline_check](../rtdetr_vs_yolo26_ptq155_2026-11-23/native/s43/baseline_check.json)、[repeat_baseline_check](../rtdetr_vs_yolo26_ptq155_2026-11-23/native/s43/repeat_baseline_check.json)。三份500图清单的SHA、独立图像哈希数和重叠见 [cohorts.json](../rtdetr_vs_yolo26_ptq155_2026-11-23/cohorts.json)。
 
 ## 运行与归档
 
-新INT8构建 5 次；CPU批量作业最多2个，单4090 GPU串行，CPU排除14/15、线程上限1。正式P95未与已记录的批量CPU或GPU作业重叠。构建耗时/大小见 [builds.csv](builds.csv)；命令、起止、RC与日志SHA见 [native_commands.json](native_commands.json)。
+新INT8构建 5 次；CPU批量作业最多2个，单4090 GPU串行，CPU排除14/15、线程上限1。正式P95未与已记录的批量CPU或GPU作业重叠。构建耗时/大小见 [builds.csv](../rtdetr_vs_yolo26_ptq155_2026-11-23/builds.csv)；命令、起止、RC与日志SHA见 [native_commands.json](../rtdetr_vs_yolo26_ptq155_2026-11-23/native_commands.json)。
 
-GPU显存为全卡已用显存的采样最大值，非连续硬件峰值；首构建未独立保留完整显存峰值序列。资源记录见 [resources.json](resources.json)。引擎、cache、权重、完整逐框预测、NPZ和完整日志保留服务器，未纳入Git。
+GPU显存为全卡已用显存的采样最大值，非连续硬件峰值；首构建未独立保留完整显存峰值序列。资源记录见 [resources.json](../rtdetr_vs_yolo26_ptq155_2026-11-23/resources.json)。引擎、cache、权重、完整逐框预测、NPZ和完整日志保留服务器，未纳入Git。
 
 当前结果覆盖同一冻结验证集；独立工件验收尚未进行。预设门判断和原生负结果均如实保留，科研判读由Claude跟进。
 
