@@ -1,0 +1,251 @@
+{
+  "run": "/home/seu/Desktop/detr/outputs/rtdetr_vs_yolo26/A6_s44",
+  "run_name": "A6_s44",
+  "experiment": "A6",
+  "family": "rtdetr",
+  "seed": 44,
+  "weights": "best",
+  "checkpoint": "/home/seu/Desktop/detr/outputs/rtdetr_vs_yolo26/A6_s44/best.pth",
+  "checkpoint_sha256": "fc3f0399fa89299f2aba39289cd4de97b3d376154559052ac90bebea1f26befe",
+  "train_size": 1280,
+  "large_size": 1600,
+  "modes": [
+    "base",
+    "s1600",
+    "cr"
+  ],
+  "config": {
+    "path": "/tmp/detr1_issue153_source_20261123_v1/rtdetr_vs_yolo26/configs/recheck.yaml",
+    "sha256": "d292e6b7616c0d64e3445516853a34808f4af158e6e72ce9cfd0cb1466163a73",
+    "v4e": {
+      "tile": {
+        "size": 1024,
+        "overlap": 0.2,
+        "full_image": true
+      },
+      "first_round": {
+        "conf": 0.001,
+        "view_nms_iou": 0.7,
+        "max_det": 1000
+      },
+      "reslice": {
+        "enabled": true,
+        "low_score": [
+          0.08,
+          0.25
+        ],
+        "border_score": [
+          0.1,
+          0.5
+        ],
+        "border_px": 96,
+        "border_priority": 2.0,
+        "low_priority": 1.0,
+        "dedupe_px": 192,
+        "max_per_image": 4,
+        "size": 1024
+      },
+      "v3e": {
+        "conf": 0.18,
+        "nms_iou": 0.5
+      },
+      "weak": {
+        "enabled": true,
+        "score": [
+          0.05,
+          0.18
+        ],
+        "covered_iou": 0.3,
+        "cluster_iou": 0.25,
+        "cluster_iom": 0.55,
+        "support_bonus": 0.025,
+        "support_cap": 3,
+        "merge_px": 192,
+        "max_regions": 2
+      },
+      "recheck": {
+        "sizes": [
+          640,
+          1280
+        ],
+        "conf": 0.05,
+        "confirm_conf": 0.1,
+        "match_iou": 0.1,
+        "match_iom": 0.5
+      },
+      "final": {
+        "confirmed_nms_iou": 0.5,
+        "append_iou": 0.5
+      }
+    },
+    "cr": {
+      "b018_square": {
+        "band": [
+          0.05,
+          0.18
+        ],
+        "covered_iou": 0.3,
+        "cluster_iou": 0.25,
+        "cluster_iom": 0.55,
+        "merge_px": 192,
+        "max_regions": 4,
+        "crop": {
+          "mode": "square",
+          "sizes": [
+            640,
+            1280
+          ]
+        },
+        "view_nms_iou": 0.7,
+        "max_det": 1000,
+        "recheck_conf": 0.05,
+        "confirm_conf": 0.1,
+        "match_iou": 0.1,
+        "match_iom": 0.5,
+        "confirmed_nms_iou": 0.5,
+        "append_iou": 0.5,
+        "demote": 0.5,
+        "refine_iou": 0.3
+      },
+      "b018_mag": {
+        "band": [
+          0.05,
+          0.18
+        ],
+        "covered_iou": 0.3,
+        "cluster_iou": 0.25,
+        "cluster_iom": 0.55,
+        "merge_px": 192,
+        "max_regions": 4,
+        "crop": {
+          "mode": "magnify",
+          "factors": [
+            1.6,
+            2.5
+          ]
+        },
+        "view_nms_iou": 0.7,
+        "max_det": 1000,
+        "recheck_conf": 0.05,
+        "confirm_conf": 0.1,
+        "match_iou": 0.1,
+        "match_iom": 0.5,
+        "confirmed_nms_iou": 0.5,
+        "append_iou": 0.5,
+        "demote": 0.5,
+        "refine_iou": 0.3
+      },
+      "b050_square": {
+        "band": [
+          0.15,
+          0.5
+        ],
+        "covered_iou": 0.3,
+        "cluster_iou": 0.25,
+        "cluster_iom": 0.55,
+        "merge_px": 192,
+        "max_regions": 4,
+        "crop": {
+          "mode": "square",
+          "sizes": [
+            640,
+            1280
+          ]
+        },
+        "view_nms_iou": 0.7,
+        "max_det": 1000,
+        "recheck_conf": 0.05,
+        "confirm_conf": 0.1,
+        "match_iou": 0.1,
+        "match_iom": 0.5,
+        "confirmed_nms_iou": 0.5,
+        "append_iou": 0.5,
+        "demote": 0.5,
+        "refine_iou": 0.3
+      },
+      "b050_mag": {
+        "band": [
+          0.15,
+          0.5
+        ],
+        "covered_iou": 0.3,
+        "cluster_iou": 0.25,
+        "cluster_iom": 0.55,
+        "merge_px": 192,
+        "max_regions": 4,
+        "crop": {
+          "mode": "magnify",
+          "factors": [
+            1.6,
+            2.5
+          ]
+        },
+        "view_nms_iou": 0.7,
+        "max_det": 1000,
+        "recheck_conf": 0.05,
+        "confirm_conf": 0.1,
+        "match_iou": 0.1,
+        "match_iom": 0.5,
+        "confirmed_nms_iou": 0.5,
+        "append_iou": 0.5,
+        "demote": 0.5,
+        "refine_iou": 0.3
+      }
+    }
+  },
+  "reference": {
+    "path": "/home/seu/Desktop/detr/outputs/rtdetr_vs_yolo26/A6_s44/eval/best_metrics.json",
+    "ap50_95": 0.5022035755242228,
+    "ap50": 0.7016683898535165
+  },
+  "images": 349,
+  "limit": null,
+  "split_fingerprint": {
+    "instances_train.json": "9b39f1bca8eed468db25ca88d892775deeb9d09e0eb893e2467018708d5e80f3",
+    "instances_val.json": "d0d14670a74b0e5f8b3e63bc00acc8a37f6275c1ba706734f557c6641e5a11d9",
+    "data.yaml": "fb38aeb71a12ad406d898704c4e89b0bb9c1f25e9042a31e6c1a8aa6423e8c45",
+    "images/train": "c6abaa54e1810944b454ccb97a1d783e85b308afcf0f468c48b2f4358ff9499b",
+    "labels/train": "896ec0f77b84c2ea96fb337bf3938c374185f2f2f20e833ca60cf5e811d3c992",
+    "images/val": "35cb3d517c6864b3b7a9c69c58a6a857931912b81234b44e8e155673a366407b",
+    "labels/val": "19cbb304daad29b225603f68a70954a19e5554f6beb2037b0720edf3e1e573ec"
+  },
+  "split_manifest_sha256": "87d1a8d99b37c8434e09c168067c674d17db9ab4c0488b6ac79f535d838d80a5",
+  "device": "NVIDIA GeForce RTX 4090",
+  "batch": 1,
+  "timing": {
+    "base_seconds": 0.0729,
+    "s1600_seconds": 0.0938,
+    "v4e_seconds": null,
+    "cr": {
+      "b018_square": {
+        "crops": 1584,
+        "seconds_per_crop": 0.0326,
+        "regions_per_image": 2.2693
+      },
+      "b018_mag": {
+        "crops": 1584,
+        "seconds_per_crop": 0.0466,
+        "regions_per_image": 2.2693
+      },
+      "b050_square": {
+        "crops": 1418,
+        "seconds_per_crop": 0.0326,
+        "regions_per_image": 2.0315
+      },
+      "b050_mag": {
+        "crops": 1418,
+        "seconds_per_crop": 0.0467,
+        "regions_per_image": 2.0315
+      }
+    }
+  },
+  "elapsed_seconds": 336.5,
+  "columns": {
+    "base": "image_id x1 y1 x2 y2 score class",
+    "v4e": "image_id x1 y1 x2 y2 score class view",
+    "cr_member": "region index of every base row (-1: none), base row order",
+    "cr_regions": "image_id priority cx cy class max_score",
+    "cr_views": "image_id view region scale x0 y0 w h",
+    "cr_recheck": "image_id x1 y1 x2 y2 score class view"
+  }
+}
