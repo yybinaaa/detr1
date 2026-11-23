@@ -18,6 +18,8 @@
 #   class-prior-trace --run EXP_sSEED --output NEW_DIR   (norms of an SQ9-style class prior next to S and the decoder states)
 #   size-class-ap --pred NAME=PRED.json|EXP:SEED ... [--weights best|last] [--output DIR]   (AP per class x size with GT counts)
 #   oracle-ap --pred NAME=PRED.json|EXP:SEED ... [--weights best|last] [--assoc-iou 0.1] --output NEW_DIR   (AP if the scores or boxes were perfect)
+#   recheck predict --exp EXP --seed N [--weights best|last] --output DIR [--modes base,s1600,cr,v4e] [--limit N]
+#   recheck evaluate --output DIR [--workers N]   (training-free V4E / CR weak-region re-check probe, gate 1)
 #   ensemble-ap --pair NAME=X+Y ... [--control NAME ...] [--weights best|last] [--iou 0.55] --output NEW_DIR   (AP of two runs' fused predictions)
 #   fp-review --pred NAME=PRED.json|EXP:SEED ... [--classes spatter] [--conf 0.5] [--max 96] --output NEW_DIR   (numbered tiles of high-scoring false positives)
 #   exclude-images --exclude FILE_NAME ... --pred GROUP/NAME=PRED.json|EXP:SEED ... [--weights best|last] [--output DIR]   (AP without some val images, sensitivity check)
@@ -253,6 +255,25 @@ case "$cmd" in
     # JSON/Markdown reports only; prediction files stay on the server.
     [ -n "$run" ] && publish_run "$run" "exp(quant): 归档 $(basename "$run") ${cmd} 诊断结果"
     exit 0 ;;
+  recheck)
+    sub="${1:-}"; shift || true
+    case "$sub" in
+      predict)
+        exp=""; prev=""
+        for arg in "$@"; do [ "$prev" = --exp ] && exp="$arg"; prev="$arg"; done
+        [ -n "$exp" ] || { echo 'recheck predict needs --exp (and --seed)' >&2; exit 2; }
+        # GPU passes only; raw arrays stay on the server and are scored by `recheck evaluate`.
+        if [ "$(family "$exp")" = rtdetr ]; then detr recheck_predict.py "$@"; else yolo recheck_predict.py "$@"; fi ;;
+      evaluate)
+        out=""; prev=""
+        for arg in "$@"; do [ "$prev" = --output ] && out="$(rundir resolve "$arg")"; prev="$arg"; done
+        [ -n "$out" ] || { echo 'recheck evaluate: give --output DIR (the predict directory)' >&2; exit 2; }
+        detr recheck_eval.py "$@"
+        if [ -f "$out/summary/SMOKE" ]; then echo 'recheck: --limit smoke run, summary not archived'; exit 0; fi
+        autogit publish --dest "results/rtdetr_vs_yolo26_recheck_$(date +%F)" --source "$out/summary" \
+          --message "exp(results): 归档复检探针（V4E 与 CR 弱响应区域复检）" ;;
+      *) echo 'usage: run.sh recheck predict|evaluate ...' >&2; exit 2 ;;
+    esac ;;
   quant-table)
     detr quant/summarize_quant.py --runs "$@"
     autogit publish --dest "results/rtdetr_vs_yolo26_quant_$(date +%F)" \
