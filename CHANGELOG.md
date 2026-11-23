@@ -6,6 +6,8 @@
 
 ## [Unreleased]
 
+- 2026-11-23：根据 #151 中 KDG18 的 INT8 相对同权重 TensorRT FP16 三种子平均损失 0.183 个 AP 百分点，新增[逐目标诊断、同输入重放、等量校准与配对计时实验](rtdetr_vs_yolo26/quant/PTQ_FOLLOWUP.md)。先在 seed 43 比较校准算法和校准集，再以 42、44 确认候选，避免把导出误差或阈值变化当成蒸馏收益的损失。25 项新增 CPU 测试通过，另有 17 项相关既有测试通过、7 项因缺少 Torch 或 OpenCV 跳过。已验证两次合成数据 CLI 调用、五个入口及示例命令语法；未在 GPU 上验证，新配方的精度与时延待测。
+
 - 2026-11-23：#153免训练复检探针完成：29项实际CPU测试通过、0skip、COCO实际运行，两组4图冒烟和7组349图推理/CPU汇总RC0，7个base自检全部ok；只归档新summary，不训练或覆盖历史结果。关卡原文、输入SHA、manifest timing、A6免训练1600差值及CPU耗时/RSS/亲和核验见results/handoff/issue-153.md，由Claude判读。issue测试数量22与源码21的差异及已恢复的监控/fetch失败如实保留。
 
 

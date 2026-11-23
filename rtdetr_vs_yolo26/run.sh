@@ -8,6 +8,7 @@
 #   summarize | plan --stage 1|2
 #   export <EXP> --seed N | engine <EXP> --seed N --precision fp32|fp16|int8
 #   quant-eval <EXP> --seed N --backend tensorrt|onnxruntime [--precision fp32|fp16|int8] [--preprocess VARIANT] | quant-table <RUN>...
+#   ptq-errors | ptq-replay | ptq-cohort | ptq-trial | ptq-timing  (see quant/PTQ_FOLLOWUP.md)
 #   compare-cases --pred NAME=PRED.json --pred NAME=PRED.json [--output DIR]   (side-by-side failure cases)
 #   iou-breakdown --pred GROUP/NAME=PRED.json|EXP:SEED ... [--output DIR]   (per-IoU AP, five-class, weld/undercut)
 #   error-breakdown --pred GROUP/NAME=PRED.json|EXP:SEED ... [--weights best|last] [--output DIR]   (miss/false-alarm causes, missed-box tiles)
@@ -65,6 +66,11 @@ cmd="${1:-}"; shift || true
 case "$cmd" in
   preflight) detr preflight.py "$@" ;;
   checks)    detr tests/run_checks.py "$@" ;;
+  ptq-errors) detr quant/paired_int8_errors.py "$@" ;;
+  ptq-cohort) detr quant/calib_cohort.py "$@" ;;
+  ptq-replay) quant quant/paired_replay.py "$@" ;;
+  ptq-trial)  quant quant/ptq_trial.py "$@" ;;
+  ptq-timing) quant quant/paired_timing.py "$@" ;;
   class-prior-trace) detr class_prior_trace.py "$@" ;;
   split)     detr freeze_split.py "$@" ;;
   diagnose-bn) yolo diagnose_yolo_bn.py "$@" ;;
