@@ -96,7 +96,7 @@ def main():
     ck = torch.load(path, map_location='cpu')
     if ck.get('evaluation_pending'):
         raise SystemExit('checkpoint has pending validation')
-    model.load_state_dict(ck['ema'], strict=True)
+    common.load_run_ema(model, ck, exp)
     model.to(a.device).eval()
     dec = model.decoder
     if not getattr(dec, 'class_content', False):

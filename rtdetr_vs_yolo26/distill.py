@@ -780,8 +780,9 @@ def own_content_rule(dec, store):
 
 
 class Distiller:
-    def __init__(self, spec, state_path=None):
+    def __init__(self, spec, state_path=None, *, isolate_teacher_init=False):
         self.spec = check_spec(dict(spec))
+        self.isolate_teacher_init = isolate_teacher_init
         self.detector = 'teacher' in spec
         self.feature_weight = float(spec.get('feature_weight', 0))
         self.feature_tau = float(spec.get('feature_tau', 1.0))
@@ -1022,7 +1023,13 @@ class Distiller:
     def forward(self, model, images, targets):
         """Training forward of the student plus everything the distillation losses need (under the
         trainer's autocast); the extra tensors travel in outputs['kd']."""
-        self.attach(model, images.device)
+        # A new PA18 worker rebuilds the frozen teacher even after restoring the student's RNG.
+        # Isolate that one-time allocation so DN and the KD point draws continue at the saved state.
+        if self.isolate_teacher_init and self.student is None:
+            with torch.random.fork_rng(devices=[images.device] if images.is_cuda else []):
+                self.attach(model, images.device)
+        else:
+            self.attach(model, images.device)
         self._close_step()
         outputs = model(images, targets)
         kd = {}

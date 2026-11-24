@@ -204,6 +204,10 @@ def main():
         images = images[:a.limit]
     if not images:
         raise ValueError('Validation set is empty')
+    capture = None
+    if a.backend == 'onnxruntime' and not a.limit and export.get('experiment', '').startswith('PA18-'):
+        from quant.pa18_replay import PROBE_IDS, ProbeCapture
+        capture = ProbeCapture(qdir, export, backend, images)
     try:
         _, _, preprocess = pipeline.steps(family, a.preprocess)
     except ValueError as error:
@@ -219,12 +223,18 @@ def main():
             x, meta, (w, h) = preprocess(common.DATA_ROOT / 'images/val' / info['file_name'])
             if (w, h) != (info['width'], info['height']):
                 raise ValueError(f"{info['file_name']} decodes to {(w, h)}, COCO says {(info['width'], info['height'])}")
+            probe = x.copy() if capture and info['id'] in PROBE_IDS else None
             outputs = backend(x)
-            results.extend(pipeline.postprocess(family, outputs, meta, w, h, info['id']))
+            detections = pipeline.postprocess(family, outputs, meta, w, h, info['id'])
+            results.extend(detections)
             end_to_end.append((time.perf_counter() - t) * 1000)
+            if probe is not None:
+                capture.save(info['id'], probe, meta, (w, h), outputs, detections)
             ids.append(info['id'])
             if n % 50 == 0:
                 print('BACKEND_EVAL', n, len(images), flush=True)
+    if capture:
+        capture.finish()
     tag = f'{a.backend}_{a.precision}' + pipeline.variant_tag(a.preprocess) + (f'_first{a.limit}' if a.limit else '')
     pred_path = qdir / f'{tag}_predictions.json'
     common.save_json(pred_path, {'ids': ids, 'results': results, 'backend': a.backend,

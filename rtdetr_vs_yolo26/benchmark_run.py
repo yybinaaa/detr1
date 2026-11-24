@@ -193,7 +193,7 @@ def load_model(run, meta, weights, allow_incomplete):
         if not allow_incomplete and (ck.get('evaluation_pending') or
                 (weights.name == 'checkpoint.pth' and epoch != int(cfg['epochs']))):
             raise ValueError('Checkpoint is incomplete or has pending validation')
-        model.load_state_dict(ck['ema'], strict=True)
+        common.load_run_ema(model, ck, exp)
         del ck
         return model.float().eval(), post['bbox'].float().cpu().eval(), epoch
     from ultralytics import YOLO

@@ -163,7 +163,7 @@ def main():
         raise SystemExit(f'{ck_path} is epoch {epoch}, run planned {cfg["epochs"]} epochs and did not stop early')
     if ck.get('evaluation_pending') and not a.allow_incomplete:
         raise SystemExit(f'{ck_path} was saved before its epoch was validated; resume the run first')
-    model.load_state_dict(ck['ema'], strict=True)
+    common.load_run_ema(model, ck, exp)
     if a.tiles and exp['resize'] != 'stretch':
         raise SystemExit('--tiles is implemented for stretch runs')
     train_size = int(cfg['size'])

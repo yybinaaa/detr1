@@ -56,10 +56,26 @@ def repo_path(path):
     return path if path.is_absolute() else REPO / path
 
 
+def load_run_ema(model, checkpoint, exp):
+    """Load the inference detector strictly, dropping the PA18 training branch when present."""
+    state = checkpoint['ema']
+    if 'pa18' in exp:
+        config = checkpoint.get('config', {})
+        identity = config.get('comparison', {}).get('experiment', checkpoint.get('experiment'))
+        seed = config.get('seed', checkpoint.get('seed'))
+        spec = config.get('pa18', checkpoint.get('pa18'))
+        if (identity, seed, spec) != (exp['id'], 42, exp['pa18']):
+            raise ValueError('PA18 inference checkpoint does not belong to this experiment and seed')
+        state = {k: v for k, v in state.items() if not k.startswith('pa18_aux.')}
+    model.load_state_dict(state, strict=True)
+
+
 def checked_weights(exp):
     """COCO checkpoint of an experiment, verified against the SHA256 pinned in experiments.yaml."""
     path = resolve(exp['weights'])
     if not path.exists():
+        if 'pa18' in exp:
+            raise SystemExit(f'Missing KDG18 seed-42 student checkpoint: {path}')
         raise SystemExit(f'Missing COCO checkpoint {path}; run `bash rtdetr_vs_yolo26/download_weights.sh`')
     digest = sha256(path)
     if exp.get('weights_sha256') and digest != exp['weights_sha256']:
