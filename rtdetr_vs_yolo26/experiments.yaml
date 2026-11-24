@@ -613,7 +613,7 @@ improvements:
   # ones only). VD18 and VDA6 are RT-DETRv4's Deep Semantic Injector with Gradient-guided Adaptive
   # Modulation, a frozen DINOv2 ViT-B/14 as the teacher; GAM targets follow the official config of the
   # closest model size (R18 ~ RT-DETRv4-M: weight 5, 3.5% +- 0.25%; R50 ~ RT-DETRv4-L: 15, 2% +- 0.1%).
-  KDG18:
+  KDG18: &kdg18
     family: rtdetr
     title: RT-DETR-R18 + 官方增强 + A6 查询蒸馏（KD-DETR 通用加专用蒸馏点）
     base: R18A
@@ -638,6 +638,81 @@ improvements:
       logit_weight: 1
       general_points: 300
     role: 复现 KD-DETR；论文消融里通用点在专用点和前景加权之上再加 1.2 AP，与 DQ18 比看这一项
+  PA18-B0: &pa18
+    <<: *kdg18
+    base: KDG18
+    title: KDG18 单种子续训 · 等预算续训对照
+    change: 等预算续训对照
+    pa18: {method: baseline}
+    weights: outputs/rtdetr_vs_yolo26/KDG18_s42/best.pth
+    weights_sha256: 4e0328ccf5e5f21bf935ebbcdf6de50de39046ea5d23c02a7b8e551ac3af80b1
+    role: 正样本分配与辅助监督的同起点配对实验（#156）
+  PA18-M1:
+    <<: *pa18
+    base: PA18-B0
+    title: KDG18 单种子续训 · MS-DETR Top-6
+    change: MS-DETR Top-6
+    pa18: {method: ms, topk: 6, threshold: 0.40, weight: 0.50}
+  PA18-M2:
+    <<: *pa18
+    base: PA18-B0
+    title: KDG18 单种子续训 · MS-DETR 放宽阈值
+    change: MS-DETR 放宽阈值
+    pa18: {method: ms, topk: 6, threshold: 0.30, weight: 0.50}
+  PA18-M3:
+    <<: *pa18
+    base: PA18-B0
+    title: KDG18 单种子续训 · MS-DETR 降低辅助权重
+    change: MS-DETR 降低辅助权重
+    pa18: {method: ms, topk: 6, threshold: 0.40, weight: 0.25}
+  PA18-G2:
+    <<: *pa18
+    base: PA18-B0
+    title: KDG18 单种子续训 · Group DETR 两组
+    change: Group DETR 两组
+    pa18: {method: group, groups: 2}
+  PA18-G3:
+    <<: *pa18
+    base: PA18-B0
+    title: KDG18 单种子续训 · Group DETR 三组
+    change: Group DETR 三组
+    pa18: {method: group, groups: 3}
+  PA18-H1:
+    <<: *pa18
+    base: PA18-B0
+    title: KDG18 单种子续训 · H-DETR 300 个额外查询
+    change: H-DETR 300 个额外查询
+    pa18: {method: hybrid, extra_queries: 300, repeats: 3, weight: 0.50}
+  PA18-H2:
+    <<: *pa18
+    base: PA18-B0
+    title: KDG18 单种子续训 · H-DETR 600 个额外查询
+    change: H-DETR 600 个额外查询
+    pa18: {method: hybrid, extra_queries: 600, repeats: 3, weight: 0.50}
+  PA18-H3:
+    <<: *pa18
+    base: PA18-B0
+    title: KDG18 单种子续训 · H-DETR 六份 GT
+    change: H-DETR 六份 GT
+    pa18: {method: hybrid, extra_queries: 600, repeats: 6, weight: 0.50}
+  PA18-C1:
+    <<: *pa18
+    base: PA18-B0
+    title: KDG18 单种子续训 · Co-DETR ATSS
+    change: Co-DETR ATSS
+    pa18: {method: co, custom_queries: 0, weight: 0.50, custom_weight: 0.50}
+  PA18-C2:
+    <<: *pa18
+    base: PA18-B0
+    title: KDG18 单种子续训 · Co-DETR 64 个定制查询
+    change: Co-DETR 64 个定制查询
+    pa18: {method: co, custom_queries: 64, weight: 0.50, custom_weight: 0.50}
+  PA18-C3:
+    <<: *pa18
+    base: PA18-B0
+    title: KDG18 单种子续训 · Co-DETR 32 个定制查询
+    change: Co-DETR 32 个定制查询
+    pa18: {method: co, custom_queries: 32, weight: 0.50, custom_weight: 0.50}
   VD18:
     family: rtdetr
     title: RT-DETR-R18 + 官方增强 + DINOv2 语义注入（RT-DETRv4）

@@ -80,6 +80,22 @@ class ResumeGuardTests(unittest.TestCase):
         self.assertIsNone(self.validate(out=new, resume=None))
         self.assertFalse(new.exists())
 
+    def test_pa18_locks_batch_and_teacher_on_resume_and_rejects_eval_snapshot(self):
+        self.exp.update(id='PA18-B0', pa18={'method': 'baseline'}, distill={'teacher_weights_sha256': 'teacher'})
+        self.cfg.update(pa18=self.exp['pa18'], initialization='pa18_ema')
+        self.cfg['comparison']['experiment'] = self.exp['id']
+        self.write_record()
+        (self.out / 'experiment_config/configs/rtdetr.json').write_text(json.dumps(self.cfg))
+        self.ck['config'].update(self.cfg)
+        before = self.snapshot()
+        with self.assertRaisesRegex(ValueError, 'locked physical batch'):
+            self.validate(requested_config=dict(self.cfg, batch_size=3))
+        with self.assertRaisesRegex(ValueError, 'distill configuration'):
+            self.validate(experiment=dict(self.exp, distill={'teacher_weights_sha256': 'different'}))
+        with self.assertRaisesRegex(ValueError, 'full training checkpoint'):
+            self.validate()
+        self.assertEqual(self.snapshot(), before)
+
     def crashed_attempt(self, experiment_id='A1', seed=42):
         new = self.root / 'crashed'
         (new / 'experiment_config/configs').mkdir(parents=True)

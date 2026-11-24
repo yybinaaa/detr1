@@ -229,9 +229,25 @@ def class_summary(rows, budgets, cls):
 def aggregate(rows, budgets, classes):
     order = list(FOCUS) + [c for c in classes if c not in FOCUS]
     return {'images': len(budgets), 'queries': budgets[0]['queries'] if budgets else None,
+            'encoder_box_coverage': encoder_box_coverage(rows, classes),
             'level_share': {lv: mean([b['level_share'][k] for b in budgets]) for k, lv in enumerate(LEVELS)},
             'background_share': mean([b['background_share'] for b in budgets]),
             'classes': {c: class_summary(rows, budgets, c) for c in order}}
+
+
+def encoder_box_coverage(rows, classes):
+    """Fraction of GTs covered by any selected initial encoder box, before decoder refinement."""
+    def counts(selected):
+        total = len(selected)
+        hits = {str(t): sum(row['max_init_iou'] >= t for row in selected) for t in (0.50, 0.75)}
+        return {'gt': total, 'hits': hits, 'fraction': {k: n / total if total else None for k, n in hits.items()}}
+
+    def by_size(selected):
+        # COCO small range includes area = 32**2, after scaling original long side to 1280.
+        return {'all': counts(selected), 'small': counts([r for r in selected if r['size_px'] <= 32])}
+
+    return {'all_classes': by_size(rows),
+            'per_class': {c: by_size([r for r in rows if r['class'] == c]) for c in classes}}
 
 
 def fmt(value, digits=1):
@@ -372,7 +388,7 @@ def main():
     ck = torch.load(ck_path, map_location='cpu')
     if ck.get('evaluation_pending'):
         raise SystemExit(f'{ck_path} was saved before its epoch was validated')
-    model.load_state_dict(ck['ema'], strict=True)
+    common.load_run_ema(model, ck, exp)
     model = model.to(a.device).eval()
     decoder = model.decoder
     captured = {}

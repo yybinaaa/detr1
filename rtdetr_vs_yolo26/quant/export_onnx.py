@@ -34,7 +34,7 @@ def export_rtdetr(run, weights, out, opset):
     post = post['bbox']
     ck_path = {'last': run / 'checkpoint.pth', 'best': run / 'best.pth'}.get(weights, Path(weights))
     ck = torch.load(ck_path, map_location='cpu')
-    model.load_state_dict(ck['ema'], strict=True)
+    common.load_run_ema(model, ck, exp)
     size = int(cfg['size'])
     if exp['resize'] != 'stretch':
         raise SystemExit('Section 7 exports the stretch models (A1/A6/A2)')

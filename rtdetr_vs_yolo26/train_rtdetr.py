@@ -84,7 +84,8 @@ def trainer_argv(cfg, out, resume=None, max_train_batches=0, max_val_images=0):
     """Command line for benchmarks/weld_only/train.py. It has no --seed option; it reads cfg['seed'] from the
     generated experiment_config/configs/rtdetr.json, and the patience is passed explicitly because the
     trainer's own default is 20."""
-    argv = ['train.py', '--model', 'rtdetr', '--output', str(out), '--init', 'coco',
+    argv = ['train.py', '--model', 'rtdetr', '--output', str(out), '--init',
+            'pa18_ema' if 'pa18' in cfg else 'coco',
             '--early-stop-patience', str(int(cfg['early_stop_patience']))]
     if resume:
         argv += ['--resume', str(resume)]

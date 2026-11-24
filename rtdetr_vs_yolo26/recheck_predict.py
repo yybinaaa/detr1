@@ -142,7 +142,7 @@ def build_rtdetr(run, weights, device):
     ck = torch.load(ck_path, map_location='cpu')
     if ck.get('evaluation_pending'):
         raise SystemExit(f'{ck_path} was saved before its epoch was validated; resume the run first')
-    model.load_state_dict(ck['ema'], strict=True)
+    common.load_run_ema(model, ck, exp)
     if exp['resize'] != 'stretch':
         raise SystemExit('the re-check probe is implemented for stretch RT-DETR runs')
     model = model.to(device).eval()

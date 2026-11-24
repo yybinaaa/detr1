@@ -67,6 +67,9 @@ cmd="${1:-}"; shift || true
 case "$cmd" in
   preflight) detr preflight.py "$@" ;;
   checks)    detr tests/run_checks.py "$@" ;;
+  pa18-zero) detr pa18_zero.py "$@" ;;
+  pa18-metrics) detr pa18_metrics.py "$@" ;;
+  pa18-ort-replay) quant quant/pa18_replay.py "$@" ;;
   ptq-errors) detr quant/paired_int8_errors.py "$@" ;;
   ptq-cohort) detr quant/calib_cohort.py "$@" ;;
   ptq-replay) quant quant/paired_replay.py "$@" ;;

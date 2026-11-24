@@ -116,6 +116,15 @@ class TraceTests(unittest.TestCase):
 
 @unittest.skipIf(torch is None, 'torch is not installed')
 class SummaryTests(unittest.TestCase):
+    def test_initial_box_coverage_counts_gt_once_and_excludes_final_boxes(self):
+        rows = [{'class': 'slag', 'size_px': 32, 'max_init_iou': 0.50, 'best_final_iou': 1},
+                {'class': 'slag', 'size_px': 40, 'max_init_iou': 0.75, 'best_final_iou': 0},
+                {'class': 'weld', 'size_px': 10, 'max_init_iou': 0.49, 'best_final_iou': 1}]
+        cov = qt.encoder_box_coverage(rows, CLASSES)
+        self.assertEqual(cov['all_classes']['all']['hits'], {'0.5': 2, '0.75': 1})
+        self.assertEqual(cov['all_classes']['small']['fraction'], {'0.5': 0.5, '0.75': 0})
+        self.assertIsNone(cov['per_class']['spatter']['small']['fraction']['0.5'])
+
     def result(self, rows, budgets, experiment):
         return {'run': {'experiment': experiment, 'seed': 42, 'weights': 'best', 'epoch': 60}, 'images': len(budgets),
                 'threshold': 0.5, 'summary': qt.aggregate(rows, budgets, CLASSES)}

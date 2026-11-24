@@ -345,6 +345,11 @@ def make_config(exp, seed, epochs=None, lr_drop=None, batch_size=None):
                comparison={'experiment': exp['id'], 'title': exp['title'], 'resize': exp['resize'],
                            'augment': exp['augment'], 'weights': str(common.resolve(exp['weights'])),
                            'weights_rule': rule})
+    if 'pa18' in exp:
+        if int(seed) != 42:
+            raise ValueError('PA18 experiments are registered only for seed 42')
+        cfg.update(pa18=exp['pa18'], initialization='pa18_ema', lr=3e-5, lr_backbone=3e-6)
+        cfg['comparison']['weights_sha256'] = exp['weights_sha256']
     if batch_size is not None:
         # Keep the effective batch at 6 through gradient accumulation (doc section 8).
         if batch_size <= 0 or cfg['effective_batch_size'] % batch_size:
@@ -380,7 +385,7 @@ def native_fresh_prefixes(exp):
     return ()
 
 
-def configure(exp, cfg_dir, resume_config=None):
+def configure(exp, cfg_dir, resume_config=None, deployment=False):
     """Point train.py at the run's config, dataset variant, weights and evaluator."""
     ComparisonDataset.resize_mode = exp['resize']
     ComparisonDataset.augment_mode = exp['augment']
@@ -408,7 +413,8 @@ def configure(exp, cfg_dir, resume_config=None):
     weld_train.forward, weld_train.loss_for = _base_forward, _base_loss_for
     if exp.get('distill'):
         import distill
-        distiller = distill.Distiller(exp['distill'], state_path=Path(cfg_dir).parent / 'distill_gam.json')
+        distiller = distill.Distiller(exp['distill'], state_path=Path(cfg_dir).parent / 'distill_gam.json',
+                                      isolate_teacher_init='pa18' in exp)
         weld_train.forward = distiller.wrap_forward(_base_forward)
         weld_train.loss_for = distiller.wrap_loss(_base_loss_for)
         if vfm:
@@ -423,6 +429,19 @@ def configure(exp, cfg_dir, resume_config=None):
                 distiller.epoch_end()  # GAM adapts the DSI weight once per finished training epoch
                 return evaluate(*args, **kwargs)
             weld_train.evaluate = evaluate_after_gam
+    if 'pa18' in exp:
+        import pa18
+        def load_student(name, model):
+            return pa18.load_student(model, common.resolve(exp['weights']), exp['weights_sha256'])
+        weld_train.load_coco_weights = load_student
+        if not deployment:
+            def build_pa18(name):
+                model, criterion, post, args = build_with_extra_losses(name)
+                return pa18.attach(model, exp['pa18']), criterion, post, args
+            weld_train.build = build_pa18
+            weld_train.forward, weld_train.loss_for = pa18.wrap_training(
+                exp['pa18'], weld_train.forward, weld_train.loss_for)
+            weld_train.forward.pa18_teacher = lambda: distiller.teacher
     # Loading a scheduler checkpoint normally overwrites the newly requested milestone.
     # Only the entry point's validated, explicit future schedule extension may replace it.
     def preflight_output(out, resume, model_name, classes):
@@ -438,6 +457,6 @@ def build_from_run(run):
     run = Path(run)
     cfg = json.loads((run / 'config.json').read_text())
     exp = common.experiment(cfg['comparison']['experiment'])
-    configure(exp, run / 'experiment_config')
+    configure(exp, run / 'experiment_config', deployment=True)
     model, criterion, post, args = weld_train.build('rtdetr')
     return model, post, args, cfg, exp

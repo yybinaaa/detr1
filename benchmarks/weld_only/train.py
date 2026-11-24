@@ -1,8 +1,9 @@
 #!/usr/bin/env python
 """Six-class weld-only COCO fine-tuning adapter for six official DETR models."""
 import argparse, ast, contextlib, copy, datetime, fcntl, importlib.util, hashlib, shutil
-import json, math, os, random, re, subprocess, sys, time, traceback, signal
+import json, os, random, re, subprocess, sys, time, traceback, signal
 from early_stopping import metric_early_stopping_state
+from training_updates import PA18_STEP, amp_step_with_ema, hybrid_aux_gradient, record_step, restore_step, smoke_gradients
 from pathlib import Path
 from typing import Optional
 ROOT=Path('/home/seu/Desktop/detr')
@@ -207,6 +208,7 @@ def make_checkpoint(epoch,model,ema,optimizer,scheduler,scaler,updates,best,cfg)
     return {'model':model.state_dict(),'ema':ema.state_dict(),'optimizer':optimizer.state_dict(),'scheduler':scheduler.state_dict(),'scaler':scaler.state_dict(),'epoch':epoch,'updates':updates,'best_ap':best,'config':cfg,'rng_python':random.getstate(),'rng_numpy':np.random.get_state(),'rng_torch':torch.get_rng_state(),'rng_cuda':torch.cuda.get_rng_state_all()}
 
 def finalize_epoch(checkpoint,cli,ema,post,vloader,args,out,best):
+    validation_started = time.monotonic() if 'pa18_elapsed_seconds' in checkpoint else None
     metrics,nval=evaluate(cli.model,ema,post,vloader,args,out,cli.max_val_images)
     epoch=checkpoint['epoch'];improved=metrics[0]>best;best=max(best,metrics[0])
     row={'epoch':epoch+1,**checkpoint['training_stats'],'val_images':nval,'coco_metrics':metrics,'best_ap':best}
@@ -221,6 +223,8 @@ def finalize_epoch(checkpoint,cli,ema,post,vloader,args,out,best):
     row['early_stopping']=stopping
     checkpoint.update(best_ap=best,evaluation_pending=False,evaluation_metrics=metrics,early_stopping=stopping,
                       rng_python=random.getstate(),rng_numpy=np.random.get_state(),rng_torch=torch.get_rng_state(),rng_cuda=torch.cuda.get_rng_state_all())
+    if validation_started is not None:
+        checkpoint['pa18_elapsed_seconds'] += time.monotonic() - validation_started
     atomic_save(checkpoint,out/'checkpoint.pth')
     if improved:
         atomic_save(checkpoint,out/'best.pth')
@@ -269,7 +273,7 @@ def main():
     p.add_argument("--seed",type=int,help="Random seed for an independent COCO-initialized run")
     p.add_argument("--output")
     p.add_argument("--resume")
-    p.add_argument("--init",choices=["coco"])
+    p.add_argument("--init",choices=["coco", "pa18_ema"])
     p.add_argument("--max-train-batches",type=int,default=0)
     p.add_argument("--max-val-images",type=int,default=0)
     p.add_argument("--eval-only",action="store_true")
@@ -286,6 +290,9 @@ def main():
     cfg["early_stopping_metric"]="validation_COCO_mAP50_95"
     if cli.batch_size is not None:cfg["batch_size"]=cli.batch_size
     if cli.init is not None:cfg["initialization"]=cli.init
+    pa18 = 'pa18' in cfg
+    if pa18 != (cfg["initialization"] == "pa18_ema"):
+        raise ValueError("PA18 runs require --init pa18_ema and a registered PA18 configuration")
     assert cfg["effective_batch_size"]%cfg["batch_size"]==0
     accum=cfg["effective_batch_size"]//cfg["batch_size"]
     out=ROOT/(cli.output or ("outputs/weld_only/"+cli.model+"_r50_1280_120ep"))
@@ -324,6 +331,9 @@ def main():
         if cfg["initialization"]=="coco" and not cli.resume:
             report['pretrained']=load_coco_weights(cli.model,model)
             report['coco_checkpoint_sha256']=report['pretrained']['sha256']
+        elif pa18 and not cli.resume:
+            report['pretrained'] = load_coco_weights(cli.model,model)
+            report['initial_ema_sha256'] = report['pretrained']['sha256']
         elif cli.resume:report['pretrained']={'type':'resume_pending_load'}
         else:raise ValueError('Weld-only formal experiments require --init coco')
         model=model.cuda();criterion=criterion.cuda()
@@ -341,11 +351,16 @@ def main():
         ema=copy.deepcopy(model).eval()
         for param in ema.parameters():param.requires_grad_(False)
         updates=0;best=-1.0;start_epoch=0;pending_epoch=None
+        step_receipt = None
+        previous_elapsed = 0.0
         stopping=metric_early_stopping_state([],cli.early_stop_patience);completed_epochs=0
         if cli.resume:
             resume_path=ROOT/cli.resume
             ck=resume_ck
             assert ck is not None
+            if pa18:
+                step_receipt = restore_step(ck, resume_path, out)
+                previous_elapsed = ck['pa18_elapsed_seconds']
             report['resumed_from']=str(resume_path)
             report['pretrained']={'type':'resume','original_initialization':ck['config']['initialization'],'path':str(resume_path)}
             if not cli.eval_only and not (out/'best.pth').exists():
@@ -375,9 +390,17 @@ def main():
             selected=dense+random.Random(cfg["seed"]).sample(remaining,count-len(dense))
             train=Subset(train,selected)
             report["smoke_selection"]={"images":count,"densest_images_included":len(dense)}
+        # Each PA18 epoch reconstructs its workers from the same seed across arms and restarts.
+        # A separate validation generator also keeps evaluation out of the model's RNG stream.
+        train_generator = torch.Generator() if pa18 else None
+        val_generator = torch.Generator().manual_seed(cfg["seed"]) if pa18 else None
         loader=DataLoader(train,batch_size=cfg["batch_size"],shuffle=True,num_workers=cfg["workers"],
-                          pin_memory=True,drop_last=True,persistent_workers=cfg["workers"]>0,prefetch_factor=2,worker_init_fn=seed_worker,collate_fn=collate)
-        vloader=DataLoader(val,batch_size=cfg["val_batch_size"],shuffle=False,num_workers=cfg["val_workers"],pin_memory=True,persistent_workers=cfg["val_workers"]>0,prefetch_factor=2,collate_fn=collate)
+                          pin_memory=True,drop_last=True,persistent_workers=cfg["workers"]>0 and not pa18,
+                          prefetch_factor=2 if cfg["workers"] else None,worker_init_fn=seed_worker,
+                          generator=train_generator,collate_fn=collate)
+        vloader=DataLoader(val,batch_size=cfg["val_batch_size"],shuffle=False,num_workers=cfg["val_workers"],pin_memory=True,
+                           persistent_workers=cfg["val_workers"]>0 and not pa18,prefetch_factor=2 if cfg["val_workers"] else None,
+                           generator=val_generator,collate_fn=collate)
         mon=subprocess.Popen([sys.executable,str(ROOT/"scripts/resource_monitor.py"),"--pid",str(os.getpid()),"--output",str(out/"resources.json")],stdin=subprocess.DEVNULL)
         if cli.eval_only:
             if not cli.resume:raise ValueError("--eval-only requires --resume")
@@ -393,6 +416,8 @@ def main():
                 if stopping["should_stop"]:
                     print("EARLY_STOP",json.dumps(stopping),flush=True);break
                 model.train();criterion.train();optimizer.zero_grad(set_to_none=True)
+                if pa18:
+                    train_generator.manual_seed(cfg["seed"] + epoch)
                 nsteps=len(loader)-(len(loader)%accum)
                 if cli.max_train_batches:nsteps=min(nsteps,cli.max_train_batches-(cli.max_train_batches%accum))
                 assert nsteps>0
@@ -407,24 +432,37 @@ def main():
                     loss=training_loss(cli.model,criterion,losses)
                     if not torch.isfinite(loss):raise RuntimeError("Non-finite training loss")
                     loss_sum+=float(loss.detach())
+                    smoke_check = pa18 and cli.max_train_batches and updates == 0 and (step+1)%accum == 0
+                    hybrid_grad = None
+                    if smoke_check and cfg["pa18"]["method"] == "hybrid":
+                        hybrid_grad = hybrid_aux_gradient(model, losses)
                     scaler.scale(loss/accum).backward()
                     if (step+1)%accum==0:
                         scaler.unscale_(optimizer)
                         torch.nn.utils.clip_grad_norm_(model.parameters(),cfg["clip_max_norm"])
-                        oldscale=scaler.get_scale();scaler.step(optimizer);scaler.update()
-                        if scaler.get_scale()>=oldscale:
-                            updates+=1;steps_updated+=1
-                            decay=cfg["ema_decay"]*(1-math.exp(-updates/cfg["ema_warmups"]))
-                            with torch.no_grad():
-                                state=model.state_dict()
-                                for key,value in ema.state_dict().items():
-                                    if value.is_floating_point():value.mul_(decay).add_(state[key].detach(),alpha=1-decay)
-                                    else:value.copy_(state[key])
+                        old_updates = updates
+                        updates = amp_step_with_ema(optimizer, scaler, model, ema, updates, cfg)
+                        if updates > old_updates:
+                            steps_updated += 1
+                            if smoke_check:
+                                evidence = smoke_gradients(model, forward.pa18_teacher(), losses, cfg["pa18"]["method"], hybrid_grad)
+                                evidence.update(optimizer_updates=updates, epoch=epoch, microbatch_in_epoch=step+1)
+                                (out/"pa18_smoke_gradients.json").write_text(json.dumps(evidence, indent=2))
+                                if not evidence["passed"]:
+                                    raise ValueError("PA18 smoke gradient/loss check failed; see pa18_smoke_gradients.json")
+                            if pa18 and updates == PA18_STEP:
+                                step_receipt = record_step(out, ema, cfg, epoch, step + 1, updates,
+                                                           previous_elapsed + time.monotonic() - start, atomic_save)
+                                print("PA18_EQUAL_BUDGET_EMA", json.dumps(step_receipt), flush=True)
                         optimizer.zero_grad(set_to_none=True)
                     if step%10==0 or step+1==nsteps:print("TRAIN",epoch+1,step+1,nsteps,"loss",float(loss.detach()),"peak_mib",torch.cuda.max_memory_allocated()/2**20,flush=True)
                 scheduler.step()
                 checkpoint=make_checkpoint(epoch,model,ema,optimizer,scheduler,scaler,updates,best,cfg)
+                if pa18:
+                    checkpoint.update(pa18_step=step_receipt, pa18_elapsed_seconds=previous_elapsed + time.monotonic() - start)
                 checkpoint.update(early_stopping=dict(stopping),evaluation_pending=True,training_stats={"train_loss":loss_sum/nsteps,"train_images":nsteps*cfg["batch_size"],"train_batches":nsteps,"optimizer_updates":steps_updated,"total_updates":updates})
+                if pa18 and hasattr(loss_for, 'pop_counts'):
+                    checkpoint['training_stats']['pa18_counts'] = loss_for.pop_counts()
                 atomic_save(checkpoint,out/"training_pending.pth")
                 print("TRAINING_STATE_SAVED_BEFORE_EVALUATION",epoch+1,flush=True)
                 best=finalize_epoch(checkpoint,cli,ema,post,vloader,args,out,best)
@@ -440,6 +478,9 @@ def main():
                           training_completed=True,early_stopped=early_stopped,early_stopping=stopping,
                           stop_reason="early_stopping" if early_stopped else "max_epochs")
         report["status"]="success"
+        if pa18:
+            report.update(optimizer_updates=updates, pa18_step=step_receipt,
+                          pa18_total_elapsed_seconds=previous_elapsed + time.monotonic() - start)
     except BaseException as e:
         report.update(status="failed",error=repr(e),traceback=traceback.format_exc());raise
     finally:

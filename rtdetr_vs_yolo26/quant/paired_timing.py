@@ -1,4 +1,4 @@
-"""Alternate the validated FP16 and INT8 engines on the same validation images."""
+"""Time alternating validated engines: same-model FP16/INT8 or PA18 candidate/B0 INT8."""
 import argparse
 import json
 import math
@@ -55,12 +55,12 @@ def run_round(backend, images, first_tensor, cycles, executions):
     return {'execute_ms': compute, 'end_to_end_ms': end_to_end}
 
 
-def summarize(rounds):
+def summarize(rounds, arms=('fp16', 'int8')):
     result = {}
     for field in ('execute_ms', 'end_to_end_ms'):
         pooled = {}
         per_round = {}
-        for precision in ('fp16', 'int8'):
+        for precision in arms:
             series = [np.asarray(r['samples'][precision][field], dtype=float) for r in rounds]
             samples = np.concatenate(series)
             if not np.all(np.isfinite(samples)) or np.any(samples <= 0):
@@ -68,14 +68,21 @@ def summarize(rounds):
             pooled[precision] = {'p50': float(np.median(samples)),
                                  'p95': float(np.quantile(samples, .95)), 'count': len(samples)}
             per_round[precision] = [float(np.quantile(s, .95)) for s in series]
+        reference, candidate = arms
+        ratio = pooled[candidate]['p95'] / pooled[reference]['p95']
         result[field] = {'pooled': pooled, 'p95_by_round': per_round,
-                         'int8_over_fp16_p95': pooled['int8']['p95'] / pooled['fp16']['p95']}
+                         f'{candidate}_over_{reference}_p95': ratio}
+        if reference == 'baseline':
+            result[field]['candidate_delta_percent'] = 100 * (ratio - 1)
     return result
 
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument('--fp16-run', type=Path, required=True)
+    reference = p.add_mutually_exclusive_group(required=True)
+    reference.add_argument('--fp16-run', type=Path)
+    reference.add_argument('--baseline-int8-run', type=Path,
+                           help='PA18-B0 s42; alternate its INT8 engine with the candidate INT8 engine')
     p.add_argument('--int8-run', type=Path, required=True)
     p.add_argument('--output', type=Path, required=True, help='new directory outside both runs')
     p.add_argument('--device', default='cuda:0')
@@ -87,7 +94,9 @@ def main():
     if a.rounds < 2 or a.rounds % 2 or min(a.cycles, a.executions, a.warmup) < 1:
         p.error('use an even number of rounds >= 2 and positive cycles, executions and warmup')
     output = a.output.resolve()
-    runs = {'fp16': a.fp16_run.resolve(), 'int8': a.int8_run.resolve()}
+    cross_model = a.baseline_int8_run is not None
+    runs = ({'baseline': a.baseline_int8_run.resolve(), 'candidate': a.int8_run.resolve()}
+            if cross_model else {'fp16': a.fp16_run.resolve(), 'int8': a.int8_run.resolve()})
     if output.exists() or any(output.is_relative_to(run) for run in runs.values()):
         p.error('output must be a new directory outside both inputs')
     annotation = common.annotation_path('val')
@@ -96,10 +105,28 @@ def main():
     if not ids or len(ids) != len(set(ids)):
         raise ValueError('validation needs distinct, nonempty image IDs')
     annotation_sha = common.sha256(annotation)
-    bindings = {key: measured_engine(run, key, annotation_sha, ids) for key, run in runs.items()}
-    for key in ('checkpoint_sha256', 'onnx_sha256', 'experiment', 'seed'):
-        if bindings['fp16'][key] != bindings['int8'][key]:
-            raise ValueError(f'FP16/INT8 must share {key}')
+    bindings = {key: measured_engine(run, 'int8' if cross_model else key, annotation_sha, ids)
+                for key, run in runs.items()}
+    if cross_model:
+        base, candidate = bindings.values()
+        if (base['experiment'] != 'PA18-B0' or candidate['experiment'] == base['experiment']
+                or 'pa18' not in common.experiment(candidate['experiment'])
+                or base['seed'] != 42 or candidate['seed'] != 42):
+            raise ValueError('Expected the PA18-B0 baseline and a different registered PA18 arm, both seed 42')
+        for role, run in runs.items():
+            build = json.loads((run / 'quant/int8_build.json').read_text())
+            recipe = {k: build[k] for k in ('calibrator', 'calibration_list_sha256', 'calibration_images',
+                                            'tensorrt', 'builder_flags', 'tf32', 'profiling_verbosity')}
+            if (recipe['calibrator'] != 'IInt8EntropyCalibrator2' or recipe['calibration_images'] != 500
+                    or recipe['calibration_list_sha256'] != '815b333621611519a157d5ac4e6ec47c00c5c561a878b42247fd52cea0183f39'):
+                raise ValueError(f'{role} does not use the frozen PA18 calibration recipe')
+            bindings[role]['recipe'] = recipe
+        if base['recipe'] != candidate['recipe']:
+            raise ValueError('PA18 INT8 builds must use the same recipe and TensorRT version')
+    else:
+        for key in ('checkpoint_sha256', 'onnx_sha256', 'experiment', 'seed'):
+            if bindings['fp16'][key] != bindings['int8'][key]:
+                raise ValueError(f'FP16/INT8 must share {key}')
     output.mkdir(parents=True, exist_ok=False)
     engines = {key: TensorRTBackend(row['engine'], a.device) for key, row in bindings.items()}
     first, _, _ = pipeline.preprocess_rtdetr(common.DATA_ROOT / 'images/val' / images[0]['file_name'])
@@ -109,7 +136,7 @@ def main():
         timed_pass(backend, 'rtdetr', images)  # discard first pass; warm the filesystem/page cache
     rounds = []
     for n in range(a.rounds):
-        order = ['fp16', 'int8'] if n % 2 == 0 else ['int8', 'fp16']
+        order = list(runs) if n % 2 == 0 else list(reversed(runs))
         samples = {key: run_round(engines[key], images, first, a.cycles, a.executions) for key in order}
         rounds.append({'round': n + 1, 'order': order, 'samples': samples})
         print('PTQ_TIMING_ROUND', n + 1, *order, flush=True)
@@ -118,7 +145,7 @@ def main():
               'concurrency': 1, 'preprocess': pipeline.DEFAULT_VARIANT, 'warmup': a.warmup,
               'cycles_per_round': a.cycles, 'executions_per_round': a.executions,
               'scope': 'execute: preloaded input plus stream sync; end-to-end: cached file read through COCO records, no application queue',
-              'timing': summarize(rounds), 'rounds': rounds}
+              'timing': summarize(rounds, tuple(runs)), 'rounds': rounds}
     common.save_json(output / 'paired_timing.json', result)
     print('PTQ_TIMING_DONE', output, flush=True)
 

@@ -11,7 +11,7 @@ IDENTITY_KEYS = ('id', 'family', 'scale', 'model', 'train_config', 'native_confi
                  'weights', 'weights_sha256', 'resize', 'augment')
 # Anything here means training produced state worth keeping: such an output is only
 # continued with --resume. RT-DETR: train.py; YOLO: Ultralytics; both: later evaluation.
-TRAINING_STATE = ('metrics.jsonl', 'checkpoint.pth', 'training_pending.pth', 'best.pth',
+TRAINING_STATE = ('metrics.jsonl', 'checkpoint.pth', 'training_pending.pth', 'best.pth', 'step_006000.pth',
                   'results.csv', 'weights', 'eval', 'quant')
 ABORTED_PREFIX = '.aborted_'
 
@@ -109,6 +109,9 @@ def _check_record(record, experiment, seed, fingerprint, smoke):
     previous = record.get('experiment', {})
     for key in IDENTITY_KEYS:
         _equal(previous.get(key), experiment.get(key), f'experiment {key}')
+    if 'pa18' in previous or 'pa18' in experiment:
+        for key in ('pa18', 'distill'):
+            _equal(previous.get(key), experiment.get(key), f'PA18 {key} configuration')
     _equal(record.get('seed'), seed, 'seed')
     _equal(bool(record.get('smoke')), bool(smoke), 'smoke/formal run')
     _equal(record.get('split_fingerprint'), fingerprint, 'dataset fingerprint')
@@ -170,6 +173,8 @@ def preflight(out, experiment, seed, requested_config, fingerprint, *, resume=No
         config_path = source / 'experiment_config/configs/rtdetr.json'
         previous = _read_json(config_path)
         physical = requested_config['batch_size']
+        if 'pa18' in requested_config:
+            _equal(physical, previous.get('batch_size'), 'PA18 locked physical batch')
         if physical <= 0 or requested_config['effective_batch_size'] % physical:
             raise ValueError('Physical batch must divide the unchanged effective batch')
         # native_config is an absolute path into the checkout that launched the run; a resume from
@@ -194,6 +199,17 @@ def preflight(out, experiment, seed, requested_config, fingerprint, *, resume=No
         raise ValueError('Resume checkpoint must contain trainer state')
     if family == 'rtdetr':
         stored = checkpoint.get('config', {})
+        if 'pa18' in requested_config:
+            _equal(stored.get('batch_size'), physical, 'PA18 checkpoint physical batch')
+            required = ('model', 'ema', 'optimizer', 'scheduler', 'scaler', 'updates', 'epoch',
+                        'rng_python', 'rng_numpy', 'rng_torch', 'rng_cuda', 'pa18_elapsed_seconds')
+            missing = [key for key in required if key not in checkpoint]
+            if missing:
+                raise ValueError(f'PA18 resume needs a full training checkpoint; missing {missing}')
+            # The comparison entry has loaded rtdetr_lib and its weld trainer before preflight.
+            # Validate the milestone before writing replacement launch metadata or run reports.
+            from training_updates import restore_step
+            restore_step(checkpoint, checkpoint_path)
         _equal(stored.get('model'), 'rtdetr', 'checkpoint model')
         _equal(stored.get('seed'), int(seed), 'checkpoint seed')
         _equal(stored.get('comparison'), previous.get('comparison'), 'checkpoint experiment')

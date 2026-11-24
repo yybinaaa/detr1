@@ -251,7 +251,7 @@ def main():
     ck = torch.load(ck_path, map_location='cpu')
     if ck.get('evaluation_pending'):
         raise SystemExit(f'{ck_path} was saved before its epoch was validated')
-    model.load_state_dict(ck['ema'], strict=True)
+    common.load_run_ema(model, ck, exp)
     teacher_distill = common.experiment(a.teacher_exp)['distill']
     teacher, record = distill.build_teacher({k: teacher_distill[k] for k in TEACHER_KEYS}, a.device)
     model = model.to(a.device).eval()
