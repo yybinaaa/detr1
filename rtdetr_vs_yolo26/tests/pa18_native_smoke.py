@@ -78,7 +78,8 @@ def run():
         return criterion(outputs, targets)
 
     primary0 = rng0 = reference_losses = None
-    for suffix in ("B0", "M1", "M2", "M3", "G2", "G3", "H1", "H2", "H3", "C1", "C2", "C3"):
+    for suffix in ("B0", "M1", "M2", "M3", "G2", "G3", "H1", "H2", "H3", "C1", "C2", "C3",
+                   "B0-LR025", "G2-LR025"):
         exp = common.experiment("PA18-" + suffix)
         spec = exp["pa18"]
         method = spec["method"]

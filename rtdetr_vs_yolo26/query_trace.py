@@ -50,7 +50,7 @@ EPS = 1e-4  # in cells, as feature_focus.cell_masks: a box edge on a cell edge d
 CSV_FIELDS = ('image_id', 'gt_index', 'class', 'size_px', 'size_bin', 'cells', 'selected_cells', 'covered',
               'covered_levels', 'best_rank', 'best_rank_level', 'enc_score', 'max_init_iou', 'best_final_iou',
               'detector_rank', 'detector_score', 'detector_level', 'detector_cell_in_box', 'detector_dist_px',
-              'detector_init_iou', 'outcome')
+              'detector_init_iou', 'outcome', 'encoder_iou_ge50', 'decoder_iou_ge50', 'detector_score_full')
 SUMMARY_INTRO = ('验证集、训练输入尺寸，各运行的 best EMA。RT-DETR 按编码器每格的最高类别分数取前 300 格作为查询；'
                  '“覆盖”指选中的格子里至少有一格与框重叠（任一层，框比格子小时取它所在的格子）；'
                  '“检出查询”指最终框与 GT 的 IoU ≥ 0.5 的查询里 GT 类分数最高的那个；'
@@ -439,7 +439,11 @@ def main():
         writer = csv.DictWriter(handle, fieldnames=CSV_FIELDS)
         writer.writeheader()
         for r in rows:
-            writer.writerow({k: (f'{v:.4f}' if isinstance(v, float) else v) for k, v in r.items()})
+            item = {k: (f'{v:.4f}' if isinstance(v, float) else v) for k, v in r.items()}
+            item['encoder_iou_ge50'] = int(r['max_init_iou'] >= MATCH_IOU)
+            item['decoder_iou_ge50'] = int(r['detector_rank'] is not None)
+            item['detector_score_full'] = r['detector_score']
+            writer.writerow(item)
     print('QUERY_TRACE_DONE', json.dumps({c: {k: round(e[k], 1) for k in ('covered', 'hit', 'low', 'none')}
                                           for c, e in result['summary']['classes'].items()
                                           if c in FOCUS and e['gts']}), flush=True)

@@ -69,6 +69,10 @@ case "$cmd" in
   checks)    detr tests/run_checks.py "$@" ;;
   pa18-zero) detr pa18_zero.py "$@" ;;
   pa18-metrics) detr pa18_metrics.py "$@" ;;
+  kdg158-attribution) detr kdg158_attribution.py "$@" ;;
+  kdg158-deploy) quant quant/kdg158_deploy.py --eval-python "$DETR_PY" "$@" ;;
+  kdg158-replay) quant quant/kdg158_replay.py "$@" ;;
+  kdg158-d) detr kdg158_decision.py "$@" ;;
   pa18-ort-replay) quant quant/pa18_replay.py "$@" ;;
   ptq-errors) detr quant/paired_int8_errors.py "$@" ;;
   ptq-cohort) detr quant/calib_cohort.py "$@" ;;

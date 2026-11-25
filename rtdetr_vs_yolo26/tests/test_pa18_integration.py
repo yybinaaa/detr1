@@ -11,7 +11,7 @@ import common
 class RegistryTests(unittest.TestCase):
     def test_twelve_arms_share_the_pinned_student_and_teacher(self):
         entries = common.matrix()['improvements']
-        self.assertEqual({k[5:] for k in entries if k.startswith('PA18-')},
+        self.assertEqual({k[5:] for k in entries if k.startswith('PA18-') and 'pa18_lr_scale' not in entries[k]},
                          set('B0 M1 M2 M3 G2 G3 H1 H2 H3 C1 C2 C3'.split()))
         for key, exp in entries.items():
             if key.startswith('PA18-'):

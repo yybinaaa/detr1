@@ -713,6 +713,19 @@ improvements:
     title: KDG18 单种子续训 · Co-DETR 32 个定制查询
     change: Co-DETR 32 个定制查询
     pa18: {method: co, custom_queries: 32, weight: 0.50, custom_weight: 0.50}
+  PA18-B0-LR025:
+    <<: *pa18
+    base: PA18-B0
+    title: KDG18 四分之一学习率续训对照
+    change: 所有优化器参数组使用原 PA18 学习率的四分之一
+    pa18_lr_scale: 0.25
+  PA18-G2-LR025:
+    <<: *pa18
+    base: PA18-B0-LR025
+    title: KDG18 四分之一学习率下的两组 Group DETR 对照
+    change: 与低学习率 B0 配对，从相同原始权重开始仅增加第二组查询
+    pa18_lr_scale: 0.25
+    pa18: {method: group, groups: 2}
   VD18:
     family: rtdetr
     title: RT-DETR-R18 + 官方增强 + DINOv2 语义注入（RT-DETRv4）

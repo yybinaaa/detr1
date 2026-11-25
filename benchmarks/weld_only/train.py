@@ -1,6 +1,6 @@
 #!/usr/bin/env python
 """Six-class weld-only COCO fine-tuning adapter for six official DETR models."""
-import argparse, ast, contextlib, copy, datetime, fcntl, importlib.util, hashlib, shutil
+import argparse, ast, contextlib, copy, datetime, importlib.util, hashlib, shutil
 import json, os, random, re, subprocess, sys, time, traceback, signal
 from early_stopping import metric_early_stopping_state
 from training_updates import PA18_STEP, amp_step_with_ema, hybrid_aux_gradient, record_step, restore_step, smoke_gradients
@@ -264,7 +264,20 @@ def preflight_output(out,resume,model_name,classes):
     if checkpoint_cfg.get('annotations_sha256')!=current_sha:raise ValueError('Checkpoint dataset fingerprint mismatch')
     return checkpoint
 
+def make_optimizer(model, cfg):
+    groups = {}
+    for name, param in model.named_parameters():
+        if param.requires_grad:
+            lr = cfg["lr_backbone"] if "backbone" in name else cfg["lr"]
+            zero_decay = any(re.search(pattern, name) for pattern in cfg["zero_decay_patterns"])
+            decay = 0.0 if zero_decay else cfg["weight_decay"]
+            groups.setdefault((lr, decay), []).append(param)
+    parameters = [{"params": params, "lr": lr, "weight_decay": decay} for (lr, decay), params in groups.items()]
+    return torch.optim.AdamW(parameters, lr=cfg["lr"], betas=tuple(cfg["betas"]), weight_decay=cfg["weight_decay"])
+
+
 def main():
+    import fcntl
     p=argparse.ArgumentParser()
     p.add_argument("--model",required=True,choices=["rtdetr","detr","deformable_detr","dab_detr","dn_detr","dino"])
     p.add_argument("--epochs",type=int)
@@ -337,14 +350,7 @@ def main():
         elif cli.resume:report['pretrained']={'type':'resume_pending_load'}
         else:raise ValueError('Weld-only formal experiments require --init coco')
         model=model.cuda();criterion=criterion.cuda()
-        groups={}
-        for name,param in model.named_parameters():
-            if not param.requires_grad:continue
-            lr=cfg["lr_backbone"] if "backbone" in name else cfg["lr"]
-            decay=cfg["weight_decay"]
-            if any(re.search(pattern,name) for pattern in cfg["zero_decay_patterns"]):decay=0.0
-            groups.setdefault((lr,decay),[]).append(param)
-        optimizer=torch.optim.AdamW([{"params":params,"lr":lr,"weight_decay":decay} for (lr,decay),params in groups.items()],lr=cfg["lr"],betas=tuple(cfg["betas"]),weight_decay=cfg["weight_decay"])
+        optimizer=make_optimizer(model,cfg)
         report["optimizer_groups"]=[{"lr":g["lr"],"weight_decay":g["weight_decay"],"parameters":sum(p.numel() for p in g["params"])} for g in optimizer.param_groups]
         scheduler=torch.optim.lr_scheduler.MultiStepLR(optimizer,[cfg["lr_drop"]],gamma=cfg["lr_gamma"])
         scaler=torch.cuda.amp.GradScaler(enabled=True)
