@@ -6,6 +6,9 @@
 
 ## [Unreleased]
 
+- 2026-11-26：#158完成逐GT得失、原INT8双解码独占四轮AB/BA及条件判定。共同丢失28/61未达50%，零新增续训；双解码P95下降57.728%/43.342%但均未过飞溅召回与误检门。52项本机CPU单测和14组decoder通过；C155/C156缺SciPy启动退出，回执类型绑定亦待修复，任务未完成。首次错误与历史证据保留，见[部分交付](results/rtdetr_vs_yolo26_kdg18_followup_2026-11-26/README.md)。
+
+
 - 2026-11-26 为 [#158](https://github.com/yybinaaa/detr1/issues/158) 补齐逐 GT 漏检归因、同一 INT8 引擎的解码对照、两个来源的 ORT 重放和按实测条件启动的低学习率续训，供服务器从原始 KDG18 正式 best 继续比较。81 项 CPU 回归、14 项早停检查和 14 个配置的原生 CPU 前反向冒烟通过。正式 349 图评估、CUDA 重放、测速及条件训练由服务器执行。[执行命令](rtdetr_vs_yolo26/KDG18_FOLLOWUP.md)
 
 - 2026-11-25：完成[#156](https://github.com/yybinaaa/detr1/issues/156)十二臂seed42正样本辅助监督对照，412轮/127571次成功更新，best/last/6000步与encoder诊断齐全；预设best筛选零入围，仅建立本轮B0新FP16/Entropy2 INT8部署和独占四轮配对P95。B0全量FP32门通过，已存实际输入的ORT原序探针1/3完全一致、2/3失败RC1，首次证据/原容差保留，不称全部验证通过。12个recorder complete、catalog128 complete/23 partial；完整指标、资源和限制见[执行归档](results/rtdetr_vs_yolo26_pa18_2026-11-25/README.md)及[交接](results/handoff/issue-156.md)。
