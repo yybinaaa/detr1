@@ -6,6 +6,10 @@
 
 ## [Unreleased]
 
+- 2026-11-25：完成[#156](https://github.com/yybinaaa/detr1/issues/156)十二臂seed42正样本辅助监督对照，412轮/127571次成功更新，best/last/6000步与encoder诊断齐全；预设best筛选零入围，仅建立本轮B0新FP16/Entropy2 INT8部署和独占四轮配对P95。B0全量FP32门通过，已存实际输入的ORT原序探针1/3完全一致、2/3失败RC1，首次证据/原容差保留，不称全部验证通过。12个recorder complete、catalog128 complete/23 partial；完整指标、资源和限制见[执行归档](results/rtdetr_vs_yolo26_pa18_2026-11-25/README.md)及[交接](results/handoff/issue-156.md)。
+
+
+
 - 2026-11-24：为 [#156](https://github.com/yybinaaa/detr1/issues/156) 注册等预算对照和 11 个正样本辅助监督配置，接入同一 KDG18 EMA 的训练、6,000 步保存与恢复、主分支导出、召回筛选、ORT 探针和 INT8 配对测速。68 项相关 CPU 回归通过（其中 3 项文件锁测试在 Linux 运行），另通过 14 项早停检查。12 个配置均用原生三层解码器、合成教师和小尺寸特征完成 CPU 前反传。真实权重零步验证、GPU 冒烟、正式训练及部署测量由服务器执行。
 
 - 2026-11-23：执行#155免训练量化诊断与五臂校准对照，50项CPU测试、独立分母审计及四组独占TRT P95完成；三方法均未过s43门，42/44与校准重抽样未触发。60图TRT FP16/INT8重放完全一致，ORT FP32重放失败RC1且原因未定，首次证据/原容差排序保留，未宣称全部验证通过。六原模型recorder complete，catalog RC0；实际数值、命令/资源、范围限制见[执行回报](results/handoff/issue-155.md)，引擎/完整预测/NPZ留服务器。
