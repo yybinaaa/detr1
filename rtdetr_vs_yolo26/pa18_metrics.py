@@ -15,6 +15,9 @@ B0 = "PA18-B0"
 FAMILIES = {"MS-DETR": ("M1", "M2", "M3"), "Group DETR": ("G2", "G3"),
             "H-DETR": ("H1", "H2", "H3"), "Co-DETR": ("C1", "C2", "C3")}
 IDS = [B0] + ["PA18-" + s for group in FAMILIES.values() for s in group]
+ORIGINAL = "KDG18"
+LOW_B0 = "PA18-B0-LR025"
+LOW_G2 = "PA18-G2-LR025"
 CRITICAL = ("overlap", "porosity", "slag", "spatter")
 
 
@@ -85,6 +88,15 @@ def load_arm(exp, stage, images, cats, ann_sha, fingerprint):
     report = json.loads((run / "run_report.json").read_text())
     if report.get("status") != "success" or report.get("training_completed") is not True:
         raise ValueError("Formal training has not completed successfully")
+    if exp in (LOW_B0, LOW_G2):
+        cfg = json.loads((run / "experiment_config/configs/rtdetr.json").read_text())
+        entry = common.experiment(exp)
+        if (cfg["comparison"]["experiment"] != exp or cfg["seed"] != 42 or
+                cfg["initialization"] != "pa18_ema" or cfg["pa18"] != entry["pa18"] or
+                cfg["comparison"]["weights_sha256"] != entry["weights_sha256"] or
+                (cfg["lr"], cfg["lr_backbone"]) != (7.5e-6, 7.5e-7) or
+                {g["lr"] for g in report["optimizer_groups"]} != {cfg["lr"], cfg["lr_backbone"]}):
+            raise ValueError("Low-LR run does not match the registered initialization and optimizer groups")
     if stage == "step6000":
         if (report.get("early_stopped") is True and type(report.get("optimizer_updates")) is int
                 and 0 <= report["optimizer_updates"] < 6000 and not (run / "step_006000.pth").exists()):
@@ -116,6 +128,16 @@ def load_arm(exp, stage, images, cats, ann_sha, fingerprint):
         if (data["experiment"], data["seed"], data["checkpoint_sha256"], data["split_fingerprint"]) != (
                 exp, 42, expected_ck, fingerprint):
             raise ValueError("Prediction identity differs from the requested PA18 checkpoint or split")
+        if stage == "best" and exp in (LOW_B0, LOW_G2):
+            epoch = report["best_epoch"]
+            with (run / "metrics.jsonl").open() as history:
+                all_epochs = (json.loads(line) for line in history if line.strip())
+                selected = [r for r in all_epochs if r["epoch"] == epoch]
+            if (data.get("weights") != "EMA" or data.get("checkpoint_epoch") != epoch or
+                    len(selected) != 1 or selected[0].get("total_updates", 0) < 1):
+                raise ValueError("Low-LR best must be the EMA from an epoch with successful updates")
+        if exp == ORIGINAL and stage == "best" and expected_ck != common.experiment(B0)["weights_sha256"]:
+            raise ValueError("Original KDG18 best differs from the PA18 warm start")
         pred = indexed_predictions(data, images, cats)
         bindings = {"path": str(pred_path), "file_sha256": pred_sha}
     metrics, metrics_sha = paired.load(metrics_path)
@@ -134,8 +156,8 @@ def load_arm(exp, stage, images, cats, ann_sha, fingerprint):
                   "metrics_path": str(metrics_path), "metrics_sha256": metrics_sha}
 
 
-def compare(rows, stage):
-    baseline = rows[B0]
+def compare(rows, stage, reference=B0):
+    baseline = rows[reference]
     if baseline["status"] != "complete":
         return {"status": "waiting_for_B0"}
     for exp, row in rows.items():
@@ -147,12 +169,14 @@ def compare(rows, stage):
             a = ops["primary"]["recall"]
             b = baseline["classes"][name]["primary"]["recall"]
             row["delta_recall_pp"][name] = None if a is None or b is None else 100 * (a-b)
-        if exp != B0 and stage == "best":
+        if exp != reference and stage == "best":
             critical = [row["delta_recall_pp"][c] for c in CRITICAL]
             row["passes_fp32_screen"] = (row["delta_ap_pp"] >= .3 - 1e-12 and
                                          all(d is not None and d >= -1. - 1e-12 for d in critical))
     if stage != "best":
         return {"status": "not_applicable"}
+    if reference != B0:
+        return {"status": "paired_comparison", "reference": reference}
     if any(rows.get(exp, {}).get("status") != "complete" for exp in IDS):
         return {"status": "awaiting_complete_matrix"}
     winners = {}
@@ -180,7 +204,8 @@ def run(args):
     manifest, manifest_sha = paired.load(common.SPLIT_MANIFEST)
     folds, groups = make_folds(manifest, images, ann_sha, 151)
     rows = {}
-    for exp in dict.fromkeys([B0] + args.ids):
+    reference_exp = getattr(args, "reference", B0)
+    for exp in dict.fromkeys([reference_exp] + args.ids):
         try:
             pred, row = load_arm(exp, args.stage, images, cats, ann_sha, manifest["fingerprint"])
             if pred is None:
@@ -189,8 +214,8 @@ def run(args):
             row["classes"] = {}
             for cid, category in cats.items():
                 name = category["name"]
-                reference = rows.get(B0, {}).get("classes", {}).get(name, {}).get("b0_cutoffs")
-                row["classes"][name] = operating_point(cid, folds, gt, pred, reference, baseline=exp == B0)
+                reference = rows.get(reference_exp, {}).get("classes", {}).get(name, {}).get("b0_cutoffs")
+                row["classes"][name] = operating_point(cid, folds, gt, pred, reference, baseline=exp == reference_exp)
             row["duplicates_per_image"] = sum(class_metrics["duplicates_per_image"] for class_metrics in row["classes"].values())
             rows[exp] = row
         except FileNotFoundError as exc:
@@ -201,7 +226,7 @@ def run(args):
               "score_floor": paired.SCORE_THRESHOLD, "max_detections_per_image": paired.MAX_DETECTIONS,
               "annotations_sha256": ann_sha, "fold_seed": 151, "folds": folds,
               "split_manifest_sha256": manifest_sha, "unique_image_hashes": groups,
-              "selection": compare(rows, args.stage), "arms": rows}
+              "reference": reference_exp, "selection": compare(rows, args.stage, reference_exp), "arms": rows}
     args.output.parent.mkdir(parents=True, exist_ok=True)
     with args.output.open("x", encoding="utf-8") as f:
         json.dump(report, f, indent=2, ensure_ascii=False, allow_nan=False)
@@ -212,7 +237,8 @@ def run(args):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--stage", choices=("best", "last", "step6000", "fp16", "int8"), required=True)
-    parser.add_argument("--ids", nargs="+", choices=IDS, default=IDS)
+    parser.add_argument("--ids", nargs="+", choices=IDS + [ORIGINAL, LOW_B0, LOW_G2], default=IDS)
+    parser.add_argument("--reference", choices=[B0, ORIGINAL, LOW_B0], default=B0)
     parser.add_argument("--output", type=Path, required=True, help="New JSON file")
     args = parser.parse_args()
     result = run(args)

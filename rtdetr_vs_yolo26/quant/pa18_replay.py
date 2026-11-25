@@ -2,6 +2,7 @@
 import argparse
 import hashlib
 import json
+import os
 from pathlib import Path
 import sys
 
@@ -77,7 +78,11 @@ class ProbeCapture:
         common.save_json(self.path / "manifest.json", self.manifest)
 
 
-def replay(capture, output, backend_factory=OnnxRuntimeBackend):
+def replay(capture, output, backend_factory=OnnxRuntimeBackend, *, raw_output=None):
+    if raw_output is not None:
+        if raw_output.resolve().is_relative_to(capture.resolve()):
+            raise ValueError("Raw replay outputs must go outside the historical capture")
+        raw_output.mkdir(exist_ok=False)
     # Create the receipt exclusively. A failed or interrupted attempt remains available.
     with output.open("x", encoding="utf-8") as handle:
         json.dump({"status": "running"}, handle)
@@ -86,6 +91,8 @@ def replay(capture, output, backend_factory=OnnxRuntimeBackend):
     try:
         manifest = read(capture / "manifest.json")
         report["manifest_sha256"] = common.sha256(capture / "manifest.json")
+        if raw_output is not None:
+            report["pid"] = os.getpid()
         if manifest["state"] != "captured" or manifest["probe_ids"] != list(PROBE_IDS):
             raise ValueError("Incomplete or unexpected PA18 probe manifest")
         onnx = Path(manifest["onnx"])
@@ -107,10 +114,16 @@ def replay(capture, output, backend_factory=OnnxRuntimeBackend):
                         or hashlib.sha256(x.tobytes()).hexdigest() != row["input_sha256"]):
                     raise ValueError(f"Input tensor identity mismatch for image {iid}")
                 outputs = backend(x)
+                if raw_output is not None and hashlib.sha256(x.tobytes()).hexdigest() != row["input_sha256"]:
+                    raise ValueError(f"ORT mutated input tensor for image {iid}")
                 check_graph_outputs(outputs)
                 raw_equal = {k: np.array_equal(outputs[k], source[k]) for k in ("labels", "boxes", "scores")}
             dets = pipeline.postprocess("rtdetr", outputs, row["transform"], *row["original_wh"], iid)
             report["comparisons"][str(iid)] = {**compare(dets, read(ordered)), "raw_equal": raw_equal}
+            if raw_output is not None:
+                raw_file = raw_output / f"{iid}.npz"
+                np.savez_compressed(raw_file, **{k: outputs[k] for k in ("labels", "boxes", "scores")})
+                report["comparisons"][str(iid)]["raw_sha256"] = common.sha256(raw_file)
         report["status"] = "passed" if all(c["passed"] for c in report["comparisons"].values()) else "failed"
     except Exception as error:
         report.update(status="failed", error=str(error))
@@ -124,8 +137,9 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--capture", required=True, type=Path)
     parser.add_argument("--output", type=Path, help="Fresh receipt path; defaults to capture/replay.json")
+    parser.add_argument("--raw-output", type=Path, help="Also save this inference's raw outputs in a new directory")
     args = parser.parse_args()
     destination = args.output or args.capture / "replay.json"
-    result = replay(args.capture, destination)
+    result = replay(args.capture, destination, raw_output=args.raw_output)
     print("PA18_ORT_REPLAY", result["status"], destination, flush=True)
     sys.exit(0 if result["status"] == "passed" else 1)

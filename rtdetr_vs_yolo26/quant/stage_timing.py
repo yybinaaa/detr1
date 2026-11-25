@@ -32,12 +32,13 @@ def summary(values):
             'min': float(v.min()), 'max': float(v.max()), 'n': int(v.size)}
 
 
-def timed_pass(backend, family, images, variant=pipeline.DEFAULT_VARIANT):
+def timed_pass(backend, family, images, variant=pipeline.DEFAULT_VARIANT, *, image_root=None, detections=None):
     decode, transform, _ = pipeline.steps(family, variant)
+    image_root = common.DATA_ROOT / 'images/val' if image_root is None else Path(image_root)
     times = {stage: [] for stage in STAGES + ['total']}
     for info in images:
         t0 = time.perf_counter()
-        with open(common.DATA_ROOT / 'images/val' / info['file_name'], 'rb') as handle:
+        with open(image_root / info['file_name'], 'rb') as handle:
             data = handle.read()
         t1 = time.perf_counter()
         decoded = decode(data)
@@ -48,8 +49,10 @@ def timed_pass(backend, family, images, variant=pipeline.DEFAULT_VARIANT):
         t3 = time.perf_counter()
         outputs = backend(x)  # returns host arrays: H2D + execution + D2H finished
         t4 = time.perf_counter()
-        pipeline.postprocess(family, outputs, meta, w, h, info['id'])
+        result = pipeline.postprocess(family, outputs, meta, w, h, info['id'])
         t5 = time.perf_counter()
+        if detections is not None:
+            detections.extend(result)
         for stage, (a, b) in zip(STAGES, [(t0, t1), (t1, t2), (t2, t3), (t3, t4), (t4, t5)]):
             times[stage].append((b - a) * 1000)
         times['total'].append((t5 - t0) * 1000)

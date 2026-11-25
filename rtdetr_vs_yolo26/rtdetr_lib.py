@@ -9,6 +9,7 @@ the parts the design document changes:
 """
 import hashlib
 import json
+import math
 import random
 import shutil
 import sys
@@ -348,7 +349,10 @@ def make_config(exp, seed, epochs=None, lr_drop=None, batch_size=None):
     if 'pa18' in exp:
         if int(seed) != 42:
             raise ValueError('PA18 experiments are registered only for seed 42')
-        cfg.update(pa18=exp['pa18'], initialization='pa18_ema', lr=3e-5, lr_backbone=3e-6)
+        scale = exp.get('pa18_lr_scale', 1.0)
+        if type(scale) not in (int, float) or not math.isfinite(scale) or scale <= 0:
+            raise ValueError('pa18_lr_scale must be positive and finite')
+        cfg.update(pa18=exp['pa18'], initialization='pa18_ema', lr=3e-5 * scale, lr_backbone=3e-6 * scale)
         cfg['comparison']['weights_sha256'] = exp['weights_sha256']
     if batch_size is not None:
         # Keep the effective batch at 6 through gradient accumulation (doc section 8).
