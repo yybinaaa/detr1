@@ -1,0 +1,60 @@
+{
+  "version": "rtdetr",
+  "backbone": "PResNet18-vd",
+  "size": 1280,
+  "epochs": 120,
+  "lr": 3e-05,
+  "lr_backbone": 3e-06,
+  "lr_drop": 100,
+  "weight_decay": 0.0001,
+  "clip_max_norm": 0.1,
+  "seed": 42,
+  "batch_size": 6,
+  "effective_batch_size": 6,
+  "val_batch_size": 4,
+  "workers": 8,
+  "val_workers": 4,
+  "ema_decay": 0.9999,
+  "initialization": "pa18_ema",
+  "betas": [
+    0.9,
+    0.999
+  ],
+  "lr_gamma": 0.1,
+  "ema_warmups": 2000,
+  "zero_decay_patterns": [
+    "^(?=.*backbone)(?=.*norm).*$",
+    "^(?=.*(?:encoder|decoder))(?=.*(?:norm|bias)).*$"
+  ],
+  "validation_precision": "fp32",
+  "reference_config": "benchmarks/weld_only/configs/rtdetr.json",
+  "num_classes": 6,
+  "classes": [
+    "overlap",
+    "porosity",
+    "slag",
+    "spatter",
+    "undercut",
+    "weld"
+  ],
+  "dataset_root": "/home/seu/Desktop/detr/data/weld_only",
+  "experiment": "rtdetr_vs_yolo26",
+  "native_config": "/tmp/detr1_issue156_source_20261124_v1/rtdetr_vs_yolo26/configs/rtdetr_r18_native.yml",
+  "early_stop_patience": 20,
+  "early_stopping_metric": "validation_COCO_mAP50_95",
+  "comparison": {
+    "experiment": "PA18-H3",
+    "title": "KDG18 单种子续训 · H-DETR 六份 GT",
+    "resize": "stretch",
+    "augment": "official",
+    "weights": "/home/seu/Desktop/detr/outputs/rtdetr_vs_yolo26/KDG18_s42/best.pth",
+    "weights_rule": "best-validation EMA (best.pth[\"ema\"]) is the reported number; training stops after 20 epochs without a new best, so last is the stopping epoch",
+    "weights_sha256": "4e0328ccf5e5f21bf935ebbcdf6de50de39046ea5d23c02a7b8e551ac3af80b1"
+  },
+  "pa18": {
+    "method": "hybrid",
+    "extra_queries": 600,
+    "repeats": 6,
+    "weight": 0.5
+  }
+}
