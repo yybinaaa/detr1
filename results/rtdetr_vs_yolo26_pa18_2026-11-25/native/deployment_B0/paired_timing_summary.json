@@ -1,0 +1,163 @@
+{
+  "engines": {
+    "fp16": {
+      "engine": "/home/seu/Desktop/detr/outputs/rtdetr_vs_yolo26/PA18-B0_s42/quant/fp16.engine",
+      "sha256": "a011b1eb3b87e5828b0cb24a6ac5c318df04c888441b7b10a12b17872c6f177b",
+      "ap50_95": 0.5052817967515901,
+      "metrics_sha256": "cfed0ee45a463eb56a6838cf9daa65e904608f569bc60462e6c5a04be4eb64f6",
+      "predictions_sha256": "aef2e3ccca54fe8a90d94620d37712f7da431c6d914d04b5e9d8182cf8356aaa",
+      "checkpoint_sha256": "8aef2e49ec7dcae00b6444a728be7e51c01a68c70238c384eadd036ba0a44ed8",
+      "onnx_sha256": "8a64a6e7b0bfb3c87ae7eb8bf28dcf1f85b01ac3ea1f501c738d2c4a67605491",
+      "experiment": "PA18-B0",
+      "seed": 42
+    },
+    "int8": {
+      "engine": "/home/seu/Desktop/detr/outputs/rtdetr_vs_yolo26/PA18-B0_s42/quant/int8.engine",
+      "sha256": "8a8577533b788deb06f853c32f79e7bb01222ad5caa7fc641cfffe16391b45cb",
+      "ap50_95": 0.5032780375999357,
+      "metrics_sha256": "1e4693bec90f1f56371f8f8f7f140774e182edc35d8b2f89e38fb8e398f1c166",
+      "predictions_sha256": "b8dd48839e8022a89482c5be81f41c4b5e15a47d200cd6a34ab582e2229b9e0f",
+      "checkpoint_sha256": "8aef2e49ec7dcae00b6444a728be7e51c01a68c70238c384eadd036ba0a44ed8",
+      "onnx_sha256": "8a64a6e7b0bfb3c87ae7eb8bf28dcf1f85b01ac3ea1f501c738d2c4a67605491",
+      "experiment": "PA18-B0",
+      "seed": 42
+    }
+  },
+  "annotations_sha256": "d0d14670a74b0e5f8b3e63bc00acc8a37f6275c1ba706734f557c6641e5a11d9",
+  "device": "cuda:0",
+  "environment": {
+    "python": "3.11.11",
+    "torch": "2.1.2+cu121",
+    "cuda": "12.1",
+    "cudnn": 8902,
+    "gpu": "NVIDIA GeForce RTX 4090",
+    "tensorrt": "10.13.3.9",
+    "onnx": "1.16.2",
+    "onnxruntime": "1.18.0",
+    "nvidia_driver": "570.211.01",
+    "repo_commit": "e1359236b9546b4cde3dc9ad67e656db77ea4e6c",
+    "repo_dirty": false,
+    "code_sha256": "dd5e51898fcba51a66f7fdae42c5b5dd4bd85b9fbebb75f45ba5f0bb059142f0",
+    "code_files": 128,
+    "upstream_repository": "https://github.com/yybinaaa/detr1",
+    "upstream_branch": "claude/yolo-detr-comparison-8ug0tc",
+    "upstream_commit": "023c48f897a8fd533ad52b544aad1766555203e9",
+    "integration": {
+      "integration_version": "seu-integrity-metrics-performance-v1",
+      "upstream_commit": "023c48f897a8fd533ad52b544aad1766555203e9",
+      "files_match_current_code": false,
+      "files_differing_from_record": [
+        "README.md",
+        "SERVER_SETUP.md",
+        "common.py",
+        "experiments.yaml",
+        "predict_rtdetr.py",
+        "predict_yolo.py",
+        "profile_models.py",
+        "quant/build_engine.py",
+        "quant/evaluate_backend.py",
+        "quant/export_onnx.py",
+        "quant/fp32_verification.py",
+        "quant/pipeline.py",
+        "quant/summarize_quant.py",
+        "resume_guard.py",
+        "rtdetr_lib.py",
+        "run.sh",
+        "summarize.py",
+        "tests/test_integrity_guards.py",
+        "tests/test_metric_reporting.py",
+        "tests/test_resume_guard.py",
+        "train_rtdetr.py",
+        "train_yolo.py"
+      ]
+    }
+  },
+  "batch": 1,
+  "concurrency": 1,
+  "preprocess": "default",
+  "warmup": 50,
+  "cycles_per_round": 1,
+  "executions_per_round": 1000,
+  "scope": "execute: preloaded input plus stream sync; end-to-end: cached file read through COCO records, no application queue",
+  "timing": {
+    "execute_ms": {
+      "pooled": {
+        "fp16": {
+          "p50": 1.8598015885800123,
+          "p95": 2.013510843971744,
+          "count": 4000
+        },
+        "int8": {
+          "p50": 1.4218899887055159,
+          "p95": 1.5454341191798449,
+          "count": 4000
+        }
+      },
+      "p95_by_round": {
+        "fp16": [
+          2.0142081077210605,
+          2.0199418999254704,
+          2.008900383953005,
+          2.008322218898684
+        ],
+        "int8": [
+          1.5473981038667262,
+          1.5460003283806145,
+          1.5408326347824186,
+          1.545580243691802
+        ]
+      },
+      "int8_over_fp16_p95": 0.7675320566595032
+    },
+    "end_to_end_ms": {
+      "pooled": {
+        "fp16": {
+          "p50": 85.38745751138777,
+          "p95": 150.75359473121352,
+          "count": 1396
+        },
+        "int8": {
+          "p50": 85.25360899511725,
+          "p95": 150.08252501138486,
+          "count": 1396
+        }
+      },
+      "p95_by_round": {
+        "fp16": [
+          151.89453579951078,
+          149.68715277500448,
+          151.0935976170003,
+          149.68553863000122
+        ],
+        "int8": [
+          150.50249197520313,
+          149.80292443651706,
+          147.76161939371374,
+          151.95783316157758
+        ]
+      },
+      "int8_over_fp16_p95": 0.9955485657172876
+    }
+  },
+  "raw_timing_file_sha256": "3e6e1fe79f86650a22ff94f7c6b2cd63d7143ca65a59aa8712c7dc741dfa961d",
+  "image_count": 349,
+  "round_order": [
+    [
+      "fp16",
+      "int8"
+    ],
+    [
+      "int8",
+      "fp16"
+    ],
+    [
+      "fp16",
+      "int8"
+    ],
+    [
+      "int8",
+      "fp16"
+    ]
+  ],
+  "raw_samples_location": "server only; pooled and per-round quantiles independently recomputed"
+}

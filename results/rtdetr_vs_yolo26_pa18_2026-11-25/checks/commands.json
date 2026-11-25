@@ -1,0 +1,1683 @@
+{
+  "execution_code_commit": "e1359236b9546b4cde3dc9ad67e656db77ea4e6c",
+  "commands": [
+    {
+      "name": "cpu_early_stopping",
+      "argv": [
+        "/home/seu/Desktop/detr/benchmarks/.venv/bin/python",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "benchmarks/weld_only",
+        "-p",
+        "test_early_stopping.py",
+        "-v"
+      ],
+      "returncode": 1,
+      "elapsed_seconds": 0.07266970199998468,
+      "peak_gpu_used_mib_5s_samples": null,
+      "log_sha256": "dfff609d95c6a5b35275929ee8eddd31c9943e10452b1208c0b80c0928222d94"
+    },
+    {
+      "name": "cpu_early_stopping_resume1",
+      "argv": [
+        "/home/seu/Desktop/detr/benchmarks/.venv/bin/python",
+        "/tmp/detr1_issue156_source_20261124_v1/benchmarks/weld_only/test_early_stopping.py"
+      ],
+      "returncode": 0,
+      "elapsed_seconds": 0.0398217459442094,
+      "peak_gpu_used_mib_5s_samples": null,
+      "log_sha256": "e2b49c542046cb367f686fafacc3c86572c6ffec35917a82cc603b6d078cdcea"
+    },
+    {
+      "name": "cpu_native_decoder",
+      "argv": [
+        "/home/seu/Desktop/detr/benchmarks/.venv/bin/python",
+        "/tmp/detr1_issue156_source_20261124_v1/rtdetr_vs_yolo26/tests/pa18_native_smoke.py"
+      ],
+      "returncode": 0,
+      "elapsed_seconds": 3.781689350027591,
+      "peak_gpu_used_mib_5s_samples": null,
+      "log_sha256": "1b5758e99f1a32411eaf109e243146e6f5e8d76e420efc7b5dc2251c6dce062d"
+    },
+    {
+      "name": "cpu_pa18",
+      "argv": [
+        "/home/seu/Desktop/detr/benchmarks/.venv/bin/python",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "rtdetr_vs_yolo26/tests",
+        "-p",
+        "test_pa18_*.py",
+        "-v"
+      ],
+      "returncode": 0,
+      "elapsed_seconds": 0.8754760720767081,
+      "peak_gpu_used_mib_5s_samples": null,
+      "log_sha256": "9b6fb9dbb965a1f65670efaecf0c2220ce4246cc2f7c5ff322755dca15835565"
+    },
+    {
+      "name": "cpu_real_smoke_equivalence",
+      "argv": [
+        "/home/seu/Desktop/detr/benchmarks/.venv/bin/python",
+        "/home/seu/Desktop/detr/.code_sync/issue156_20261124_v1/real_smoke_equivalence_cpu156.py"
+      ],
+      "returncode": 0,
+      "elapsed_seconds": 21.889372936915606,
+      "peak_gpu_used_mib_5s_samples": null,
+      "log_sha256": "fe6dba59287b9cc957d68d479d83434636c10a04c3b31baf0b2fe473796c3c58"
+    },
+    {
+      "name": "cpu_related",
+      "argv": [
+        "/home/seu/Desktop/detr/benchmarks/.venv/bin/python",
+        "-m",
+        "unittest",
+        "-v",
+        "rtdetr_vs_yolo26.tests.test_paired_timing",
+        "rtdetr_vs_yolo26.tests.test_resume_guard",
+        "rtdetr_vs_yolo26.tests.test_query_trace"
+      ],
+      "returncode": 0,
+      "elapsed_seconds": 0.7739689640002325,
+      "peak_gpu_used_mib_5s_samples": null,
+      "log_sha256": "29503b0b23609fd11550bdcb01a761cbe2827a05d2814d0d4b98f63bd9867836"
+    },
+    {
+      "name": "deploy_build_B0_fp16",
+      "argv": [
+        "bash",
+        "/tmp/detr1_issue156_source_20261124_v1/rtdetr_vs_yolo26/run.sh",
+        "engine",
+        "PA18-B0",
+        "--seed",
+        "42",
+        "--precision",
+        "fp16"
+      ],
+      "returncode": 0,
+      "elapsed_seconds": 111.96850961900782,
+      "peak_gpu_used_mib_5s_samples": 1534,
+      "log_sha256": "11bb6153a8e426f2f1e3ce4d611a5c186a0d5d5aa844f3bf661b5f9e67d93382"
+    },
+    {
+      "name": "deploy_build_B0_int8",
+      "argv": [
+        "bash",
+        "/tmp/detr1_issue156_source_20261124_v1/rtdetr_vs_yolo26/run.sh",
+        "engine",
+        "PA18-B0",
+        "--seed",
+        "42",
+        "--precision",
+        "int8",
+        "--calibrator",
+        "entropy2",
+        "--calib-list",
+        "/home/seu/Desktop/detr/rtdetr_vs_yolo26/quant/calib_images.txt"
+      ],
+      "returncode": 0,
+      "elapsed_seconds": 373.60234316496644,
+      "peak_gpu_used_mib_5s_samples": 3565,
+      "log_sha256": "e864ba7695567056481a180dc5036cbe0a8d2122944d557d1723f859bab7d957"
+    },
+    {
+      "name": "deploy_eval_B0_fp16",
+      "argv": [
+        "bash",
+        "/tmp/detr1_issue156_source_20261124_v1/rtdetr_vs_yolo26/run.sh",
+        "quant-eval",
+        "PA18-B0",
+        "--seed",
+        "42",
+        "--backend",
+        "tensorrt",
+        "--precision",
+        "fp16"
+      ],
+      "returncode": 0,
+      "elapsed_seconds": 67.62291115301196,
+      "peak_gpu_used_mib_5s_samples": 1133,
+      "log_sha256": "87242d400debe5a21333aaa0fff546ac7eb7e0f05d782c2f7475a2e8031482de"
+    },
+    {
+      "name": "deploy_eval_B0_int8",
+      "argv": [
+        "bash",
+        "/tmp/detr1_issue156_source_20261124_v1/rtdetr_vs_yolo26/run.sh",
+        "quant-eval",
+        "PA18-B0",
+        "--seed",
+        "42",
+        "--backend",
+        "tensorrt",
+        "--precision",
+        "int8"
+      ],
+      "returncode": 0,
+      "elapsed_seconds": 67.73754037695471,
+      "peak_gpu_used_mib_5s_samples": 1068,
+      "log_sha256": "1d20a1f04f494bcb50005b5d9ec2320c2cc15eef3b5eb3d91ed51470e823c2f0"
+    },
+    {
+      "name": "deploy_export_B0",
+      "argv": [
+        "bash",
+        "/tmp/detr1_issue156_source_20261124_v1/rtdetr_vs_yolo26/run.sh",
+        "export",
+        "PA18-B0",
+        "--seed",
+        "42",
+        "--weights",
+        "best"
+      ],
+      "returncode": 0,
+      "elapsed_seconds": 10.819553565001115,
+      "peak_gpu_used_mib_5s_samples": 405,
+      "log_sha256": "3ca6648ba3096cf559ef9ebe08470e9a4ff34b566e27ee7d0a8efab69dfee290"
+    },
+    {
+      "name": "deploy_metrics_B0_fp16",
+      "argv": [
+        "bash",
+        "/tmp/detr1_issue156_source_20261124_v1/rtdetr_vs_yolo26/run.sh",
+        "pa18-metrics",
+        "--stage",
+        "fp16",
+        "--ids",
+        "PA18-B0",
+        "--output",
+        "/home/seu/Desktop/detr/outputs/rtdetr_vs_yolo26/issue156_results_4_4gfzq5/fp16.json"
+      ],
+      "returncode": 0,
+      "elapsed_seconds": 6.528282603947446,
+      "peak_gpu_used_mib_5s_samples": null,
+      "log_sha256": "53e593e15e9948b261b27a4b15015a527e4552b790e8ee53bae0000254c95012"
+    },
+    {
+      "name": "deploy_metrics_B0_int8",
+      "argv": [
+        "bash",
+        "/tmp/detr1_issue156_source_20261124_v1/rtdetr_vs_yolo26/run.sh",
+        "pa18-metrics",
+        "--stage",
+        "int8",
+        "--ids",
+        "PA18-B0",
+        "--output",
+        "/home/seu/Desktop/detr/outputs/rtdetr_vs_yolo26/issue156_results_4_4gfzq5/int8.json"
+      ],
+      "returncode": 0,
+      "elapsed_seconds": 6.525025289971381,
+      "peak_gpu_used_mib_5s_samples": null,
+      "log_sha256": "8b77a8a174a1347c58183dc0b80bff217cf669241ac91867793d5b85b4697ed1"
+    },
+    {
+      "name": "deploy_ort_B0",
+      "argv": [
+        "bash",
+        "/tmp/detr1_issue156_source_20261124_v1/rtdetr_vs_yolo26/run.sh",
+        "quant-eval",
+        "PA18-B0",
+        "--seed",
+        "42",
+        "--backend",
+        "onnxruntime",
+        "--precision",
+        "fp32"
+      ],
+      "returncode": 0,
+      "elapsed_seconds": 80.94349887396675,
+      "peak_gpu_used_mib_5s_samples": 17924,
+      "log_sha256": "22092c6932c843b934bda9396a9052c4089f52be0531e47362dfab4cac2179ab"
+    },
+    {
+      "name": "deploy_quant_environment156",
+      "argv": [
+        "/home/seu/Desktop/detr/benchmarks/weld_only/.venv_quant/bin/python",
+        "-c",
+        "import tensorrt as trt;assert trt.__version__=='10.13.3.9',trt.__version__;print('TRT_VERSION',trt.__version__)"
+      ],
+      "returncode": 0,
+      "elapsed_seconds": 0.08986017503775656,
+      "peak_gpu_used_mib_5s_samples": 401,
+      "log_sha256": "5e020ed938cc0424fdf9095ac5f62cdcdeba09b324b314f7705f797d3abc219a"
+    },
+    {
+      "name": "deploy_replay_B0",
+      "argv": [
+        "bash",
+        "/tmp/detr1_issue156_source_20261124_v1/rtdetr_vs_yolo26/run.sh",
+        "pa18-ort-replay",
+        "--capture",
+        "/home/seu/Desktop/detr/outputs/rtdetr_vs_yolo26/PA18-B0_s42/quant/pa18_ort_probes"
+      ],
+      "returncode": 1,
+      "elapsed_seconds": 6.112042594933882,
+      "peak_gpu_used_mib_5s_samples": 9731,
+      "log_sha256": "0f643a20921bfa0ddd2e208500c8e672040bc2f9a130f141691cc1163ce78b8b"
+    },
+    {
+      "name": "deploy_timing_B0",
+      "argv": [
+        "bash",
+        "/tmp/detr1_issue156_source_20261124_v1/rtdetr_vs_yolo26/run.sh",
+        "ptq-timing",
+        "--fp16-run",
+        "/home/seu/Desktop/detr/outputs/rtdetr_vs_yolo26/PA18-B0_s42",
+        "--int8-run",
+        "/home/seu/Desktop/detr/outputs/rtdetr_vs_yolo26/PA18-B0_s42",
+        "--rounds",
+        "4",
+        "--cycles",
+        "1",
+        "--executions",
+        "1000",
+        "--warmup",
+        "50",
+        "--output",
+        "/home/seu/Desktop/detr/outputs/rtdetr_vs_yolo26/issue156_timing_B0_erb1is_2/measured"
+      ],
+      "returncode": 0,
+      "elapsed_seconds": 380.6354969580425,
+      "peak_gpu_used_mib_5s_samples": 1321,
+      "log_sha256": "5b639e4382e07d2d881157112aa5b9d657edd3ef193bed5c5ce27f48703c43a2"
+    },
+    {
+      "name": "diagnose_encoder_order",
+      "argv": [
+        "/home/seu/Desktop/detr/benchmarks/.venv/bin/python",
+        "/home/seu/Desktop/detr/.code_sync/issue156_20261124_v1/diagnose_encoder_order156.py"
+      ],
+      "returncode": 0,
+      "elapsed_seconds": 7.066183259012178,
+      "peak_gpu_used_mib_5s_samples": 934,
+      "log_sha256": "e7449d12aefdc03c3224adeaa50a864cf0861a2f97384287afe2815fcda6bdd0"
+    },
+    {
+      "name": "diagnose_equivalence",
+      "argv": [
+        "/home/seu/Desktop/detr/benchmarks/.venv/bin/python",
+        "/home/seu/Desktop/detr/.code_sync/issue156_20261124_v1/diagnose_equivalence156.py"
+      ],
+      "returncode": 0,
+      "elapsed_seconds": 6.616828538943082,
+      "peak_gpu_used_mib_5s_samples": 930,
+      "log_sha256": "dd8075e32f86ca5e487506668d50746849697d0227157c10669c0b7136cb8e2c"
+    },
+    {
+      "name": "diagnose_realimage",
+      "argv": [
+        "/home/seu/Desktop/detr/benchmarks/.venv/bin/python",
+        "/home/seu/Desktop/detr/.code_sync/issue156_20261124_v1/diagnose_realimage156.py"
+      ],
+      "returncode": 0,
+      "elapsed_seconds": 6.954598400974646,
+      "peak_gpu_used_mib_5s_samples": 930,
+      "log_sha256": "136451f7d63dea101b999541bc363ee54c780aeb12ee0765d28295105d282c77"
+    },
+    {
+      "name": "eval_PA18_B0_best",
+      "argv": [
+        "bash",
+        "/tmp/detr1_issue156_source_20261124_v1/rtdetr_vs_yolo26/run.sh",
+        "evaluate",
+        "PA18-B0",
+        "--seed",
+        "42",
+        "--weights",
+        "best"
+      ],
+      "returncode": 0,
+      "elapsed_seconds": 29.533200341043994,
+      "peak_gpu_used_mib_5s_samples": 2658,
+      "log_sha256": "b6534a1496be663c2b91bffe70cc888e1b4344f5dd564a210d51e2399848d4ca"
+    },
+    {
+      "name": "eval_PA18_B0_last",
+      "argv": [
+        "bash",
+        "/tmp/detr1_issue156_source_20261124_v1/rtdetr_vs_yolo26/run.sh",
+        "evaluate",
+        "PA18-B0",
+        "--seed",
+        "42",
+        "--weights",
+        "last"
+      ],
+      "returncode": 0,
+      "elapsed_seconds": 29.82601962494664,
+      "peak_gpu_used_mib_5s_samples": 2657,
+      "log_sha256": "6eaab71e0a6efe2c9732344d6e34b19fbdb52fbcb06a06de49ea4494b6e285b8"
+    },
+    {
+      "name": "eval_PA18_B0_step6000",
+      "argv": [
+        "bash",
+        "/tmp/detr1_issue156_source_20261124_v1/rtdetr_vs_yolo26/run.sh",
+        "evaluate",
+        "PA18-B0",
+        "--seed",
+        "42",
+        "--weights",
+        "/home/seu/Desktop/detr/outputs/rtdetr_vs_yolo26/PA18-B0_s42/step_006000.pth",
+        "--output",
+        "/home/seu/Desktop/detr/outputs/rtdetr_vs_yolo26/PA18-B0_s42/eval/step006000_predictions.json"
+      ],
+      "returncode": 0,
+      "elapsed_seconds": 30.07625748508144,
+      "peak_gpu_used_mib_5s_samples": 2656,
+      "log_sha256": "06a6181f7abc305589b15bad59b551b861df4a7a6dc4951024e7aabaa3986ec6"
+    },
+    {
+      "name": "eval_PA18_C1_best",
+      "argv": [
+        "bash",
+        "/tmp/detr1_issue156_source_20261124_v1/rtdetr_vs_yolo26/run.sh",
+        "evaluate",
+        "PA18-C1",
+        "--seed",
+        "42",
+        "--weights",
+        "best"
+      ],
+      "returncode": 0,
+      "elapsed_seconds": 29.9275396669982,
+      "peak_gpu_used_mib_5s_samples": 2657,
+      "log_sha256": "8bdb47893db8153b84d7ba0ab118ba44c06f04dc0698e58221a0f8e50cc14f2a"
+    },
+    {
+      "name": "eval_PA18_C1_last",
+      "argv": [
+        "bash",
+        "/tmp/detr1_issue156_source_20261124_v1/rtdetr_vs_yolo26/run.sh",
+        "evaluate",
+        "PA18-C1",
+        "--seed",
+        "42",
+        "--weights",
+        "last"
+      ],
+      "returncode": 0,
+      "elapsed_seconds": 29.724309245008044,
+      "peak_gpu_used_mib_5s_samples": 2657,
+      "log_sha256": "46b3cb1cf368c445db3cf4365883aa2d22cd969fd294a1d3fc77e7025576b5ae"
+    },
+    {
+      "name": "eval_PA18_C1_step6000",
+      "argv": [
+        "bash",
+        "/tmp/detr1_issue156_source_20261124_v1/rtdetr_vs_yolo26/run.sh",
+        "evaluate",
+        "PA18-C1",
+        "--seed",
+        "42",
+        "--weights",
+        "/home/seu/Desktop/detr/outputs/rtdetr_vs_yolo26/PA18-C1_s42/step_006000.pth",
+        "--output",
+        "/home/seu/Desktop/detr/outputs/rtdetr_vs_yolo26/PA18-C1_s42/eval/step006000_predictions.json"
+      ],
+      "returncode": 0,
+      "elapsed_seconds": 30.4318618720863,
+      "peak_gpu_used_mib_5s_samples": 2657,
+      "log_sha256": "e8c3bcfc85b297924749eada9cc8648ba9b2b2c625ef3f8d1866fab45821381a"
+    },
+    {
+      "name": "eval_PA18_C2_best",
+      "argv": [
+        "bash",
+        "/tmp/detr1_issue156_source_20261124_v1/rtdetr_vs_yolo26/run.sh",
+        "evaluate",
+        "PA18-C2",
+        "--seed",
+        "42",
+        "--weights",
+        "best"
+      ],
+      "returncode": 0,
+      "elapsed_seconds": 30.376905548968352,
+      "peak_gpu_used_mib_5s_samples": 2658,
+      "log_sha256": "3715a9f8a0408ebf71ad6c2e1ea0e5b9b8443b3224b224ad82437bd938a7db94"
+    },
+    {
+      "name": "eval_PA18_C2_last",
+      "argv": [
+        "bash",
+        "/tmp/detr1_issue156_source_20261124_v1/rtdetr_vs_yolo26/run.sh",
+        "evaluate",
+        "PA18-C2",
+        "--seed",
+        "42",
+        "--weights",
+        "last"
+      ],
+      "returncode": 0,
+      "elapsed_seconds": 30.331359687959775,
+      "peak_gpu_used_mib_5s_samples": 2658,
+      "log_sha256": "af4dfb310ebcd14c3d1703de071d07c22f83d20980054c4657dbd315564411ed"
+    },
+    {
+      "name": "eval_PA18_C2_step6000",
+      "argv": [
+        "bash",
+        "/tmp/detr1_issue156_source_20261124_v1/rtdetr_vs_yolo26/run.sh",
+        "evaluate",
+        "PA18-C2",
+        "--seed",
+        "42",
+        "--weights",
+        "/home/seu/Desktop/detr/outputs/rtdetr_vs_yolo26/PA18-C2_s42/step_006000.pth",
+        "--output",
+        "/home/seu/Desktop/detr/outputs/rtdetr_vs_yolo26/PA18-C2_s42/eval/step006000_predictions.json"
+      ],
+      "returncode": 0,
+      "elapsed_seconds": 30.677287067985162,
+      "peak_gpu_used_mib_5s_samples": 2658,
+      "log_sha256": "7a6b5f9e4f8a75e734ebb37725bd8e6b211970d715ddb12952a3f7895af7505d"
+    },
+    {
+      "name": "eval_PA18_C3_best",
+      "argv": [
+        "bash",
+        "/tmp/detr1_issue156_source_20261124_v1/rtdetr_vs_yolo26/run.sh",
+        "evaluate",
+        "PA18-C3",
+        "--seed",
+        "42",
+        "--weights",
+        "best"
+      ],
+      "returncode": 0,
+      "elapsed_seconds": 30.5309128559893,
+      "peak_gpu_used_mib_5s_samples": 2657,
+      "log_sha256": "5b8c91883eba1a9591f69286338d550876ef82d040dccbe42e436e1895bd215b"
+    },
+    {
+      "name": "eval_PA18_C3_last",
+      "argv": [
+        "bash",
+        "/tmp/detr1_issue156_source_20261124_v1/rtdetr_vs_yolo26/run.sh",
+        "evaluate",
+        "PA18-C3",
+        "--seed",
+        "42",
+        "--weights",
+        "last"
+      ],
+      "returncode": 0,
+      "elapsed_seconds": 29.87795177102089,
+      "peak_gpu_used_mib_5s_samples": 2657,
+      "log_sha256": "a4367d22054286b350d4e11f589cbe22616294db0c48aedf288e1d999fbdbec2"
+    },
+    {
+      "name": "eval_PA18_C3_step6000",
+      "argv": [
+        "bash",
+        "/tmp/detr1_issue156_source_20261124_v1/rtdetr_vs_yolo26/run.sh",
+        "evaluate",
+        "PA18-C3",
+        "--seed",
+        "42",
+        "--weights",
+        "/home/seu/Desktop/detr/outputs/rtdetr_vs_yolo26/PA18-C3_s42/step_006000.pth",
+        "--output",
+        "/home/seu/Desktop/detr/outputs/rtdetr_vs_yolo26/PA18-C3_s42/eval/step006000_predictions.json"
+      ],
+      "returncode": 0,
+      "elapsed_seconds": 30.522492929943837,
+      "peak_gpu_used_mib_5s_samples": 2657,
+      "log_sha256": "f9f81a407e928349f0df6db5ed719faf2450999d2191c07eea4c81b519480eac"
+    },
+    {
+      "name": "eval_PA18_G2_best",
+      "argv": [
+        "bash",
+        "/tmp/detr1_issue156_source_20261124_v1/rtdetr_vs_yolo26/run.sh",
+        "evaluate",
+        "PA18-G2",
+        "--seed",
+        "42",
+        "--weights",
+        "best"
+      ],
+      "returncode": 0,
+      "elapsed_seconds": 30.071954870945774,
+      "peak_gpu_used_mib_5s_samples": 2656,
+      "log_sha256": "c397e87567340b963e6687b609a35382bfd16875f5976e4731b1315e29eab20b"
+    },
+    {
+      "name": "eval_PA18_G2_last",
+      "argv": [
+        "bash",
+        "/tmp/detr1_issue156_source_20261124_v1/rtdetr_vs_yolo26/run.sh",
+        "evaluate",
+        "PA18-G2",
+        "--seed",
+        "42",
+        "--weights",
+        "last"
+      ],
+      "returncode": 0,
+      "elapsed_seconds": 29.7296585990116,
+      "peak_gpu_used_mib_5s_samples": 2656,
+      "log_sha256": "81b711ab8932f5cb2f7460f1daaf92e8b9588eac0530fbfb691c806249576f1f"
+    },
+    {
+      "name": "eval_PA18_G2_step6000",
+      "argv": [
+        "bash",
+        "/tmp/detr1_issue156_source_20261124_v1/rtdetr_vs_yolo26/run.sh",
+        "evaluate",
+        "PA18-G2",
+        "--seed",
+        "42",
+        "--weights",
+        "/home/seu/Desktop/detr/outputs/rtdetr_vs_yolo26/PA18-G2_s42/step_006000.pth",
+        "--output",
+        "/home/seu/Desktop/detr/outputs/rtdetr_vs_yolo26/PA18-G2_s42/eval/step006000_predictions.json"
+      ],
+      "returncode": 0,
+      "elapsed_seconds": 29.92208644596394,
+      "peak_gpu_used_mib_5s_samples": 2655,
+      "log_sha256": "96bd903b54963980f3bd38243e556329edc5c5c404cbaee5ede461f4a9d56cdd"
+    },
+    {
+      "name": "eval_PA18_G3_best",
+      "argv": [
+        "bash",
+        "/tmp/detr1_issue156_source_20261124_v1/rtdetr_vs_yolo26/run.sh",
+        "evaluate",
+        "PA18-G3",
+        "--seed",
+        "42",
+        "--weights",
+        "best"
+      ],
+      "returncode": 0,
+      "elapsed_seconds": 29.833231824915856,
+      "peak_gpu_used_mib_5s_samples": 2655,
+      "log_sha256": "63af81b9b09087b1df904e6d3e93e01dfe9f0ae7dfdd3bbe713fc2d9426fd47a"
+    },
+    {
+      "name": "eval_PA18_G3_last",
+      "argv": [
+        "bash",
+        "/tmp/detr1_issue156_source_20261124_v1/rtdetr_vs_yolo26/run.sh",
+        "evaluate",
+        "PA18-G3",
+        "--seed",
+        "42",
+        "--weights",
+        "last"
+      ],
+      "returncode": 0,
+      "elapsed_seconds": 29.77377102803439,
+      "peak_gpu_used_mib_5s_samples": 2656,
+      "log_sha256": "4440fc4cfba9df40c9374f96829399688e1be9ada0bb72f36f5455f770c2975a"
+    },
+    {
+      "name": "eval_PA18_G3_step6000",
+      "argv": [
+        "bash",
+        "/tmp/detr1_issue156_source_20261124_v1/rtdetr_vs_yolo26/run.sh",
+        "evaluate",
+        "PA18-G3",
+        "--seed",
+        "42",
+        "--weights",
+        "/home/seu/Desktop/detr/outputs/rtdetr_vs_yolo26/PA18-G3_s42/step_006000.pth",
+        "--output",
+        "/home/seu/Desktop/detr/outputs/rtdetr_vs_yolo26/PA18-G3_s42/eval/step006000_predictions.json"
+      ],
+      "returncode": 0,
+      "elapsed_seconds": 30.628058563917875,
+      "peak_gpu_used_mib_5s_samples": 2657,
+      "log_sha256": "341fe186b9b56c3131c8682a0fa01161c7ea9e941f974e82395d7ec9e34318c1"
+    },
+    {
+      "name": "eval_PA18_H1_best",
+      "argv": [
+        "bash",
+        "/tmp/detr1_issue156_source_20261124_v1/rtdetr_vs_yolo26/run.sh",
+        "evaluate",
+        "PA18-H1",
+        "--seed",
+        "42",
+        "--weights",
+        "best"
+      ],
+      "returncode": 0,
+      "elapsed_seconds": 30.027071214979514,
+      "peak_gpu_used_mib_5s_samples": 2656,
+      "log_sha256": "a26aee8f1fe24d25ad5f2cc3fbd5d9179b0c2f2aff42cc48d188acabba8c30a1"
+    },
+    {
+      "name": "eval_PA18_H1_last",
+      "argv": [
+        "bash",
+        "/tmp/detr1_issue156_source_20261124_v1/rtdetr_vs_yolo26/run.sh",
+        "evaluate",
+        "PA18-H1",
+        "--seed",
+        "42",
+        "--weights",
+        "last"
+      ],
+      "returncode": 0,
+      "elapsed_seconds": 30.28709490702022,
+      "peak_gpu_used_mib_5s_samples": 2656,
+      "log_sha256": "84c0e225251f8ba39ef33dfb0692107ba343499eca2c306afe2f52f693bd268c"
+    },
+    {
+      "name": "eval_PA18_H1_step6000",
+      "argv": [
+        "bash",
+        "/tmp/detr1_issue156_source_20261124_v1/rtdetr_vs_yolo26/run.sh",
+        "evaluate",
+        "PA18-H1",
+        "--seed",
+        "42",
+        "--weights",
+        "/home/seu/Desktop/detr/outputs/rtdetr_vs_yolo26/PA18-H1_s42/step_006000.pth",
+        "--output",
+        "/home/seu/Desktop/detr/outputs/rtdetr_vs_yolo26/PA18-H1_s42/eval/step006000_predictions.json"
+      ],
+      "returncode": 0,
+      "elapsed_seconds": 29.881161671015434,
+      "peak_gpu_used_mib_5s_samples": 2656,
+      "log_sha256": "8aeefc2fbb0030d05705e4228d51189ac6a494f1e89570ef816ccc6a805c6ff9"
+    },
+    {
+      "name": "eval_PA18_H2_best",
+      "argv": [
+        "bash",
+        "/tmp/detr1_issue156_source_20261124_v1/rtdetr_vs_yolo26/run.sh",
+        "evaluate",
+        "PA18-H2",
+        "--seed",
+        "42",
+        "--weights",
+        "best"
+      ],
+      "returncode": 0,
+      "elapsed_seconds": 30.02522080903873,
+      "peak_gpu_used_mib_5s_samples": 2657,
+      "log_sha256": "ae52c5bbc498852e5673fdd24de2604971bc1425fa7e0c1b8f4327b18dfaaea3"
+    },
+    {
+      "name": "eval_PA18_H2_last",
+      "argv": [
+        "bash",
+        "/tmp/detr1_issue156_source_20261124_v1/rtdetr_vs_yolo26/run.sh",
+        "evaluate",
+        "PA18-H2",
+        "--seed",
+        "42",
+        "--weights",
+        "last"
+      ],
+      "returncode": 0,
+      "elapsed_seconds": 29.97272977908142,
+      "peak_gpu_used_mib_5s_samples": 2657,
+      "log_sha256": "652a21d2956fdb28c30d724eee994102faaa954d09cebbe78df0672d86af2a97"
+    },
+    {
+      "name": "eval_PA18_H2_step6000",
+      "argv": [
+        "bash",
+        "/tmp/detr1_issue156_source_20261124_v1/rtdetr_vs_yolo26/run.sh",
+        "evaluate",
+        "PA18-H2",
+        "--seed",
+        "42",
+        "--weights",
+        "/home/seu/Desktop/detr/outputs/rtdetr_vs_yolo26/PA18-H2_s42/step_006000.pth",
+        "--output",
+        "/home/seu/Desktop/detr/outputs/rtdetr_vs_yolo26/PA18-H2_s42/eval/step006000_predictions.json"
+      ],
+      "returncode": 0,
+      "elapsed_seconds": 30.148158685071394,
+      "peak_gpu_used_mib_5s_samples": 2657,
+      "log_sha256": "b8713dcaf884e4b1cc53f698607df78ee5a0a22c6b8d020904e2bab006543606"
+    },
+    {
+      "name": "eval_PA18_H3_best",
+      "argv": [
+        "bash",
+        "/tmp/detr1_issue156_source_20261124_v1/rtdetr_vs_yolo26/run.sh",
+        "evaluate",
+        "PA18-H3",
+        "--seed",
+        "42",
+        "--weights",
+        "best"
+      ],
+      "returncode": 0,
+      "elapsed_seconds": 29.625261642970145,
+      "peak_gpu_used_mib_5s_samples": 2658,
+      "log_sha256": "5028975319c030c226387034271535bae8348b81374e742bb6f26f7370b881b7"
+    },
+    {
+      "name": "eval_PA18_H3_last",
+      "argv": [
+        "bash",
+        "/tmp/detr1_issue156_source_20261124_v1/rtdetr_vs_yolo26/run.sh",
+        "evaluate",
+        "PA18-H3",
+        "--seed",
+        "42",
+        "--weights",
+        "last"
+      ],
+      "returncode": 0,
+      "elapsed_seconds": 29.91836006392259,
+      "peak_gpu_used_mib_5s_samples": 2657,
+      "log_sha256": "f9fad409b10f64b31e1e93aa589e45bbbd8893ea9d87cf043e708152a821a2f2"
+    },
+    {
+      "name": "eval_PA18_H3_step6000",
+      "argv": [
+        "bash",
+        "/tmp/detr1_issue156_source_20261124_v1/rtdetr_vs_yolo26/run.sh",
+        "evaluate",
+        "PA18-H3",
+        "--seed",
+        "42",
+        "--weights",
+        "/home/seu/Desktop/detr/outputs/rtdetr_vs_yolo26/PA18-H3_s42/step_006000.pth",
+        "--output",
+        "/home/seu/Desktop/detr/outputs/rtdetr_vs_yolo26/PA18-H3_s42/eval/step006000_predictions.json"
+      ],
+      "returncode": 0,
+      "elapsed_seconds": 30.3265958589036,
+      "peak_gpu_used_mib_5s_samples": 2658,
+      "log_sha256": "830716d1550577bf27e162578a9a254fa7b93afc5ac7eaa2162e2274aacc596b"
+    },
+    {
+      "name": "eval_PA18_M1_best",
+      "argv": [
+        "bash",
+        "/tmp/detr1_issue156_source_20261124_v1/rtdetr_vs_yolo26/run.sh",
+        "evaluate",
+        "PA18-M1",
+        "--seed",
+        "42",
+        "--weights",
+        "best"
+      ],
+      "returncode": 0,
+      "elapsed_seconds": 29.724624242051505,
+      "peak_gpu_used_mib_5s_samples": 2656,
+      "log_sha256": "36d52f2177a1a58ddcd59a770f7d343b3c5c6e9b620b5f6d4aa676074bbc225d"
+    },
+    {
+      "name": "eval_PA18_M1_last",
+      "argv": [
+        "bash",
+        "/tmp/detr1_issue156_source_20261124_v1/rtdetr_vs_yolo26/run.sh",
+        "evaluate",
+        "PA18-M1",
+        "--seed",
+        "42",
+        "--weights",
+        "last"
+      ],
+      "returncode": 0,
+      "elapsed_seconds": 29.921040265937336,
+      "peak_gpu_used_mib_5s_samples": 2656,
+      "log_sha256": "dfefdc5ef4858102d2cb0a96fafd40cac9f82d9a56f6d6d37ce8da200a6c01cd"
+    },
+    {
+      "name": "eval_PA18_M1_step6000",
+      "argv": [
+        "bash",
+        "/tmp/detr1_issue156_source_20261124_v1/rtdetr_vs_yolo26/run.sh",
+        "evaluate",
+        "PA18-M1",
+        "--seed",
+        "42",
+        "--weights",
+        "/home/seu/Desktop/detr/outputs/rtdetr_vs_yolo26/PA18-M1_s42/step_006000.pth",
+        "--output",
+        "/home/seu/Desktop/detr/outputs/rtdetr_vs_yolo26/PA18-M1_s42/eval/step006000_predictions.json"
+      ],
+      "returncode": 0,
+      "elapsed_seconds": 30.37776767089963,
+      "peak_gpu_used_mib_5s_samples": 2655,
+      "log_sha256": "0b04e82bb4101624d8190f8ec9676aea22a5ad3c9458b2c37386693bbec8fc0d"
+    },
+    {
+      "name": "eval_PA18_M2_best",
+      "argv": [
+        "bash",
+        "/tmp/detr1_issue156_source_20261124_v1/rtdetr_vs_yolo26/run.sh",
+        "evaluate",
+        "PA18-M2",
+        "--seed",
+        "42",
+        "--weights",
+        "best"
+      ],
+      "returncode": 0,
+      "elapsed_seconds": 29.980376621941105,
+      "peak_gpu_used_mib_5s_samples": 2657,
+      "log_sha256": "73d47d994ad9934ce65e23b7c439048da8c0c79c097da132a203f57a45b3129e"
+    },
+    {
+      "name": "eval_PA18_M2_last",
+      "argv": [
+        "bash",
+        "/tmp/detr1_issue156_source_20261124_v1/rtdetr_vs_yolo26/run.sh",
+        "evaluate",
+        "PA18-M2",
+        "--seed",
+        "42",
+        "--weights",
+        "last"
+      ],
+      "returncode": 0,
+      "elapsed_seconds": 30.02597811096348,
+      "peak_gpu_used_mib_5s_samples": 2657,
+      "log_sha256": "e6cb1418dc575bdb0e711fbc545ebff4e829609e2506370ddae60ffd4d723493"
+    },
+    {
+      "name": "eval_PA18_M2_step6000",
+      "argv": [
+        "bash",
+        "/tmp/detr1_issue156_source_20261124_v1/rtdetr_vs_yolo26/run.sh",
+        "evaluate",
+        "PA18-M2",
+        "--seed",
+        "42",
+        "--weights",
+        "/home/seu/Desktop/detr/outputs/rtdetr_vs_yolo26/PA18-M2_s42/step_006000.pth",
+        "--output",
+        "/home/seu/Desktop/detr/outputs/rtdetr_vs_yolo26/PA18-M2_s42/eval/step006000_predictions.json"
+      ],
+      "returncode": 0,
+      "elapsed_seconds": 30.281601662980393,
+      "peak_gpu_used_mib_5s_samples": 2656,
+      "log_sha256": "8979d4281507bf2a3343d06bccd43898a5049e3df7086603edcae40f9b72d583"
+    },
+    {
+      "name": "eval_PA18_M3_best",
+      "argv": [
+        "bash",
+        "/tmp/detr1_issue156_source_20261124_v1/rtdetr_vs_yolo26/run.sh",
+        "evaluate",
+        "PA18-M3",
+        "--seed",
+        "42",
+        "--weights",
+        "best"
+      ],
+      "returncode": 0,
+      "elapsed_seconds": 29.671370213967748,
+      "peak_gpu_used_mib_5s_samples": 2658,
+      "log_sha256": "f20c28448f480d8223fd5a8c2ecd49f0876f2986154c3625818b080067d02342"
+    },
+    {
+      "name": "eval_PA18_M3_last",
+      "argv": [
+        "bash",
+        "/tmp/detr1_issue156_source_20261124_v1/rtdetr_vs_yolo26/run.sh",
+        "evaluate",
+        "PA18-M3",
+        "--seed",
+        "42",
+        "--weights",
+        "last"
+      ],
+      "returncode": 0,
+      "elapsed_seconds": 30.274568671011366,
+      "peak_gpu_used_mib_5s_samples": 2658,
+      "log_sha256": "64f5f2dd6576f1679f7ed7b3589a9e630c500e994e40c48dc628863b39cac52a"
+    },
+    {
+      "name": "eval_PA18_M3_step6000",
+      "argv": [
+        "bash",
+        "/tmp/detr1_issue156_source_20261124_v1/rtdetr_vs_yolo26/run.sh",
+        "evaluate",
+        "PA18-M3",
+        "--seed",
+        "42",
+        "--weights",
+        "/home/seu/Desktop/detr/outputs/rtdetr_vs_yolo26/PA18-M3_s42/step_006000.pth",
+        "--output",
+        "/home/seu/Desktop/detr/outputs/rtdetr_vs_yolo26/PA18-M3_s42/eval/step006000_predictions.json"
+      ],
+      "returncode": 0,
+      "elapsed_seconds": 29.519949774025008,
+      "peak_gpu_used_mib_5s_samples": 2658,
+      "log_sha256": "2c4b59c5e245a99854ad6903be6650f16d365294bdf20129fcaeea7a535be992"
+    },
+    {
+      "name": "metrics_best",
+      "argv": [
+        "bash",
+        "/tmp/detr1_issue156_source_20261124_v1/rtdetr_vs_yolo26/run.sh",
+        "pa18-metrics",
+        "--stage",
+        "best",
+        "--output",
+        "/home/seu/Desktop/detr/outputs/rtdetr_vs_yolo26/issue156_results_4_4gfzq5/best.json"
+      ],
+      "returncode": 0,
+      "elapsed_seconds": 6.427174216019921,
+      "peak_gpu_used_mib_5s_samples": null,
+      "log_sha256": "59d7f517555dca9bb6ec6e6e1f36a26740044860219b5029cf344b9717d5cb01"
+    },
+    {
+      "name": "metrics_last",
+      "argv": [
+        "bash",
+        "/tmp/detr1_issue156_source_20261124_v1/rtdetr_vs_yolo26/run.sh",
+        "pa18-metrics",
+        "--stage",
+        "last",
+        "--output",
+        "/home/seu/Desktop/detr/outputs/rtdetr_vs_yolo26/issue156_results_4_4gfzq5/last.json"
+      ],
+      "returncode": 0,
+      "elapsed_seconds": 6.376996318926103,
+      "peak_gpu_used_mib_5s_samples": null,
+      "log_sha256": "fa766b769358db73e0f115ad8020a9f9a72c88d1dbab6a5fc1a183cfab182af9"
+    },
+    {
+      "name": "metrics_step6000",
+      "argv": [
+        "bash",
+        "/tmp/detr1_issue156_source_20261124_v1/rtdetr_vs_yolo26/run.sh",
+        "pa18-metrics",
+        "--stage",
+        "step6000",
+        "--output",
+        "/home/seu/Desktop/detr/outputs/rtdetr_vs_yolo26/issue156_results_4_4gfzq5/step6000.json"
+      ],
+      "returncode": 0,
+      "elapsed_seconds": 5.17409837897867,
+      "peak_gpu_used_mib_5s_samples": null,
+      "log_sha256": "d43868736ec1cfcababaae8b5751edcbbe7873f6afa5857e49d6e4e0d2504d13"
+    },
+    {
+      "name": "onnx_smoke_B0",
+      "argv": [
+        "bash",
+        "/tmp/detr1_issue156_source_20261124_v1/rtdetr_vs_yolo26/run.sh",
+        "export",
+        "PA18-B0",
+        "--seed",
+        "42",
+        "--run",
+        "/home/seu/Desktop/detr/outputs/rtdetr_vs_yolo26/issue156_preflight_z3djhsh5/smoke_B0_b6",
+        "--weights",
+        "best"
+      ],
+      "returncode": 0,
+      "elapsed_seconds": 10.473427790915594,
+      "peak_gpu_used_mib_5s_samples": null,
+      "log_sha256": "c3526912f9016721f4efe19696e9413466963f207d598a1a18e87c1678dc1d2c"
+    },
+    {
+      "name": "onnx_smoke_C2",
+      "argv": [
+        "bash",
+        "/tmp/detr1_issue156_source_20261124_v1/rtdetr_vs_yolo26/run.sh",
+        "export",
+        "PA18-C2",
+        "--seed",
+        "42",
+        "--run",
+        "/home/seu/Desktop/detr/outputs/rtdetr_vs_yolo26/issue156_preflight_z3djhsh5/smoke_C2_b6",
+        "--weights",
+        "best"
+      ],
+      "returncode": 0,
+      "elapsed_seconds": 10.62322641198989,
+      "peak_gpu_used_mib_5s_samples": null,
+      "log_sha256": "cd5fd0eeef603407174f1e93bf50c823dabbe257a6c7bd49f41e11c4c5be6252"
+    },
+    {
+      "name": "onnx_smoke_G3",
+      "argv": [
+        "bash",
+        "/tmp/detr1_issue156_source_20261124_v1/rtdetr_vs_yolo26/run.sh",
+        "export",
+        "PA18-G3",
+        "--seed",
+        "42",
+        "--run",
+        "/home/seu/Desktop/detr/outputs/rtdetr_vs_yolo26/issue156_preflight_z3djhsh5/smoke_G3_b6",
+        "--weights",
+        "best"
+      ],
+      "returncode": 0,
+      "elapsed_seconds": 10.72404798003845,
+      "peak_gpu_used_mib_5s_samples": null,
+      "log_sha256": "6c817426f283b6a5aa8087fb8aca00bd4a884c61de6f6727eaaecac75bc90820"
+    },
+    {
+      "name": "onnx_smoke_H2",
+      "argv": [
+        "bash",
+        "/tmp/detr1_issue156_source_20261124_v1/rtdetr_vs_yolo26/run.sh",
+        "export",
+        "PA18-H2",
+        "--seed",
+        "42",
+        "--run",
+        "/home/seu/Desktop/detr/outputs/rtdetr_vs_yolo26/issue156_preflight_z3djhsh5/smoke_H2_b6",
+        "--weights",
+        "best"
+      ],
+      "returncode": 0,
+      "elapsed_seconds": 10.673388953902759,
+      "peak_gpu_used_mib_5s_samples": null,
+      "log_sha256": "95e7dd1cfac851b61f6bb3872ab4f13d87ce18e23d31abfd5730d85b5d1fc02b"
+    },
+    {
+      "name": "onnx_smoke_M1",
+      "argv": [
+        "bash",
+        "/tmp/detr1_issue156_source_20261124_v1/rtdetr_vs_yolo26/run.sh",
+        "export",
+        "PA18-M1",
+        "--seed",
+        "42",
+        "--run",
+        "/home/seu/Desktop/detr/outputs/rtdetr_vs_yolo26/issue156_preflight_z3djhsh5/smoke_M1_b6",
+        "--weights",
+        "best"
+      ],
+      "returncode": 0,
+      "elapsed_seconds": 10.323213906027377,
+      "peak_gpu_used_mib_5s_samples": null,
+      "log_sha256": "bf70c72b97b9153b3fe219eb3a37e169b5e161ec5412cda9c686f70702c51b54"
+    },
+    {
+      "name": "real_smoke_equivalence",
+      "argv": [
+        "/home/seu/Desktop/detr/benchmarks/.venv/bin/python",
+        "/home/seu/Desktop/detr/.code_sync/issue156_20261124_v1/real_smoke_equivalence156.py"
+      ],
+      "returncode": 1,
+      "elapsed_seconds": 1.637908848002553,
+      "peak_gpu_used_mib_5s_samples": 401,
+      "log_sha256": "d5ac7831b0b6f443e9db8bd1c2bbdb9d2c3e06d1ce1e611c6e944fc9593153ac"
+    },
+    {
+      "name": "smoke_B0_b6",
+      "argv": [
+        "bash",
+        "/tmp/detr1_issue156_source_20261124_v1/rtdetr_vs_yolo26/run.sh",
+        "train",
+        "PA18-B0",
+        "--seed",
+        "42",
+        "--batch-size",
+        "6",
+        "--epochs",
+        "2",
+        "--lr-drop",
+        "1",
+        "--max-train-batches",
+        "4",
+        "--max-val-images",
+        "16",
+        "--output",
+        "/home/seu/Desktop/detr/outputs/rtdetr_vs_yolo26/issue156_preflight_z3djhsh5/smoke_B0_b6"
+      ],
+      "returncode": 0,
+      "elapsed_seconds": 18.096754407975823,
+      "peak_gpu_used_mib_5s_samples": 12915,
+      "log_sha256": "b3bb4a2fec3d326ac9a5e8bb002b81fbb10ee675e053d3e42ded1fccc0bed48f"
+    },
+    {
+      "name": "smoke_C2_b6",
+      "argv": [
+        "bash",
+        "/tmp/detr1_issue156_source_20261124_v1/rtdetr_vs_yolo26/run.sh",
+        "train",
+        "PA18-C2",
+        "--seed",
+        "42",
+        "--batch-size",
+        "6",
+        "--epochs",
+        "2",
+        "--lr-drop",
+        "1",
+        "--max-train-batches",
+        "4",
+        "--max-val-images",
+        "16",
+        "--output",
+        "/home/seu/Desktop/detr/outputs/rtdetr_vs_yolo26/issue156_preflight_z3djhsh5/smoke_C2_b6"
+      ],
+      "returncode": 0,
+      "elapsed_seconds": 20.106474801898003,
+      "peak_gpu_used_mib_5s_samples": 12933,
+      "log_sha256": "950fec674ef9b31be8dc4dccc68dbc74bf0f4961947af22f254440b25c1525a2"
+    },
+    {
+      "name": "smoke_G3_b6",
+      "argv": [
+        "bash",
+        "/tmp/detr1_issue156_source_20261124_v1/rtdetr_vs_yolo26/run.sh",
+        "train",
+        "PA18-G3",
+        "--seed",
+        "42",
+        "--batch-size",
+        "6",
+        "--epochs",
+        "2",
+        "--lr-drop",
+        "1",
+        "--max-train-batches",
+        "4",
+        "--max-val-images",
+        "16",
+        "--output",
+        "/home/seu/Desktop/detr/outputs/rtdetr_vs_yolo26/issue156_preflight_z3djhsh5/smoke_G3_b6"
+      ],
+      "returncode": 0,
+      "elapsed_seconds": 20.083211336052045,
+      "peak_gpu_used_mib_5s_samples": 13674,
+      "log_sha256": "49caf8ff7709bf6f9d512d5d00461befcc0585e1e3ba5e517b7387116db61274"
+    },
+    {
+      "name": "smoke_H2_b6",
+      "argv": [
+        "bash",
+        "/tmp/detr1_issue156_source_20261124_v1/rtdetr_vs_yolo26/run.sh",
+        "train",
+        "PA18-H2",
+        "--seed",
+        "42",
+        "--batch-size",
+        "6",
+        "--epochs",
+        "2",
+        "--lr-drop",
+        "1",
+        "--max-train-batches",
+        "4",
+        "--max-val-images",
+        "16",
+        "--output",
+        "/home/seu/Desktop/detr/outputs/rtdetr_vs_yolo26/issue156_preflight_z3djhsh5/smoke_H2_b6"
+      ],
+      "returncode": 0,
+      "elapsed_seconds": 20.09306866209954,
+      "peak_gpu_used_mib_5s_samples": 13516,
+      "log_sha256": "1e6b7ed5314cb73737e15e77fd8bac2134dd854dc28e109ae74b34b1dd24bd57"
+    },
+    {
+      "name": "smoke_M1_b6",
+      "argv": [
+        "bash",
+        "/tmp/detr1_issue156_source_20261124_v1/rtdetr_vs_yolo26/run.sh",
+        "train",
+        "PA18-M1",
+        "--seed",
+        "42",
+        "--batch-size",
+        "6",
+        "--epochs",
+        "2",
+        "--lr-drop",
+        "1",
+        "--max-train-batches",
+        "4",
+        "--max-val-images",
+        "16",
+        "--output",
+        "/home/seu/Desktop/detr/outputs/rtdetr_vs_yolo26/issue156_preflight_z3djhsh5/smoke_M1_b6"
+      ],
+      "returncode": 0,
+      "elapsed_seconds": 18.033440352068283,
+      "peak_gpu_used_mib_5s_samples": 12940,
+      "log_sha256": "5678c90ef2e549521658d01b05d1c63076d5965ad7b732e8f6cbc6f25134aeef"
+    },
+    {
+      "name": "trace_PA18_B0",
+      "argv": [
+        "bash",
+        "/tmp/detr1_issue156_source_20261124_v1/rtdetr_vs_yolo26/run.sh",
+        "query-trace",
+        "--run",
+        "PA18-B0_s42",
+        "--weights",
+        "best",
+        "--output",
+        "/home/seu/Desktop/detr/outputs/rtdetr_vs_yolo26/issue156_results_4_4gfzq5/encoder_B0"
+      ],
+      "returncode": 0,
+      "elapsed_seconds": 48.62535699293949,
+      "peak_gpu_used_mib_5s_samples": 1400,
+      "log_sha256": "1f77945db4caa341fa266010989e25931f4ad18c0df99b12c915d2ef3b7953b1"
+    },
+    {
+      "name": "trace_PA18_C1",
+      "argv": [
+        "bash",
+        "/tmp/detr1_issue156_source_20261124_v1/rtdetr_vs_yolo26/run.sh",
+        "query-trace",
+        "--run",
+        "PA18-C1_s42",
+        "--weights",
+        "best",
+        "--output",
+        "/home/seu/Desktop/detr/outputs/rtdetr_vs_yolo26/issue156_results_4_4gfzq5/encoder_C1"
+      ],
+      "returncode": 0,
+      "elapsed_seconds": 48.57293523498811,
+      "peak_gpu_used_mib_5s_samples": 1401,
+      "log_sha256": "a3c98b5b8102f1e178b361d0e0be33c2ee0b06b7abbd67f6d24798b619dc12e2"
+    },
+    {
+      "name": "trace_PA18_C2",
+      "argv": [
+        "bash",
+        "/tmp/detr1_issue156_source_20261124_v1/rtdetr_vs_yolo26/run.sh",
+        "query-trace",
+        "--run",
+        "PA18-C2_s42",
+        "--weights",
+        "best",
+        "--output",
+        "/home/seu/Desktop/detr/outputs/rtdetr_vs_yolo26/issue156_results_4_4gfzq5/encoder_C2"
+      ],
+      "returncode": 0,
+      "elapsed_seconds": 49.01799653796479,
+      "peak_gpu_used_mib_5s_samples": 1402,
+      "log_sha256": "001e941b0bb6adf650f1565ca3ca85eecfbb4abc593b175f5ecfecbabdcddd21"
+    },
+    {
+      "name": "trace_PA18_C3",
+      "argv": [
+        "bash",
+        "/tmp/detr1_issue156_source_20261124_v1/rtdetr_vs_yolo26/run.sh",
+        "query-trace",
+        "--run",
+        "PA18-C3_s42",
+        "--weights",
+        "best",
+        "--output",
+        "/home/seu/Desktop/detr/outputs/rtdetr_vs_yolo26/issue156_results_4_4gfzq5/encoder_C3"
+      ],
+      "returncode": 0,
+      "elapsed_seconds": 48.82709504105151,
+      "peak_gpu_used_mib_5s_samples": 1401,
+      "log_sha256": "f5fb440bbe094262c61ed0b03f9acbfdbfd5eb4aa2b2b6c07a09fcab938db81f"
+    },
+    {
+      "name": "trace_PA18_G2",
+      "argv": [
+        "bash",
+        "/tmp/detr1_issue156_source_20261124_v1/rtdetr_vs_yolo26/run.sh",
+        "query-trace",
+        "--run",
+        "PA18-G2_s42",
+        "--weights",
+        "best",
+        "--output",
+        "/home/seu/Desktop/detr/outputs/rtdetr_vs_yolo26/issue156_results_4_4gfzq5/encoder_G2"
+      ],
+      "returncode": 0,
+      "elapsed_seconds": 47.56107824109495,
+      "peak_gpu_used_mib_5s_samples": 1400,
+      "log_sha256": "31d6ae60fb6ce0428d1ad76763767c1732e406f8f02c550a18b5bf32b4a937e5"
+    },
+    {
+      "name": "trace_PA18_G3",
+      "argv": [
+        "bash",
+        "/tmp/detr1_issue156_source_20261124_v1/rtdetr_vs_yolo26/run.sh",
+        "query-trace",
+        "--run",
+        "PA18-G3_s42",
+        "--weights",
+        "best",
+        "--output",
+        "/home/seu/Desktop/detr/outputs/rtdetr_vs_yolo26/issue156_results_4_4gfzq5/encoder_G3"
+      ],
+      "returncode": 0,
+      "elapsed_seconds": 49.2750845659757,
+      "peak_gpu_used_mib_5s_samples": 1401,
+      "log_sha256": "e480396591f06f4e3eb0809fb8aac3100c0741a32b875f2b793d4f54896c8932"
+    },
+    {
+      "name": "trace_PA18_H1",
+      "argv": [
+        "bash",
+        "/tmp/detr1_issue156_source_20261124_v1/rtdetr_vs_yolo26/run.sh",
+        "query-trace",
+        "--run",
+        "PA18-H1_s42",
+        "--weights",
+        "best",
+        "--output",
+        "/home/seu/Desktop/detr/outputs/rtdetr_vs_yolo26/issue156_results_4_4gfzq5/encoder_H1"
+      ],
+      "returncode": 0,
+      "elapsed_seconds": 48.48468152305577,
+      "peak_gpu_used_mib_5s_samples": 1400,
+      "log_sha256": "314b8ad32e991c17f40700be7622925ffca0772c9415257566e5637e115919eb"
+    },
+    {
+      "name": "trace_PA18_H2",
+      "argv": [
+        "bash",
+        "/tmp/detr1_issue156_source_20261124_v1/rtdetr_vs_yolo26/run.sh",
+        "query-trace",
+        "--run",
+        "PA18-H2_s42",
+        "--weights",
+        "best",
+        "--output",
+        "/home/seu/Desktop/detr/outputs/rtdetr_vs_yolo26/issue156_results_4_4gfzq5/encoder_H2"
+      ],
+      "returncode": 0,
+      "elapsed_seconds": 48.57142456108704,
+      "peak_gpu_used_mib_5s_samples": 1401,
+      "log_sha256": "9367413855d094f4081b88c5e60979785e44aa94977f3db259300030197a5155"
+    },
+    {
+      "name": "trace_PA18_H3",
+      "argv": [
+        "bash",
+        "/tmp/detr1_issue156_source_20261124_v1/rtdetr_vs_yolo26/run.sh",
+        "query-trace",
+        "--run",
+        "PA18-H3_s42",
+        "--weights",
+        "best",
+        "--output",
+        "/home/seu/Desktop/detr/outputs/rtdetr_vs_yolo26/issue156_results_4_4gfzq5/encoder_H3"
+      ],
+      "returncode": 0,
+      "elapsed_seconds": 48.9781569710467,
+      "peak_gpu_used_mib_5s_samples": 1401,
+      "log_sha256": "8f42753b7c87443df057511cacc2fff17878ee5aae3e0e3e1dd8c2c68b7df4b7"
+    },
+    {
+      "name": "trace_PA18_M1",
+      "argv": [
+        "bash",
+        "/tmp/detr1_issue156_source_20261124_v1/rtdetr_vs_yolo26/run.sh",
+        "query-trace",
+        "--run",
+        "PA18-M1_s42",
+        "--weights",
+        "best",
+        "--output",
+        "/home/seu/Desktop/detr/outputs/rtdetr_vs_yolo26/issue156_results_4_4gfzq5/encoder_M1"
+      ],
+      "returncode": 0,
+      "elapsed_seconds": 48.12165794207249,
+      "peak_gpu_used_mib_5s_samples": 1399,
+      "log_sha256": "6d7f843545e32d326ec6b49dfd307e23ad4166e12bd77346ed565d107d4b1a13"
+    },
+    {
+      "name": "trace_PA18_M2",
+      "argv": [
+        "bash",
+        "/tmp/detr1_issue156_source_20261124_v1/rtdetr_vs_yolo26/run.sh",
+        "query-trace",
+        "--run",
+        "PA18-M2_s42",
+        "--weights",
+        "best",
+        "--output",
+        "/home/seu/Desktop/detr/outputs/rtdetr_vs_yolo26/issue156_results_4_4gfzq5/encoder_M2"
+      ],
+      "returncode": 0,
+      "elapsed_seconds": 48.97654168494046,
+      "peak_gpu_used_mib_5s_samples": 1401,
+      "log_sha256": "96afc634120b14ca659b2a6d9ca89ff17b723e20f74f29e699511e6fd1bfe0d3"
+    },
+    {
+      "name": "trace_PA18_M3",
+      "argv": [
+        "bash",
+        "/tmp/detr1_issue156_source_20261124_v1/rtdetr_vs_yolo26/run.sh",
+        "query-trace",
+        "--run",
+        "PA18-M3_s42",
+        "--weights",
+        "best",
+        "--output",
+        "/home/seu/Desktop/detr/outputs/rtdetr_vs_yolo26/issue156_results_4_4gfzq5/encoder_M3"
+      ],
+      "returncode": 0,
+      "elapsed_seconds": 48.02718839200679,
+      "peak_gpu_used_mib_5s_samples": 1401,
+      "log_sha256": "db072ce66eacb652f1021a36388a6fc536035f5ec9754e5494050a96a40b05e3"
+    },
+    {
+      "name": "train_PA18_B0",
+      "argv": [
+        "bash",
+        "/tmp/detr1_issue156_source_20261124_v1/rtdetr_vs_yolo26/run.sh",
+        "train",
+        "PA18-B0",
+        "--seed",
+        "42",
+        "--batch-size",
+        "6"
+      ],
+      "returncode": 0,
+      "elapsed_seconds": 4148.413507575053,
+      "peak_gpu_used_mib_5s_samples": 12980,
+      "log_sha256": "5f8aa8b557b26575af69bd5140ecaa0d4ad2ccf0023ae2e59bd065315ae73041"
+    },
+    {
+      "name": "train_PA18_C1",
+      "argv": [
+        "bash",
+        "/tmp/detr1_issue156_source_20261124_v1/rtdetr_vs_yolo26/run.sh",
+        "train",
+        "PA18-C1",
+        "--seed",
+        "42",
+        "--batch-size",
+        "6"
+      ],
+      "returncode": 0,
+      "elapsed_seconds": 4236.366926750983,
+      "peak_gpu_used_mib_5s_samples": 12984,
+      "log_sha256": "7215adec4eaf5b6d0f98aeda24bc8945a67358238d41fcf9470e8496c1032334"
+    },
+    {
+      "name": "train_PA18_C2",
+      "argv": [
+        "bash",
+        "/tmp/detr1_issue156_source_20261124_v1/rtdetr_vs_yolo26/run.sh",
+        "train",
+        "PA18-C2",
+        "--seed",
+        "42",
+        "--batch-size",
+        "6"
+      ],
+      "returncode": 0,
+      "elapsed_seconds": 4882.590633532964,
+      "peak_gpu_used_mib_5s_samples": 13012,
+      "log_sha256": "0ae3d5ad2b3bab3fdd483d686ddd42e6439febfbb8c644de45b84cf27d138a04"
+    },
+    {
+      "name": "train_PA18_C3",
+      "argv": [
+        "bash",
+        "/tmp/detr1_issue156_source_20261124_v1/rtdetr_vs_yolo26/run.sh",
+        "train",
+        "PA18-C3",
+        "--seed",
+        "42",
+        "--batch-size",
+        "6"
+      ],
+      "returncode": 0,
+      "elapsed_seconds": 4894.941454368993,
+      "peak_gpu_used_mib_5s_samples": 13001,
+      "log_sha256": "388bc5541e14e7a5765c38e4012e93964f338b779190684befbb38b566ff01e9"
+    },
+    {
+      "name": "train_PA18_G2",
+      "argv": [
+        "bash",
+        "/tmp/detr1_issue156_source_20261124_v1/rtdetr_vs_yolo26/run.sh",
+        "train",
+        "PA18-G2",
+        "--seed",
+        "42",
+        "--batch-size",
+        "6"
+      ],
+      "returncode": 0,
+      "elapsed_seconds": 4448.49060627108,
+      "peak_gpu_used_mib_5s_samples": 13050,
+      "log_sha256": "48cfcdea7af19ec38feb259d65a0d61c7c2bfef0e18e67fdf185e034aa4da916"
+    },
+    {
+      "name": "train_PA18_G3",
+      "argv": [
+        "bash",
+        "/tmp/detr1_issue156_source_20261124_v1/rtdetr_vs_yolo26/run.sh",
+        "train",
+        "PA18-G3",
+        "--seed",
+        "42",
+        "--batch-size",
+        "6"
+      ],
+      "returncode": 0,
+      "elapsed_seconds": 4743.720295264036,
+      "peak_gpu_used_mib_5s_samples": 13116,
+      "log_sha256": "8f6ee9bdbe0f807706bab29ed72dc0d19ff248d53d2b9abc268b2bc763a13434"
+    },
+    {
+      "name": "train_PA18_H1",
+      "argv": [
+        "bash",
+        "/tmp/detr1_issue156_source_20261124_v1/rtdetr_vs_yolo26/run.sh",
+        "train",
+        "PA18-H1",
+        "--seed",
+        "42",
+        "--batch-size",
+        "6"
+      ],
+      "returncode": 0,
+      "elapsed_seconds": 4809.343992850976,
+      "peak_gpu_used_mib_5s_samples": 13055,
+      "log_sha256": "1a2f0911c8f73fedeec16f5490408cdc1c8e35c8e4013ce1d9f1d25bf58b36bb"
+    },
+    {
+      "name": "train_PA18_H2",
+      "argv": [
+        "bash",
+        "/tmp/detr1_issue156_source_20261124_v1/rtdetr_vs_yolo26/run.sh",
+        "train",
+        "PA18-H2",
+        "--seed",
+        "42",
+        "--batch-size",
+        "6"
+      ],
+      "returncode": 0,
+      "elapsed_seconds": 3724.788185526035,
+      "peak_gpu_used_mib_5s_samples": 13006,
+      "log_sha256": "0b92343811c6ca3d2e5bd3d77b4b9aa27a7b2e08920d19ab6b03abfe598d025e"
+    },
+    {
+      "name": "train_PA18_H3",
+      "argv": [
+        "bash",
+        "/tmp/detr1_issue156_source_20261124_v1/rtdetr_vs_yolo26/run.sh",
+        "train",
+        "PA18-H3",
+        "--seed",
+        "42",
+        "--batch-size",
+        "6"
+      ],
+      "returncode": 0,
+      "elapsed_seconds": 3947.6045160250505,
+      "peak_gpu_used_mib_5s_samples": 13008,
+      "log_sha256": "2e3851a0afab4313847659ffbc2ea8f236e79926e086e4639e618c53ed1addc5"
+    },
+    {
+      "name": "train_PA18_M1",
+      "argv": [
+        "bash",
+        "/tmp/detr1_issue156_source_20261124_v1/rtdetr_vs_yolo26/run.sh",
+        "train",
+        "PA18-M1",
+        "--seed",
+        "42",
+        "--batch-size",
+        "6"
+      ],
+      "returncode": 0,
+      "elapsed_seconds": 4367.0215071958955,
+      "peak_gpu_used_mib_5s_samples": 13020,
+      "log_sha256": "7169458c640015466e34db0d02c461cf5470e01fc4bca5acb309dec5c67618b3"
+    },
+    {
+      "name": "train_PA18_M2",
+      "argv": [
+        "bash",
+        "/tmp/detr1_issue156_source_20261124_v1/rtdetr_vs_yolo26/run.sh",
+        "train",
+        "PA18-M2",
+        "--seed",
+        "42",
+        "--batch-size",
+        "6"
+      ],
+      "returncode": 0,
+      "elapsed_seconds": 4381.179647851037,
+      "peak_gpu_used_mib_5s_samples": 13014,
+      "log_sha256": "044cff7705d658c9c8ffd3a7a2a917090bee0446c9efd7427da4c1539041513c"
+    },
+    {
+      "name": "train_PA18_M3",
+      "argv": [
+        "bash",
+        "/tmp/detr1_issue156_source_20261124_v1/rtdetr_vs_yolo26/run.sh",
+        "train",
+        "PA18-M3",
+        "--seed",
+        "42",
+        "--batch-size",
+        "6"
+      ],
+      "returncode": 0,
+      "elapsed_seconds": 4365.106875511003,
+      "peak_gpu_used_mib_5s_samples": 13018,
+      "log_sha256": "e4605a52a29ef8e3c50d719132358cd051d398418e14e685ad5d8502cca6d71c"
+    },
+    {
+      "name": "zero_step",
+      "argv": [
+        "bash",
+        "/tmp/detr1_issue156_source_20261124_v1/rtdetr_vs_yolo26/run.sh",
+        "pa18-zero",
+        "--output",
+        "/home/seu/Desktop/detr/outputs/rtdetr_vs_yolo26/issue156_preflight_z3djhsh5/zero"
+      ],
+      "returncode": 0,
+      "elapsed_seconds": 19.59284180297982,
+      "peak_gpu_used_mib_5s_samples": 2657,
+      "log_sha256": "80880e60aa5823504514c64bc51c87c146c63565c619ed20d2d1ab4f8d3dfc72"
+    }
+  ],
+  "note": "Commands were executed in the isolated frozen source clone; original training root received no Git operations. Full original logs and raw scientific outputs remain on server."
+}

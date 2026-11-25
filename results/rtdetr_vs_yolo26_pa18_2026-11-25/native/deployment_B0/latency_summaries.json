@@ -1,0 +1,140 @@
+{
+  "onnxruntime_fp32": {
+    "source_sha256": "fb1cb1fa6a22be7b17354fe4e8d4fdb3e074b9de23d346fe4aa007a94bbbb6dc",
+    "engine_sha256": "8a64a6e7b0bfb3c87ae7eb8bf28dcf1f85b01ac3ea1f501c738d2c4a67605491",
+    "engine_mb": 78.25246906280518,
+    "providers": [
+      "CUDAExecutionProvider",
+      "CPUExecutionProvider"
+    ],
+    "gpu_memory_mb": 1000.0,
+    "gpu_memory_mb_definition": "compatibility alias: maximum sampled NVML memory of this PID during inference phases; MiB, not engine-load delta",
+    "timing": {
+      "execute_only_ms": {
+        "mean": 7.386165047452475,
+        "p95": 7.4975693540181965,
+        "fps": 135.38825541745848,
+        "runs": 300,
+        "warmup": 50,
+        "batch": 1,
+        "scope": "preloaded device I/O -> engine execution and synchronization; excludes H2D/D2H and preprocessing",
+        "sample_unit": "ms",
+        "fps_definition": "batch * measured calls / total synchronized wall time"
+      },
+      "transfer_inclusive_ms": {
+        "mean": 8.40462855839481,
+        "p95": 8.4902738512028,
+        "fps": 118.98205769024358,
+        "runs": 300,
+        "warmup": 50,
+        "batch": 1,
+        "scope": "preprocessed NumPy input -> H2D + inference + D2H NumPy outputs; no decode/pre/postprocess",
+        "sample_unit": "ms",
+        "fps_definition": "batch * measured calls / total synchronized wall time"
+      },
+      "end_to_end_ms": {
+        "mean": 121.72487047254067,
+        "p95": 172.95377496629953,
+        "fps": 8.215248010681476,
+        "runs": 349,
+        "warmup": 50,
+        "batch": 1,
+        "scope": "validation accuracy pass: disk read/decode + preprocess + H2D + inference + D2H + COCO postprocess",
+        "sample_unit": "ms",
+        "fps_definition": "batch * measured calls / total synchronized wall time",
+        "images": 349,
+        "note": "Different validation images; accuracy-pass timing, not repeated one-image steady-state timing"
+      }
+    }
+  },
+  "tensorrt_fp16": {
+    "source_sha256": "0e08462fd0112eea3bcdff717287fc14f2950fb50f545d625233d2ade0f9b96f",
+    "engine_sha256": "a011b1eb3b87e5828b0cb24a6ac5c318df04c888441b7b10a12b17872c6f177b",
+    "engine_mb": 46.220462799072266,
+    "providers": null,
+    "gpu_memory_mb": 724.0,
+    "gpu_memory_mb_definition": "compatibility alias: maximum sampled NVML memory of this PID during inference phases; MiB, not engine-load delta",
+    "timing": {
+      "execute_only_ms": {
+        "mean": 1.9036078806190442,
+        "p95": 2.0211502676829696,
+        "fps": 525.3182707327335,
+        "runs": 300,
+        "warmup": 50,
+        "batch": 1,
+        "scope": "preloaded device I/O -> engine execution and synchronization; excludes H2D/D2H and preprocessing",
+        "sample_unit": "ms",
+        "fps_definition": "batch * measured calls / total synchronized wall time"
+      },
+      "transfer_inclusive_ms": {
+        "mean": 2.955674312155073,
+        "p95": 2.983013616176322,
+        "fps": 338.33227019890063,
+        "runs": 300,
+        "warmup": 50,
+        "batch": 1,
+        "scope": "preprocessed NumPy input -> H2D + inference + D2H NumPy outputs; no decode/pre/postprocess",
+        "sample_unit": "ms",
+        "fps_definition": "batch * measured calls / total synchronized wall time"
+      },
+      "end_to_end_ms": {
+        "mean": 116.17874967689522,
+        "p95": 165.97738498821855,
+        "fps": 8.607426080768647,
+        "runs": 349,
+        "warmup": 50,
+        "batch": 1,
+        "scope": "validation accuracy pass: disk read/decode + preprocess + H2D + inference + D2H + COCO postprocess",
+        "sample_unit": "ms",
+        "fps_definition": "batch * measured calls / total synchronized wall time",
+        "images": 349,
+        "note": "Different validation images; accuracy-pass timing, not repeated one-image steady-state timing"
+      }
+    }
+  },
+  "tensorrt_int8": {
+    "source_sha256": "1bfcc503641273eea947e6f642635bba4e31da70d57a00c1afa4fcd4ca77daad",
+    "engine_sha256": "8a8577533b788deb06f853c32f79e7bb01222ad5caa7fc641cfffe16391b45cb",
+    "engine_mb": 32.889286041259766,
+    "providers": null,
+    "gpu_memory_mb": 658.0,
+    "gpu_memory_mb_definition": "compatibility alias: maximum sampled NVML memory of this PID during inference phases; MiB, not engine-load delta",
+    "timing": {
+      "execute_only_ms": {
+        "mean": 1.4343803472972165,
+        "p95": 1.5296517522074282,
+        "fps": 697.1651569852351,
+        "runs": 300,
+        "warmup": 50,
+        "batch": 1,
+        "scope": "preloaded device I/O -> engine execution and synchronization; excludes H2D/D2H and preprocessing",
+        "sample_unit": "ms",
+        "fps_definition": "batch * measured calls / total synchronized wall time"
+      },
+      "transfer_inclusive_ms": {
+        "mean": 2.5152755777041116,
+        "p95": 2.5640990876127034,
+        "fps": 397.57075084105816,
+        "runs": 300,
+        "warmup": 50,
+        "batch": 1,
+        "scope": "preprocessed NumPy input -> H2D + inference + D2H NumPy outputs; no decode/pre/postprocess",
+        "sample_unit": "ms",
+        "fps_definition": "batch * measured calls / total synchronized wall time"
+      },
+      "end_to_end_ms": {
+        "mean": 117.6233954215956,
+        "p95": 169.3650888511911,
+        "fps": 8.501710024742241,
+        "runs": 349,
+        "warmup": 50,
+        "batch": 1,
+        "scope": "validation accuracy pass: disk read/decode + preprocess + H2D + inference + D2H + COCO postprocess",
+        "sample_unit": "ms",
+        "fps_definition": "batch * measured calls / total synchronized wall time",
+        "images": 349,
+        "note": "Different validation images; accuracy-pass timing, not repeated one-image steady-state timing"
+      }
+    }
+  }
+}
