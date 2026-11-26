@@ -2,6 +2,7 @@
 import argparse
 from collections import Counter, defaultdict
 import hashlib
+import json
 import os
 from pathlib import Path
 import subprocess
@@ -14,30 +15,14 @@ from scipy.optimize import linear_sum_assignment
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import common
 from pa18_metrics import indexed_predictions
-from quant import paired_int8_errors as paired, pipeline
-from quant import pa18_replay
-from quant.pa18_replay import PROBE_IDS, check_graph_outputs, read, runtime
+from quant import paired_int8_errors as paired
+from quant.kdg158_ort_worker import KEYS, checked_file, post, probe_arrays, reserve
+from quant.pa18_replay import PROBE_IDS, check_graph_outputs, read
 from quant.paired_replay import BOX_ATOL_PX, SCORE_ATOL, compare
-from quant.evaluate_backend import OnnxRuntimeBackend
 
 
 ARCHIVE155 = common.REPO / "results/rtdetr_vs_yolo26_ptq155_2026-11-23"
 ARCHIVE156 = common.REPO / "results/rtdetr_vs_yolo26_pa18_2026-11-25"
-KEYS = ("labels", "boxes", "scores")
-
-
-def checked_file(path, digest):
-    if common.sha256(path) != digest:
-        raise ValueError(f"SHA256 mismatch: {path}")
-    return path
-
-
-def reserve(path, protected):
-    path = Path(path).resolve()
-    if any(path.is_relative_to(Path(other).resolve()) for other in protected):
-        raise ValueError(f"Output inside a historical input: {path}")
-    path.mkdir(parents=True, exist_ok=False)
-    return path
 
 
 def same_class_pairs(reference, observed):
@@ -129,62 +114,9 @@ def raw_differences(old, new):
                 "max_abs_diff": float(np.abs(new[k].astype(np.float64) - old[k]).max())} for k in KEYS}
 
 
-def post(raw, meta, iid):
-    check_graph_outputs(raw)
-    if (not np.issubdtype(raw["labels"].dtype, np.integer)
-            or np.any((raw["labels"] < 0) | (raw["labels"] >= len(common.CLASSES)))
-            or np.any((raw["scores"] < 0) | (raw["scores"] > 1))):
-        raise ValueError(f"Invalid raw labels/scores for image {iid}")
-    return pipeline.postprocess("rtdetr", raw, meta["transform"], *meta["original_wh"], iid)
-
-
 def same_tolerances(receipt):
     if (receipt["score_atol"], receipt["bbox_atol_original_px"]) != (SCORE_ATOL, BOX_ATOL_PX):
         raise ValueError("Archived comparison tolerances changed")
-
-
-def probe_arrays(capture, iid, row):
-    path = checked_file(capture / f"{iid}_input_outputs.npz", row["arrays_sha256"])
-    with np.load(path, allow_pickle=False) as z:
-        x = z["input"]
-        raw = {k: z[k] for k in KEYS}
-    if (list(x.shape) != row["shape"] or str(x.dtype) != row["dtype"] or x.dtype != np.float32
-            or hashlib.sha256(x.tobytes()).hexdigest() != row["input_sha256"]):
-        raise ValueError(f"Capture input tensor changed for image {iid}")
-    check_graph_outputs(raw)
-    expected = read(checked_file(capture / f"{iid}_predictions.json", row["ordered_predictions_sha256"]))
-    return x, raw, expected
-
-
-def write_rounds(capture, manifest_sha, output, repeats, factory=OnnxRuntimeBackend):
-    """One worker, one verified session; every result is derived from the same saved input bytes."""
-    manifest = read(checked_file(capture / "manifest.json", manifest_sha))
-    onnx = checked_file(Path(manifest["onnx"]), manifest["onnx_sha256"])
-    backend = factory(onnx, manifest["runtime"]["device"])
-    active_runtime = runtime(backend)
-    if active_runtime != manifest["runtime"]:
-        raise ValueError("ORT version, effective providers/options or device differ from first capture")
-    probes = {iid: probe_arrays(capture, iid, manifest["images"][str(iid)]) for iid in PROBE_IDS}
-    rows = []
-    for n in range(1, repeats + 1):
-        round_dir = output / f"round_{n}"
-        round_dir.mkdir()
-        images = {}
-        for iid, (x, _, ordered) in probes.items():
-            meta = manifest["images"][str(iid)]
-            observed = backend(x)
-            if hashlib.sha256(x.tobytes()).hexdigest() != meta["input_sha256"]:
-                raise ValueError(f"ORT mutated input tensor for image {iid}")
-            check = compare(post(observed, meta, iid), ordered)
-            filename = round_dir / f"{iid}.npz"
-            np.savez_compressed(filename, **{k: observed[k] for k in KEYS})
-            images[str(iid)] = {"ordered": check, "raw_sha256": common.sha256(filename)}
-        rows.append({"round": n, "images": images, "strict_rc": int(any(not x["ordered"]["passed"]
-                                                                       for x in images.values()))})
-    receipt = {"pid": os.getpid(), "manifest_sha256": manifest_sha, "runtime": active_runtime,
-               "rounds": rows, "strict_rc": max(row["strict_rc"] for row in rows)}
-    common.save_json(output / "receipt.json", receipt)
-    return receipt["strict_rc"]
 
 
 def validate_capture(manifest, images):
@@ -234,16 +166,66 @@ def totals(rows):
     return result
 
 
+ARCHIVE158 = common.REPO / "results/rtdetr_vs_yolo26_kdg18_followup_2026-11-26"
+RAW155_ARCHIVED = "native/replay_s43/replay.json"
+
+
+def replay155_bindings(archive, followup, command):
+    """Resolve the two receipt types from the published #155 and #158 manifests."""
+    args = command["argv"]
+    raw_path = Path(args[args.index("--output") + 1]) / "replay.json"
+    files = read(followup / "input_manifest.json")["files"]
+    wrappers = [path for path in files if Path(path).name == "replay_receipt.json"]
+    raws = [path for path in files if Path(path) == raw_path]
+    archived = [row for row in read(archive / "selected_native_files.json") if row["path"] == RAW155_ARCHIVED]
+    if len(wrappers) != 1 or len(raws) != 1 or len(archived) != 1:
+        raise ValueError("Expected exactly one #155 wrapper, original raw path and published raw receipt")
+    scope = read(archive / "checks/replay_identity_scope.json")
+    contract = read(followup / "checks/c155_scope_contract.json")
+    wrapper, raw = files[wrappers[0]], files[raws[0]]
+    if not (contract["scope_binds_execution_receipt_not_raw_replay"] is True
+            and contract["raw_and_committed_archive_identical"] is True
+            and contract["native_execution_returncode"] == command["returncode"]
+            and wrapper["sha256"] == contract["native_execution_receipt_sha256"] == scope["replay_receipt_sha256"]
+            and raw["sha256"] == contract["observed_raw_replay_sha256"] == archived[0]["sha256"]
+            and raw["stat"]["size"] == archived[0]["bytes"]
+            and wrapper["sha256"] != raw["sha256"]):
+        raise ValueError("Inconsistent #155 execution wrapper, return code or raw replay evidence")
+    return ({"path": wrappers[0], "sha256": wrapper["sha256"], "bytes": wrapper["stat"]["size"]},
+            {"path": raws[0], "sha256": raw["sha256"], "bytes": raw["stat"]["size"]})
+
+
+def read_replay155(archive, command, wrapper, raw):
+    def original_bytes(binding):
+        path = Path(binding["path"])
+        data = path.read_bytes()
+        if len(data) != binding["bytes"] or hashlib.sha256(data).hexdigest() != binding["sha256"]:
+            raise ValueError(f"Receipt size or SHA256 disagrees with the #158 input manifest: {path}")
+        return data
+
+    execution = json.loads(original_bytes(wrapper))
+    if (execution["name"] != "replay" or execution["command"][-len(command["argv"]):] != command["argv"]
+            or any(execution[key] != value for key, value in command.items())):
+        raise ValueError("Original #155 execution wrapper disagrees with the published native command")
+    committed = (archive / RAW155_ARCHIVED).read_bytes()
+    raw_bytes = original_bytes(raw)
+    # Windows Git checkouts may expand LF. Only the tracked copy can undergo that conversion.
+    if committed != raw_bytes and (os.name != "nt" or committed != raw_bytes.replace(b"\n", b"\r\n")):
+        raise ValueError("Raw replay receipt differs from the committed #155 evidence")
+    receipt = json.loads(raw_bytes)
+    if receipt["passed"] is not (command["returncode"] == 0):
+        raise ValueError("Raw replay verdict disagrees with original #155 return code")
+    return receipt
+
+
 def archive155(output):
     archive = ARCHIVE155
     command = receipt_command(read(archive / "native_commands.json"), "ptq-replay")
     args = command["argv"]
     raw_dir = Path(args[args.index("--output") + 1])
     run = Path(args[args.index("--run") + 1])
-    scope = read(archive / "checks/replay_identity_scope.json")
-    receipt = read(checked_file(raw_dir / "replay.json", scope["replay_receipt_sha256"]))
-    if receipt != read(archive / "native/replay_s43/replay.json"):
-        raise ValueError("Historical replay receipt differs from the committed evidence")
+    wrapper, raw = replay155_bindings(archive, ARCHIVE158, command)
+    receipt = read_replay155(archive, command, wrapper, raw)
     same_tolerances(receipt)
     if (receipt["experiment"], receipt["seed"], receipt["preprocess"]) != ("KDG18", 43, "default"):
         raise ValueError("Wrong #155 reference identity")
@@ -256,7 +238,8 @@ def archive155(output):
     pred, ann = run / "quant/onnxruntime_fp32_predictions.json", common.annotation_path("val")
     pred_hash, ann_hash = receipt["backends"]["fp32"]["predictions_sha256"], receipt["annotations_sha256"]
     images, gt, original, cuts = load_reference(pred, pred_hash, receipt["onnx_sha256"], ann, ann_hash)
-    reserve(output, [archive, ARCHIVE156, run, raw_dir.parent, ann.parent, common.DATA_ROOT])
+    reserve(output, [archive, ARCHIVE156, ARCHIVE158, run, raw_dir.parent, Path(wrapper["path"]).parent,
+                     ann.parent, common.DATA_ROOT])
     by_image = {}
     for row in receipt["images"]:
         iid = row["image_id"]
@@ -282,7 +265,8 @@ def archive155(output):
                    strict_passed=sum(r["ordered"]["passed"] for r in by_image.values()),
                    raw_reference_available=False, historical_input_tensor_dump_available=False,
                    earliest_observable_boundary="postprocessed COCO rows; #151 raw graph outputs and input dump unavailable",
-                   replay_receipt_sha256=scope["replay_receipt_sha256"], probe_sha256=receipt["probe_sha256"],
+                   complete=True, replay_receipt_sha256=wrapper["sha256"], native_execution_receipt=wrapper,
+                   raw_replay_receipt=raw, probe_sha256=receipt["probe_sha256"],
                    historical_trt_passed={p: sum(r["checks"][p]["passed"] for r in receipt["images"])
                                           for p in ("fp16", "int8")}, per_class=totals(by_image.values()),
                    image_details_sha256=common.sha256(output / "images.json"))
@@ -290,23 +274,39 @@ def archive155(output):
     return strict_rc
 
 
+def quant_environment():
+    """Keep the scheduler's GPU selection. The native launcher reinstates the quantization CUDA libraries."""
+    env = os.environ.copy()
+    for name in ("PYTHONPATH", "PYTHONHOME", "PYTHONUSERBASE", "VIRTUAL_ENV", "LD_LIBRARY_PATH", "LD_PRELOAD",
+                 "CONDA_PREFIX", "CONDA_DEFAULT_ENV", "CONDA_SHLVL",
+                 "CUDA_HOME", "CUDA_PATH", "TORCH_HOME", "TORCH_CUDA_ARCH_LIST", "MAX_JOBS"):
+        env.pop(name, None)
+    # A clean execution checkout under /tmp need not contain the installed server virtualenv.
+    if not env.get("QUANT_PYTHON"):
+        env["QUANT_PYTHON"] = str(common.ROOT / "benchmarks/weld_only/.venv_quant/bin/python")
+    return env
+
+
 def worker_receipt(capture, manifest_sha, output, repeats):
+    launcher = ["bash", str(common.HERE / "run.sh")]
     if repeats == 1:
         output.mkdir()
         path = output / "native_replay.json"
-        command = [sys.executable, str(Path(pa18_replay.__file__).resolve()), "--capture", str(capture),
+        command = [*launcher, "pa18-ort-replay", "--capture", str(capture),
                    "--output", str(path), "--raw-output", str(output / "round_1")]
     else:
         path = output / "receipt.json"
-        command = [sys.executable, str(Path(__file__).resolve()), "worker", "--capture", str(capture),
+        command = [*launcher, "kdg158-replay", "worker", "--capture", str(capture),
                    "--manifest-sha", manifest_sha, "--repeats", str(repeats), "--output", str(output)]
-    process = subprocess.run(command, check=False)
+    env = quant_environment()
+    process = subprocess.run(command, check=False, env=env)
+    launch = {"command": command, "quant_python": env["QUANT_PYTHON"], "rc": process.returncode}
     if process.returncode not in (0, 1) or not path.is_file():
-        return {"command": command, "rc": process.returncode, "complete": False}
+        return {**launch, "complete": False}
     receipt = read(path)
     if repeats == 1:
         if receipt.get("error") or receipt["status"] not in ("passed", "failed"):
-            return {"command": command, "rc": process.returncode, "complete": False, "receipt_sha256": common.sha256(path)}
+            return {**launch, "complete": False, "receipt_sha256": common.sha256(path)}
         same_tolerances(receipt)
         images = {iid: {"ordered": {k: v for k, v in check.items() if k not in ("raw_equal", "raw_sha256")},
                         "raw_sha256": check["raw_sha256"]} for iid, check in receipt["comparisons"].items()}
@@ -316,7 +316,7 @@ def worker_receipt(capture, manifest_sha, output, repeats):
     if (receipt["strict_rc"] != process.returncode or len(receipt["rounds"]) != repeats
             or receipt["manifest_sha256"] != manifest_sha):
         raise ValueError(f"Incomplete or inconsistent worker receipt in {output}")
-    return {"command": command, "rc": process.returncode, "complete": True,
+    return {**launch, "complete": True,
             "receipt_path": str(path), "receipt_sha256": common.sha256(path), "receipt": receipt}
 
 
@@ -429,8 +429,8 @@ def main():
     args = parser.parse_args()
     try:
         if args.source == "worker":
-            reserve(args.output, [ARCHIVE155, ARCHIVE156, args.capture.resolve().parent.parent, common.DATA_ROOT])
-            return write_rounds(args.capture, args.manifest_sha, args.output, args.repeats)
+            command = ["bash", str(common.HERE / "run.sh"), "kdg158-replay", *sys.argv[1:]]
+            return subprocess.run(command, env=quant_environment(), check=False).returncode
         return archive155(args.output) if args.source == "155" else archive156(args.output)
     except Exception as error:
         # Malformed archives, ONNX provider failures and filesystem errors are operational RC 2.

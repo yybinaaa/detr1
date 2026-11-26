@@ -71,7 +71,13 @@ case "$cmd" in
   pa18-metrics) detr pa18_metrics.py "$@" ;;
   kdg158-attribution) detr kdg158_attribution.py "$@" ;;
   kdg158-deploy) quant quant/kdg158_deploy.py --eval-python "$DETR_PY" "$@" ;;
-  kdg158-replay) quant quant/kdg158_replay.py "$@" ;;
+  kdg158-replay)
+    if [ "${1:-}" = worker ]; then
+      shift
+      quant quant/kdg158_ort_worker.py "$@"
+    else
+      detr quant/kdg158_replay.py "$@"
+    fi ;;
   kdg158-d) detr kdg158_decision.py "$@" ;;
   pa18-ort-replay) quant quant/pa18_replay.py "$@" ;;
   ptq-errors) detr quant/paired_int8_errors.py "$@" ;;

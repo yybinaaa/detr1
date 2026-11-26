@@ -13,6 +13,7 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from quant import kdg158_replay as replay
+from quant import kdg158_ort_worker as ort_worker, pa18_replay
 
 
 def det(i, x, score, cid=0):
@@ -108,7 +109,7 @@ class ArchiveTests(unittest.TestCase):
         manifest = {"experiment": "PA18-B0", "seed": 42, "state": "captured", "preprocess": "default",
                     "probe_ids": list(replay.PROBE_IDS), "validation_ids": list(range(349)),
                     "checkpoint_sha256": self.ck["sha256"], "onnx": self.onnx["path"], "onnx_sha256": self.onnx["sha256"],
-                    "runtime": replay.runtime(FakeORT(None, "cpu")), "images": {}}
+                    "runtime": pa18_replay.runtime(FakeORT(None, "cpu")), "images": {}}
         for iid in replay.PROBE_IDS:
             ordered = dump(capture / f"{iid}_predictions.json", self.preds[2*iid:2*iid+2])
             x = np.array([iid], dtype=np.float32)
@@ -142,14 +143,14 @@ class ArchiveTests(unittest.TestCase):
             obj = FakeORT(path, device)
             runtimes.append(obj)
             return obj
-        def invoke(args, check):
+        def invoke(args, check, env):
             cap = Path(args[args.index("--capture") + 1])
             dest = Path(args[args.index("--output") + 1])
-            if Path(args[1]).name == "pa18_replay.py":
-                report = replay.pa18_replay.replay(cap, dest, factory, raw_output=Path(args[args.index("--raw-output") + 1]))
+            if args[2] == "pa18-ort-replay":
+                report = pa18_replay.replay(cap, dest, factory, raw_output=Path(args[args.index("--raw-output") + 1]))
                 return SimpleNamespace(returncode=int(report["status"] == "failed"))
             dest.mkdir()
-            rc = replay.write_rounds(cap, args[args.index("--manifest-sha") + 1], dest,
+            rc = ort_worker.write_rounds(cap, args[args.index("--manifest-sha") + 1], dest,
                                      int(args[args.index("--repeats")+1]), factory)
             return SimpleNamespace(returncode=rc)
         with patch.object(replay, "ARCHIVE156", archive), patch.object(replay.subprocess, "run", side_effect=invoke):
@@ -187,25 +188,56 @@ class ArchiveTests(unittest.TestCase):
             rows.append({**self.meta, "image_id": iid, "file_name": f"{iid}.jpg", "input_sha256": "e"*64,
                          "checks": {"fp32": check, "fp16": {"passed": True}, "int8": {"passed": True}},
                          "raw_outputs": saved.name, "raw_outputs_sha256": replay.common.sha256(saved)})
-        receipt = {"experiment": "KDG18", "seed": 43, "archive_reference": {}, "preprocess": "default",
+        receipt = {"passed": False, "experiment": "KDG18", "seed": 43, "archive_reference": {}, "preprocess": "default",
                    "backends": {"fp32": {"engine_path": self.onnx["path"], "predictions_sha256": self.pred["sha256"]}},
                    "annotations_sha256": self.ann_binding["sha256"], "checkpoint_sha256": self.ck["sha256"],
                    "onnx_sha256": self.onnx["sha256"], "score_atol": 1e-5, "bbox_atol_original_px": .001,
                    "probe_sha256": probe["sha256"], "images": rows}
         original = dump(raw_dir / "replay.json", receipt)
         dump(archive / "native/replay_s43/replay.json", receipt)
-        dump(archive / "checks/replay_identity_scope.json", {"replay_receipt_sha256": original["sha256"]})
-        dump(archive / "native_commands.json", [{"argv": ["ptq-replay", "--output", str(raw_dir), "--run",
-                                                         str(self.run), "--probe", probe["path"]], "returncode": 1}])
-        with patch.object(replay, "ARCHIVE155", archive), patch.object(replay.common, "annotation_path", return_value=self.ann):
+        raw_size = Path(original["path"]).stat().st_size
+        argv = ["bash", "run.sh", "ptq-replay", "--output", str(raw_dir), "--run", str(self.run),
+                "--probe", probe["path"], "--include-ort"]
+        command = {"name": "replay", "argv": argv, "returncode": 1, "log_sha256": "2" * 64}
+        wrapper = dump(self.root / "control/replay_receipt.json",
+                       {**command, "command": ["taskset", "-c", "0", *argv], "owned_group_empty": True})
+        followup = self.root / "archive158"
+        dump(archive / "native_commands.json", [command])
+        dump(archive / "selected_native_files.json", [{"path": replay.RAW155_ARCHIVED, "sha256": original["sha256"],
+                                                       "bytes": raw_size}])
+        dump(archive / "checks/replay_identity_scope.json", {"replay_receipt_sha256": wrapper["sha256"]})
+        dump(followup / "input_manifest.json", {"files": {
+            b["path"]: {"sha256": b["sha256"], "stat": {"size": Path(b["path"]).stat().st_size}}
+            for b in (wrapper, original)}})
+        dump(followup / "checks/c155_scope_contract.json", {"scope_binds_execution_receipt_not_raw_replay": True,
+             "raw_and_committed_archive_identical": True, "native_execution_returncode": 1,
+             "native_execution_receipt_sha256": wrapper["sha256"], "observed_raw_replay_sha256": original["sha256"]})
+        with patch.object(replay, "ARCHIVE155", archive), patch.object(replay, "ARCHIVE158", followup), \
+                patch.object(replay.common, "annotation_path", return_value=self.ann):
             out = self.root / "result"
             self.assertEqual(replay.archive155(out), 1)
             summary = replay.read(out / "summary.json")
             self.assertFalse(summary["raw_reference_available"])
             self.assertEqual(summary["historical_trt_passed"], {"fp16": 60, "int8": 60})
             self.assertEqual((summary["strict_passed"], summary["images"], summary["strict_rc"]), (0, 60, 1))
+            self.assertTrue(summary["complete"])
+            self.assertEqual(summary["native_execution_receipt"]["sha256"], wrapper["sha256"])
+            self.assertEqual(summary["raw_replay_receipt"]["sha256"], original["sha256"])
             self.assertEqual(summary["per_class"]["overlap"]["reference"]["tp"], 60)
             self.assertEqual(summary["per_class"]["overlap"]["observed"]["tp"], 0)
+
+            for b in (original, wrapper):
+                with self.subTest(tampered=b["path"]):
+                    path = Path(b["path"])
+                    data = path.read_bytes()
+                    path.write_bytes(data + b" ")
+                    with self.assertRaisesRegex(ValueError, "SHA256"):
+                        replay.archive155(self.root / "invalid")
+                    self.assertFalse((self.root / "invalid").exists())
+                    path.write_bytes(data)
+            dump(archive / "native_commands.json", [{**command, "returncode": 0}])
+            with self.assertRaisesRegex(ValueError, "return code"):
+                replay.archive155(self.root / "invalid")
 
 
 if __name__ == "__main__":
