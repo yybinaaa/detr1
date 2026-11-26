@@ -27,15 +27,23 @@ RTX 4090 独占测速；将 A、C 或其他批量 CPU/GPU 作业错开。每对�
 
 ## C　新旧 ORT 探针
 
+#158 已交付 A、B 和 D 判定。续执行仅运行下面两项，使用新目录保留首次失败的日志。沿用开头的 `ROOT`、`RUN`，在修复版本的检出中执行。
+
 ```bash
+C_OUT="$(mktemp -d "$ROOT/reports/kdg158-C-retry-XXXXXXXX")"
 for source in 155 156; do
   rc=0
-  bash "$RUN" kdg158-replay "$source" --output "$OUT/C$source" || rc=$?
+  bash "$RUN" kdg158-replay "$source" --output "$C_OUT/C$source" > "$C_OUT/C$source.log" 2>&1 || rc=$?
+  printf '%s\n' "$rc" > "$C_OUT/C$source.rc"
   echo "ORT source=$source rc=$rc"
 done
 ```
 
-#155 在 CPU 上分析保留的 60 图证据。#156 需要原 ORT GPU provider，对 3 张捕获的真实输入做同一 session 三次及三个独立进程各一次重放。逐序容差沿用原值。RC 0 表示严格比较通过，RC 1 表示诊断已完成且出现逐序不一致，RC 2 表示输入或执行错误。分别保存退出码和 `summary.json`；未生成完整回执的作业按错误回报。新进程回执、配对后检出变化和历史失败均独立保留。
+#155 的 `checks/replay_identity_scope.json` 绑定原始执行包装回执（SHA256 以 `d6775308` 开头）。服务器的原始 `replay.json` 对应 Git 中的 `native/replay_s43/replay.json`（SHA256 以 `ec351776` 开头）。若外层脚本预检 SHA，也应分别比较这两个对象，分别记录原命令的 RC 和逐图重放结果。
+
+两个入口均在已有训练环境用 SciPy 做 CPU 框匹配。C155 读取 60 张图的历史证据。C156 对 3 张图的原始输入先在同一会话中重放三次，再启动三个独立进程各重放一次。四个推理进程均使用原量化环境的 ORT GPU 1.18.0，核对捕获时的 provider、选项和输入。
+
+每个来源分别归档退出码和 `summary.json`。只有 `complete=true` 且 `strict_rc` 与退出码一致时，RC 0 才表示通过原容差下的逐序比较，RC 1 才表示完成诊断并观察到不一致。RC 2、回执缺失或不完整均按执行错误回报。保留各进程回执、配对后的检出变化与首次失败记录。
 
 ## D　按门槛串行训练（仅 seed 42）
 
