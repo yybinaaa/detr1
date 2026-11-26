@@ -79,6 +79,23 @@ case "$cmd" in
       detr quant/kdg158_replay.py "$@"
     fi ;;
   kdg158-d) detr kdg158_decision.py "$@" ;;
+  kdg161-stats) detr quant/kdg161_stats.py "$@" ;;
+  kdg161-offline) detr quant/kdg161_deploy.py offline "$@" ;;
+  kdg161-online)
+    export QUANT_PYTHON="${QUANT_PYTHON:-$ROOT/benchmarks/weld_only/.venv_quant/bin/python}"
+    quant quant/kdg161_deploy.py online --eval-python "$DETR_PY" "$@" ;;
+  kdg161-ort) detr quant/kdg161_ort.py "$@" ;;
+  kdg161-ort-worker) quant quant/kdg161_ort_worker.py "$@" ;;
+  kdg161-j) detr kdg161_train.py "$@" ;;
+  kdg161-d)
+    if [ "${1:-}" = final ]; then
+      shift
+      export QUANT_PYTHON="${QUANT_PYTHON:-$ROOT/benchmarks/weld_only/.venv_quant/bin/python}"
+      quant quant/kdg161_adapt.py final --eval-python "$DETR_PY" "$@"
+    else
+      detr quant/kdg161_adapt.py "$@"
+    fi ;;
+  kdg161) exec bash "$HERE/kdg161_workflow.sh" "$@" ;;
   pa18-ort-replay) quant quant/pa18_replay.py "$@" ;;
   ptq-errors) detr quant/paired_int8_errors.py "$@" ;;
   ptq-cohort) detr quant/calib_cohort.py "$@" ;;

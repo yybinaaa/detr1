@@ -28,7 +28,7 @@ from quant.fp32_verification import (DEFAULT_CLASS_TOLERANCE, DEFAULT_RECALL_TOL
 
 
 class OnnxRuntimeBackend:
-    def __init__(self, onnx_path, device, cuda_options=None):
+    def __init__(self, onnx_path, device, cuda_options=None, session_options=None):
         import onnxruntime as ort
         self.ort = ort
         self.device = str(device)
@@ -39,7 +39,8 @@ class OnnxRuntimeBackend:
                      'CPUExecutionProvider'] if self.cuda else ['CPUExecutionProvider']
         if self.cuda and 'CUDAExecutionProvider' not in ort.get_available_providers():
             raise RuntimeError('CUDA ORT requested but CUDAExecutionProvider is unavailable')
-        self.session = ort.InferenceSession(str(onnx_path), providers=providers)
+        options = {} if session_options is None else {"sess_options": session_options}
+        self.session = ort.InferenceSession(str(onnx_path), providers=providers, **options)
         self.providers = self.session.get_providers()
         if self.cuda and 'CUDAExecutionProvider' not in self.providers:
             raise RuntimeError('ORT fell back to CPU; refusing to label CPU measurements as CUDA')

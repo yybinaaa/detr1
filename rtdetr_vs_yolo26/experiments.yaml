@@ -647,6 +647,24 @@ improvements:
     weights: outputs/rtdetr_vs_yolo26/KDG18_s42/best.pth
     weights_sha256: 4e0328ccf5e5f21bf935ebbcdf6de50de39046ea5d23c02a7b8e551ac3af80b1
     role: 正样本分配与辅助监督的同起点配对实验（#156）
+  KDG161-J0: &jpeg_adapt
+    <<: *pa18
+    base: PA18-B0
+    early_stop_patience: 0
+    role: 单种子解码视图适应训练，唯一筛选端点为第 3000 次成功更新
+    title: 默认 JPEG 解码的 3000 步等预算对照
+    change: 固定更新数，保留默认解码
+    jpeg_draft_probability: 0.0
+  KDG161-J25:
+    <<: *jpeg_adapt
+    title: 25% JPEG 快速解码视图适应训练
+    change: 每张训练 JPEG 以 25% 概率尝试部署时的 PIL draft 视图
+    jpeg_draft_probability: 0.25
+  KDG161-J50:
+    <<: *jpeg_adapt
+    title: 50% JPEG 快速解码视图适应训练
+    change: 每张训练 JPEG 以 50% 概率尝试部署时的 PIL draft 视图
+    jpeg_draft_probability: 0.50
   PA18-M1:
     <<: *pa18
     base: PA18-B0

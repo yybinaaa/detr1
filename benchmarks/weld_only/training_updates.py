@@ -9,6 +9,7 @@ import torch
 
 
 PA18_STEP = 6000
+JPEG_STEPS = (0, 1500, 3000)
 
 
 def amp_step_with_ema(optimizer, scaler, model, ema, updates, cfg):
@@ -138,3 +139,27 @@ def restore_step(checkpoint, resume_path, out=None):
             shutil.copyfile(source, temporary)
             os.replace(temporary, target)
     return receipt
+
+
+def restore_jpeg_steps(checkpoint, resume_path, out=None):
+    """Recover every already-reached fixed-budget EMA, also when resuming to another directory."""
+    updates = checkpoint['updates']
+    receipts = checkpoint['jpeg_steps']
+    if not 0 <= updates <= JPEG_STEPS[-1] or set(receipts) != {str(s) for s in JPEG_STEPS if s <= updates}:
+        raise ValueError('Incomplete JPEG training checkpoint milestone record')
+    for key, receipt in receipts.items():
+        filename = f'step_{int(key):06d}.pth'
+        source = Path(resume_path).parent / filename
+        if (receipt['filename'] != filename or receipt['optimizer_updates'] != int(key)
+                or file_sha(source) != receipt['sha256']):
+            raise ValueError(f'Invalid JPEG EMA receipt for update {key}')
+        if out is not None and source.resolve() != (out / filename).resolve():
+            dest = out / filename
+            if dest.exists():
+                if file_sha(dest) != receipt['sha256']:
+                    raise ValueError(f'Conflicting JPEG EMA: {dest}')
+            else:
+                temp = dest.with_suffix('.pth.tmp')
+                shutil.copyfile(source, temp)
+                os.replace(temp, dest)
+    return receipts

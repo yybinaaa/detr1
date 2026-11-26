@@ -115,6 +115,7 @@ def main():
     p.add_argument('--run', help='run directory instead of --exp/--seed')
     p.add_argument('--weights', default='last', help='last | best | path to a checkpoint with an "ema" state')
     p.add_argument('--output', help='default: <run>/eval/<weights>_predictions.json')
+    p.add_argument('--preprocess', choices=('default', 'pil_draft'), default='default')
     p.add_argument('--device', default='cuda' if torch.cuda.is_available() else 'cpu')
     p.add_argument('--batch-size', type=int, default=4)
     p.add_argument('--size', type=int, help='square input size (multiple of 32); default: the run\'s training size')
@@ -131,6 +132,9 @@ def main():
     p.add_argument('--time-runs', type=int, default=0, help='also time R batch-one forward passes (PyTorch)')
     p.add_argument('--time-half', action='store_true', help='with --time-runs, also time FP16 autocast')
     a = p.parse_args()
+    if a.preprocess == 'pil_draft' and (not a.output or a.tiles or a.size or a.enc_score_fusion is not None
+                                        or a.decoder_layers or a.num_queries or a.time_runs):
+        p.error('pil_draft requires explicit --output and the standard full-image detector')
     if (a.decoder_layers or a.num_queries) and (a.tiles or a.size or a.enc_score_fusion is not None):
         raise SystemExit('--decoder-layers/--num-queries run the full image at the training size; '
                          'do not combine them with --tiles, --size or --enc-score-fusion')
@@ -182,6 +186,11 @@ def main():
     encoder_logits = score_fusion.EncoderLogits(model.decoder) if fusion is not None else None
     post = {'bbox': post['bbox'].to(a.device)}
     dataset = rtdetr_lib.ComparisonDataset('val', size, training=False, normalize=False)
+    if a.preprocess == 'pil_draft':
+        if exp['resize'] != 'stretch':
+            p.error('pil_draft requires a stretch run')
+        from kdg161_views import DraftValidation
+        dataset = DraftValidation(dataset)
     loader = DataLoader(dataset, batch_size=a.batch_size, shuffle=False, num_workers=4,
                         collate_fn=rtdetr_lib.weld_train.collate)
     results, ids = [], []
@@ -233,6 +242,7 @@ def main():
         'checkpoint_sha256': common.sha256(ck_path), 'split_fingerprint': fingerprint,
         'split_manifest_sha256': common.split_manifest_sha256(),
         'precision': 'fp32', 'tiling': tiling, 'enc_score_fusion': fusion, 'truncation': truncation,
+        'preprocess': a.preprocess,
         'elapsed_seconds': time.time() - started}))
     print('PREDICTIONS', out, len(results), flush=True)
     if a.time_runs:

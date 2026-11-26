@@ -13,7 +13,8 @@ ROOT = Path(os.environ.get('DETR_ROOT', '/home/seu/Desktop/detr'))
 DATA_ROOT = ROOT / 'data/weld_only'
 CLASSES = ['overlap', 'porosity', 'slag', 'spatter', 'undercut', 'weld']
 INPUT_SIZE = 1280
-SPLIT_MANIFEST = HERE / 'split/split_manifest.json'
+# A temporary code checkout can share the verified read-only server manifest.
+SPLIT_MANIFEST = Path(os.environ.get('DETR_SPLIT_MANIFEST') or HERE / 'split/split_manifest.json')
 
 
 def load_yaml(path):
