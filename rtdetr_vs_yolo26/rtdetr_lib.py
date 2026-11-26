@@ -115,6 +115,8 @@ class ComparisonDataset(weld_train.WeldDataset):
     """
     resize_mode = 'stretch'
     augment_mode = 'native'
+    jpeg_draft_probability = None
+    epoch = 0
 
     def __init__(self, split, size, training, normalize=True):
         super().__init__(split, size, training, normalize)
@@ -127,12 +129,22 @@ class ComparisonDataset(weld_train.WeldDataset):
             return super().__getitem__(index)
         info = self.images[index]
         w, h = info['width'], info['height']
+        draft = False
         with Image.open(self.root / info['file_name']) as src:
+            if src.size != (w, h):
+                raise ValueError(f"{info['file_name']}: image {src.size} != annotation {(w, h)}")
+            if official and self.jpeg_draft_probability is not None:
+                from kdg161_views import select_draft
+                draft = src.format == 'JPEG' and select_draft(42, self.epoch, info['id'], self.jpeg_draft_probability)
+                if draft:
+                    src.draft('RGB', (self.size, self.size))
             im = src.convert('RGB')
-        assert im.size == (w, h), f"{info['file_name']}: image {im.size} != annotation {(w, h)}"
         anns = self.annotations.get(info['id'], [])
         boxes = torch.tensor([a['bbox'] for a in anns], dtype=torch.float32).reshape(-1, 4)
         boxes[:, 2:] += boxes[:, :2]  # xyxy, original pixels
+        dw, dh = im.size
+        if (dw, dh) != (w, h):
+            boxes *= torch.tensor([dw / w, dh / h] * 2)
         labels = torch.tensor([a['category_id'] for a in anns], dtype=torch.int64)
         if official:
             # Keep the aspect ratio while shrinking so IoUCrop's aspect constraints see the real
@@ -140,7 +152,7 @@ class ComparisonDataset(weld_train.WeldDataset):
             r = self.size / max(w, h)
             if r < 1:
                 im = im.resize((int(round(w * r)), int(round(h * r))), Image.Resampling.BILINEAR)
-                boxes *= torch.tensor([im.size[0] / w, im.size[1] / h] * 2)
+                boxes *= torch.tensor([im.size[0] / dw, im.size[1] / dh] * 2)
             im, boxes, labels = self._official(im, boxes, labels)
         cw, ch = im.size
         if self.resize_mode == 'letterbox':
@@ -172,6 +184,8 @@ class ComparisonDataset(weld_train.WeldDataset):
                              torch.tensor([a.get('iscrowd', 0) for a in anns], dtype=torch.int64)}
         if self.resize_mode == 'letterbox':
             target['letterbox'] = torch.tensor(meta, dtype=torch.float32)  # undone in postprocess_batch
+        if official and self.jpeg_draft_probability is not None:
+            target['jpeg_view'] = torch.tensor([int(draft), int((dw, dh) != (w, h))])
         return image, target
 
 
@@ -354,6 +368,12 @@ def make_config(exp, seed, epochs=None, lr_drop=None, batch_size=None):
             raise ValueError('pa18_lr_scale must be positive and finite')
         cfg.update(pa18=exp['pa18'], initialization='pa18_ema', lr=3e-5 * scale, lr_backbone=3e-6 * scale)
         cfg['comparison']['weights_sha256'] = exp['weights_sha256']
+    if 'jpeg_draft_probability' in exp:
+        cfg['jpeg_draft_probability'] = exp['jpeg_draft_probability']
+        cfg['comparison']['weights_rule'] = 'step_003000.pth EMA after 3000 successful optimizer updates'
+        if batch_size not in (None, 6):
+            raise ValueError('KDG161 paired short runs require physical batch 6')
+        cfg['batch_size'] = 6
     if batch_size is not None:
         # Keep the effective batch at 6 through gradient accumulation (doc section 8).
         if batch_size <= 0 or cfg['effective_batch_size'] % batch_size:
@@ -393,6 +413,7 @@ def configure(exp, cfg_dir, resume_config=None, deployment=False):
     """Point train.py at the run's config, dataset variant, weights and evaluator."""
     ComparisonDataset.resize_mode = exp['resize']
     ComparisonDataset.augment_mode = exp['augment']
+    ComparisonDataset.jpeg_draft_probability = exp.get('jpeg_draft_probability')
     weld_train.HERE = Path(cfg_dir)
     weld_train.WeldDataset = ComparisonDataset
     weld_train.evaluate = evaluate

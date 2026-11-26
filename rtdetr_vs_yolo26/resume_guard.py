@@ -23,7 +23,7 @@ def _leftovers(out):
 def _check_unstarted_attempt(out, experiment, seed, smoke):
     """Accept an output left by this launcher for the same run that died before saving state."""
     names = [p.name for p in _leftovers(out)]
-    state = [n for n in names if n in TRAINING_STATE or (n.startswith('checkpoint_') and n.endswith('.pth'))]
+    state = [n for n in names if n in TRAINING_STATE or (n.startswith(('checkpoint_', 'step_')) and n.endswith('.pth'))]
     if state:
         raise ValueError(f'Output already contains training state ({", ".join(state)}); '
                          f'use --resume or a new --output: {out}')
@@ -210,6 +210,9 @@ def preflight(out, experiment, seed, requested_config, fingerprint, *, resume=No
             # Validate the milestone before writing replacement launch metadata or run reports.
             from training_updates import restore_step
             restore_step(checkpoint, checkpoint_path)
+            if 'jpeg_draft_probability' in requested_config:
+                from training_updates import restore_jpeg_steps
+                restore_jpeg_steps(checkpoint, checkpoint_path)
         _equal(stored.get('model'), 'rtdetr', 'checkpoint model')
         _equal(stored.get('seed'), int(seed), 'checkpoint seed')
         _equal(stored.get('comparison'), previous.get('comparison'), 'checkpoint experiment')

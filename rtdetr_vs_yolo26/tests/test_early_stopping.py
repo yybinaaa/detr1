@@ -12,6 +12,8 @@ import common  # noqa: E402
 
 # Improvements that trained the full schedule before early stopping became the default.
 FULL_SCHEDULE = {'C1', 'H1', 'N1', 'N2', 'F4', 'NF4'}
+# These three arms end at the same number of successful optimizer updates.
+FIXED_UPDATE_SCHEDULE = {'KDG161-J0', 'KDG161-J25', 'KDG161-J50'}
 
 
 def rtdetr_lib():
@@ -25,10 +27,11 @@ def rtdetr_lib():
 class PatienceTests(unittest.TestCase):
     def test_new_improvements_use_patience_20(self):
         improvements = common.matrix()['improvements']
-        self.assertTrue(FULL_SCHEDULE <= set(improvements))
+        without_patience = FULL_SCHEDULE | FIXED_UPDATE_SCHEDULE
+        self.assertTrue(without_patience <= set(improvements))
         for exp_id, entry in improvements.items():
             with self.subTest(exp_id):
-                self.assertEqual(entry.get('early_stop_patience', 0), 0 if exp_id in FULL_SCHEDULE else 20)
+                self.assertEqual(entry.get('early_stop_patience', 0), 0 if exp_id in without_patience else 20)
 
     def test_selection_matrix_keeps_full_schedule(self):
         for exp_id, entry in common.matrix()['experiments'].items():
@@ -38,7 +41,7 @@ class PatienceTests(unittest.TestCase):
         import train_rtdetr
         argv = train_rtdetr.trainer_argv({'early_stop_patience': 20}, Path('/out'), Path('/out/checkpoint.pth'))
         self.assertEqual(argv[argv.index('--early-stop-patience') + 1], '20')
-        self.assertEqual(argv[argv.index('--resume') + 1], '/out/checkpoint.pth')
+        self.assertEqual(Path(argv[argv.index('--resume') + 1]), Path('/out/checkpoint.pth'))
         argv = train_rtdetr.trainer_argv({'early_stop_patience': 0}, Path('/out'))
         self.assertEqual(argv[argv.index('--early-stop-patience') + 1], '0')
         self.assertNotIn('--resume', argv)

@@ -4,6 +4,7 @@ import argparse, ast, contextlib, copy, datetime, importlib.util, hashlib, shuti
 import json, os, random, re, subprocess, sys, time, traceback, signal
 from early_stopping import metric_early_stopping_state
 from training_updates import PA18_STEP, amp_step_with_ema, hybrid_aux_gradient, record_step, restore_step, smoke_gradients
+from training_updates import JPEG_STEPS, restore_jpeg_steps
 from pathlib import Path
 from typing import Optional
 ROOT=Path('/home/seu/Desktop/detr')
@@ -304,6 +305,7 @@ def main():
     if cli.batch_size is not None:cfg["batch_size"]=cli.batch_size
     if cli.init is not None:cfg["initialization"]=cli.init
     pa18 = 'pa18' in cfg
+    jpeg_training = 'jpeg_draft_probability' in cfg
     if pa18 != (cfg["initialization"] == "pa18_ema"):
         raise ValueError("PA18 runs require --init pa18_ema and a registered PA18 configuration")
     assert cfg["effective_batch_size"]%cfg["batch_size"]==0
@@ -359,6 +361,8 @@ def main():
         updates=0;best=-1.0;start_epoch=0;pending_epoch=None
         step_receipt = None
         previous_elapsed = 0.0
+        jpeg_steps = {}
+        jpeg_counts = dict(images=0, draft=0, reduced=0, skipped_amp=0)
         stopping=metric_early_stopping_state([],cli.early_stop_patience);completed_epochs=0
         if cli.resume:
             resume_path=ROOT/cli.resume
@@ -367,6 +371,9 @@ def main():
             if pa18:
                 step_receipt = restore_step(ck, resume_path, out)
                 previous_elapsed = ck['pa18_elapsed_seconds']
+            if jpeg_training:
+                jpeg_steps = restore_jpeg_steps(ck, resume_path, out)
+                jpeg_counts = ck['jpeg_counts'].copy()
             report['resumed_from']=str(resume_path)
             report['pretrained']={'type':'resume','original_initialization':ck['config']['initialization'],'path':str(resume_path)}
             if not cli.eval_only and not (out/'best.pth').exists():
@@ -388,7 +395,10 @@ def main():
                 raise ValueError("Early stopping resume requires validation history or checkpoint counter")
             stopping=metric_early_stopping_state(history,cli.early_stop_patience,ck.get("early_stopping"))
             random.setstate(ck["rng_python"]);np.random.set_state(ck["rng_numpy"]);torch.set_rng_state(ck["rng_torch"]);torch.cuda.set_rng_state_all(ck["rng_cuda"])
+        if jpeg_training and not cli.resume:
+            jpeg_steps['0'] = record_step(out, ema, cfg, -1, 0, 0, 0., atomic_save)
         train=WeldDataset("train",cfg["size"],True,normalize=cli.model!="rtdetr");val=WeldDataset("val",cfg["size"],False,normalize=cli.model!="rtdetr")
+        training_dataset = train
         if cli.max_train_batches:
             count=min(len(train),cli.max_train_batches*cfg["batch_size"])
             dense=sorted(range(len(train)),key=lambda i:len(train.annotations.get(train.images[i]["id"],[])),reverse=True)[:min(12,count)]
@@ -419,17 +429,26 @@ def main():
                 best=finalize_epoch(pending_epoch,cli,ema,post,vloader,args,out,best)
                 stopping=pending_epoch['early_stopping'];completed_epochs=pending_epoch['epoch']+1
             for epoch in range(start_epoch,cfg["epochs"]):
+                if jpeg_training and updates == JPEG_STEPS[-1]:
+                    break
                 if stopping["should_stop"]:
                     print("EARLY_STOP",json.dumps(stopping),flush=True);break
                 model.train();criterion.train();optimizer.zero_grad(set_to_none=True)
                 if pa18:
                     train_generator.manual_seed(cfg["seed"] + epoch)
+                if jpeg_training:
+                    training_dataset.epoch = epoch
                 nsteps=len(loader)-(len(loader)%accum)
                 if cli.max_train_batches:nsteps=min(nsteps,cli.max_train_batches-(cli.max_train_batches%accum))
                 assert nsteps>0
                 loss_sum=0.;steps_updated=0
                 for step,(images,targets) in enumerate(loader):
                     if step>=nsteps:break
+                    if jpeg_training:
+                        views = torch.stack([target.pop('jpeg_view') for target in targets])
+                        jpeg_counts['images'] += len(targets)
+                        jpeg_counts['draft'] += int(views[:, 0].sum())
+                        jpeg_counts['reduced'] += int(views[:, 1].sum())
                     assert images.is_pinned() and images.shape[1:]==(3,cfg["size"],cfg["size"])
                     images=images.cuda(non_blocking=True);targets=[{k:v.cuda(non_blocking=True) for k,v in t.items()} for t in targets]
                     with torch.cuda.amp.autocast(enabled=True):
@@ -448,8 +467,19 @@ def main():
                         torch.nn.utils.clip_grad_norm_(model.parameters(),cfg["clip_max_norm"])
                         old_updates = updates
                         updates = amp_step_with_ema(optimizer, scaler, model, ema, updates, cfg)
+                        if jpeg_training and updates == old_updates:
+                            jpeg_counts['skipped_amp'] += 1
                         if updates > old_updates:
                             steps_updated += 1
+                            if jpeg_training and updates == 100:
+                                projection = {'optimizer_updates': updates, 'images': jpeg_counts['images'],
+                                              'elapsed_seconds': previous_elapsed + time.monotonic() - start,
+                                              'disk_free_bytes': shutil.disk_usage(out).free}
+                                projection['estimated_total_seconds'] = projection['elapsed_seconds'] * JPEG_STEPS[-1] / updates
+                                (out/'jpeg_first100.json').write_text(json.dumps(projection))
+                            if jpeg_training and updates in JPEG_STEPS:
+                                jpeg_steps[str(updates)] = record_step(out, ema, cfg, epoch, step + 1, updates,
+                                                                       previous_elapsed + time.monotonic() - start, atomic_save)
                             if smoke_check:
                                 evidence = smoke_gradients(model, forward.pa18_teacher(), losses, cfg["pa18"]["method"], hybrid_grad)
                                 evidence.update(optimizer_updates=updates, epoch=epoch, microbatch_in_epoch=step+1)
@@ -461,11 +491,16 @@ def main():
                                                            previous_elapsed + time.monotonic() - start, atomic_save)
                                 print("PA18_EQUAL_BUDGET_EMA", json.dumps(step_receipt), flush=True)
                         optimizer.zero_grad(set_to_none=True)
+                        if jpeg_training and updates == JPEG_STEPS[-1]:
+                            nsteps = step + 1
+                            break
                     if step%10==0 or step+1==nsteps:print("TRAIN",epoch+1,step+1,nsteps,"loss",float(loss.detach()),"peak_mib",torch.cuda.max_memory_allocated()/2**20,flush=True)
                 scheduler.step()
                 checkpoint=make_checkpoint(epoch,model,ema,optimizer,scheduler,scaler,updates,best,cfg)
                 if pa18:
                     checkpoint.update(pa18_step=step_receipt, pa18_elapsed_seconds=previous_elapsed + time.monotonic() - start)
+                if jpeg_training:
+                    checkpoint.update(jpeg_steps=jpeg_steps.copy(), jpeg_counts=jpeg_counts.copy())
                 checkpoint.update(early_stopping=dict(stopping),evaluation_pending=True,training_stats={"train_loss":loss_sum/nsteps,"train_images":nsteps*cfg["batch_size"],"train_batches":nsteps,"optimizer_updates":steps_updated,"total_updates":updates})
                 if pa18 and hasattr(loss_for, 'pop_counts'):
                     checkpoint['training_stats']['pa18_counts'] = loss_for.pop_counts()
@@ -483,6 +518,11 @@ def main():
                           best_ap=best,best_epoch=stopping["best_epoch"],checkpoint_strict_reload=True,optimizer_updates=updates,
                           training_completed=True,early_stopped=early_stopped,early_stopping=stopping,
                           stop_reason="early_stopping" if early_stopped else "max_epochs")
+            if jpeg_training:
+                if not cli.max_train_batches and updates != JPEG_STEPS[-1]:
+                    raise RuntimeError('JPEG adaptation ended before the registered 3000-update endpoint')
+                report.update(jpeg_steps=jpeg_steps, jpeg_counts=jpeg_counts,
+                              stop_reason='fixed_updates' if updates == JPEG_STEPS[-1] else 'smoke')
         report["status"]="success"
         if pa18:
             report.update(optimizer_updates=updates, pa18_step=step_receipt,

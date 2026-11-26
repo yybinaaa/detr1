@@ -155,7 +155,7 @@ def inspect_split(split, data, hash_images):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument('--output', default=str(common.SPLIT_MANIFEST))
+    p.add_argument('--output', default=str(common.HERE / 'split/split_manifest.json'))
     p.add_argument('--no-image-hash', action='store_true', help='skip per-image SHA256 (faster, weaker manifest)')
     p.add_argument('--check', action='store_true', help='only compare against the existing manifest')
     a = p.parse_args()
