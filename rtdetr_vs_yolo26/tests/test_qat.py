@@ -249,6 +249,35 @@ class ModelTests(unittest.TestCase):
         with torch.no_grad():
             self.assertTrue(torch.equal(model(x)['pred_logits'], fresh(x)['pred_logits']))
 
+    def test_start_weights_resolve_against_the_server_root_from_another_directory(self):
+        # #165: run.sh starts the trainer in rtdetr_vs_yolo26/, and the matrix paths are relative to the root.
+        import os
+        import shutil
+        from unittest import mock
+        import qat
+        import qat_train
+        cwd = os.getcwd()
+        with tempfile.TemporaryDirectory() as root, tempfile.TemporaryDirectory() as elsewhere:
+            try:
+                os.chdir(elsewhere)
+                with mock.patch.object(common, 'ROOT', Path(root)):
+                    for name in ENTRIES:
+                        exp = qat.resolve(common.experiment(name), 42)
+                        relative = Path(exp['weights'])
+                        self.assertFalse(relative.is_absolute(), name)
+                        target = Path(root) / relative
+                        target.parent.mkdir(parents=True, exist_ok=True)
+                        shutil.copyfile(self.weights, target)
+                        digest = hashlib.sha256(target.read_bytes()).hexdigest()
+                        model = copy.deepcopy(self.model)
+                        report = qat_train.load_start(model, exp['weights'], digest)
+                        self.assertEqual(report['path'], str(target))
+                        self.assertEqual(report['sha256'], digest)
+                        with self.assertRaisesRegex(SystemExit, 'sha256'):  # found, then checked against the pin
+                            qat_train.load_start(model, exp['weights'], exp['weights_sha256'])
+            finally:
+                os.chdir(cwd)
+
     def test_self_distillation_step_and_fixed_budget_updates(self):
         import distill
         import qat
