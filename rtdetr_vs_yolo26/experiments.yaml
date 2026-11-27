@@ -1959,6 +1959,77 @@ improvements:
       student_query_content: static
       teacher_query_content: static
     role: 老师初始化（变体）：与 KDG18-SQ1TS、KDG18 比
+  # INT8 quantization-aware fine-tuning (qat_train.py): a finished R18 run's best EMA of the same seed, every
+  # convolution fake-quantized (input per tensor, weight per channel), a fixed budget of 3000 updates; the deployed
+  # number is the explicit INT8 TensorRT engine of step_003000.pth. Seeds 42, 43, 44.
+  QAT18-K: &qat18
+    family: rtdetr
+    title: KDG18 + INT8 量化感知训练（只用检测损失）
+    base: KDG18
+    change: 从同种子 KDG18 best EMA 出发，RepVGG 融合后给全部卷积的输入和权重加 INT8 模拟量化，固定 3000 次更新微调，不蒸馏
+    scale: r18
+    train_config: rtdetr_vs_yolo26/configs/rtdetr_r18.json
+    native_config: rtdetr_vs_yolo26/configs/rtdetr_r18_native.yml
+    weights: outputs/rtdetr_vs_yolo26/KDG18_s{seed}/best.pth
+    weights_sha256: per_seed
+    resize: stretch
+    augment: official
+    epochs: 120
+    lr_drop: 100
+    early_stop_patience: 0
+    qat: &qat18_spec
+      start: KDG18
+      start_sha256:
+        42: 4e0328ccf5e5f21bf935ebbcdf6de50de39046ea5d23c02a7b8e551ac3af80b1
+        43: 66bdfbf2c0781c0efbfe228b85eea59684d12743c6fcf68ceda44d2c7c7be905
+        44: d67f82f4c54cf701975a26c6e1abfdaa122f4e0544437d3e6870845391b42219
+      updates: 3000
+      lr: 1.0e-5
+      lr_backbone: 1.0e-6
+      ema_decay: 0.999
+      eval_steps: [0, 1500, 3000]
+      calibration: {method: entropy, bins: 2048, images: quant.calibration_list}
+    role: 量化补偿表第 ⑥ 行：量化感知训练本身，与 QAT18-KS 比蒸馏在补偿里的作用
+  QAT18-KS:
+    <<: *qat18
+    title: KDG18 + INT8 量化感知训练 + FP32 自蒸馏
+    change: 同 QAT18-K，另加 KDG18 的查询蒸馏（通用加专用蒸馏点），老师换成同种子 FP32 KDG18 自己（同一个 best EMA，不量化）
+    distill:
+      teacher: KDG18
+      teacher_native_config: rtdetr_vs_yolo26/configs/rtdetr_r18_native.yml
+      teacher_weights: outputs/rtdetr_vs_yolo26/KDG18_s{seed}/best.pth
+      teacher_weights_sha256:
+        42: 4e0328ccf5e5f21bf935ebbcdf6de50de39046ea5d23c02a7b8e551ac3af80b1
+        43: 66bdfbf2c0781c0efbfe228b85eea59684d12743c6fcf68ceda44d2c7c7be905
+        44: d67f82f4c54cf701975a26c6e1abfdaa122f4e0544437d3e6870845391b42219
+      feature_weight: 0
+      feature_tau: 1.0
+      logit_weight: 1
+      general_points: 300
+    role: 量化补偿表第 ⑦ 行（贡献二）：先蒸馏、再量化、量化时自蒸馏补偿
+  QAT18-RT:
+    <<: *qat18
+    title: R18A + INT8 量化感知训练 + R50 蒸馏（先量化再蒸馏的顺序对照）
+    base: R18A
+    change: 从同种子 R18A best EMA 出发，量化与预算同 QAT18-K，另加 KDG18 的查询蒸馏（老师 A6 seed 42 best），FP32 阶段不蒸馏
+    weights: outputs/rtdetr_vs_yolo26/R18A_s{seed}/best.pth
+    qat:
+      <<: *qat18_spec
+      start: R18A
+      start_sha256:
+        42: d96633a1ea3f0364c9bf06e8cfa6375e23de029ea9918197e2554d351a6e20aa
+        43: 64e844e241a06c176c41c448a57c90c4218613b566bc2ce5c173294b693bd077
+        44: f1e6351bacd7f0c98ca4cdde124cad1fb3c0c98177d4e5722668f49f3e0f7cae
+    distill:
+      teacher: A6
+      teacher_native_config: benchmarks/weld_only/configs/rtdetr_native.yml
+      teacher_weights: outputs/rtdetr_vs_yolo26/A6_s42/best.pth
+      teacher_weights_sha256: 48ae4d391d07ddeb10473d606b721481ddab917df4c8894975e9a29eb7308c28
+      feature_weight: 0
+      feature_tau: 1.0
+      logit_weight: 1
+      general_points: 300
+    role: 量化补偿表第 ⑧ 行：同样的量化时蒸馏，但起点是不蒸馏的 R18A，与 QAT18-KS 比顺序
 
 # Section 4.1: each scale enters the main table with its better recipe (mean AP50:95 over seeds).
 main_table:

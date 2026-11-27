@@ -467,6 +467,16 @@ def configure(exp, cfg_dir, resume_config=None, deployment=False):
             weld_train.forward, weld_train.loss_for = pa18.wrap_training(
                 exp['pa18'], weld_train.forward, weld_train.loss_for)
             weld_train.forward.pa18_teacher = lambda: distiller.teacher
+    if 'qat' in exp and deployment:
+        # QAT runs (qat_train.py) store the fused, fake-quantized model: rebuild that form before loading them.
+        import qat
+        plain_build = weld_train.build
+
+        def build_qat(name):
+            model, criterion, post, args = plain_build(name)
+            qat.attach(model)
+            return model, criterion, post, args
+        weld_train.build = build_qat
     # Loading a scheduler checkpoint normally overwrites the newly requested milestone.
     # Only the entry point's validated, explicit future schedule extension may replace it.
     def preflight_output(out, resume, model_name, classes):
@@ -482,6 +492,9 @@ def build_from_run(run):
     run = Path(run)
     cfg = json.loads((run / 'config.json').read_text())
     exp = common.experiment(cfg['comparison']['experiment'])
+    if 'qat' in exp:
+        import qat
+        exp = qat.resolve(exp, cfg['seed'])
     configure(exp, run / 'experiment_config', deployment=True)
     model, criterion, post, args = weld_train.build('rtdetr')
     return model, post, args, cfg, exp

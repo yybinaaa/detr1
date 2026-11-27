@@ -1,0 +1,335 @@
+"""INT8 quantization-aware fine-tuning (qat.py, qat_train.py) and the QAT18-K / QAT18-KS / QAT18-RT entries.
+
+Definitions: per-seed start weights and teacher pinned to the archived best checkpoints. Calibration: the
+entropy criterion clips rare outliers and keeps a uniform range. Small real R18 models at 160x160 on the CPU:
+RepVGG fusion is exact and survives a later deploy(), every convolution is wrapped, the fake quantization passes
+straight-through gradients, a fused + quantized checkpoint reloads strictly into a freshly attached model, a
+self-distillation training step with the FP32 model as teacher runs, and the fixed-budget update loop keeps its
+EMA. Export: the Q/DQ graph of a QAT model has constant scales and int8 zero points, and ONNX Runtime 1.18
+reproduces the PyTorch fake-quantized outputs (skipped without onnx / onnxruntime)."""
+import copy
+import hashlib
+import importlib.util
+import json
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+import numpy as np
+import yaml
+
+HERE = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(HERE))
+import common  # noqa: E402
+
+ENTRIES = ('QAT18-K', 'QAT18-KS', 'QAT18-RT')
+DECODER_DEFAULTS = {'learnt_init_query': False}
+
+
+def available(name):
+    return importlib.util.find_spec(name) is not None
+
+
+def rtdetr_available():
+    if not available('torch'):
+        return False
+    sys.path.insert(0, str(common.REPO / 'rtdetr_pytorch'))
+    try:
+        import src.zoo.rtdetr  # noqa: F401
+    except Exception:
+        return False
+    return True
+
+
+@unittest.skipUnless(available('torch'), 'needs torch')
+class DefinitionTests(unittest.TestCase):
+    def test_entries_resolve_per_seed_with_the_archived_best_checkpoints(self):
+        import qat
+        for exp_id in ENTRIES:
+            exp = common.experiment(exp_id)
+            start = exp['qat']['start']
+            for seed in qat.SEEDS:
+                with self.subTest(exp_id, seed=seed):
+                    r = qat.resolve(exp, seed)
+                    self.assertEqual(r['weights'], f'outputs/rtdetr_vs_yolo26/{start}_s{seed}/best.pth')
+                    record = json.loads((common.REPO / f'results/runs/rtdetr_vs_yolo26/{start}_s{seed}/'
+                                         'best_validation_provenance.json').read_text())
+                    self.assertEqual(r['weights_sha256'], record['checkpoint_sha256'])
+                    if r.get('distill'):
+                        import distill
+                        distill.check_spec(r['distill'])
+                        t = r['distill']
+                        teacher = 'KDG18' if exp_id == 'QAT18-KS' else 'A6'
+                        tseed = seed if exp_id == 'QAT18-KS' else 42
+                        provenance = json.loads((common.REPO / f'results/runs/rtdetr_vs_yolo26/{teacher}_s{tseed}/'
+                                                 'best_validation_provenance.json').read_text())
+                        self.assertEqual(t['teacher_weights'], f'outputs/rtdetr_vs_yolo26/{teacher}_s{tseed}/best.pth')
+                        self.assertEqual(t['teacher_weights_sha256'], provenance['checkpoint_sha256'])
+        with self.assertRaises(ValueError):
+            qat.resolve(common.experiment('QAT18-K'), 45)
+
+    def test_entries_change_only_what_they_say(self):
+        k, ks, rt = (common.experiment(e) for e in ENTRIES)
+        kdg18, r18a = common.experiment('KDG18'), common.experiment('R18A')
+        self.assertNotIn('distill', k)
+        self.assertEqual(ks['qat'], k['qat'])
+        self.assertEqual({x: v for x, v in rt['qat'].items() if x not in ('start', 'start_sha256')},
+                         {x: v for x, v in k['qat'].items() if x not in ('start', 'start_sha256')})
+        self.assertEqual((k['qat']['start'], rt['qat']['start']), ('KDG18', 'R18A'))
+        teacher_keys = ('teacher', 'teacher_native_config', 'teacher_weights', 'teacher_weights_sha256')
+        same = lambda d: {x: v for x, v in d.items() if x not in teacher_keys}  # noqa: E731
+        self.assertEqual(same(ks['distill']), same(kdg18['distill']))  # KD-DETR query distillation as in KDG18
+        self.assertEqual(rt['distill'], kdg18['distill'])  # the R50 teacher of the FP32 distillation
+        self.assertEqual((ks['distill']['teacher'], ks['distill']['teacher_native_config']),
+                         ('KDG18', kdg18['native_config']))
+        for e in (k, ks, rt):
+            self.assertEqual((e['native_config'], e['train_config'], e['resize'], e['augment']),
+                             (r18a['native_config'], r18a['train_config'], r18a['resize'], r18a['augment']))
+            self.assertEqual(e['early_stop_patience'], 0)
+        spec = k['qat']
+        self.assertEqual((spec['updates'], spec['eval_steps'], spec['lr'], spec['lr_backbone'], spec['ema_decay']),
+                         (3000, [0, 1500, 3000], 1e-5, 1e-6, 0.999))
+
+    def test_spec_check(self):
+        import qat
+        spec = common.experiment('QAT18-K')['qat']
+        qat.check_spec(spec)
+        for bad in ({'updates': 0}, {'eval_steps': [0, 3000, 1500]}, {'eval_steps': [1500, 3000]},
+                    {'lr': 1e-2}, {'ema_decay': 1.0}, {'calibration': {'method': 'minmax'}},
+                    {'start_sha256': {42: 'x'}}, {'extra': 1}):
+            with self.subTest(bad), self.assertRaises(ValueError):
+                qat.check_spec({**spec, **bad})
+
+    def test_trainer_hands_qat_entries_to_qat_train_before_the_coco_weights(self):
+        src = (HERE / 'train_rtdetr.py').read_text()
+        launch = src[src.index('def launch('):]
+        self.assertLess(launch.index("exp.get('qat')"), launch.index('common.checked_weights(exp)'))
+
+
+@unittest.skipUnless(available('torch'), 'needs torch')
+class CalibrationTests(unittest.TestCase):
+    def test_entropy_clips_rare_outliers_and_keeps_a_uniform_range(self):
+        import qat
+        rng = np.random.default_rng(0)
+        x = np.abs(rng.standard_normal(200000))
+        x[:5] = 40.0
+        hist, _ = np.histogram(x, qat.BINS, (0, x.max()))
+        self.assertLess(qat.entropy_amax(hist, x.max()), 8.0)  # MinMax would keep 40
+        u = rng.uniform(0, 1, 100000)
+        hist, _ = np.histogram(u, qat.BINS, (0, 1))
+        self.assertAlmostEqual(qat.entropy_amax(hist, 1.0), 1.0, places=6)
+        self.assertEqual(qat.entropy_amax(np.zeros(qat.BINS), 0.0), 1e-6)
+
+
+@unittest.skipUnless(rtdetr_available(), 'needs torch and rtdetr_pytorch')
+class ModelTests(unittest.TestCase):
+    """A real R18 student (R18A / KDG18 config) at 160x160 on the CPU."""
+    SIZE = 160
+
+    @classmethod
+    def setUpClass(cls):
+        import torch
+        from src.core import YAMLConfig
+        cls.torch = torch
+        cls.tmp = tempfile.TemporaryDirectory()
+        cfg = yaml.safe_load(common.repo_path(common.experiment('KDG18')['native_config']).read_text())
+        for block in ('HybridEncoder', 'RTDETRTransformer'):
+            if block in cfg:
+                cfg[block]['eval_spatial_size'] = [cls.SIZE, cls.SIZE]
+        for key, value in DECODER_DEFAULTS.items():
+            cfg.setdefault('RTDETRTransformer', {}).setdefault(key, value)
+        cls.config = Path(cls.tmp.name) / 'r18.yml'
+        cls.config.write_text(yaml.safe_dump(cfg))
+        torch.manual_seed(0)
+        built = YAMLConfig(str(cls.config))
+        cls.model, cls.criterion, cls.post = built.model, built.criterion, built.postprocessor
+        for head in [*cls.model.decoder.dec_bbox_head, cls.model.decoder.enc_bbox_head]:
+            torch.nn.init.normal_(head.layers[-1].weight, std=0.05)
+        for m in cls.model.modules():  # non-trivial batch-norm statistics, so the RepVGG fusion is exercised
+            if isinstance(m, torch.nn.BatchNorm2d):
+                m.running_mean.uniform_(-0.1, 0.1)
+                m.running_var.uniform_(0.5, 1.5)
+        cls.weights = Path(cls.tmp.name) / 'r18.pth'
+        torch.save({'ema': cls.model.state_dict(), 'epoch': 50, 'best_ap': 0.5}, cls.weights)
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.tmp.cleanup()
+
+    def images(self, n=2, seed=3):
+        g = self.torch.Generator().manual_seed(seed)
+        return self.torch.rand(n, 3, self.SIZE, self.SIZE, generator=g)
+
+    def batch(self):
+        torch = self.torch
+        targets = [{'labels': torch.tensor([1, 4]), 'boxes': torch.tensor([[0.3, 0.4, 0.1, 0.1], [0.6, 0.5, 0.3, 0.2]])},
+                   {'labels': torch.tensor([5]), 'boxes': torch.tensor([[0.5, 0.5, 0.4, 0.6]])}]
+        return self.images(), targets
+
+    def features(self, model, x):
+        """Encoder outputs: where the RepVGG blocks and most convolutions are, before the top-k query choice."""
+        return self.torch.cat([f.flatten() for f in model.encoder(model.backbone(x))])
+
+    def quantized(self, calibrate=True):
+        import qat
+        model = copy.deepcopy(self.model).eval()
+        qat.attach(model)
+        if calibrate:
+            qat.calibrate(model, lambda: iter([self.images(2, s) for s in (5, 6)]))
+        return model
+
+    def test_fusion_is_exact_survives_deploy_and_every_convolution_is_wrapped(self):
+        import qat
+        torch = self.torch
+        reference = copy.deepcopy(self.model).eval()
+        convs_before = sum(isinstance(m, torch.nn.Conv2d) for m in reference.modules())
+        repvgg = sum(type(m).__name__ == 'RepVggBlock' for m in reference.modules())
+        model = copy.deepcopy(self.model).eval()
+        fused, wrapped = qat.attach(model)
+        self.assertEqual(fused, repvgg)
+        self.assertGreater(fused, 0)
+        self.assertEqual(wrapped, convs_before - repvgg)  # two branch convolutions become one per block
+        self.assertFalse(any(isinstance(m, torch.nn.Conv2d) and not isinstance(p, qat.QuantConv2d)
+                             for p in model.modules() for m in p.children()))
+        self.assertFalse(any(hasattr(m, 'conv1') for m in model.modules() if type(m).__name__ == 'RepVggBlock'))
+        qat.set_enabled(model, False)
+        x = self.images()
+        with torch.no_grad():
+            want, got = self.features(reference, x), self.features(model, x)
+            self.assertTrue(torch.allclose(want, got, atol=1e-4, rtol=1e-4))
+            block = next(m for m in model.modules() if type(m).__name__ == 'RepVggBlock')
+            before = block.conv.conv.weight.clone()
+            block.conv.conv.weight.add_(1.0)  # stands for trained weights
+            model.deploy()
+            self.assertTrue(torch.equal(block.conv.conv.weight, before + 1.0))
+        with self.assertRaises(ValueError):
+            qat.attach(model)
+
+    def test_quantization_is_calibrated_close_and_passes_gradients(self):
+        import qat
+        torch = self.torch
+        model = self.quantized()
+        qat.check_calibrated(model)
+        x = self.images()
+        with torch.no_grad():
+            q = self.features(model, x)
+            qat.set_enabled(model, False)
+            f = self.features(model, x)
+            qat.set_enabled(model, True)
+            self.assertTrue(torch.isfinite(model(x)['pred_logits']).all())
+        self.assertTrue(torch.isfinite(q).all())
+        self.assertFalse(torch.equal(q, f))
+        self.assertGreater(float(torch.corrcoef(torch.stack([q, f]))[0, 1]), 0.95)
+        model.train()
+        qat.freeze_bn(model)
+        bn = next(m for m in model.modules() if isinstance(m, torch.nn.BatchNorm2d))
+        stats = bn.running_mean.clone()
+        images, targets = self.batch()
+        losses = self.criterion(model(images, targets), targets)
+        sum(losses.values()).backward()
+        self.assertTrue(torch.equal(bn.running_mean, stats))
+        conv = next(m for m in model.modules() if isinstance(m, qat.QuantConv2d))
+        self.assertTrue(conv.conv.weight.grad is not None and conv.conv.weight.grad.abs().sum() > 0)
+
+    def test_quantized_checkpoint_reloads_strictly_into_a_fresh_attached_model(self):
+        import qat
+        torch = self.torch
+        model = self.quantized()
+        state = model.state_dict()
+        self.assertTrue(any(k.endswith('input_amax') for k in state))
+        fresh = copy.deepcopy(self.model).eval()
+        qat.attach(fresh)
+        fresh.load_state_dict(state, strict=True)
+        qat.check_calibrated(fresh)
+        x = self.images()
+        with torch.no_grad():
+            self.assertTrue(torch.equal(model(x)['pred_logits'], fresh(x)['pred_logits']))
+        qat.prepare_export(fresh)
+        with torch.no_grad():
+            self.assertTrue(torch.equal(model(x)['pred_logits'], fresh(x)['pred_logits']))
+
+    def test_self_distillation_step_and_fixed_budget_updates(self):
+        import distill
+        import qat
+        import qat_train
+        torch = self.torch
+        spec = {**common.experiment('QAT18-KS')['distill'], 'teacher_native_config': str(self.config),
+                'teacher_weights': str(self.weights),
+                'teacher_weights_sha256': hashlib.sha256(self.weights.read_bytes()).hexdigest(), 'general_points': 40}
+        d = distill.Distiller(spec)
+        model = copy.deepcopy(self.model)
+        qat_train.load_start(model, self.weights, spec['teacher_weights_sha256'])
+        qat.attach(model)
+        qat.calibrate(model, lambda: iter([self.images(2, 7)]))
+        ema = copy.deepcopy(model).eval()
+        for p in ema.parameters():
+            p.requires_grad_(False)
+
+        def base_forward(name, m, x, t, args, training):
+            return m(x, t if training else None), None
+
+        def base_loss_for(name, crit, outputs, t, extra):
+            return crit(outputs, t)
+
+        forward, loss_for = d.wrap_forward(base_forward), d.wrap_loss(base_loss_for)
+        images, targets = self.batch()
+        loader = [(images, targets)] * 2
+        optimizer = torch.optim.AdamW([p for p in model.parameters() if p.requires_grad], lr=1e-4)
+        scaler = torch.cuda.amp.GradScaler(enabled=False)
+        seen = []
+        before = {k: v.clone() for k, v in ema.state_dict().items()}
+        updates, skipped, epochs = qat_train.run_updates(
+            model, ema, self.criterion, loader, optimizer, scaler, forward=forward, loss_for=loss_for,
+            training_loss=lambda name, crit, losses: sum(losses.values()), args=None, accum=1, target=3, decay=0.5,
+            clip=0.1, device=torch.device('cpu'), amp=False,
+            on_update=lambda u, e, loss, parts: seen.append((u, e, set(parts))))
+        self.assertEqual((updates, skipped, epochs), (3, 0, 2))
+        self.assertEqual([u for u, _, _ in seen], [1, 2, 3])
+        self.assertTrue({'loss_kd_cls', 'loss_kd_box'} <= seen[0][2])
+        self.assertFalse(any(p.grad is not None for p in d.teacher.parameters()))
+        self.assertTrue(any(not torch.equal(before[k], v) for k, v in ema.state_dict().items() if v.is_floating_point()))
+        self.assertTrue(all(torch.equal(before[k], v) for k, v in ema.state_dict().items() if k.endswith('input_amax')))
+
+
+@unittest.skipUnless(rtdetr_available() and available('onnx') and available('onnxruntime'),
+                     'needs torch, rtdetr_pytorch, onnx and onnxruntime')
+class ExportTests(unittest.TestCase):
+    def test_qdq_export_has_constant_scales_and_onnxruntime_matches(self):
+        import onnx
+        import onnxruntime
+        import torch
+        from onnx import numpy_helper
+        import qat
+        torch.manual_seed(0)
+        net = torch.nn.Sequential(torch.nn.Conv2d(3, 8, 3, padding=1), torch.nn.BatchNorm2d(8), torch.nn.ReLU(),
+                                  torch.nn.Conv2d(8, 4, 1)).eval()
+        net[1].running_mean.uniform_(-0.2, 0.2)
+        net[1].running_var.uniform_(0.5, 1.5)
+        qat.attach(net)
+        qat.calibrate(net, lambda: iter([torch.rand(2, 3, 32, 32) for _ in range(2)]))
+        qat.prepare_export(net)
+        x = torch.rand(1, 3, 32, 32)
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / 'q.onnx'
+            with torch.no_grad():
+                want = net(x).numpy()
+                torch.onnx.export(net, (x,), str(path), input_names=['x'], output_names=['y'], opset_version=16)
+            model = onnx.load(str(path))
+            init = {i.name: numpy_helper.to_array(i) for i in model.graph.initializer}
+            const = {n.output[0]: numpy_helper.to_array(n.attribute[0].t) for n in model.graph.node
+                     if n.op_type == 'Constant'}
+            qdq = [n for n in model.graph.node if n.op_type in ('QuantizeLinear', 'DequantizeLinear')]
+            self.assertEqual(sum(n.op_type == 'DequantizeLinear' for n in qdq), 4)  # 2 convolutions x (input, weight)
+            for n in qdq:
+                scale, zero = ({**init, **const}.get(n.input[1]), {**init, **const}.get(n.input[2]))
+                self.assertIsNotNone(scale, f'{n.name}: scale is not a constant')
+                self.assertIsNotNone(zero, f'{n.name}: zero point is not a constant')
+                self.assertEqual(zero.dtype, np.int8)
+                self.assertTrue((zero == 0).all() and (scale > 0).all())
+            got = onnxruntime.InferenceSession(str(path), providers=['CPUExecutionProvider']).run(None, {'x': x.numpy()})[0]
+        self.assertLess(float(np.abs(got - want).max()), 1e-3 * max(1.0, float(np.abs(want).max())))
+
+
+if __name__ == '__main__':
+    unittest.main()
