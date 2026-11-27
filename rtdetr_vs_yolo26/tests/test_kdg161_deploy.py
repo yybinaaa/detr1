@@ -123,6 +123,49 @@ class OperatingTest(unittest.TestCase):
         self.assertIsNone(deploy.select_winner({}))
 
 
+class OnlineResumeTest(unittest.TestCase):
+    """Issue #161 B: the manifest root is a JSON string and no stream passed A (zero-candidate branch)."""
+
+    def test_zero_candidate_online_rechecks_string_root_and_writes_summary(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            images_dir = root / "images"
+            images_dir.mkdir()
+            rows, images = [], {}
+            for iid in (3, 4):
+                Image.new("RGB", (8, 6)).save(images_dir / f"{iid}.jpg")
+                images[iid] = {"id": iid, "width": 8, "height": 6, "file_name": f"{iid}.jpg"}
+            ann = root / "ann.json"
+            deploy.common.save_json(ann, {"images": list(images.values()), "annotations": [], "categories": []})
+            locked = deploy.old.lock_images(images_dir, images)
+            self.assertIsInstance(locked["root"], str)
+            locked["annotations_sha256"] = deploy.common.sha256(ann)
+            inputs = {"datasets": {"validation": locked}, "engine": {"engine": "unused"}, "fold_ids": [[3], [4]]}
+            offline = root / "A"
+            offline.mkdir()
+            deploy.common.save_json(offline / "input_manifest.json", inputs)
+            for name in ("stats_inputs.json", "routing.json"):
+                deploy.common.save_json(offline / name, {"name": name})
+            not_passed = {"policies": {p: {"quality": {"passed": False}} for p in points.POLICIES}}
+            deploy.common.save_json(offline / "summary.json", {
+                "complete": True, "engine_sha256": deploy.old.ENGINE_SHA,
+                "stats_inputs_sha256": deploy.common.sha256(offline / "stats_inputs.json"),
+                "routing_sha256": deploy.common.sha256(offline / "routing.json"),
+                "input_manifest_sha256": deploy.common.sha256(offline / "input_manifest.json"),
+                "streams": {name: not_passed for name in timing.STREAMS}})
+            archive = root / "archive"
+            deploy.common.save_json(archive / "checks/server_output_manifest.json", {"root": str(root / "server")})
+            args = SimpleNamespace(offline=offline, output=root / "B-r2", run=root / "run", field_images=None,
+                                   field_coco=None, device="cpu", eval_python=sys.executable, workpieces=None)
+            data = (images, {}, {}, ann)
+            with patch.object(deploy, "ARCHIVE", archive), \
+                    patch.object(deploy, "validate_inputs", return_value=(read_json(offline / "input_manifest.json"), data)):
+                report = deploy.online(args)
+            self.assertIsNone(report["winner"])
+            self.assertEqual({r["status"] for r in report["runs"].values()}, {"not_eligible_offline"})
+            self.assertEqual(read_json(root / "B-r2/summary.json")["independent_acceptance"], "not_eligible")
+
+
 class TimingTest(unittest.TestCase):
     def test_online_field_pass_uses_locked_full_cutoffs_and_native_unfiltered_coco_ap(self):
         cats = {i: {"id": i, "name": n} for i, n in enumerate(deploy.common.CLASSES)}

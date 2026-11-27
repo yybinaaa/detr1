@@ -54,8 +54,9 @@ jobs:
             rtdetr_vs_yolo26/fp_review.py rtdetr_vs_yolo26/distill.py \
             rtdetr_vs_yolo26/rtdetr_lib.py rtdetr_vs_yolo26/quant/pipeline.py rtdetr_vs_yolo26/quant/evaluate_backend.py \
             rtdetr_vs_yolo26/quant/stage_timing.py \
-            rtdetr_vs_yolo26/recheck_core.py rtdetr_vs_yolo26/recheck_predict.py rtdetr_vs_yolo26/recheck_eval.py
-          bash -n rtdetr_vs_yolo26/run.sh
+            rtdetr_vs_yolo26/recheck_core.py rtdetr_vs_yolo26/recheck_predict.py rtdetr_vs_yolo26/recheck_eval.py \
+            rtdetr_vs_yolo26/quant/kdg158_deploy.py rtdetr_vs_yolo26/quant/kdg161_deploy.py
+          bash -n rtdetr_vs_yolo26/run.sh rtdetr_vs_yolo26/kdg161_workflow.sh
           python -m unittest -v rtdetr_vs_yolo26.tests.test_static_query_experiments \
             rtdetr_vs_yolo26.tests.test_score_fusion rtdetr_vs_yolo26.tests.test_size_class_ap \
             rtdetr_vs_yolo26.tests.test_oracle_ap rtdetr_vs_yolo26.tests.test_ensemble_ap \
@@ -63,4 +64,5 @@ jobs:
             rtdetr_vs_yolo26.tests.test_error_breakdown rtdetr_vs_yolo26.tests.test_static_query_r18 \
             rtdetr_vs_yolo26.tests.test_query_factorial \
             rtdetr_vs_yolo26.tests.test_distill_experiments rtdetr_vs_yolo26.tests.test_deploy_options \
-            rtdetr_vs_yolo26.tests.test_recheck
+            rtdetr_vs_yolo26.tests.test_recheck rtdetr_vs_yolo26.tests.test_kdg161_deploy \
+            rtdetr_vs_yolo26.tests.test_kdg161_workflow

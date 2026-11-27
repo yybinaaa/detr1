@@ -1,7 +1,10 @@
 """Check #161 resampling against a real duplicated COCO dataset and test conditional D decisions."""
 import copy
 import json
+import os
 from pathlib import Path
+import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -83,6 +86,69 @@ class DecisionTests(unittest.TestCase):
         self.assertEqual(adapt.screen_rows(results)[1], "KDG161-J50")
         results["pil_draft"]["KDG161-J50"]["classes"]["spatter"]["pooled"]["fp"] = 350
         self.assertIsNone(adapt.screen_rows(results)[1])
+
+
+
+class RetryGuardTests(unittest.TestCase):
+    """b-retry re-runs B in the sealed report root only when the code differs by the B fix alone."""
+
+    SCRIPT = Path(__file__).resolve().parents[1] / "kdg161_workflow.sh"
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        base = Path(self.tmp.name)
+        self.code = base / "repo/rtdetr_vs_yolo26"
+        (self.code / "quant").mkdir(parents=True)
+        shutil.copy(self.SCRIPT, self.code / "kdg161_workflow.sh")
+        for name in ("quant/kdg158_deploy.py", "quant/other.py"):
+            (self.code / name).write_text("v1\n")
+        self.git("init", "-q")
+        self.git("-c", "user.name=t", "-c", "user.email=t@t", "add", "-A")
+        self.git("-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "sealed")
+        self.report = base / "report"
+        self.report.mkdir()
+        (self.report / "implementation.sha").write_text(self.git("rev-parse", "HEAD") + "\n")
+        self.env = {**os.environ, "DETR_ROOT": str(base), "DETR_PYTHON": sys.executable}
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def git(self, *args):
+        return subprocess.run(["git", "-C", str(self.code.parent), *args], check=True, capture_output=True,
+                              text=True).stdout.strip()
+
+    def change(self, name):
+        (self.code / name).write_text("v2\n")
+        self.git("-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qam", f"change {name}")
+
+    def retry(self, *args):
+        return subprocess.run(["bash", str(self.code / "kdg161_workflow.sh"), "b-retry", *args],
+                              capture_output=True, text=True, env=self.env)
+
+    def test_refuses_code_changes_beyond_the_fix(self):
+        self.change("quant/other.py")
+        result = self.retry(str(self.report), "r2")
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("rtdetr_vs_yolo26/quant/other.py", result.stderr)
+        self.assertFalse((self.report / "retry-r2.json").exists())
+
+    def test_fix_passes_the_guard_and_completed_stages_are_required(self):
+        self.change("quant/kdg158_deploy.py")
+        result = self.retry(str(self.report), "r2")
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("Missing", result.stderr)
+        for name in ("A/summary.json", "C/summary.json", "preregistration.json"):
+            (self.report / name).parent.mkdir(exist_ok=True)
+            (self.report / name).write_text("{}")
+        (self.report / "B-r2").mkdir()
+        result = self.retry(str(self.report), "r2")
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("choose another NAME", result.stderr)
+        self.assertFalse((self.report / "retry-r2.json").exists())
+
+    def test_usage(self):
+        self.assertEqual(self.retry(str(self.report)).returncode, 2)
+        self.assertEqual(self.retry(str(self.report), "bad/name").returncode, 2)
 
 
 if __name__ == "__main__":
