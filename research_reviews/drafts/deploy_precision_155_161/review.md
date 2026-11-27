@@ -104,3 +104,9 @@
 - 关闭 #155、#158：不再继续部署阈值方向。
 - 部署结论写入论文主表：KDG18 INT8 + pil_draft / cv2_reduced2，按固定 FP 预算描述性报告逐类召回。
 - 可选：MinMax 崩溃的逐块定位（显式 Q/DQ，约 1–2 GPU 小时），作为量化章节的分析图，不阻塞主线。
+
+## 10. #161 收尾（2026-11-27）
+
+- B-r2（`5475f37`，运行源码 `de38e13`）：A 没有入围者，四个候选（pil_draft、cv2_reduced2、B1、B2）都是 `not_eligible_offline`，按零候选分支结束，没有加载引擎，也没有新的 AP 或时延测量。`results/rtdetr_vs_yolo26_kdg161_b_retry_2026-11-27/native/B-r2/summary.json`
+- D：门槛参考值 `eligible=true`，但用户在门评估前已取消，训练 0 次（`native/D-cancelled-D-gate-r2.json`）。不能写成“门不通过”，也不能写成“值得训练”。
+- 结论不变：部署阈值与尺寸路由线关闭。论文按第 8 节写：快速解码只描述性报告 #158 的端到端 P95 降幅和 AP，不写“通过部署门”。
