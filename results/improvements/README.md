@@ -109,6 +109,18 @@
 | [KDG18-SQ9TS](../../results/handoff/issue-146.md) | RT-DETR-R18 + SQ9 内容 + SQ9 老师的查询蒸馏（老师、学生都用 SQ9） | 蒸馏 | 是 | 42 | 50.76 | +1.04（+1.04） | 50.64 | -1.54 | +0.21 | +2.50 | **有效提升** | [#146](https://github.com/yybinaaa/detr1/issues/146) |
 | [KDG18-SQ1SH](../../results/handoff/issue-149.md) | RT-DETR-R18 + SQ1 内容 + SQ1 老师的共享查询蒸馏（蒸馏点上学生用老师的静态向量） | 蒸馏 | 是 | 42 | 50.53 | +0.82（+0.82） | 49.80 | -1.18 | +0.77 | +1.25 | **有效提升** | [#149](https://github.com/yybinaaa/detr1/issues/149) |
 | [KDG18-SQ1TI](../../results/handoff/issue-149.md) | RT-DETR-R18 + SQ1 内容（老师初始化）+ SQ1 老师的查询蒸馏 | 蒸馏 | 是 | 42 | 50.71 | +1.00（+1.00） | 50.58 | -1.66 | +0.79 | +0.91 | **有效提升** | [#149](https://github.com/yybinaaa/detr1/issues/149) |
+| [PA18-B0](../../results/handoff/issue-156.md) | KDG18 等预算续训对照（#156 正样本分配实验的同起点基线） | 训练策略 | 是 | 42 | 50.51 | +0.79（+0.79） | 49.94 | -1.63 | +0.72 | +1.16 | **有效提升** | [#156](https://github.com/yybinaaa/detr1/issues/156) |
+| [PA18-M1](../../results/handoff/issue-156.md) | KDG18 续训 + MS-DETR Top-6 | 训练策略 | 是 | 42 | 50.35 | +0.64（+0.64） | 49.47 | -1.80 | +0.52 | +1.08 | **无提升** | [#156](https://github.com/yybinaaa/detr1/issues/156) |
+| [PA18-M2](../../results/handoff/issue-156.md) | KDG18 续训 + MS-DETR 放宽阈值 | 训练策略 | 是 | 42 | 50.29 | +0.58（+0.58） | 49.48 | -1.68 | +0.27 | +1.30 | **无提升** | [#156](https://github.com/yybinaaa/detr1/issues/156) |
+| [PA18-M3](../../results/handoff/issue-156.md) | KDG18 续训 + MS-DETR 降低辅助权重 | 训练策略 | 是 | 42 | 50.39 | +0.67（+0.67） | 49.80 | -1.73 | +0.93 | +1.38 | **无提升** | [#156](https://github.com/yybinaaa/detr1/issues/156) |
+| [PA18-G2](../../results/handoff/issue-156.md) | KDG18 续训 + Group DETR 两组 | 训练策略 | 是 | 42 | 50.63 | +0.92（+0.92） | 49.75 | -1.84 | +0.94 | +2.20 | **无提升** | [#156](https://github.com/yybinaaa/detr1/issues/156) |
+| [PA18-G3](../../results/handoff/issue-156.md) | KDG18 续训 + Group DETR 三组 | 训练策略 | 是 | 42 | 50.44 | +0.72（+0.72） | 49.91 | -1.94 | +0.66 | +1.79 | **无提升** | [#156](https://github.com/yybinaaa/detr1/issues/156) |
+| [PA18-H1](../../results/handoff/issue-156.md) | KDG18 续训 + H-DETR 300 个额外查询 | 训练策略 | 是 | 42 | 50.26 | +0.55（+0.55） | 49.62 | -1.98 | +0.06 | +2.02 | **无提升** | [#156](https://github.com/yybinaaa/detr1/issues/156) |
+| [PA18-H2](../../results/handoff/issue-156.md) | KDG18 续训 + H-DETR 600 个额外查询 | 训练策略 | 是 | 42 | 50.19 | +0.48（+0.48） | 49.62 | -1.96 | -0.39 | +2.59 | **无提升** | [#156](https://github.com/yybinaaa/detr1/issues/156) |
+| [PA18-H3](../../results/handoff/issue-156.md) | KDG18 续训 + H-DETR 六份 GT | 训练策略 | 是 | 42 | 50.22 | +0.51（+0.51） | 50.00 | -2.10 | +0.49 | +2.28 | **无提升** | [#156](https://github.com/yybinaaa/detr1/issues/156) |
+| [PA18-C1](../../results/handoff/issue-156.md) | KDG18 续训 + Co-DETR ATSS | 训练策略 | 是 | 42 | 50.44 | +0.73（+0.73） | 49.85 | -1.58 | +0.66 | +1.58 | **无提升** | [#156](https://github.com/yybinaaa/detr1/issues/156) |
+| [PA18-C2](../../results/handoff/issue-156.md) | KDG18 续训 + Co-DETR 64 个定制查询 | 训练策略 | 是 | 42 | 50.42 | +0.71（+0.71） | 49.68 | -1.77 | +0.75 | +1.39 | **无提升** | [#156](https://github.com/yybinaaa/detr1/issues/156) |
+| [PA18-C3](../../results/handoff/issue-156.md) | KDG18 续训 + Co-DETR 32 个定制查询 | 训练策略 | 是 | 42 | 50.39 | +0.68（+0.68） | 49.61 | -1.75 | +0.82 | +1.62 | **无提升** | [#156](https://github.com/yybinaaa/detr1/issues/156) |
 
 气孔、夹渣、飞溅三列是该类 AP50:95 与 A6 的同种子平均差。
 
@@ -225,6 +237,18 @@
 - **KDG18-SQ9TS RT-DETR-R18 + SQ9 内容 + SQ9 老师的查询蒸馏（老师、学生都用 SQ9）**（2026-11-22）：同 KDG18-SQ9T，学生换成 SQ9-R18 的解码器，两侧在蒸馏点上各按自己的规则取内容；20 轮早停。第 65 轮最好，第 85 轮早停，last 50.64；按。[结果说明](../../results/handoff/issue-146.md)
 - **KDG18-SQ1SH RT-DETR-R18 + SQ1 内容 + SQ1 老师的共享查询蒸馏（蒸馏点上学生用老师的静态向量）**（2026-11-22）：同 KDG18-SQ1TS，只改学生在蒸馏点上的内容：专用点、通用点上学生都解码老师在该点用的内容（老师的 S_i，student_query_content teacher）；学生自己的 S_i 只在检测损失里用；20 轮早停。第 102 轮最好，跑满 120 轮，last 49.80；按。[结果说明](../../results/handoff/issue-149.md)
 - **KDG18-SQ1TI RT-DETR-R18 + SQ1 内容（老师初始化）+ SQ1 老师的查询蒸馏**（2026-11-22）：同 KDG18-SQ1TS，只改学生静态向量的初值：从头训练时载完 COCO 权重后，把 SQ1 seed 42 best 的 EMA 静态向量复制给学生（static_init teacher），之后照常训练；20 轮早停。第 74 轮最好，第 94 轮早停，last 50.58；STATIC_INIT 复制 decoder.static_query.embed.weight（76800 个元素），SHA 与老师固定值一致；按。[结果说明](../../results/handoff/issue-149.md)
+- **PA18-B0 KDG18 等预算续训对照（#156 正样本分配实验的同起点基线）**（2026-11-25）：从 KDG18 seed 42 best EMA 续训，冻结 A6 老师，物理/有效 batch 6，1280，120 轮上限、第 100 轮降学习率、20 轮早停；不加正样本辅助监督。第 15 轮最好，第 35 轮早停，last 49.94；零步 EMA 为 50.97，高于续训 best 50.51，续训本身没有收益；台账按规则与 A6 seed 42 比的差来自蒸馏，不是续训。[结果说明](../../results/handoff/issue-156.md)
+- **PA18-M1 KDG18 续训 + MS-DETR Top-6**（2026-11-25）：同 PA18-B0，加 MS-DETR 式一对多辅助监督：每个 GT 取 IoU≥0.40 的 Top-6 查询，辅助权重 0.50。第 15 轮最好，第 35 轮早停；best−B0 −0.16；四个关键类召回下降都不超过 1 点；按。[结果说明](../../results/handoff/issue-156.md)
+- **PA18-M2 KDG18 续训 + MS-DETR 放宽阈值**（2026-11-25）：同 PA18-B0，加 MS-DETR 式一对多辅助监督，IoU 阈值 0.30（其余同 M1）。第 15/35 轮；best−B0 −0.21；关键类召回下降都不超过 1 点；按。[结果说明](../../results/handoff/issue-156.md)
+- **PA18-M3 KDG18 续训 + MS-DETR 降低辅助权重**（2026-11-25）：同 PA18-B0，加 MS-DETR 式一对多辅助监督，辅助权重 0.25（其余同 M1）。第 15/35 轮；best−B0 −0.12；关键类召回下降都不超过 1 点；按。[结果说明](../../results/handoff/issue-156.md)
+- **PA18-G2 KDG18 续训 + Group DETR 两组**（2026-11-25）：同 PA18-B0，加 Group DETR：训练时 2 组查询各自一对一匹配，推理只用第一组。第 15/35 轮；best−B0 +0.13，十二臂里最高但不到 +0.30；气孔、飞溅召回下降超过 1 点；第 6000 步 +0.36 是等步数比较，不作筛选；按。[结果说明](../../results/handoff/issue-156.md)
+- **PA18-G3 KDG18 续训 + Group DETR 三组**（2026-11-25）：同 PA18-B0，加 Group DETR，3 组查询。第 15/35 轮；best−B0 −0.07；关键类召回下降都不超过 1 点；按。[结果说明](../../results/handoff/issue-156.md)
+- **PA18-H1 KDG18 续训 + H-DETR 300 个额外查询**（2026-11-25）：同 PA18-B0，加 H-DETR 混合匹配：额外 300 个一对多查询，GT 重复 3 份，权重 0.50。第 18/38 轮；best−B0 −0.25；气孔召回下降超过 1 点；按。[结果说明](../../results/handoff/issue-156.md)
+- **PA18-H2 KDG18 续训 + H-DETR 600 个额外查询**（2026-11-25）：同 PA18-B0，加 H-DETR 混合匹配：额外 600 个查询，GT 重复 3 份，权重 0.50。第 9/29 轮；best−B0 −0.32；关键类召回下降都不超过 1 点；按。[结果说明](../../results/handoff/issue-156.md)
+- **PA18-H3 KDG18 续训 + H-DETR 六份 GT**（2026-11-25）：同 PA18-B0，加 H-DETR 混合匹配：额外 600 个查询，GT 重复 6 份，权重 0.50。第 10/30 轮；best−B0 −0.29；关键类召回下降都不超过 1 点；按。[结果说明](../../results/handoff/issue-156.md)
+- **PA18-C1 KDG18 续训 + Co-DETR ATSS**（2026-11-25）：同 PA18-B0，加 Co-DETR 式协同辅助头（ATSS 正样本），权重 0.50，不加定制查询。第 15/35 轮；best−B0 −0.06；关键类召回下降都不超过 1 点；按。[结果说明](../../results/handoff/issue-156.md)
+- **PA18-C2 KDG18 续训 + Co-DETR 64 个定制查询**（2026-11-25）：同 PA18-B0，加 Co-DETR 式协同辅助头，加 64 个由辅助头正样本生成的定制查询，权重 0.50。第 15/35 轮；best−B0 −0.08；关键类召回下降都不超过 1 点；按。[结果说明](../../results/handoff/issue-156.md)
+- **PA18-C3 KDG18 续训 + Co-DETR 32 个定制查询**（2026-11-25）：同 PA18-B0，加 Co-DETR 式协同辅助头，加 32 个定制查询，权重 0.50。第 15/35 轮；best−B0 −0.11；关键类召回下降都不超过 1 点；按。[结果说明](../../results/handoff/issue-156.md)
 
 ## 候选方向（未跑）
 

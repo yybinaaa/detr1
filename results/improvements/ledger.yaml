@@ -1541,6 +1541,197 @@ entries:
         last: results/runs/rtdetr_vs_yolo26/KDG18-SQ1TI_s42/eval/last_metrics.json
         curve: results/runs/rtdetr_vs_yolo26/KDG18-SQ1TI_s42/metrics.jsonl
 
+  - id: PA18-B0
+    title: KDG18 等预算续训对照（#156 正样本分配实验的同起点基线）
+    category: 训练策略
+    change: 从 KDG18 seed 42 best EMA 续训，冻结 A6 老师，物理/有效 batch 6，1280，120 轮上限、第 100 轮降学习率、20 轮早停；不加正样本辅助监督
+    retrain: true
+    issue: 156
+    date: 2026-11-25
+    report: results/handoff/issue-156.md
+    note: 第 15 轮最好，第 35 轮早停，last 49.94；零步 EMA 为 50.97，高于续训 best 50.51，续训本身没有收益；台账按规则与 A6 seed 42 比的差来自蒸馏，不是续训
+    runs:
+      42:
+        best: results/runs/rtdetr_vs_yolo26/PA18-B0_s42/eval/best_metrics.json
+        last: results/runs/rtdetr_vs_yolo26/PA18-B0_s42/eval/last_metrics.json
+        curve: results/runs/rtdetr_vs_yolo26/PA18-B0_s42/metrics.jsonl
+
+  - id: PA18-M1
+    title: KDG18 续训 + MS-DETR Top-6
+    category: 训练策略
+    change: 同 PA18-B0，加 MS-DETR 式一对多辅助监督：每个 GT 取 IoU≥0.40 的 Top-6 查询，辅助权重 0.50
+    retrain: true
+    issue: 156
+    date: 2026-11-25
+    report: results/handoff/issue-156.md
+    note: 第 15 轮最好，第 35 轮早停；best−B0 −0.16；四个关键类召回下降都不超过 1 点；按 #156 事先定的筛选（best−B0 ≥ +0.30 且关键类召回各降不超过 1 点）未入围；与 A6 seed 42 的差来自蒸馏
+    verdict: 无提升
+    runs:
+      42:
+        best: results/runs/rtdetr_vs_yolo26/PA18-M1_s42/eval/best_metrics.json
+        last: results/runs/rtdetr_vs_yolo26/PA18-M1_s42/eval/last_metrics.json
+        curve: results/runs/rtdetr_vs_yolo26/PA18-M1_s42/metrics.jsonl
+
+  - id: PA18-M2
+    title: KDG18 续训 + MS-DETR 放宽阈值
+    category: 训练策略
+    change: 同 PA18-B0，加 MS-DETR 式一对多辅助监督，IoU 阈值 0.30（其余同 M1）
+    retrain: true
+    issue: 156
+    date: 2026-11-25
+    report: results/handoff/issue-156.md
+    note: 第 15/35 轮；best−B0 −0.21；关键类召回下降都不超过 1 点；按 #156 事先定的筛选（best−B0 ≥ +0.30 且关键类召回各降不超过 1 点）未入围；与 A6 seed 42 的差来自蒸馏
+    verdict: 无提升
+    runs:
+      42:
+        best: results/runs/rtdetr_vs_yolo26/PA18-M2_s42/eval/best_metrics.json
+        last: results/runs/rtdetr_vs_yolo26/PA18-M2_s42/eval/last_metrics.json
+        curve: results/runs/rtdetr_vs_yolo26/PA18-M2_s42/metrics.jsonl
+
+  - id: PA18-M3
+    title: KDG18 续训 + MS-DETR 降低辅助权重
+    category: 训练策略
+    change: 同 PA18-B0，加 MS-DETR 式一对多辅助监督，辅助权重 0.25（其余同 M1）
+    retrain: true
+    issue: 156
+    date: 2026-11-25
+    report: results/handoff/issue-156.md
+    note: 第 15/35 轮；best−B0 −0.12；关键类召回下降都不超过 1 点；按 #156 事先定的筛选（best−B0 ≥ +0.30 且关键类召回各降不超过 1 点）未入围；与 A6 seed 42 的差来自蒸馏
+    verdict: 无提升
+    runs:
+      42:
+        best: results/runs/rtdetr_vs_yolo26/PA18-M3_s42/eval/best_metrics.json
+        last: results/runs/rtdetr_vs_yolo26/PA18-M3_s42/eval/last_metrics.json
+        curve: results/runs/rtdetr_vs_yolo26/PA18-M3_s42/metrics.jsonl
+
+  - id: PA18-G2
+    title: KDG18 续训 + Group DETR 两组
+    category: 训练策略
+    change: 同 PA18-B0，加 Group DETR：训练时 2 组查询各自一对一匹配，推理只用第一组
+    retrain: true
+    issue: 156
+    date: 2026-11-25
+    report: results/handoff/issue-156.md
+    note: 第 15/35 轮；best−B0 +0.13，十二臂里最高但不到 +0.30；气孔、飞溅召回下降超过 1 点；第 6000 步 +0.36 是等步数比较，不作筛选；按 #156 事先定的筛选（best−B0 ≥ +0.30 且关键类召回各降不超过 1 点）未入围；与 A6 seed 42 的差来自蒸馏
+    verdict: 无提升
+    runs:
+      42:
+        best: results/runs/rtdetr_vs_yolo26/PA18-G2_s42/eval/best_metrics.json
+        last: results/runs/rtdetr_vs_yolo26/PA18-G2_s42/eval/last_metrics.json
+        curve: results/runs/rtdetr_vs_yolo26/PA18-G2_s42/metrics.jsonl
+
+  - id: PA18-G3
+    title: KDG18 续训 + Group DETR 三组
+    category: 训练策略
+    change: 同 PA18-B0，加 Group DETR，3 组查询
+    retrain: true
+    issue: 156
+    date: 2026-11-25
+    report: results/handoff/issue-156.md
+    note: 第 15/35 轮；best−B0 −0.07；关键类召回下降都不超过 1 点；按 #156 事先定的筛选（best−B0 ≥ +0.30 且关键类召回各降不超过 1 点）未入围；与 A6 seed 42 的差来自蒸馏
+    verdict: 无提升
+    runs:
+      42:
+        best: results/runs/rtdetr_vs_yolo26/PA18-G3_s42/eval/best_metrics.json
+        last: results/runs/rtdetr_vs_yolo26/PA18-G3_s42/eval/last_metrics.json
+        curve: results/runs/rtdetr_vs_yolo26/PA18-G3_s42/metrics.jsonl
+
+  - id: PA18-H1
+    title: KDG18 续训 + H-DETR 300 个额外查询
+    category: 训练策略
+    change: 同 PA18-B0，加 H-DETR 混合匹配：额外 300 个一对多查询，GT 重复 3 份，权重 0.50
+    retrain: true
+    issue: 156
+    date: 2026-11-25
+    report: results/handoff/issue-156.md
+    note: 第 18/38 轮；best−B0 −0.25；气孔召回下降超过 1 点；按 #156 事先定的筛选（best−B0 ≥ +0.30 且关键类召回各降不超过 1 点）未入围；与 A6 seed 42 的差来自蒸馏
+    verdict: 无提升
+    runs:
+      42:
+        best: results/runs/rtdetr_vs_yolo26/PA18-H1_s42/eval/best_metrics.json
+        last: results/runs/rtdetr_vs_yolo26/PA18-H1_s42/eval/last_metrics.json
+        curve: results/runs/rtdetr_vs_yolo26/PA18-H1_s42/metrics.jsonl
+
+  - id: PA18-H2
+    title: KDG18 续训 + H-DETR 600 个额外查询
+    category: 训练策略
+    change: 同 PA18-B0，加 H-DETR 混合匹配：额外 600 个查询，GT 重复 3 份，权重 0.50
+    retrain: true
+    issue: 156
+    date: 2026-11-25
+    report: results/handoff/issue-156.md
+    note: 第 9/29 轮；best−B0 −0.32；关键类召回下降都不超过 1 点；按 #156 事先定的筛选（best−B0 ≥ +0.30 且关键类召回各降不超过 1 点）未入围；与 A6 seed 42 的差来自蒸馏
+    verdict: 无提升
+    runs:
+      42:
+        best: results/runs/rtdetr_vs_yolo26/PA18-H2_s42/eval/best_metrics.json
+        last: results/runs/rtdetr_vs_yolo26/PA18-H2_s42/eval/last_metrics.json
+        curve: results/runs/rtdetr_vs_yolo26/PA18-H2_s42/metrics.jsonl
+
+  - id: PA18-H3
+    title: KDG18 续训 + H-DETR 六份 GT
+    category: 训练策略
+    change: 同 PA18-B0，加 H-DETR 混合匹配：额外 600 个查询，GT 重复 6 份，权重 0.50
+    retrain: true
+    issue: 156
+    date: 2026-11-25
+    report: results/handoff/issue-156.md
+    note: 第 10/30 轮；best−B0 −0.29；关键类召回下降都不超过 1 点；按 #156 事先定的筛选（best−B0 ≥ +0.30 且关键类召回各降不超过 1 点）未入围；与 A6 seed 42 的差来自蒸馏
+    verdict: 无提升
+    runs:
+      42:
+        best: results/runs/rtdetr_vs_yolo26/PA18-H3_s42/eval/best_metrics.json
+        last: results/runs/rtdetr_vs_yolo26/PA18-H3_s42/eval/last_metrics.json
+        curve: results/runs/rtdetr_vs_yolo26/PA18-H3_s42/metrics.jsonl
+
+  - id: PA18-C1
+    title: KDG18 续训 + Co-DETR ATSS
+    category: 训练策略
+    change: 同 PA18-B0，加 Co-DETR 式协同辅助头（ATSS 正样本），权重 0.50，不加定制查询
+    retrain: true
+    issue: 156
+    date: 2026-11-25
+    report: results/handoff/issue-156.md
+    note: 第 15/35 轮；best−B0 −0.06；关键类召回下降都不超过 1 点；按 #156 事先定的筛选（best−B0 ≥ +0.30 且关键类召回各降不超过 1 点）未入围；与 A6 seed 42 的差来自蒸馏
+    verdict: 无提升
+    runs:
+      42:
+        best: results/runs/rtdetr_vs_yolo26/PA18-C1_s42/eval/best_metrics.json
+        last: results/runs/rtdetr_vs_yolo26/PA18-C1_s42/eval/last_metrics.json
+        curve: results/runs/rtdetr_vs_yolo26/PA18-C1_s42/metrics.jsonl
+
+  - id: PA18-C2
+    title: KDG18 续训 + Co-DETR 64 个定制查询
+    category: 训练策略
+    change: 同 PA18-B0，加 Co-DETR 式协同辅助头，加 64 个由辅助头正样本生成的定制查询，权重 0.50
+    retrain: true
+    issue: 156
+    date: 2026-11-25
+    report: results/handoff/issue-156.md
+    note: 第 15/35 轮；best−B0 −0.08；关键类召回下降都不超过 1 点；按 #156 事先定的筛选（best−B0 ≥ +0.30 且关键类召回各降不超过 1 点）未入围；与 A6 seed 42 的差来自蒸馏
+    verdict: 无提升
+    runs:
+      42:
+        best: results/runs/rtdetr_vs_yolo26/PA18-C2_s42/eval/best_metrics.json
+        last: results/runs/rtdetr_vs_yolo26/PA18-C2_s42/eval/last_metrics.json
+        curve: results/runs/rtdetr_vs_yolo26/PA18-C2_s42/metrics.jsonl
+
+  - id: PA18-C3
+    title: KDG18 续训 + Co-DETR 32 个定制查询
+    category: 训练策略
+    change: 同 PA18-B0，加 Co-DETR 式协同辅助头，加 32 个定制查询，权重 0.50
+    retrain: true
+    issue: 156
+    date: 2026-11-25
+    report: results/handoff/issue-156.md
+    note: 第 15/35 轮；best−B0 −0.11；关键类召回下降都不超过 1 点；按 #156 事先定的筛选（best−B0 ≥ +0.30 且关键类召回各降不超过 1 点）未入围；与 A6 seed 42 的差来自蒸馏
+    verdict: 无提升
+    runs:
+      42:
+        best: results/runs/rtdetr_vs_yolo26/PA18-C3_s42/eval/best_metrics.json
+        last: results/runs/rtdetr_vs_yolo26/PA18-C3_s42/eval/last_metrics.json
+        curve: results/runs/rtdetr_vs_yolo26/PA18-C3_s42/metrics.jsonl
+
 # 还没跑、讨论过的候选方向（跑完后移到 entries）
 planned:
   - title: D-FINE-X（约 62M 参数）
