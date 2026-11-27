@@ -34,7 +34,9 @@ import qat
 
 
 def load_start(model, path, expected_sha):
-    path = Path(path)
+    """Strict load of the start EMA. experiments.yaml paths are relative to the server root, while run.sh
+    starts the trainer inside rtdetr_vs_yolo26/, so resolve before hashing."""
+    path = common.resolve(path)
     digest = common.sha256(path)
     if digest != expected_sha:
         raise SystemExit(f'Start checkpoint {path} sha256 {digest} != pinned {expected_sha}')
