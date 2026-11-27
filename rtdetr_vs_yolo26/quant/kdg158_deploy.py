@@ -26,8 +26,10 @@ ENGINE_SHA = "1954528c229b208619b4ee26659f489d8c0647396d6d3dd8b5b85ed52386a578"
 
 
 def lock_images(root, images):
-    """Bind IDs, dimensions and actual encoded bytes before timing."""
-    root = root.resolve()
+    """Bind IDs, dimensions and actual encoded bytes before timing.
+
+    root may be the string stored in an input manifest (JSON), as the #161 online re-checks pass it."""
+    root = Path(root).resolve()
     rows = []
     for iid, image in sorted(images.items()):
         name = image["file_name"]

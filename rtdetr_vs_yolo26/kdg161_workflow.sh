@@ -1,13 +1,17 @@
 #!/usr/bin/env bash
 # Each stage uses a new directory. The outer shell can continue independent stages after a failure.
 set -euo pipefail
-if [[ $# != 2 || "$1" == --help ]]; then
+# D (decode-adaptation training) was cancelled by the user before its gate was evaluated (#161, 2026-11-27):
+# the d stage and b-retry only record the gate for reference and never train.
+if [[ "${1:-}" == --help || ( "${1:-}" == b-retry && $# != 3 ) || ( "${1:-}" != b-retry && $# != 2 ) ]]; then
   echo "usage: bash rtdetr_vs_yolo26/run.sh kdg161 {prepare|ab|c|d|intervals|all} NEW_REPORT_ROOT"
+  echo "       bash rtdetr_vs_yolo26/run.sh kdg161 b-retry EXISTING_REPORT_ROOT NAME   (new B-NAME, D-gate-NAME)"
   [[ "${1:-}" == --help ]] && exit 0
   exit 2
 fi
 phase="$1"
 out="$2"
+retry="${3:-}"
 here="$(cd -- "$(dirname -- "$0")" && pwd)"
 run="$here/run.sh"
 root="${DETR_ROOT:-/home/seu/Desktop/detr}"
@@ -16,7 +20,7 @@ export QUANT_PYTHON="${QUANT_PYTHON:-$root/benchmarks/weld_only/.venv_quant/bin/
 export DETR_SPLIT_MANIFEST="${DETR_SPLIT_MANIFEST:-$root/rtdetr_vs_yolo26/split/split_manifest.json}"
 # Keep the execution checkout pinned. The server archives verified results in its publication checkout.
 export AUTOGIT=0
-case "$phase" in prepare|ab|c|d|intervals|all) ;; *) echo "Unknown stage $phase" >&2; exit 2 ;; esac
+case "$phase" in prepare|ab|c|d|intervals|all|b-retry) ;; *) echo "Unknown stage $phase" >&2; exit 2 ;; esac
 if [[ "$phase" == all ]]; then
   bash "$0" prepare "$out"
   failed=0
@@ -32,6 +36,36 @@ if [[ "$phase" == prepare ]]; then
   out="$(cd -- "$out" && pwd)"
   mkdir -- "$out/logs"
   git -C "$here" rev-parse HEAD > "$out/implementation.sha"
+elif [[ "$phase" == b-retry ]]; then
+  # Re-run only B (and record the D gate) in an existing report root after the B path fix. The sealed
+  # implementation.sha stays as it is; the code under rtdetr_vs_yolo26/ may differ from it only in the fix.
+  out="$(cd -- "$out" && pwd)"
+  [[ "$retry" =~ ^[A-Za-z0-9_]+$ ]] || { echo "NAME must be alphanumeric" >&2; exit 2; }
+  sealed="$(cat "$out/implementation.sha")"
+  head="$(git -C "$here" rev-parse HEAD)"
+  allowed='^rtdetr_vs_yolo26/(quant/kdg158_deploy\.py|kdg161_workflow\.sh|tests/.*|.*\.md)$'
+  changed="$(git -C "$here" diff --name-only "$sealed" "$head" -- "$here")"
+  unexpected="$(printf '%s\n' "$changed" | grep -Ev "$allowed" | grep -v '^$' || true)"
+  if [[ -n "$unexpected" ]]; then
+    printf 'Code differs from the sealed %s beyond the B fix:\n%s\n' "$sealed" "$unexpected" >&2
+    exit 2
+  fi
+  for done_stage in A/summary.json C/summary.json preregistration.json; do
+    [[ -f "$out/$done_stage" ]] || { echo "Missing $out/$done_stage" >&2; exit 2; }
+  done
+  for new_dir in "B-$retry" "D-gate-$retry"; do
+    [[ ! -e "$out/$new_dir" ]] || { echo "$out/$new_dir exists; choose another NAME" >&2; exit 2; }
+  done
+  "$py" - "$out/retry-$retry.json" "$sealed" "$head" "$changed" <<'PY'
+import json, sys
+path, sealed, head, changed = sys.argv[1:5]
+with open(path, "x", encoding="utf-8") as f:
+    json.dump({"stage": "B retry after the online path fix", "sealed_implementation": sealed,
+               "retry_implementation": head, "changed_files": [x for x in changed.splitlines() if x],
+               "reused": ["A", "C", "bootstrap", "C-plan", "preregistration", "intervals of A and C"],
+               "first_failure_kept": "B", "D": "cancelled by user decision on 2026-11-27 before evaluation"},
+              f, indent=2)
+PY
 else
   out="$(cd -- "$out" && pwd)"
   [[ "$(git -C "$here" rev-parse HEAD)" == "$(cat "$out/implementation.sha")" ]]
@@ -62,6 +96,20 @@ if [[ "$phase" == prepare ]]; then
 fi
 invoke verify-preregistration kdg161-stats verify --root "$out"
 
+record_d_cancelled() {  # $1 gate directory: decision.json written by kdg161-d gate (reference only)
+  "$py" - "$1/decision.json" "$out/D-cancelled-$(basename "$1").json" <<'PY'
+import json, sys
+gate, path = sys.argv[1:3]
+decision = json.load(open(gate))
+with open(path, "x", encoding="utf-8") as f:
+    json.dump({"status": "cancelled", "decided": "2026-11-27, user, before the gate was evaluated",
+               "reason": "the fast decodes do not lose AP; the A gate fails for default itself; the training "
+                         "would address 1-3 spatter boxes on the reused 349-image validation set",
+               "gate": gate, "gate_eligible": decision.get("eligible"), "trainings": 0}, f, indent=2)
+PY
+  echo "D cancelled; gate recorded in $1/decision.json"
+}
+
 case "$phase" in
   ab)
     invoke offline kdg161-offline --output "$out/A" "${workspace_args[@]}"
@@ -70,37 +118,13 @@ case "$phase" in
     rc=0
     invoke ort-full kdg161-ort run --plan "$out/C-plan/plan.json" --output "$out/C" || rc=$?
     "$py" -c 'import json,sys; s=json.load(open(sys.argv[1])); rc=int(sys.argv[2]); sys.exit(0 if rc in (0,1) and s["complete"] is True and s["strict_rc"]==rc else 2)' "$out/C/summary.json" "$rc" ;;
+  b-retry)
+    invoke "online-$retry" kdg161-online --offline "$out/A" --output "$out/B-$retry" "${workspace_args[@]}" "${field_args[@]}"
+    invoke "train-gate-$retry" kdg161-d gate --offline "$out/A" --online "$out/B-$retry" --output "$out/D-gate-$retry"
+    record_d_cancelled "$out/D-gate-$retry" ;;
   d)
     invoke train-gate kdg161-d gate --offline "$out/A" --online "$out/B" --output "$out/D-gate"
-    enabled="$("$py" -c 'import json,sys; print(int(json.load(open(sys.argv[1]))["eligible"]))' "$out/D-gate/decision.json")"
-    if [[ "$enabled" == 0 ]]; then echo "D not eligible: $out/D-gate/decision.json"; exit 0; fi
-    invoke native-zero kdg161-j zero --output "$out/D-zero"
-    invoke original-views kdg161-j views --exp KDG18 --output "$out/D-views/KDG18"
-    for model in KDG161-J0 KDG161-J25 KDG161-J50; do
-      invoke "$model-train" train "$model" --seed 42 --batch-size 6
-      invoke "$model-views" kdg161-j views --exp "$model" --step 3000 --output "$out/D-views/$model"
-      invoke "$model-midpoint" kdg161-j views --exp "$model" --step 1500 --output "$out/D-midpoint/$model"
-    done
-    invoke train-screen kdg161-d screen --gate "$out/D-gate/decision.json" --views "$out/D-views" --output "$out/D-screen"
-    winner="$("$py" -c 'import json,sys; print(json.load(open(sys.argv[1]))["winner"] or "")' "$out/D-screen/screen.json")"
-    if [[ -z "$winner" ]]; then echo "No eligible J model"; exit 0; fi
-    case "$winner" in KDG161-J25|KDG161-J50) ;; *) echo 'Invalid winner' >&2; exit 2 ;; esac
-    job="$root/outputs/rtdetr_vs_yolo26/${winner}_s42"
-    if [[ -e "$job/quant/export.json" || -e "$job/quant/int8.engine" || -e "$job/quant/fp16.engine" ]]; then
-      echo "Existing deployment for $winner; preserve it and resume from verified receipts" >&2; exit 2
-    fi
-    invoke export-reference kdg161-j bind-export --run "$job" --views "$out/D-views/$winner"
-    invoke export export "$winner" --seed 42 --weights "$job/step_003000.pth"
-    invoke verify-fp32 quant-eval "$winner" --seed 42 --backend onnxruntime --precision fp32
-    for precision in fp16 int8; do
-      opts=()
-      if [[ "$precision" == int8 ]]; then opts=(--calib-list "$root/rtdetr_vs_yolo26/quant/calib_images.txt" --calibrator entropy2); fi
-      invoke "build-$precision" engine "$winner" --seed 42 --precision "$precision" "${opts[@]}"
-      for view in default pil_draft; do
-        invoke "evaluate-$precision-$view" quant-eval "$winner" --seed 42 --backend tensorrt --precision "$precision" --preprocess "$view"
-      done
-    done
-    invoke final kdg161-d final --screen "$out/D-screen/screen.json" --output "$out/D-final" "${workspace_args[@]}" "${field_args[@]}" ;;
+    record_d_cancelled "$out/D-gate" ;;
   intervals)
     any=0
     for stream in A C D-screen/default D-screen/pil_draft D-final; do
