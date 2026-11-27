@@ -49,6 +49,9 @@ def main():
 
 
 def launch(a, exp, smoke, fingerprint, out):
+    if exp.get('qat'):  # INT8 quantization-aware fine-tuning from a finished run (qat_train.py)
+        import qat_train
+        return qat_train.launch(a, exp, smoke, fingerprint, out)
     common.checked_weights(exp)
     if exp.get('distill'):
         import distill

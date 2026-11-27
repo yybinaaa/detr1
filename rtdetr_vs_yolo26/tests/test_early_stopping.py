@@ -12,8 +12,9 @@ import common  # noqa: E402
 
 # Improvements that trained the full schedule before early stopping became the default.
 FULL_SCHEDULE = {'C1', 'H1', 'N1', 'N2', 'F4', 'NF4'}
-# These three arms end at the same number of successful optimizer updates.
-FIXED_UPDATE_SCHEDULE = {'KDG161-J0', 'KDG161-J25', 'KDG161-J50'}
+# These arms end at a fixed number of successful optimizer updates: the three #161 decode arms and the three
+# INT8 quantization-aware fine-tuning entries (qat.updates, fixed endpoint step_<updates>.pth).
+FIXED_UPDATE_SCHEDULE = {'KDG161-J0', 'KDG161-J25', 'KDG161-J50', 'QAT18-K', 'QAT18-KS', 'QAT18-RT'}
 
 
 def rtdetr_lib():

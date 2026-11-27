@@ -11,6 +11,9 @@ overrides (doc 7.5). Writes <run>/quant/<precision>.engine, <precision>_layers.j
 inspector, needs DETAILED profiling verbosity) and <precision>_build.json with the count of layers
 that do not run in INT8.
 
+QAT runs (entries with a `qat` block, qat_train.py) export Q/DQ nodes with their own scales. Their INT8 engine
+is explicit: INT8 + FP16 flags and no calibrator, so the layers without Q/DQ (the transformer) run in FP16.
+
 TensorRT 10.3 aborts the INT8 calibration pass of every model here with an internal assertion
 ("region should have been removed from Graph::regions", issue #7). The options below exist to
 narrow that down; the defaults are the design-doc configuration:
@@ -120,6 +123,10 @@ def main():
     export = json.loads((qdir / 'export.json').read_text())
     fp32_verification = require_verified_fp32(run, export['onnx'])
     family = export['family']
+    # QAT runs (qat_train.py) export Q/DQ nodes with their own scales: explicit INT8, no calibrator.
+    explicit = 'qat' in common.experiment(export['experiment'])
+    if explicit and (a.precision != 'int8' or a.int8_only or a.calibrator != 'entropy2'):
+        p.error('a QAT export carries its Q/DQ scales: build it with --precision int8 and no calibrator options')
     logger = trt.Logger(trt.Logger.INFO)
     builder = trt.Builder(logger)
     major = int(trt.__version__.split('.')[0])
@@ -138,7 +145,9 @@ def main():
     if a.no_tf32:
         config.clear_flag(trt.BuilderFlag.TF32)
     calib = None
-    if a.precision == 'int8':
+    if explicit:
+        config.set_flag(trt.BuilderFlag.INT8)
+    elif a.precision == 'int8':
         images = calibration_images(a.calib_list)
         if not images:
             raise SystemExit(f'Empty calibration list {a.calib_list}; run quant/make_calib_list.py')
@@ -164,6 +173,7 @@ def main():
               'engine': str(engine_path), 'engine_mb': engine_path.stat().st_size / 2 ** 20,
               'engine_sha256': common.sha256(engine_path),
               'build_seconds': time.time() - started, 'onnx_sha256': export['onnx_sha256'],
+              'quantization': ('explicit_qdq' if explicit else 'implicit_calibration') if a.precision == 'int8' else None,
               'tensorrt': trt.__version__,
               'builder_flags': (['FP16'] if use_fp16 else []) + (['INT8'] if a.precision == 'int8' else []),
               'tf32': bool(config.get_flag(trt.BuilderFlag.TF32)),

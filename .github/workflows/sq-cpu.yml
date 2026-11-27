@@ -25,7 +25,7 @@ jobs:
       - name: Install CPU test dependencies
         run: |
           python -m pip install 'numpy<2' pyyaml scipy pillow pycocotools tqdm tensorboard matplotlib transformers==4.38.2 psutil \
-            'opencv-python-headless<4.11'
+            'opencv-python-headless<4.11' onnx==1.14.1 onnxruntime==1.18.0
           python -m pip install torch==2.0.1 torchvision==0.15.2 --index-url https://download.pytorch.org/whl/cpu
       - name: Require native model imports
         run: |
@@ -55,7 +55,9 @@ jobs:
             rtdetr_vs_yolo26/rtdetr_lib.py rtdetr_vs_yolo26/quant/pipeline.py rtdetr_vs_yolo26/quant/evaluate_backend.py \
             rtdetr_vs_yolo26/quant/stage_timing.py \
             rtdetr_vs_yolo26/recheck_core.py rtdetr_vs_yolo26/recheck_predict.py rtdetr_vs_yolo26/recheck_eval.py \
-            rtdetr_vs_yolo26/quant/kdg158_deploy.py rtdetr_vs_yolo26/quant/kdg161_deploy.py
+            rtdetr_vs_yolo26/quant/kdg158_deploy.py rtdetr_vs_yolo26/quant/kdg161_deploy.py \
+            rtdetr_vs_yolo26/qat.py rtdetr_vs_yolo26/qat_train.py rtdetr_vs_yolo26/train_rtdetr.py \
+            rtdetr_vs_yolo26/quant/export_onnx.py rtdetr_vs_yolo26/quant/build_engine.py
           bash -n rtdetr_vs_yolo26/run.sh rtdetr_vs_yolo26/kdg161_workflow.sh
           python -m unittest -v rtdetr_vs_yolo26.tests.test_static_query_experiments \
             rtdetr_vs_yolo26.tests.test_score_fusion rtdetr_vs_yolo26.tests.test_size_class_ap \
@@ -65,4 +67,4 @@ jobs:
             rtdetr_vs_yolo26.tests.test_query_factorial \
             rtdetr_vs_yolo26.tests.test_distill_experiments rtdetr_vs_yolo26.tests.test_deploy_options \
             rtdetr_vs_yolo26.tests.test_recheck rtdetr_vs_yolo26.tests.test_kdg161_deploy \
-            rtdetr_vs_yolo26.tests.test_kdg161_workflow
+            rtdetr_vs_yolo26.tests.test_kdg161_workflow rtdetr_vs_yolo26.tests.test_qat
