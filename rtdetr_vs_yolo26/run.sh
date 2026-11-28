@@ -70,6 +70,7 @@ case "$cmd" in
   pa18-zero) detr pa18_zero.py "$@" ;;
   qat-probe) detr qat_probe.py "$@" ;;
   benchmark) detr benchmark_run.py "$@" ;;
+  memory-probe) quant quant/memory_probe.py "$@" ;;
   pa18-metrics) detr pa18_metrics.py "$@" ;;
   kdg158-attribution) detr kdg158_attribution.py "$@" ;;
   kdg158-deploy) quant quant/kdg158_deploy.py --eval-python "$DETR_PY" "$@" ;;
