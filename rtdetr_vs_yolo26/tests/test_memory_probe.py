@@ -1,4 +1,5 @@
-"""quant/memory_probe.py: phase increments and the per-child environment (no GPU)."""
+"""quant/memory_probe.py: phase increments, the per-child environment, stopping and saving (no GPU)."""
+import os
 import sys
 import unittest
 from pathlib import Path
@@ -47,7 +48,9 @@ class MemoryProbeControlTests(unittest.TestCase):
             rc, stdout = children[len(calls) - 1]
             return subprocess.CompletedProcess(cmd, rc, stdout=stdout, stderr='boom' if rc else '')
         argv = ['memory_probe.py', '--runs', *runs, '--output', str(Path(root) / 'probe'), *extra]
-        with mock.patch.object(common, 'ROOT', Path(root)), mock.patch.object(sys, 'argv', argv), \
+        environ = {k: v for k, v in os.environ.items() if k != 'CUDA_MODULE_LOADING'}  # inherit = unset here
+        with mock.patch.dict(os.environ, environ, clear=True), \
+                mock.patch.object(common, 'ROOT', Path(root)), mock.patch.object(sys, 'argv', argv), \
                 mock.patch.object(memory_probe.subprocess, 'run', fake_run), \
                 mock.patch.object(common, 'environment_record', lambda: {'test': True}):
             error = None
