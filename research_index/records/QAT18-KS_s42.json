@@ -1,0 +1,86 @@
+{
+  "archive_layout": "rtdetr_vs_yolo26",
+  "archive_manifest_validation": {
+    "checked": 25,
+    "file_sha256_checked": 25
+  },
+  "errors": [],
+  "evaluation": {
+    "best": null,
+    "last": null
+  },
+  "experiment_id": "QAT18-KS",
+  "hypothesis_context": {
+    "base_experiment": "KDG18",
+    "change": "同 QAT18-K，另加 KDG18 的查询蒸馏（通用加专用蒸馏点），老师换成同种子 FP32 KDG18 自己（同一个 best EMA，不量化）",
+    "role": "量化补偿表第 ⑦ 行（贡献二）：先蒸馏、再量化、量化时自蒸馏补偿"
+  },
+  "model": {
+    "family": "rtdetr",
+    "scale": "r18",
+    "title": "KDG18 + INT8 量化感知训练 + FP32 自蒸馏"
+  },
+  "provenance": {
+    "checkpoint_best_sha256": null,
+    "dataset_fingerprint": {
+      "data.yaml": "fb38aeb71a12ad406d898704c4e89b0bb9c1f25e9042a31e6c1a8aa6423e8c45",
+      "images/train": "c6abaa54e1810944b454ccb97a1d783e85b308afcf0f468c48b2f4358ff9499b",
+      "images/val": "35cb3d517c6864b3b7a9c69c58a6a857931912b81234b44e8e155673a366407b",
+      "instances_train.json": "9b39f1bca8eed468db25ca88d892775deeb9d09e0eb893e2467018708d5e80f3",
+      "instances_val.json": "d0d14670a74b0e5f8b3e63bc00acc8a37f6275c1ba706734f557c6641e5a11d9",
+      "labels/train": "896ec0f77b84c2ea96fb337bf3938c374185f2f2f20e833ca60cf5e811d3c992",
+      "labels/val": "19cbb304daad29b225603f68a70954a19e5554f6beb2037b0720edf3e1e573ec"
+    },
+    "environment": {
+      "cuda": "11.8",
+      "gpu": "NVIDIA GeForce RTX 4090",
+      "nvidia_driver": "570.211.01",
+      "python": "3.11.11",
+      "torch": "2.0.1+cu118"
+    },
+    "execution_code_commit": "87a0819ae2585b016dab96cb9e854a09f1be8603",
+    "initial_weights_sha256": "4e0328ccf5e5f21bf935ebbcdf6de50de39046ea5d23c02a7b8e551ac3af80b1"
+  },
+  "run_id": "QAT18-KS_s42",
+  "schema_version": "detr1-record/v1",
+  "seed": 42,
+  "source_directory": "results/runs/rtdetr_vs_yolo26/QAT18-KS_s42",
+  "source_files": {
+    "autogit_manifest.json": {
+      "bytes": 4272,
+      "sha256": "39f6ac41a4a515799ed1b40662936d9bba3f428847c3cb103d8d484ac44598e1"
+    },
+    "comparison_run.json": {
+      "bytes": 4659,
+      "sha256": "178877cc7afd9738cf95e28636e1bfe8622e73d9492516eb65dda728f5c41b5f"
+    },
+    "config.json": {
+      "bytes": 2072,
+      "sha256": "e30512ff25eb644fc0cba5da7c3ba698c868c188ff674c854e68dca2bf2e088b"
+    }
+  },
+  "status": "partial",
+  "training": {
+    "best_epoch": null,
+    "config": {
+      "batch_size": 6,
+      "early_stop_patience": 0,
+      "effective_batch_size": 6,
+      "ema_decay": 0.999,
+      "epochs": 120,
+      "initialization": "qat_start",
+      "lr": 1e-05,
+      "lr_backbone": 1e-06,
+      "lr_drop": 100,
+      "size": 1280
+    },
+    "early_stopped": false,
+    "last_epoch_seen": null,
+    "planned_epochs": 120,
+    "training_best_ap50_95": null
+  },
+  "warnings": [
+    "正式评估或训练证明不完整，不能标记 complete",
+    "缺失逐轮 metrics.jsonl，无法验证训练轮次与最佳轮次"
+  ]
+}
