@@ -11,6 +11,8 @@ import copy
 import hashlib
 import importlib.util
 import json
+import re
+import struct
 import sys
 import tempfile
 import unittest
@@ -24,6 +26,8 @@ sys.path.insert(0, str(HERE))
 import common  # noqa: E402
 
 ENTRIES = ('QAT18-K', 'QAT18-KS', 'QAT18-RT')
+# TensorRT layer names of the KDG18 seed-42 PTQ engine (#151): the ONNX Conv nodes the engine was built from
+PTQ_LAYERS = common.REPO / 'results/runs/rtdetr_vs_yolo26/KDG18_s42/quant/int8_layers.json'
 DECODER_DEFAULTS = {'learnt_init_query': False}
 
 
@@ -278,6 +282,43 @@ class ModelTests(unittest.TestCase):
             finally:
                 os.chdir(cwd)
 
+    def test_tensorrt_layer_names_cover_every_wrapped_convolution(self):
+        # qat_probe.py reads the PTQ engine's input ranges through these names: every wrapped convolution of the
+        # R18 student must map onto exactly one Conv node of the exported graph.
+        import qat
+        layers = json.loads(PTQ_LAYERS.read_text())['Layers']
+        nodes = {n for layer in layers for n in re.findall(r'(/model/\S+?/Conv)(?=\s|\)|$)', layer['Name'])}
+        paths = {qat.onnx_module_path(n) for n in nodes}
+        self.assertEqual(len(paths), len(nodes))
+        model = self.quantized(calibrate=False)
+        self.assertEqual(paths, set(qat.quant_names(model)))
+        self.assertEqual(qat.onnx_module_path('/model/encoder/input_proj.0/input_proj.0.0/Conv'), 'encoder.input_proj.0.0')
+        self.assertEqual(qat.onnx_module_path('/model/encoder/fpn_blocks.0/bottlenecks/bottlenecks.2/conv/Conv'),
+                         'encoder.fpn_blocks.0.bottlenecks.2.conv')
+
+    def test_input_and_weight_quantization_switch_independently(self):
+        import torch.nn.functional as F
+        import qat
+        torch = self.torch
+        model = self.quantized()
+        m = qat.quant_modules(model)[5]
+        x = self.torch.rand(1, m.conv.in_channels, 12, 12) * float(m.input_amax) * 1.5
+        c = m.conv
+
+        def conv(inp, w):
+            return F.conv2d(inp, w, c.bias, c.stride, c.padding, c.dilation, c.groups)
+        with torch.no_grad():
+            both = m(x)
+            m.quant_input = False
+            weights = m(x)
+            m.quant_input, m.quant_weight = True, False
+            inputs = m(x)
+            m.quant_weight = True
+            self.assertTrue(torch.equal(weights, conv(x, m.quantize_weight())))
+            self.assertTrue(torch.equal(inputs, conv(m.quantize_input(x), c.weight)))
+            self.assertTrue(torch.equal(both, conv(m.quantize_input(x), m.quantize_weight())))
+            self.assertFalse(torch.equal(inputs, c(x)))  # 1.5 x amax: the input range clips
+
     def test_self_distillation_step_and_fixed_budget_updates(self):
         import distill
         import qat
@@ -358,6 +399,66 @@ class ExportTests(unittest.TestCase):
                 self.assertTrue((zero == 0).all() and (scale > 0).all())
             got = onnxruntime.InferenceSession(str(path), providers=['CPUExecutionProvider']).run(None, {'x': x.numpy()})[0]
         self.assertLess(float(np.abs(got - want).max()), 1e-3 * max(1.0, float(np.abs(want).max())))
+
+
+@unittest.skipUnless(available('torch') and available('onnx'), 'needs torch and onnx')
+class TensorRTScaleTests(unittest.TestCase):
+    def test_engine_cache_scales_reach_the_wrapped_convolutions(self):
+        import onnx
+        import torch
+        import qat
+
+        class Encoder(torch.nn.Module):
+            def __init__(self):
+                super().__init__()
+                self.input_proj = torch.nn.ModuleList([torch.nn.Sequential(torch.nn.Conv2d(3, 4, 1),
+                                                                           torch.nn.BatchNorm2d(4))])
+
+            def forward(self, x):
+                return self.input_proj[0](x).relu()
+
+        class Decoder(torch.nn.Module):
+            def __init__(self):
+                super().__init__()
+                self.conv = torch.nn.Conv2d(4, 2, 3, padding=1)
+
+            def forward(self, x):
+                return self.conv(x)
+
+        class Detector(torch.nn.Module):
+            def __init__(self):
+                super().__init__()
+                self.encoder, self.decoder = Encoder(), Decoder()
+
+            def forward(self, x):
+                return self.decoder(self.encoder(x))
+
+        class Export(torch.nn.Module):  # the official export wrapper keeps the detector as `model`
+            def __init__(self, model):
+                super().__init__()
+                self.model = model
+
+            def forward(self, x):
+                return self.model(x)
+
+        detector = Detector().eval()
+        with tempfile.TemporaryDirectory() as tmp:
+            path, cache = Path(tmp) / 'm.onnx', Path(tmp) / 'int8.cache'
+            torch.onnx.export(Export(detector), (torch.rand(1, 3, 8, 8),), str(path), opset_version=16,
+                              input_names=['images'])
+            inputs = qat.conv_input_tensors(path)
+            self.assertEqual(set(inputs), {'encoder.input_proj.0.0', 'decoder.conv'})
+            scales = {inputs['encoder.input_proj.0.0']: 0.02, inputs['decoder.conv']: 0.5, 'unused': 1.0}
+            cache.write_text('TRT-100300-EntropyCalibration2\n' + ''.join(
+                f'{name}: {struct.pack("!f", value).hex()}\n' for name, value in scales.items()))
+            self.assertAlmostEqual(qat.read_tensorrt_cache(cache)[inputs['decoder.conv']], 0.5)
+            qat.attach(detector)
+            found, missing = qat.tensorrt_amax(detector, cache, path)
+        self.assertEqual(missing, [])
+        self.assertAlmostEqual(found['encoder.input_proj.0.0'], 0.02 * 127, places=5)
+        self.assertAlmostEqual(found['decoder.conv'], 0.5 * 127, places=5)
+        with self.assertRaises(ValueError):
+            qat.read_tensorrt_cache(path)  # not a cache
 
 
 if __name__ == '__main__':
