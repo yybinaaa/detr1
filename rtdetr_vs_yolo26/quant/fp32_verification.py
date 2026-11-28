@@ -149,6 +149,38 @@ def require_verified_fp32(run, onnx_path=None):
     return record
 
 
+QAT_SKIP_REASON = ('QAT exports carry Q/DQ nodes: quantization turns the tiny numeric differences between PyTorch '
+                   'and ONNX Runtime into flipped INT8 steps (TF32 alone moves the fake-quantized AP by 0.11 pp, '
+                   '#165), so the FP32 tolerances cannot hold. The ONNX Runtime check is skipped for them (user '
+                   'decision 2026-11-28, #165); the reported number is the TensorRT INT8 engine itself.')
+
+
+def qat_export_binding(run):
+    """What stands in for the FP32 verification of a QAT (Q/DQ) export: the export must be unchanged since
+    export.json, and nothing was compared."""
+    run = Path(run)
+    export = _read(run / 'quant/export.json')
+    onnx = Path(export['onnx'])
+    if not onnx.is_file() or common.sha256(onnx) != export.get('onnx_sha256'):
+        raise ValueError('QAT export changed since quant/export.json; export again')
+    return {'status': 'skipped', 'reason': QAT_SKIP_REASON, 'full_validation': False,
+            'bindings': {'onnx': _binding(onnx)}}
+
+
+def require_qat_engine(run, precision):
+    """A QAT run's TensorRT engine: explicit Q/DQ, built from the run's current export, unchanged since."""
+    record = qat_export_binding(run)
+    run = Path(run)
+    build = _read(run / f'quant/{precision}_build.json')
+    if (build.get('precision'), build.get('quantization')) != (precision, 'explicit_qdq') or \
+            build.get('onnx_sha256') != record['bindings']['onnx']['sha256']:
+        raise ValueError('TensorRT engine was not built from this QAT export as explicit Q/DQ; rebuild the engine')
+    path = run / f'quant/{precision}.engine'
+    if common.sha256(path) != build.get('engine_sha256'):
+        raise ValueError('TensorRT engine hash differs from its build record; rebuild the engine')
+    return record
+
+
 def require_verified_engine(run, precision):
     record = require_verified_fp32(run)
     run = Path(run)

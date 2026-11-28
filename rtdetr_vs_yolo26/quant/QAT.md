@@ -39,12 +39,13 @@ R=outputs/rtdetr_vs_yolo26/<EXP>_s<S>
 bash rtdetr_vs_yolo26/run.sh train <EXP> --seed <S>
 bash rtdetr_vs_yolo26/run.sh evaluate <EXP> --seed <S> --weights $R/step_003000.pth   # PyTorch 模拟量化
 bash rtdetr_vs_yolo26/run.sh export <EXP> --seed <S> --weights $R/step_003000.pth     # 带 Q/DQ 的 ONNX
-bash rtdetr_vs_yolo26/run.sh quant-eval <EXP> --seed <S> --backend onnxruntime --precision fp32
 bash rtdetr_vs_yolo26/run.sh engine <EXP> --seed <S> --precision int8                 # 显式 INT8，不用校准器
 bash rtdetr_vs_yolo26/run.sh quant-eval <EXP> --seed <S> --backend tensorrt --precision int8
 ```
 
 QAT 导出的 ONNX 自带量化尺度，`build_engine.py` 按显式 INT8 构建（INT8 和 FP16 标志，不传校准器），没有 Q/DQ 的层（编码器的注意力层和 Transformer 解码器）跑 FP16；加任何校准器选项都会报错。
+
+QAT 导出不做 ONNX Runtime FP32 校验（用户 2026-11-28 决定，#165）。带 Q/DQ 的图里，PyTorch 与 ONNX Runtime 之间极小的数值差会让一部分值落到相邻的 INT8 档位：诊断中只切换 TF32 就让模拟量化 AP 变 0.11 pp；冒烟 r2 的 KS 上 AR50@100 差 0.32 pp。原有容差（总体 0.1、召回 0.2 pp）是给 FP32 图定的，在这里分不出错误和舍入噪声。引擎构建和 TensorRT 评估只核对导出文件自 `export.json` 以来没有变、引擎由这份导出按显式 Q/DQ 构建，记录里 `fp32_verification.status` 为 `skipped`。报告的数字本来就是 TensorRT INT8 引擎在 349 张图上的实测，PyTorch 模拟量化的 `custom` 评估作对照。
 
 ## 预注册判定
 

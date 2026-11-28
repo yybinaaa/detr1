@@ -33,7 +33,7 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import common  # noqa: E402
 from quant import pipeline  # noqa: E402
-from quant.fp32_verification import require_verified_fp32  # noqa: E402
+from quant.fp32_verification import qat_export_binding, require_verified_fp32  # noqa: E402
 
 import tensorrt as trt  # noqa: E402
 import torch  # noqa: E402  (CUDA buffers; avoids a pycuda dependency)
@@ -121,10 +121,11 @@ def main():
     run = common.resolve(a.run) if a.run else common.run_dir(a.exp, a.seed)
     qdir = run / 'quant'
     export = json.loads((qdir / 'export.json').read_text())
-    fp32_verification = require_verified_fp32(run, export['onnx'])
     family = export['family']
-    # QAT runs (qat_train.py) export Q/DQ nodes with their own scales: explicit INT8, no calibrator.
+    # QAT runs (qat_train.py) export Q/DQ nodes with their own scales: explicit INT8, no calibrator. Their ONNX
+    # Runtime FP32 check is skipped (fp32_verification.QAT_SKIP_REASON); the export only has to be unchanged.
     explicit = 'qat' in common.experiment(export['experiment'])
+    fp32_verification = qat_export_binding(run) if explicit else require_verified_fp32(run, export['onnx'])
     if explicit and (a.precision != 'int8' or a.int8_only or a.calibrator != 'entropy2'):
         p.error('a QAT export carries its Q/DQ scales: build it with --precision int8 and no calibrator options')
     logger = trt.Logger(trt.Logger.INFO)

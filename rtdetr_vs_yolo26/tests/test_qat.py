@@ -512,6 +512,47 @@ class TensorRTScaleTests(unittest.TestCase):
                 ranges()
 
 
+class QatEngineBindingTests(unittest.TestCase):
+    """QAT (Q/DQ) exports skip the ONNX Runtime FP32 check (user decision 2026-11-28, #165); the engine must still
+    be the explicit Q/DQ build of the run's unchanged export."""
+
+    def test_qat_engine_needs_its_own_unchanged_export_and_explicit_build(self):
+        from quant import fp32_verification as fv
+        with tempfile.TemporaryDirectory() as tmp:
+            run = Path(tmp) / 'QAT18-KS_s42'
+            q = run / 'quant'
+            q.mkdir(parents=True)
+            onnx, engine = q / 'model.onnx', q / 'int8.engine'
+            onnx.write_bytes(b'qdq graph')
+            engine.write_bytes(b'engine')
+            (q / 'export.json').write_text(json.dumps({'onnx': str(onnx), 'onnx_sha256': common.sha256(onnx)}))
+            build = {'precision': 'int8', 'quantization': 'explicit_qdq', 'onnx_sha256': common.sha256(onnx),
+                     'engine_sha256': common.sha256(engine)}
+
+            def check(change=None):
+                (q / 'int8_build.json').write_text(json.dumps({**build, **(change or {})}))
+                return fv.require_qat_engine(run, 'int8')
+            record = check()
+            self.assertEqual((record['status'], record['full_validation']), ('skipped', False))
+            self.assertEqual(record['bindings']['onnx']['sha256'], common.sha256(onnx))
+            self.assertIn('#165', record['reason'])
+            for change in ({'quantization': 'implicit_calibration'}, {'onnx_sha256': 'other'},
+                           {'engine_sha256': 'other'}, {'precision': 'fp16'}):
+                with self.subTest(change), self.assertRaises(ValueError):
+                    check(change)
+            onnx.write_bytes(b'changed graph')  # re-exported without a new export.json
+            with self.assertRaises(ValueError):
+                check()
+
+    def test_engine_build_and_tensorrt_evaluation_take_the_qat_path_only_for_qat_runs(self):
+        build = (HERE / 'quant/build_engine.py').read_text()
+        self.assertIn("qat_export_binding(run) if explicit else require_verified_fp32(run, export['onnx'])", build)
+        self.assertLess(build.index("explicit = 'qat' in common.experiment"), build.index('qat_export_binding(run)'))
+        evaluate = (HERE / 'quant/evaluate_backend.py').read_text()
+        self.assertIn('require_qat_engine(run, a.precision) if qat_run else require_verified_engine(run, a.precision)',
+                      evaluate)
+
+
 @unittest.skipUnless(available('torch'), 'needs torch')
 class ProbeTests(unittest.TestCase):
     def test_each_configuration_gets_its_own_new_folder_in_an_empty_output(self):
