@@ -11,10 +11,12 @@ attach(model)
     TensorRT's explicit-quantization recommendations; batch norm after a convolution stays and TensorRT folds it
     per channel, which commutes with per-channel weight quantization.
 calibrate(model, batches)
-    input amax of every QuantConv2d by the KL-divergence (entropy) criterion of TensorRT's INT8 calibration, the
-    one the PTQ engines used: a 2048-bin histogram of |x| (two passes: maximum, then histogram), 128 levels, the
-    largest clipping bin with the smallest divergence. Fixed during fine-tuning.
-    (MinMax ranges collapsed these models in #155: rare large values must be clipped.)
+    input amax of every QuantConv2d by the KL-divergence (entropy) criterion as pytorch-quantization implements it:
+    a 2048-bin histogram of |x| (two passes: maximum, then histogram), 128 levels, the largest clipping bin with
+    the smallest divergence. Diagnostics only (qat_probe.py): on the ReLU outputs of the backbone, whose histogram
+    has a large spike of exact zeros, it clips at 0.13-0.57 of TensorRT's ranges and the KDG18 student falls to
+    16.6 AP50:95 (#165). The QAT runs take the input ranges of the start run's TensorRT PTQ engine instead
+    (tensorrt_amax; qat_train.ptq_ranges).
 freeze_bn(model)
     batch-norm running statistics stay as they are while the affine parameters train.
 prepare_export(model)
@@ -22,8 +24,9 @@ prepare_export(model)
 resolve(exp, seed)
     an entry's per-seed start weights and (self-distillation) teacher.
 tensorrt_amax(model, cache, onnx)
-    the input ranges a TensorRT PTQ engine calibrated (its INT8 calibration cache), mapped onto the wrapped
-    convolutions through the ONNX graph the engine was built from (qat_probe.py compares them with calibrate()).
+    the input ranges a TensorRT PTQ engine calibrated (its INT8 calibration cache, IInt8EntropyCalibrator2 on the
+    500-image list), mapped onto the wrapped convolutions through the ONNX graph the engine was built from. With
+    them the fake-quantized KDG18 student scores 50.72 against 50.66 for the engine itself (#165).
 """
 import copy
 import math
@@ -39,7 +42,8 @@ QMIN, QMAX, LEVELS = -128, 127, 127
 BINS = 2048
 SEEDS = (42, 43, 44)
 SPEC_KEYS = {'start', 'start_sha256', 'updates', 'lr', 'lr_backbone', 'ema_decay', 'eval_steps', 'calibration'}
-CALIBRATION_METHODS = ('entropy',)
+CALIBRATION_METHODS = ('tensorrt_ptq',)
+CALIBRATION = {'method': 'tensorrt_ptq', 'images': 'quant.calibration_list'}
 
 
 class QuantConv2d(nn.Module):
@@ -306,9 +310,9 @@ def check_spec(spec):
             raise ValueError(f'qat.{key} must be a small positive float')
     if not (isinstance(spec['ema_decay'], float) and 0 < spec['ema_decay'] < 1):
         raise ValueError('qat.ema_decay must be in (0, 1)')
-    cal = spec['calibration']
-    if cal != {'method': 'entropy', 'bins': BINS, 'images': 'quant.calibration_list'}:
-        raise ValueError('qat.calibration must be {method: entropy, bins: 2048, images: quant.calibration_list}')
+    if spec['calibration'] != CALIBRATION:
+        raise ValueError('qat.calibration must be {method: tensorrt_ptq, images: quant.calibration_list}: the input '
+                         'ranges of the start run\'s PTQ engine, calibrated on that list')
     return spec
 
 

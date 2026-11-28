@@ -5,8 +5,9 @@
 1. The student starts from the entry's start weights of the same seed (`weights`: a best EMA, SHA256 pinned per
    seed in qat.start_sha256).
 2. qat.attach: RepVGG blocks fused, every convolution fake-quantized (input per tensor, weight per channel, INT8).
-3. Input ranges from the training calibration list of the PTQ engines (quant.calibration_list, 500 images,
-   evaluation transform), TensorRT-style entropy calibration, fixed afterwards.
+3. Input ranges: those of the start run's own TensorRT INT8 PTQ engine (#151: IInt8EntropyCalibrator2 on the 500
+   images of quant.calibration_list), read from its calibration cache through the ONNX graph it was built from
+   (ptq_ranges), fixed afterwards. Step 0 is therefore the PTQ engine's quantization of the same weights.
 4. Fixed budget: qat.updates successful AMP optimizer updates at constant learning rates (qat.lr, qat.lr_backbone),
    effective batch 6, gradient clipping as in training, batch-norm statistics frozen, EMA with the constant decay
    qat.ema_decay started from the start weights (no warm-up). The losses are the entry's: the detection loss, plus
@@ -103,6 +104,50 @@ def run_updates(model, ema, criterion, loader, optimizer, scaler, *, forward, lo
     return updates, skipped, epoch
 
 
+def ptq_ranges(model, exp, seed, list_path=None):
+    """Input amax of every wrapped convolution from the start run's TensorRT INT8 PTQ engine (quant/int8_build.json,
+    quant/export.json of <start>_s<seed>). The engine must have been built from an export of exactly the start
+    weights (best EMA), with the registered entropy calibrator and calibration list; every convolution needs a
+    range. Returns the calibration record."""
+    run = common.run_dir(exp['qat']['start'], seed)
+    build_path, export_path = run / 'quant/int8_build.json', run / 'quant/export.json'
+    for path in (build_path, export_path):
+        if not path.is_file():
+            raise SystemExit(f'{path} is missing: QAT takes its input ranges from the start run\'s PTQ engine')
+    build, export = json.loads(build_path.read_text()), json.loads(export_path.read_text())
+    list_path = Path(list_path) if list_path else common.repo_path(common.matrix()['quant']['calibration_list'])
+    list_sha = common.sha256(list_path)
+    checks = {
+        'export of the start weights': export.get('checkpoint_sha256') == exp['weights_sha256'],
+        'export of the best EMA': (export.get('weights_selection'), export.get('weights')) == ('best', 'EMA'),
+        'engine built from that export': bool(build.get('onnx_sha256')) and
+                                         build.get('onnx_sha256') == export.get('onnx_sha256'),
+        'entropy calibrator': build.get('calibrator') == 'IInt8EntropyCalibrator2',
+        'registered calibration list': build.get('calibration_list_sha256') == list_sha,
+    }
+    failed = [name for name, ok in checks.items() if not ok]
+    if failed:
+        raise SystemExit(f'PTQ engine of {run} does not fit this QAT start: {failed}')
+    onnx, cache = Path(export['onnx']), Path(build['calibration_cache'])
+    if not onnx.is_file() or common.sha256(onnx) != export['onnx_sha256']:
+        raise SystemExit(f'{onnx} is missing or is not the exported graph (onnx_sha256)')
+    if not cache.is_file():
+        raise SystemExit(f'{cache} (the engine\'s calibration cache) is missing')
+    found, missing = qat.tensorrt_amax(model, cache, onnx)
+    if missing:
+        raise SystemExit(f'{len(missing)} convolutions have no range in {cache}, e.g. {missing[:3]}')
+    names = qat.quant_names(model)
+    for name, m in zip(names, qat.quant_modules(model)):
+        m.input_amax.fill_(found[name])
+    qat.check_calibrated(model)
+    return {'method': 'tensorrt_ptq', 'run': str(run), 'calibrator': build['calibrator'],
+            'cache': str(cache), 'cache_sha256': common.sha256(cache), 'onnx': str(onnx),
+            'onnx_sha256': export['onnx_sha256'], 'engine_sha256': build.get('engine_sha256'),
+            'export_checkpoint_sha256': export['checkpoint_sha256'], 'list': str(list_path), 'list_sha256': list_sha,
+            'images': build.get('calibration_images'), 'modules': len(names),
+            'ranges': [{'module': n, 'amax': found[n]} for n in names]}
+
+
 def calibration_subset(dataset, names):
     index = {im['file_name']: i for i, im in enumerate(dataset.images)}
     missing = [n for n in names if n not in index]
@@ -177,14 +222,9 @@ def launch(a, exp, smoke, fingerprint, out):
         model.to(device)
         criterion.to(device)
         size = int(cfg['size'])
-        names_cal, list_path = calibration_names(12 if smoke else None)
-        calib = calibration_subset(rtdetr_lib.ComparisonDataset('train', size, False, normalize=False), names_cal)
-        cal_loader = torch.utils.data.DataLoader(calib, batch_size=cfg['val_batch_size'], shuffle=False,
-                                                 num_workers=cfg['val_workers'], collate_fn=weld.collate)
-        calibration = qat.calibrate(model, lambda: (x.to(device) for x, _ in cal_loader))
-        calibration.update(list=str(list_path), list_sha256=common.sha256(list_path))
+        calibration = ptq_ranges(model, exp, a.seed)  # smoke runs too: no calibration pass of their own
         common.save_json(out / 'calibration.json', calibration)
-        print('QAT_CALIBRATED', calibration['images'], 'images', calibration['modules'], 'convolutions', flush=True)
+        print('QAT_CALIBRATED', calibration['method'], calibration['modules'], 'convolutions', flush=True)
 
         ema = copy.deepcopy(model).eval()
         for p in ema.parameters():
