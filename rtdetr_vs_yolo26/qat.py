@@ -21,9 +21,14 @@ prepare_export(model)
     weight scales frozen into buffers, so the ONNX Q/DQ scales are build-time constants.
 resolve(exp, seed)
     an entry's per-seed start weights and (self-distillation) teacher.
+tensorrt_amax(model, cache, onnx)
+    the input ranges a TensorRT PTQ engine calibrated (its INT8 calibration cache), mapped onto the wrapped
+    convolutions through the ONNX graph the engine was built from (qat_probe.py compares them with calibrate()).
 """
 import copy
 import math
+import struct
+from pathlib import Path
 
 import numpy as np
 import torch
@@ -50,6 +55,8 @@ class QuantConv2d(nn.Module):
         self.register_buffer('_zero', torch.zeros((), dtype=torch.int32), persistent=False)
         self.register_buffer('_wzero', torch.zeros(conv.out_channels, dtype=torch.int32), persistent=False)
         self.enabled = True
+        self.quant_input = True  # diagnostics (qat_probe.py): either half of the fake quantization alone
+        self.quant_weight = True
         self.frozen_weight_scale = False
         self.observer = None  # calibration: called with the input tensor
 
@@ -74,8 +81,9 @@ class QuantConv2d(nn.Module):
         if not self.enabled:
             return self.conv(x)
         c = self.conv
-        return F.conv2d(self.quantize_input(x), self.quantize_weight(), c.bias, c.stride, c.padding, c.dilation,
-                        c.groups)
+        x = self.quantize_input(x) if self.quant_input else x
+        w = self.quantize_weight() if self.quant_weight else c.weight
+        return F.conv2d(x, w, c.bias, c.stride, c.padding, c.dilation, c.groups)
 
 
 def quant_modules(model):
@@ -218,6 +226,66 @@ def calibrate(model, batches, bins=BINS):
                                                                        max(hist.sum(), 1)) if peak > 0 else 0.0})
     check_calibrated(model)
     return {'images': images, 'method': 'entropy', 'bins': bins, 'levels': 128, 'modules': len(mods), 'ranges': rows}
+
+
+def quant_names(model):
+    """Module paths of the wrapped convolutions, in quant_modules() order."""
+    return [name for name, m in model.named_modules() if isinstance(m, QuantConv2d)]
+
+
+def read_tensorrt_cache(path):
+    """TensorRT INT8 calibration cache: {tensor name: scale}. The first line names the calibrator; every other
+    line is `<tensor>: <big-endian float32 scale in hex>` (amax = scale * 127)."""
+    lines = [x for x in Path(path).read_text().splitlines() if x.strip()]
+    if not lines or not lines[0].startswith('TRT-'):
+        raise ValueError(f'{path} is not a TensorRT calibration cache')
+    scales = {}
+    for line in lines[1:]:
+        name, sep, value = line.rpartition(':')
+        if not sep or not name.strip():
+            raise ValueError(f'unreadable calibration cache line {line!r}')
+        scales[name.strip()] = struct.unpack('!f', bytes.fromhex(value.strip()))[0]
+    return scales
+
+
+def onnx_module_path(node_name):
+    """torch.onnx scope name of a node -> module path: '/model/encoder/input_proj.0/input_proj.0.0/Conv' ->
+    'encoder.input_proj.0.0' (a child of a container repeats its parent's name before its own index)."""
+    parts = [p for p in node_name.split('/') if p]
+    if len(parts) < 3 or parts[0] != 'model':
+        return None
+    path, previous = [], None
+    for part in parts[1:-1]:
+        path.append(part[len(previous) + 1:] if previous is not None and part.startswith(previous + '.') else part)
+        previous = part
+    return '.'.join(path)
+
+
+def conv_input_tensors(onnx_path):
+    """{module path: name of the input tensor} for every Conv node of an exported (non-QAT) graph."""
+    import onnx
+    graph = onnx.load(str(onnx_path), load_external_data=False).graph
+    found = {}
+    for node in graph.node:
+        if node.op_type == 'Conv':
+            path = onnx_module_path(node.name)
+            if path is not None:
+                found[path] = node.input[0]
+    return found
+
+
+def tensorrt_amax(model, cache_path, onnx_path):
+    """Per wrapped convolution, the input amax of the TensorRT PTQ engine; (found, missing module paths)."""
+    scales = read_tensorrt_cache(cache_path)
+    inputs = conv_input_tensors(onnx_path)
+    found, missing = {}, []
+    for name in quant_names(model):
+        tensor = inputs.get(name)
+        if tensor is not None and tensor in scales and scales[tensor] > 0:
+            found[name] = scales[tensor] * LEVELS
+        else:
+            missing.append(name)
+    return found, missing
 
 
 def check_spec(spec):
