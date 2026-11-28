@@ -403,8 +403,10 @@ class ExportTests(unittest.TestCase):
 
 @unittest.skipUnless(available('torch') and available('onnx'), 'needs torch and onnx')
 class TensorRTScaleTests(unittest.TestCase):
-    def test_engine_cache_scales_reach_the_wrapped_convolutions(self):
-        import onnx
+    @staticmethod
+    def exported_detector(tmp):
+        """A two-convolution detector exported the way the PTQ engines were (wrapper attribute `model`), with a
+        TensorRT-format calibration cache for its convolution inputs: (detector, onnx, cache, input tensors)."""
         import torch
         import qat
 
@@ -442,15 +444,20 @@ class TensorRTScaleTests(unittest.TestCase):
                 return self.model(x)
 
         detector = Detector().eval()
+        path, cache = Path(tmp) / 'm.onnx', Path(tmp) / 'int8.cache'
+        torch.onnx.export(Export(detector), (torch.rand(1, 3, 8, 8),), str(path), opset_version=16,
+                          input_names=['images'])
+        inputs = qat.conv_input_tensors(path)
+        scales = {inputs['encoder.input_proj.0.0']: 0.02, inputs['decoder.conv']: 0.5, 'unused': 1.0}
+        cache.write_text('TRT-100300-EntropyCalibration2\n' + ''.join(
+            f'{name}: {struct.pack("!f", value).hex()}\n' for name, value in scales.items()))
+        return detector, path, cache, inputs
+
+    def test_engine_cache_scales_reach_the_wrapped_convolutions(self):
+        import qat
         with tempfile.TemporaryDirectory() as tmp:
-            path, cache = Path(tmp) / 'm.onnx', Path(tmp) / 'int8.cache'
-            torch.onnx.export(Export(detector), (torch.rand(1, 3, 8, 8),), str(path), opset_version=16,
-                              input_names=['images'])
-            inputs = qat.conv_input_tensors(path)
+            detector, path, cache, inputs = self.exported_detector(tmp)
             self.assertEqual(set(inputs), {'encoder.input_proj.0.0', 'decoder.conv'})
-            scales = {inputs['encoder.input_proj.0.0']: 0.02, inputs['decoder.conv']: 0.5, 'unused': 1.0}
-            cache.write_text('TRT-100300-EntropyCalibration2\n' + ''.join(
-                f'{name}: {struct.pack("!f", value).hex()}\n' for name, value in scales.items()))
             self.assertAlmostEqual(qat.read_tensorrt_cache(cache)[inputs['decoder.conv']], 0.5)
             qat.attach(detector)
             found, missing = qat.tensorrt_amax(detector, cache, path)
@@ -459,6 +466,50 @@ class TensorRTScaleTests(unittest.TestCase):
         self.assertEqual(missing, [])
         self.assertAlmostEqual(found['encoder.input_proj.0.0'], 0.02 * 127, places=5)
         self.assertAlmostEqual(found['decoder.conv'], 0.5 * 127, places=5)
+
+    def test_qat_takes_the_ranges_of_the_start_runs_own_ptq_engine(self):
+        # #165: the QAT input ranges are those of the start run's PTQ engine, which must come from these very
+        # start weights, the registered entropy calibrator and the registered calibration list.
+        from unittest import mock
+        import qat
+        import qat_train
+        with tempfile.TemporaryDirectory() as tmp:
+            detector, path, cache, _ = self.exported_detector(tmp)
+            qat.attach(detector)
+            run = Path(tmp) / 'KDG18_s42'
+            (run / 'quant').mkdir(parents=True)
+            calib_list = Path(tmp) / 'calib_images.txt'
+            calib_list.write_text('a.jpg\nb.jpg\n')
+            export = {'checkpoint_sha256': 'start-sha', 'weights_selection': 'best', 'weights': 'EMA',
+                      'onnx': str(path), 'onnx_sha256': common.sha256(path)}
+            build = {'calibrator': 'IInt8EntropyCalibrator2', 'calibration_list_sha256': common.sha256(calib_list),
+                     'onnx_sha256': export['onnx_sha256'], 'calibration_cache': str(cache), 'engine_sha256': 'e',
+                     'calibration_images': 500}
+            exp = {'qat': {'start': 'KDG18'}, 'weights_sha256': 'start-sha'}
+
+            def ranges(export_change=None, build_change=None):
+                (run / 'quant/export.json').write_text(json.dumps({**export, **(export_change or {})}))
+                (run / 'quant/int8_build.json').write_text(json.dumps({**build, **(build_change or {})}))
+                with mock.patch.object(common, 'run_dir', lambda exp_id, seed: run if (exp_id, seed) == ('KDG18', 42)
+                                       else None):
+                    return qat_train.ptq_ranges(detector, exp, 42, list_path=calib_list)
+            record = ranges()
+            self.assertEqual((record['method'], record['modules'], record['cache_sha256']),
+                             ('tensorrt_ptq', 2, common.sha256(cache)))
+            amax = {n: float(m.input_amax) for n, m in zip(qat.quant_names(detector), qat.quant_modules(detector))}
+            self.assertAlmostEqual(amax['encoder.input_proj.0.0'], 0.02 * 127, places=5)
+            self.assertAlmostEqual(amax['decoder.conv'], 0.5 * 127, places=5)
+            for export_change, build_change in (({'checkpoint_sha256': 'other'}, None),
+                                                ({'weights_selection': 'last'}, None),
+                                                (None, {'onnx_sha256': 'other'}),
+                                                (None, {'calibrator': 'IInt8MinMaxCalibrator'}),
+                                                (None, {'calibration_list_sha256': 'other'}),
+                                                ({'onnx_sha256': 'other'}, {'onnx_sha256': 'other'})):
+                with self.subTest(export=export_change, build=build_change), self.assertRaises(SystemExit):
+                    ranges(export_change, build_change)
+            cache.write_text(cache.read_text().splitlines()[0] + '\n')  # no ranges at all
+            with self.assertRaises(SystemExit):
+                ranges()
 
 
 @unittest.skipUnless(available('torch'), 'needs torch')
