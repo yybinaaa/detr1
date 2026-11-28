@@ -6,6 +6,8 @@
 
 ## [Unreleased]
 
+- 2026-11-28：完成 #165 QAT18-K_s43 固定3000次成功QAT更新及349图custom评估、Q/DQ导出、显式INT8引擎与TRT评估；按#170跳过ORT并核对导出/引擎哈希，原生autogit收集和recorder核对通过（partial；QAT仅custom端点，无best/last），原件与输入保护通过。运行代码87a0819，指标见本次归档和交接，科研判读交Claude。
+
 - 2026-11-28：完成 #165 QAT18-KS_s43 固定3000次成功QAT更新及349图custom评估、Q/DQ导出、显式INT8引擎与TRT评估；按#170跳过ORT并核对导出/引擎哈希，原生autogit收集和recorder核对通过（partial；QAT仅custom端点，无best/last），原件与输入保护通过。运行代码87a0819，指标见本次归档和交接，科研判读交Claude。
 
 - 2026-11-28：完成 #165 QAT18-RT_s42 固定3000次成功QAT更新及349图custom评估、Q/DQ导出、显式INT8引擎与TRT评估；按#170跳过ORT并核对导出/引擎哈希，原生autogit收集和recorder核对通过（partial；QAT仅custom端点，无best/last），原件与输入保护通过。运行代码87a0819，指标见本次归档和交接，科研判读交Claude。
