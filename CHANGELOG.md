@@ -46,6 +46,7 @@
 - 2026-11-28：#165 九个 QAT 运行完成（TensorRT INT8，三种子）。QAT 加自蒸馏没有补回 INT8 损失：相对 PTQ 为 −0.13 ± 0.17，不能写“INT8 与 FP32 持平”；微调中关量化精度也回落（不蒸馏 −0.60，自蒸馏 −0.35）。自蒸馏比无蒸馏 QAT 高 0.44 ± 0.06；先蒸馏再量化比先量化再蒸馏高 1.51 ± 0.13。部署方案仍以 PTQ 为准。[判读](research_reviews/drafts/qat_165/review.md)
 - 2026-11-28：新增论文贡献二“减脂”部分的结构化剪枝（`prune.py`，[说明](rtdetr_vs_yolo26/PRUNE.md)）：从 KDG18 seed 42 best 出发，按 BN |γ| 剪掉主干 BasicBlock 中间通道和编码器 CSPRepLayer 隐藏通道，再按 KDG18 配方恢复训练。三个条目：PR18-K50（保留 50%，A6 蒸馏）、PR18-K25（保留 25%）、PR18-N50（保留 50%，不蒸馏）。判定规则已预先写入说明；新增 `run.sh benchmark` 入口。未在 GPU 上验证。
 - 2026-11-28：#172 剪枝判读：剪掉 36% 参数后，蒸馏恢复 48.99、不蒸馏 49.20，都低于完整 R18A（49.64）；INT8 只快 6%，显存只少 6 MiB，写成负结果，PR18-K25 在开始前取消。新增免训练诊断 `run.sh memory-probe`，在新进程里逐阶段测 TensorRT 部署显存（CUDA 上下文、TensorRT 运行时、引擎权重、执行上下文、I/O、推理峰值），按精度、CUDA 模块懒加载和是否用 torch 拆分。[判读](research_reviews/drafts/prune_172/review.md)
+- 2026-11-28：#174 显存拆分（`results/rtdetr_vs_yolo26_memory_probe_2026-11-29/`）：KDG18 INT8 进程 658 MiB 中，torch 的 CUDA 上下文占 386（59%，与模型无关），执行上下文占 202（其中激活 139），I/O 占 40，引擎权重只占 30。FP32 换成 INT8 省 346 MiB；剪枝只省 6 MiB 权重。memory-probe 新增不依赖 torch、也不需装包的 ctypes 运行时，用来测纯 CUDA runtime 进程的显存。[判读](research_reviews/drafts/memory_174/review.md)
 
 - 2026-11-27：修复 #161 在线阶段把清单中的字符串根目录传给要求 `Path` 的输入保护（`lock_images` 入口统一转换），补零候选在线分支的回归测试；新增 `kdg161 b-retry` 在原报告目录只续跑 B，复用已完成的 A、C、预登记和区间，首次失败保留，代码相对封存 SHA 只允许修复范围内的改动。按用户决定取消 D（解码适应训练），D 阶段只记录门槛值，不训练。[续跑说明](rtdetr_vs_yolo26/KDG161.md)
 
