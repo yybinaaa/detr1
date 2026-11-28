@@ -1,0 +1,127 @@
+{
+  "experiment": {
+    "id": "QAT18-KS",
+    "family": "rtdetr",
+    "title": "KDG18 + INT8 量化感知训练 + FP32 自蒸馏",
+    "base": "KDG18",
+    "change": "同 QAT18-K，另加 KDG18 的查询蒸馏（通用加专用蒸馏点），老师换成同种子 FP32 KDG18 自己（同一个 best EMA，不量化）",
+    "scale": "r18",
+    "train_config": "rtdetr_vs_yolo26/configs/rtdetr_r18.json",
+    "native_config": "rtdetr_vs_yolo26/configs/rtdetr_r18_native.yml",
+    "weights": "outputs/rtdetr_vs_yolo26/KDG18_s43/best.pth",
+    "weights_sha256": "66bdfbf2c0781c0efbfe228b85eea59684d12743c6fcf68ceda44d2c7c7be905",
+    "resize": "stretch",
+    "augment": "official",
+    "epochs": 120,
+    "lr_drop": 100,
+    "early_stop_patience": 0,
+    "qat": {
+      "start": "KDG18",
+      "start_sha256": {
+        "42": "4e0328ccf5e5f21bf935ebbcdf6de50de39046ea5d23c02a7b8e551ac3af80b1",
+        "43": "66bdfbf2c0781c0efbfe228b85eea59684d12743c6fcf68ceda44d2c7c7be905",
+        "44": "d67f82f4c54cf701975a26c6e1abfdaa122f4e0544437d3e6870845391b42219"
+      },
+      "updates": 3000,
+      "lr": 1e-05,
+      "lr_backbone": 1e-06,
+      "ema_decay": 0.999,
+      "eval_steps": [
+        0,
+        1500,
+        3000
+      ],
+      "calibration": {
+        "method": "tensorrt_ptq",
+        "images": "quant.calibration_list"
+      }
+    },
+    "role": "量化补偿表第 ⑦ 行（贡献二）：先蒸馏、再量化、量化时自蒸馏补偿",
+    "distill": {
+      "teacher": "KDG18",
+      "teacher_native_config": "rtdetr_vs_yolo26/configs/rtdetr_r18_native.yml",
+      "teacher_weights": "outputs/rtdetr_vs_yolo26/KDG18_s43/best.pth",
+      "teacher_weights_sha256": "66bdfbf2c0781c0efbfe228b85eea59684d12743c6fcf68ceda44d2c7c7be905",
+      "feature_weight": 0,
+      "feature_tau": 1.0,
+      "logit_weight": 1,
+      "general_points": 300
+    },
+    "qat_seed": 43
+  },
+  "seed": 43,
+  "epochs": 120,
+  "lr_drop": 100,
+  "physical_batch": 6,
+  "effective_batch": 6,
+  "split_fingerprint": {
+    "instances_train.json": "9b39f1bca8eed468db25ca88d892775deeb9d09e0eb893e2467018708d5e80f3",
+    "instances_val.json": "d0d14670a74b0e5f8b3e63bc00acc8a37f6275c1ba706734f557c6641e5a11d9",
+    "data.yaml": "fb38aeb71a12ad406d898704c4e89b0bb9c1f25e9042a31e6c1a8aa6423e8c45",
+    "images/train": "c6abaa54e1810944b454ccb97a1d783e85b308afcf0f468c48b2f4358ff9499b",
+    "labels/train": "896ec0f77b84c2ea96fb337bf3938c374185f2f2f20e833ca60cf5e811d3c992",
+    "images/val": "35cb3d517c6864b3b7a9c69c58a6a857931912b81234b44e8e155673a366407b",
+    "labels/val": "19cbb304daad29b225603f68a70954a19e5554f6beb2037b0720edf3e1e573ec"
+  },
+  "split_manifest_sha256": "87d1a8d99b37c8434e09c168067c674d17db9ab4c0488b6ac79f535d838d80a5",
+  "smoke": false,
+  "environment": {
+    "python": "3.11.11",
+    "torch": "2.0.1+cu118",
+    "cuda": "11.8",
+    "cudnn": 8700,
+    "gpu": "NVIDIA GeForce RTX 4090",
+    "torchvision": "0.15.2+cu118",
+    "onnx": "1.14.0",
+    "onnxruntime": "1.15.1",
+    "nvidia_driver": "570.211.01",
+    "repo_commit": "87a0819ae2585b016dab96cb9e854a09f1be8603",
+    "repo_dirty": false,
+    "code_sha256": "35ab0e73b892780f15339bd009719de97cf2d70e0346358c1f16fa07d0d45f67",
+    "code_files": 149,
+    "upstream_repository": "https://github.com/yybinaaa/detr1",
+    "upstream_branch": "claude/yolo-detr-comparison-8ug0tc",
+    "upstream_commit": "023c48f897a8fd533ad52b544aad1766555203e9",
+    "integration": {
+      "integration_version": "seu-integrity-metrics-performance-v1",
+      "upstream_commit": "023c48f897a8fd533ad52b544aad1766555203e9",
+      "files_match_current_code": false,
+      "files_differing_from_record": [
+        "README.md",
+        "SERVER_SETUP.md",
+        "common.py",
+        "experiments.yaml",
+        "freeze_split.py",
+        "predict_rtdetr.py",
+        "predict_yolo.py",
+        "profile_models.py",
+        "quant/build_engine.py",
+        "quant/evaluate_backend.py",
+        "quant/export_onnx.py",
+        "quant/fp32_verification.py",
+        "quant/pipeline.py",
+        "quant/summarize_quant.py",
+        "resume_guard.py",
+        "rtdetr_lib.py",
+        "run.sh",
+        "summarize.py",
+        "tests/test_integrity_guards.py",
+        "tests/test_metric_reporting.py",
+        "tests/test_resume_guard.py",
+        "train_rtdetr.py",
+        "train_yolo.py"
+      ]
+    }
+  },
+  "command": [
+    "/tmp/detr1_issue165T_source_20261128_v1/rtdetr_vs_yolo26/train_rtdetr.py",
+    "--exp",
+    "QAT18-KS",
+    "--seed",
+    "43",
+    "--output",
+    "/home/seu/Desktop/detr/outputs/rtdetr_vs_yolo26/qat169_formal_r1/QAT18-KS_s43"
+  ],
+  "resumed_from": null,
+  "archived_unstarted_attempt": null
+}
