@@ -6,6 +6,8 @@
 
 ## [Unreleased]
 
+- 2026-11-28：完成 #172 PR18-K50_s42 结构化剪枝与恢复训练，按best比较并独立评估best/last；完整349图评估、benchmark、原容差ORT及FP16/INT8引擎/TRT十步均实际RC0。12剪枝组与登记起点/老师保持，500图原校准清单不变；原生autogit收集与recorder核对通过（complete），原件/输入保护通过。运行源码62b25a8，GFLOPs按原partial口径，指标见归档与交接，科研判读交Claude。
+
 - 2026-11-28：完成 #165 QAT18-K/KS/RT 三种子九个固定3000更新运行，349图PyTorch端点/显式INT8引擎/TRT链路及逐运行归档核对通过；按#170跳过ORT并严格绑定导出/引擎哈希。九条recorder partial依QAT仅custom端点的约定保留，原生全库catalog无invalid，已汇总索引与实际指标/资源/提交，完整数据和既有产物保护通过；科研判读交Claude。
 
 - 2026-11-28：完成 #165 QAT18-RT_s44 固定3000次成功QAT更新及349图custom评估、Q/DQ导出、显式INT8引擎与TRT评估；按#170跳过ORT并核对导出/引擎哈希，原生autogit收集和recorder核对通过（partial；QAT仅custom端点，无best/last），原件与输入保护通过。运行代码87a0819，指标见本次归档和交接，科研判读交Claude。
