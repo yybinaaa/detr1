@@ -1,0 +1,92 @@
+{
+  "schema_version": 1,
+  "kind": "deployment_memory_diagnostic",
+  "issue": 177,
+  "status": "validated_custom_diagnostic",
+  "execution_code_commit": "c4d9c2892f2c579a590e5a211ce8dc1cba414886",
+  "implementation_pr": 176,
+  "test_fix_commit": "c4d9c2892f2c579a590e5a211ce8dc1cba414886",
+  "tests": {
+    "passed": 8,
+    "skipped": 0,
+    "returncode": 0
+  },
+  "native_probe": {
+    "returncode": 0,
+    "seconds": 9.938545969082043,
+    "repeats": 100,
+    "warmup": 20,
+    "rows": 12,
+    "status_counts": {
+      "measured": 10,
+      "no engine": 2
+    }
+  },
+  "ctypes_rows": [
+    {
+      "run": "KDG18_s42",
+      "precision": "int8",
+      "status": "measured",
+      "libcudart": "/home/seu/Desktop/detr/benchmarks/weld_only/.venv_quant/lib/python3.11/site-packages/nvidia/cuda_runtime/lib/libcudart.so.12"
+    },
+    {
+      "run": "KDG18_s42",
+      "precision": "fp16",
+      "status": "measured",
+      "libcudart": "/home/seu/Desktop/detr/benchmarks/weld_only/.venv_quant/lib/python3.11/site-packages/nvidia/cuda_runtime/lib/libcudart.so.12"
+    },
+    {
+      "run": "KDG18_s42",
+      "precision": "fp32",
+      "status": "measured",
+      "libcudart": "/home/seu/Desktop/detr/benchmarks/weld_only/.venv_quant/lib/python3.11/site-packages/nvidia/cuda_runtime/lib/libcudart.so.12"
+    },
+    {
+      "run": "PR18-K50_s42",
+      "precision": "int8",
+      "status": "measured",
+      "libcudart": "/home/seu/Desktop/detr/benchmarks/weld_only/.venv_quant/lib/python3.11/site-packages/nvidia/cuda_runtime/lib/libcudart.so.12"
+    },
+    {
+      "run": "PR18-K50_s42",
+      "precision": "fp16",
+      "status": "measured",
+      "libcudart": "/home/seu/Desktop/detr/benchmarks/weld_only/.venv_quant/lib/python3.11/site-packages/nvidia/cuda_runtime/lib/libcudart.so.12"
+    },
+    {
+      "run": "PR18-K50_s42",
+      "precision": "fp32",
+      "status": "no engine",
+      "libcudart": null
+    }
+  ],
+  "checks": {
+    "matrix_complete_and_unique": true,
+    "json_csv_all_fields_equal": true,
+    "raw_files_sha256_match": true,
+    "engine_and_build_inputs_unchanged": true,
+    "prior174_and_earlier_results_protected": true
+  },
+  "files": {
+    "probe.json": "4c23e2831805a26c96bc879f4c751db02192f7a6568be42bfbbc87a8ebdba01b",
+    "memory.csv": "38f61e58fc527eda7ac0e13e6bb25785f8ff5db795b1661d0efe41677b98bb71"
+  },
+  "training_run_recorder": {
+    "applicable": false,
+    "reason": "免训练部署显存诊断，不伪造训练记录",
+    "not_applicable_fields": [
+      "metrics.jsonl",
+      "best/last checkpoints",
+      "eval/best_metrics.json",
+      "eval/last_metrics.json",
+      "comparison_run.json",
+      "training config",
+      "epoch curves"
+    ]
+  },
+  "notes": [
+    "torch controls are explicitly requested again by issue177 in this same run",
+    "libcudart paths are native measured child records; unavailable or no-engine rows stay unmeasured",
+    "previous INTEGRATION.json remains historical; current actual source uses execution_code_commit and native code_sha256"
+  ]
+}

@@ -6,6 +6,8 @@
 
 ## [Unreleased]
 
+- 2026-11-29：归档 #177 同场torch/ctypes部署显存诊断，原因是补测直接调用libcudart的进程分配。采用测试修订c4d9c28，8项CPU测试0跳过及原生probe均RC0；12条记录状态{"measured": 10, "no engine": 2}，实际9.939秒，JSON/CSV全字段及原引擎/#174历史保护通过，libcudart实测路径在probe.json。未训练/装包/建引擎，科研判读交Claude。路径results/rtdetr_vs_yolo26_memory_probe_2026-11-29/r2_ctypes/。（marker: issue177-ctypes-memory-delivery）
+
 - 2026-11-29：归档 #174 TensorRT 部署显存拆分，原因是核对既有引擎的上下文、权重、执行与I/O分配。采用修复 #175 后源码5626745，5项CPU测试0跳过及原生probe均RC0；54行含24实测、24缺cuda-python和6缺引擎的预期状态，JSON/CSV全字段及输入SHA核对通过。测量39.688秒，不训练、不安装包、不构建引擎；科研判读交Claude。原始数据及诊断核对见 results/rtdetr_vs_yolo26_memory_probe_2026-11-29/。（marker: issue174-memory-probe-delivery）
 
 - 2026-11-29：按 #172 修订完成PR18-K50/N50两个seed42正式剪枝运行，未开始K25取消且冒烟保留；20个原生训练/完整349图best-last评估/测速/ORT/FP16-INT8部署步骤均RC0，逐运行inspect complete并正常发布。终点冻结数据/起点老师与历史原件保护通过，原生catalog纳入两条新complete且全库无invalid，汇总六类AP、实际训练轮次/资源、partial GFLOPs与部署测量作用域；科研判读交Claude，未补种子或伪称取消项结果。
