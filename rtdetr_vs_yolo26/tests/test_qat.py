@@ -454,11 +454,11 @@ class TensorRTScaleTests(unittest.TestCase):
             self.assertAlmostEqual(qat.read_tensorrt_cache(cache)[inputs['decoder.conv']], 0.5)
             qat.attach(detector)
             found, missing = qat.tensorrt_amax(detector, cache, path)
+            with self.assertRaises(ValueError):
+                qat.read_tensorrt_cache(path)  # not a cache
         self.assertEqual(missing, [])
         self.assertAlmostEqual(found['encoder.input_proj.0.0'], 0.02 * 127, places=5)
         self.assertAlmostEqual(found['decoder.conv'], 0.5 * 127, places=5)
-        with self.assertRaises(ValueError):
-            qat.read_tensorrt_cache(path)  # not a cache
 
 
 if __name__ == '__main__':
