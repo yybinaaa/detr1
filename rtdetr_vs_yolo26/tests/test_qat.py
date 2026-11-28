@@ -461,5 +461,32 @@ class TensorRTScaleTests(unittest.TestCase):
         self.assertAlmostEqual(found['decoder.conv'], 0.5 * 127, places=5)
 
 
+@unittest.skipUnless(available('torch'), 'needs torch')
+class ProbeTests(unittest.TestCase):
+    def test_each_configuration_gets_its_own_new_folder_in_an_empty_output(self):
+        # #165: rtdetr_lib.evaluate writes validation_predictions.json into the folder it is given without creating
+        # it; the probe starts from an empty output (it refuses a non-empty one), so it creates each folder itself.
+        import qat_probe
+        calls = []
+
+        def fake_evaluate(folder):  # what rtdetr_lib.evaluate writes, without creating the folder
+            calls.append(folder)
+            (folder / 'validation_predictions.json').write_text('{"ids": [], "results": []}')
+            (folder / 'validation_metrics.json').write_text('{"metrics": [0.5, 0.7, 0.6]}')
+            return [0.5, 0.7, 0.6] + [0.0] * 9, 349
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / 'qat_probe' / 'KDG18_s42'
+            out.mkdir(parents=True)
+            self.assertEqual(list(out.iterdir()), [])
+            for name in qat_probe.CONFIGS[:2]:
+                row = qat_probe.evaluate_config(out, name, fake_evaluate)
+                self.assertEqual((row['ap50_95'], row['ap50'], row['ap75'], row['images']), (0.5, 0.7, 0.6, 349))
+                self.assertFalse((out / name / 'validation_predictions.json').exists())
+                self.assertTrue((out / name / 'validation_metrics.json').exists())
+            self.assertEqual(calls, [out / n for n in qat_probe.CONFIGS[:2]])
+            with self.assertRaises(FileExistsError):  # a configuration never reuses a folder
+                qat_probe.evaluate_config(out, qat_probe.CONFIGS[0], fake_evaluate)
+
+
 if __name__ == '__main__':
     unittest.main()
