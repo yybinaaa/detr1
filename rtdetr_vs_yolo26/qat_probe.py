@@ -51,6 +51,19 @@ def current_amax(model):
     return {name: float(m.input_amax) for name, m in zip(qat.quant_names(model), qat.quant_modules(model))}
 
 
+def evaluate_config(out, name, evaluate):
+    """One configuration into its own new folder out/<name>: evaluate(folder) -> (COCO stats, images) writes
+    validation_predictions.json and validation_metrics.json there (rtdetr_lib.evaluate); the large predictions
+    are removed afterwards, the metrics stay."""
+    folder = Path(out) / name
+    folder.mkdir(parents=True, exist_ok=False)  # rtdetr_lib.evaluate writes into it without creating it (#165)
+    started = time.monotonic()
+    metrics, n = evaluate(folder)
+    (folder / 'validation_predictions.json').unlink(missing_ok=True)
+    return {'ap50_95': metrics[0], 'ap50': metrics[1], 'ap75': metrics[2], 'images': n,
+            'seconds': round(time.monotonic() - started, 1)}
+
+
 def ptq_engine_files(run):
     """The calibration cache and ONNX graph of the run's TensorRT INT8 PTQ engine, when both exist."""
     build, export = run / 'quant/int8_build.json', run / 'quant/export.json'
@@ -108,13 +121,10 @@ def main():
     def evaluate(name):
         if name not in wanted:
             return
-        started = time.monotonic()
-        metrics, n = rtdetr_lib.evaluate('rtdetr', model, post, vloader, args, out / name, a.max_val_images)
-        (out / name / 'validation_predictions.json').unlink(missing_ok=True)  # large; the metrics stay
-        report['configs'][name] = {'ap50_95': metrics[0], 'ap50': metrics[1], 'ap75': metrics[2], 'images': n,
-                                   'seconds': round(time.monotonic() - started, 1)}
+        report['configs'][name] = evaluate_config(out, name, lambda folder: rtdetr_lib.evaluate(
+            'rtdetr', model, post, vloader, args, folder, a.max_val_images))
         save()
-        print('QAT_PROBE', name, f'{metrics[0] * 100:.2f}', flush=True)
+        print('QAT_PROBE', name, f'{report["configs"][name]["ap50_95"] * 100:.2f}', flush=True)
 
     evaluate('fp32_unfused')
     fused, wrapped = qat.attach(model)
