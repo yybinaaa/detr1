@@ -166,12 +166,20 @@ def main():
     if out.exists() and any(out.iterdir()):
         raise SystemExit(f'{out} is not empty')
     out.mkdir(parents=True, exist_ok=True)
+    environment = common.environment_record()  # once, before any child: never inside the measured loop
     rows = []
+
+    def persist():
+        """probe.json and memory.csv always cover the same rows, skipped ones included (#174)."""
+        common.save_json(out / 'probe.json', {'rows': rows, 'environment': environment})
+        write_csv(out / 'memory.csv', rows)
+
     try:
         import cuda.cudart  # noqa: F401
         have_cudart = True
     except Exception:
         have_cudart = False
+    persist()
     for run in a.runs:
         quant = common.resolve('outputs/rtdetr_vs_yolo26') / run / 'quant'
         for precision in a.precisions:
@@ -182,36 +190,47 @@ def main():
                     row = {'run': run, 'precision': precision, 'runtime': runtime, 'loading': loading,
                            'engine': str(engine)}
                     if not engine.is_file():
-                        rows.append({**row, 'status': 'no engine'})
-                        continue
-                    if build.is_file() and json.loads(build.read_text()).get('engine_sha256') != common.sha256(engine):
-                        rows.append({**row, 'status': 'engine differs from its build record'})
-                        continue
-                    if runtime == 'cudart' and not have_cudart:
-                        rows.append({**row, 'status': 'cuda-python not installed'})
-                        continue
-                    env = dict(os.environ)  # inherit: whatever run.sh's quant environment set (or nothing)
-                    if loading != 'inherit':
-                        env['CUDA_MODULE_LOADING'] = loading
-                    done = subprocess.run([sys.executable, '-u', __file__, '--child', '--engine', str(engine),
-                                           '--runtime', runtime, '--repeats', str(a.repeats),
-                                           '--warmup', str(a.warmup)],
-                                          env=env, capture_output=True, text=True, cwd=str(HERE))
-                    line = next((x for x in done.stdout.splitlines() if x.startswith('MEMORY_PROBE_ROW ')), None)
-                    if done.returncode != 0 or line is None:
-                        rows.append({**row, 'status': f'child rc {done.returncode}',
-                                     'stderr_tail': done.stderr.strip().splitlines()[-15:]})
+                        row['status'] = 'no engine'
+                    elif build.is_file() and json.loads(build.read_text()).get('engine_sha256') != common.sha256(engine):
+                        row['status'] = 'engine differs from its build record'
+                    elif runtime == 'cudart' and not have_cudart:
+                        row['status'] = 'cuda-python not installed'
                     else:
-                        measured = json.loads(line[len('MEMORY_PROBE_ROW '):])
-                        rows.append({**row, **measured, 'deltas': deltas(measured['phases'])})
-                    r = rows[-1]
-                    print('MEMORY_PROBE', run, precision, runtime, loading, r.get('status'),
-                          json.dumps({k: round(v, 1) for k, v in r.get('phases', {}).items()}), flush=True)
-                    common.save_json(out / 'probe.json', {'rows': rows, 'environment': common.environment_record()})
-    with open(out / 'memory.csv', 'w', newline='') as f:
-        fields = ['run', 'precision', 'runtime', 'loading', 'status', *PHASES, *[f'd_{x}' for x in PHASES],
-                  'engine_file_mib', 'engine_device_memory_mib', 'io_mib']
-        writer = csv.DictWriter(f, fieldnames=fields)
+                        row = measure(a, row, engine, runtime, loading)
+                    rows.append(row)
+                    persist()
+                    print('MEMORY_PROBE', run, precision, runtime, loading, row['status'],
+                          json.dumps({k: round(v, 1) for k, v in row.get('phases', {}).items()}), flush=True)
+                    if row['status'] not in EXPECTED_STATUS:
+                        raise SystemExit(f"memory-probe stopped at {run} {precision} {runtime} {loading}: "
+                                         f"{row['status']} (rows so far saved in {out})")
+    persist()
+    print('MEMORY_PROBE_DONE', out, flush=True)
+
+
+EXPECTED_STATUS = ('measured', 'no engine', 'cuda-python not installed')
+CSV_FIELDS = ['run', 'precision', 'runtime', 'loading', 'status', *PHASES, *[f'd_{x}' for x in PHASES],
+              'engine_file_mib', 'engine_device_memory_mib', 'io_mib']
+
+
+def measure(a, row, engine, runtime, loading):
+    """One fresh child process; a non-zero return code or a missing result row is the row's status."""
+    env = dict(os.environ)  # inherit: whatever run.sh's quant environment set (or nothing)
+    if loading != 'inherit':
+        env['CUDA_MODULE_LOADING'] = loading
+    done = subprocess.run([sys.executable, '-u', __file__, '--child', '--engine', str(engine),
+                           '--runtime', runtime, '--repeats', str(a.repeats), '--warmup', str(a.warmup)],
+                          env=env, capture_output=True, text=True, cwd=str(HERE))
+    line = next((x for x in done.stdout.splitlines() if x.startswith('MEMORY_PROBE_ROW ')), None)
+    if done.returncode != 0 or line is None:
+        return {**row, 'status': f'child rc {done.returncode}', 'stderr_tail': done.stderr.strip().splitlines()[-15:]}
+    measured = json.loads(line[len('MEMORY_PROBE_ROW '):])
+    return {**row, **measured, 'deltas': deltas(measured['phases'])}
+
+
+def write_csv(path, rows):
+    with open(path, 'w', newline='') as f:
+        writer = csv.DictWriter(f, fieldnames=CSV_FIELDS)
         writer.writeheader()
         for r in rows:
             writer.writerow({'run': r['run'], 'precision': r['precision'], 'runtime': r['runtime'],
@@ -219,7 +238,6 @@ def main():
                              **{x: r.get('phases', {}).get(x) for x in PHASES},
                              **{f'd_{x}': r.get('deltas', {}).get(x) for x in PHASES},
                              **{k: r.get(k) for k in ('engine_file_mib', 'engine_device_memory_mib', 'io_mib')}})
-    print('MEMORY_PROBE_DONE', out, flush=True)
 
 
 if __name__ == '__main__':
