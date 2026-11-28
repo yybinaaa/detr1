@@ -24,7 +24,8 @@ import common  # noqa: E402
 from performance_metrics import GpuMemoryMonitor, latency_summary, measure_calls  # noqa: E402
 from quant import pipeline  # noqa: E402
 from quant.fp32_verification import (DEFAULT_CLASS_TOLERANCE, DEFAULT_RECALL_TOLERANCE,  # noqa: E402
-                                     DEFAULT_TOLERANCE, require_verified_engine, verify_fp32)
+                                     DEFAULT_TOLERANCE, require_qat_engine, require_verified_engine,
+                                     verify_fp32)
 
 
 class OnnxRuntimeBackend:
@@ -188,7 +189,8 @@ def main():
     verification = None
     if a.backend == 'tensorrt':
         # TensorRT FP32 separates the backend change from reduced precision; the reference stays PyTorch.
-        verification = require_verified_engine(run, a.precision)
+        qat_run = 'qat' in common.experiment(export['experiment'])  # Q/DQ export: no ORT check (#165)
+        verification = require_qat_engine(run, a.precision) if qat_run else require_verified_engine(run, a.precision)
         engine_path = qdir / f'{a.precision}.engine'
     else:
         if a.precision != 'fp32':

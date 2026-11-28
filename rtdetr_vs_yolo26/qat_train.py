@@ -17,7 +17,7 @@
    evaluated step after 0. No resume: a failed run is repeated in a new output.
 
 The reported number is the TensorRT INT8 engine of step_<updates>.pth: run.sh evaluate --weights (PyTorch fake
-quantization, the reference) -> export -> quant-eval onnxruntime (Q/DQ graph checked against it) -> engine
+quantization, the reference) -> export -> (no ONNX Runtime check for Q/DQ exports, #165) -> engine
 --precision int8 (explicit, the Q/DQ scales; no calibrator) -> quant-eval tensorrt int8.
 """
 import copy
