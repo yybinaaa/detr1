@@ -6,6 +6,8 @@
 
 ## [Unreleased]
 
+- 2026-11-29：归档 #174 TensorRT 部署显存拆分，原因是核对既有引擎的上下文、权重、执行与I/O分配。采用修复 #175 后源码5626745，5项CPU测试0跳过及原生probe均RC0；54行含24实测、24缺cuda-python和6缺引擎的预期状态，JSON/CSV全字段及输入SHA核对通过。测量39.688秒，不训练、不安装包、不构建引擎；科研判读交Claude。原始数据及诊断核对见 results/rtdetr_vs_yolo26_memory_probe_2026-11-29/。（marker: issue174-memory-probe-delivery）
+
 - 2026-11-29：按 #172 修订完成PR18-K50/N50两个seed42正式剪枝运行，未开始K25取消且冒烟保留；20个原生训练/完整349图best-last评估/测速/ORT/FP16-INT8部署步骤均RC0，逐运行inspect complete并正常发布。终点冻结数据/起点老师与历史原件保护通过，原生catalog纳入两条新complete且全库无invalid，汇总六类AP、实际训练轮次/资源、partial GFLOPs与部署测量作用域；科研判读交Claude，未补种子或伪称取消项结果。
 
 - 2026-11-29：完成 #172 PR18-N50_s42 结构化剪枝与恢复训练，按best比较并独立评估best/last；完整349图评估、benchmark、原容差ORT及FP16/INT8引擎/TRT十步均实际RC0。12剪枝组与登记起点/老师保持，500图原校准清单不变；原生autogit收集与recorder核对通过（complete），原件/输入保护通过。运行源码62b25a8，GFLOPs按原partial口径，指标见归档与交接，科研判读交Claude。

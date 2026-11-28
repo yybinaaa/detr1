@@ -1,0 +1,56 @@
+{
+  "schema_version": 1,
+  "kind": "deployment_memory_diagnostic",
+  "issue": 174,
+  "status": "validated_custom_diagnostic",
+  "execution_code_commit": "56267454745fab1c66aa45045c1072806bbc9ed2",
+  "implementation_pr": 173,
+  "fix_pr": 175,
+  "fix_merge": "8cafcf406cfdfe17c5575bfdc4e1cc5cffd60298",
+  "tests": {
+    "passed": 5,
+    "skipped": 0,
+    "returncode": 0
+  },
+  "native_probe": {
+    "returncode": 0,
+    "seconds": 39.68799957702868,
+    "repeats": 100,
+    "warmup": 20,
+    "rows": 54,
+    "status_counts": {
+      "measured": 24,
+      "cuda-python not installed": 24,
+      "no engine": 6
+    }
+  },
+  "checks": {
+    "matrix_complete_and_unique": true,
+    "json_csv_all_fields_equal": true,
+    "raw_files_sha256_match": true,
+    "engine_and_build_inputs_unchanged": true,
+    "prior_results_protected": true
+  },
+  "files": {
+    "probe.json": "706cc06d18a6dee8af36826ce05f9aedffe80c791ed74c7945208fb4027f93fc",
+    "memory.csv": "2021141b0fc7363e161f60a4949fcf7ab5011c5209b2c99eb6f447cdeece3405"
+  },
+  "training_run_recorder": {
+    "applicable": false,
+    "reason": "免训练、无精度评估的显存诊断；训练归档schema不支持此类端点，不创建虚构训练记录",
+    "not_applicable_fields": [
+      "metrics.jsonl",
+      "best/last checkpoints",
+      "eval/best_metrics.json",
+      "eval/last_metrics.json",
+      "comparison_run.json",
+      "training config",
+      "epoch curves"
+    ]
+  },
+  "notes": [
+    "inherit inherits the native quant environment CUDA_MODULE_LOADING=LAZY",
+    "previous INTEGRATION.json is historical; current executed source is identified by execution_code_commit and native code_sha256 in probe.json",
+    "24 measured children; 30 expected skips; no package installation, training, new engine build or accuracy evaluation"
+  ]
+}
