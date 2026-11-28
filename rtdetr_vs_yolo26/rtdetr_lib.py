@@ -368,6 +368,14 @@ def make_config(exp, seed, epochs=None, lr_drop=None, batch_size=None):
             raise ValueError('pa18_lr_scale must be positive and finite')
         cfg.update(pa18=exp['pa18'], initialization='pa18_ema', lr=3e-5 * scale, lr_backbone=3e-6 * scale)
         cfg['comparison']['weights_sha256'] = exp['weights_sha256']
+    if 'prune' in exp:
+        import prune
+        prune.check_spec(exp['prune'])
+        if int(seed) != 42:
+            raise ValueError('PR18 pruning entries start from the seed-42 student and are registered for seed 42')
+        # The start weights are the pinned best EMA of exp['weights'] (prune.start, through the COCO-weight hook).
+        cfg.update(prune=exp['prune'])
+        cfg['comparison']['weights_sha256'] = exp['weights_sha256']
     if 'jpeg_draft_probability' in exp:
         cfg['jpeg_draft_probability'] = exp['jpeg_draft_probability']
         cfg['comparison']['weights_rule'] = 'step_003000.pth EMA after 3000 successful optimizer updates'
@@ -467,6 +475,24 @@ def configure(exp, cfg_dir, resume_config=None, deployment=False):
             weld_train.forward, weld_train.loss_for = pa18.wrap_training(
                 exp['pa18'], weld_train.forward, weld_train.loss_for)
             weld_train.forward.pa18_teacher = lambda: distiller.teacher
+    if 'prune' in exp:
+        # PR18-* (prune.py): a fresh training start loads the start EMA and prunes it inside the trainer's
+        # COCO-weight hook (before the optimizer and the EMA exist) and writes experiment_config/prune_plan.json;
+        # every later build of the run (resume, evaluation, export, benchmark) applies that plan to the new model.
+        import prune
+        plan_path = Path(cfg_dir) / 'prune_plan.json'
+        unpruned_build = weld_train.build
+
+        def build_pruned(name):
+            model, criterion, post, args = unpruned_build(name)
+            if plan_path.exists():
+                prune.apply(model, prune.load_plan(plan_path))
+            elif deployment:
+                raise FileNotFoundError(f'{plan_path} is missing: the pruned shapes of this run are unknown')
+            return model, criterion, post, args
+        weld_train.build = build_pruned
+        if not deployment:
+            weld_train.load_coco_weights = lambda name, model: prune.start(model, exp, plan_path)
     if 'qat' in exp and deployment:
         # QAT runs (qat_train.py) store the fused, fake-quantized model: rebuild that form before loading them.
         import qat

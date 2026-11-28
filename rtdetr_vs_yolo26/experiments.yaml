@@ -2030,6 +2030,41 @@ improvements:
       logit_weight: 1
       general_points: 300
     role: 量化补偿表第 ⑧ 行：同样的量化时蒸馏，但起点是不蒸馏的 R18A，与 QAT18-KS 比顺序
+  # Paper contribution 2, the slimming half (prune.py, rtdetr_vs_yolo26/PRUNE.md): structured pruning of the
+  # channels inside each block, from the KDG18 seed-42 best EMA, then the KDG18 recovery training (120 epochs,
+  # early stop 20). Seed 42 only; seeds 43/44 only if PR18-K50 passes the registered rule.
+  PR18-K50: &pr18
+    <<: *kdg18
+    base: KDG18
+    title: KDG18 结构化剪枝（块内通道保留 50%）+ A6 查询蒸馏恢复
+    change: 从 KDG18 seed 42 best EMA 出发，主干 BasicBlock 中间通道与编码器 CSPRepLayer 隐藏通道按 BN |gamma| 各保留 50%（8 的倍数），再按 KDG18 配方（A6 查询蒸馏，120 轮，20 轮早停）恢复训练
+    weights: outputs/rtdetr_vs_yolo26/KDG18_s42/best.pth
+    weights_sha256: 4e0328ccf5e5f21bf935ebbcdf6de50de39046ea5d23c02a7b8e551ac3af80b1
+    prune: &pr18_spec {start: KDG18, keep: 0.5, criterion: bn_gamma, round_to: 8, scope: [backbone_basic, encoder_csp]}
+    role: 剪枝表主行（贡献二“减脂”）：剪掉块内一半通道，蒸馏恢复后的精度、参数、时延与 INT8 部署
+  PR18-K25:
+    <<: *pr18
+    title: KDG18 结构化剪枝（块内通道保留 25%）+ A6 查询蒸馏恢复
+    change: 同 PR18-K50，块内通道只保留 25%
+    prune: {<<: *pr18_spec, keep: 0.25}
+    role: 剪枝表的高剪枝率点，与 PR18-K50 一起给出精度与体积的取舍
+  PR18-N50:
+    family: rtdetr
+    base: KDG18
+    title: KDG18 结构化剪枝（块内通道保留 50%）+ 不蒸馏恢复
+    change: 同 PR18-K50，恢复训练只用检测损失（没有 distill 块）
+    scale: r18
+    train_config: rtdetr_vs_yolo26/configs/rtdetr_r18.json
+    native_config: rtdetr_vs_yolo26/configs/rtdetr_r18_native.yml
+    weights: outputs/rtdetr_vs_yolo26/KDG18_s42/best.pth
+    weights_sha256: 4e0328ccf5e5f21bf935ebbcdf6de50de39046ea5d23c02a7b8e551ac3af80b1
+    resize: stretch
+    augment: official
+    epochs: 120
+    lr_drop: 100
+    early_stop_patience: 20
+    prune: *pr18_spec
+    role: 剪枝表的蒸馏消融：同一个剪枝起点，与 PR18-K50 比蒸馏在恢复中的作用
 
 # Section 4.1: each scale enters the main table with its better recipe (mean AP50:95 over seeds).
 main_table:
