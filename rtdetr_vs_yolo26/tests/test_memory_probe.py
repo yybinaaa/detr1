@@ -22,11 +22,94 @@ class MemoryProbeTests(unittest.TestCase):
 
     def test_every_child_is_a_fresh_process_with_its_own_module_loading(self):
         src = (HERE / 'quant/memory_probe.py').read_text()
-        self.assertIn("if loading != 'inherit':\n                        env['CUDA_MODULE_LOADING'] = loading", src)
+        self.assertIn("if loading != 'inherit':\n        env['CUDA_MODULE_LOADING'] = loading", src)
         self.assertIn("subprocess.run([sys.executable, '-u', __file__, '--child'", src)
         self.assertEqual(memory_probe.LOADING, ('inherit', 'LAZY', 'EAGER'))
         run_sh = (HERE / 'run.sh').read_text()
         self.assertIn('memory-probe) quant quant/memory_probe.py "$@" ;;', run_sh)
+
+
+class MemoryProbeControlTests(unittest.TestCase):
+    """#174: an unexpected child failure stops the probe with a non-zero exit after saving; probe.json and
+    memory.csv always hold the same rows, skipped ones included."""
+
+    def run_probe(self, root, children, runs=('KDG18_s42',), extra=()):
+        import csv
+        import json
+        import subprocess
+        import tempfile
+        from unittest import mock
+        import common
+        calls = []
+
+        def fake_run(cmd, **kwargs):
+            calls.append(kwargs['env'].get('CUDA_MODULE_LOADING'))
+            rc, stdout = children[len(calls) - 1]
+            return subprocess.CompletedProcess(cmd, rc, stdout=stdout, stderr='boom' if rc else '')
+        argv = ['memory_probe.py', '--runs', *runs, '--output', str(Path(root) / 'probe'), *extra]
+        with mock.patch.object(common, 'ROOT', Path(root)), mock.patch.object(sys, 'argv', argv), \
+                mock.patch.object(memory_probe.subprocess, 'run', fake_run), \
+                mock.patch.object(common, 'environment_record', lambda: {'test': True}):
+            error = None
+            try:
+                memory_probe.main()
+            except SystemExit as e:
+                error = e
+        out = Path(root) / 'probe'
+        rows = json.loads((out / 'probe.json').read_text())['rows']
+        with open(out / 'memory.csv') as f:
+            csv_rows = list(csv.DictReader(f))
+        return error, calls, rows, csv_rows
+
+    def measured(self):
+        import json
+        row = {'engine': 'e', 'runtime': 'torch', 'module_loading': None, 'status': 'measured',
+               'phases': dict(zip(memory_probe.PHASES, (300.0, 400.0, 430.0, 580.0, 600.0, 650.0))),
+               'engine_file_mib': 30.0, 'engine_device_memory_mib': 140.0, 'io_mib': 20.0}
+        return 0, 'noise\nMEMORY_PROBE_ROW ' + json.dumps(row) + '\n'
+
+    def engine(self, root, run='KDG18_s42', precision='int8'):
+        q = Path(root) / 'outputs/rtdetr_vs_yolo26' / run / 'quant'
+        q.mkdir(parents=True, exist_ok=True)
+        (q / f'{precision}.engine').write_bytes(b'engine')
+
+    def test_all_expected_skips_are_saved_in_both_files(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as root:
+            error, calls, rows, csv_rows = self.run_probe(root, [], extra=['--precisions', 'int8', 'fp16'])
+        self.assertIsNone(error)
+        self.assertEqual(calls, [])
+        self.assertEqual(len(rows), 2 * 2 * 3)
+        self.assertEqual([r['status'] for r in rows], ['no engine'] * 12)
+        self.assertEqual([(r['precision'], r['runtime'], r['loading'], r['status']) for r in csv_rows],
+                         [(r['precision'], r['runtime'], r['loading'], r['status']) for r in rows])
+
+    def test_a_trailing_expected_skip_is_saved_after_a_measured_row(self):
+        import tempfile
+        from unittest import mock
+        with tempfile.TemporaryDirectory() as root, mock.patch.dict(sys.modules, {'cuda': None, 'cuda.cudart': None}):
+            self.engine(root)
+            error, calls, rows, csv_rows = self.run_probe(
+                root, [self.measured()], extra=['--precisions', 'int8', '--loading', 'LAZY'])
+        self.assertIsNone(error)
+        self.assertEqual(calls, ['LAZY'])
+        self.assertEqual([r['status'] for r in rows], ['measured', 'cuda-python not installed'])
+        self.assertEqual([r['status'] for r in csv_rows], ['measured', 'cuda-python not installed'])
+        self.assertEqual(float(csv_rows[0]['d_context']), 150.0)
+
+    def test_an_unexpected_child_failure_stops_with_a_nonzero_exit_after_saving(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as root:
+            self.engine(root)
+            error, calls, rows, csv_rows = self.run_probe(
+                root, [self.measured(), (1, ''), self.measured()], extra=['--precisions', 'int8',
+                                                                          '--runtimes', 'torch'])
+        self.assertIsNotNone(error)
+        self.assertNotIn(error.code, (0, None))
+        self.assertEqual(calls, [None, 'LAZY'])  # stopped: the third child (EAGER) never ran
+        self.assertEqual([r['status'] for r in rows], ['measured', 'child rc 1'])
+        self.assertEqual([r['status'] for r in csv_rows], ['measured', 'child rc 1'])
+        self.assertEqual(rows[1]['stderr_tail'], ['boom'])
 
 
 if __name__ == '__main__':
