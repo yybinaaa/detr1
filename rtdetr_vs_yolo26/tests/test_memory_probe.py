@@ -109,7 +109,8 @@ class MemoryProbeControlTests(unittest.TestCase):
     def test_all_expected_skips_are_saved_in_both_files(self):
         import tempfile
         with tempfile.TemporaryDirectory() as root:
-            error, calls, rows, csv_rows = self.run_probe(root, [], extra=['--precisions', 'int8', 'fp16'])
+            error, calls, rows, csv_rows = self.run_probe(
+                root, [], extra=['--precisions', 'int8', 'fp16', '--runtimes', 'torch', 'cudart'])
         self.assertIsNone(error)
         self.assertEqual(calls, [])
         self.assertEqual(len(rows), 2 * 2 * 3)
@@ -117,13 +118,23 @@ class MemoryProbeControlTests(unittest.TestCase):
         self.assertEqual([(r['precision'], r['runtime'], r['loading'], r['status']) for r in csv_rows],
                          [(r['precision'], r['runtime'], r['loading'], r['status']) for r in rows])
 
+    def test_default_runtimes_include_the_torch_free_one(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as root:  # no engines: every default combination is an expected skip
+            error, calls, rows, csv_rows = self.run_probe(root, [], extra=['--precisions', 'int8'])
+        self.assertIsNone(error)
+        self.assertEqual(len(rows), len(memory_probe.RUNTIMES) * len(memory_probe.LOADING))
+        self.assertEqual({r['runtime'] for r in rows}, set(memory_probe.RUNTIMES))
+        self.assertEqual(len(csv_rows), len(rows))
+
     def test_a_trailing_expected_skip_is_saved_after_a_measured_row(self):
         import tempfile
         from unittest import mock
         with tempfile.TemporaryDirectory() as root, mock.patch.dict(sys.modules, {'cuda': None, 'cuda.cudart': None}):
             self.engine(root)
             error, calls, rows, csv_rows = self.run_probe(
-                root, [self.measured()], extra=['--precisions', 'int8', '--loading', 'LAZY'])
+                root, [self.measured()], extra=['--precisions', 'int8', '--loading', 'LAZY',
+                                                '--runtimes', 'torch', 'cudart'])
         self.assertIsNone(error)
         self.assertEqual(calls, ['LAZY'])
         self.assertEqual([r['status'] for r in rows], ['measured', 'cuda-python not installed'])
