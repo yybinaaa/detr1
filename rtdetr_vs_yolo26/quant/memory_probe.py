@@ -15,8 +15,10 @@ measurement here is a fresh child process that reports this PID's NVML memory af
   inference       peak while running warmup + runs executions (5 ms polling)
 
 per run x precision (quant/<precision>.engine), x CUDA module loading (inherited / LAZY / EAGER: torch sets LAZY
-when the variable is unset) x runtime (torch, the one the latency figures used; cudart, no torch in the process,
-when cuda-python is installed). The phase differences say how much is the CUDA context and libraries, how much
+when the variable is unset) x runtime: torch (the one the latency figures used); cudart (cuda-python, when
+installed); ctypes (no torch and no extra package: the CUDA runtime library is loaded with ctypes, from the
+nvidia-cuda-runtime wheel next to torch or the system; #174 showed 386 of the 658 MiB INT8 process are torch's CUDA
+context). The phase differences say how much is the CUDA context and libraries, how much
 the engine weights and its activations; nothing is changed in the engines.
 
 probe.json (all rows), memory.csv (one line per child).
@@ -36,8 +38,40 @@ sys.path.insert(0, str(HERE))
 
 PHASES = ('cuda_context', 'trt_runtime', 'engine', 'context', 'io_buffers', 'inference')
 LOADING = ('inherit', 'LAZY', 'EAGER')
-RUNTIMES = ('torch', 'cudart')
+RUNTIMES = ('torch', 'cudart', 'ctypes')
 MIB = 1024 ** 2
+
+
+def load_libcudart():
+    """The CUDA runtime library without importing torch: the nvidia-cuda-runtime wheel (a torch dependency, found
+    without importing torch), then the system. Returns (library, path) or (None, None)."""
+    import ctypes
+    import ctypes.util
+    import glob
+    import importlib.util
+    candidates = []
+    try:
+        spec = importlib.util.find_spec('nvidia.cuda_runtime')
+    except (ImportError, ValueError):
+        spec = None
+    for location in (spec.submodule_search_locations if spec and spec.submodule_search_locations else []):
+        candidates += sorted(glob.glob(os.path.join(location, 'lib', 'libcudart.so*')), reverse=True)
+    found = ctypes.util.find_library('cudart')
+    candidates += [found] if found else []
+    candidates += ['libcudart.so.12', 'libcudart.so']
+    for path in candidates:
+        try:
+            lib = ctypes.CDLL(path)
+        except OSError:
+            continue
+        c = ctypes
+        lib.cudaFree.argtypes, lib.cudaFree.restype = [c.c_void_p], c.c_int
+        lib.cudaMalloc.argtypes, lib.cudaMalloc.restype = [c.POINTER(c.c_void_p), c.c_size_t], c.c_int
+        lib.cudaMemset.argtypes, lib.cudaMemset.restype = [c.c_void_p, c.c_int, c.c_size_t], c.c_int
+        lib.cudaStreamCreate.argtypes, lib.cudaStreamCreate.restype = [c.POINTER(c.c_void_p)], c.c_int
+        lib.cudaStreamSynchronize.argtypes, lib.cudaStreamSynchronize.restype = [c.c_void_p], c.c_int
+        return lib, path
+    return None, None
 
 
 def child(a):
@@ -50,8 +84,22 @@ def child(a):
     def mark(name):
         row['phases'][name] = read()
 
+    if a.runtime == 'ctypes':
+        import ctypes
+        lib, path = load_libcudart()
+        if lib is None:
+            row['status'] = 'libcudart not found'
+            print('MEMORY_PROBE_ROW ' + json.dumps(row), flush=True)
+            return
+        row['libcudart'] = path
+
+        def check(err, what):
+            if err != 0:
+                raise RuntimeError(f'{what} failed with cudaError {err}')
     import tensorrt as trt
-    if a.runtime == 'torch':
+    if a.runtime == 'ctypes':
+        check(lib.cudaFree(None), 'cudaFree(0)')
+    elif a.runtime == 'torch':
         import torch
         torch.cuda.init()
         torch.empty(1, device='cuda')
@@ -96,6 +144,23 @@ def child(a):
 
         def sync():
             stream.synchronize()
+    elif a.runtime == 'ctypes':
+        import numpy as np
+        for name in names:
+            shape = tuple(engine.get_tensor_shape(name))
+            nbytes = int(np.prod(shape)) * np.dtype(trt.nptype(engine.get_tensor_dtype(name))).itemsize
+            ptr = ctypes.c_void_p()
+            check(lib.cudaMalloc(ctypes.byref(ptr), nbytes), 'cudaMalloc')
+            check(lib.cudaMemset(ptr, 0, nbytes), 'cudaMemset')
+            keep.append(ptr)
+            io_bytes += nbytes
+            context.set_tensor_address(name, int(ptr.value))
+        stream_ptr = ctypes.c_void_p()
+        check(lib.cudaStreamCreate(ctypes.byref(stream_ptr)), 'cudaStreamCreate')
+        handle = stream_ptr.value or 0
+
+        def sync():
+            check(lib.cudaStreamSynchronize(stream_ptr), 'cudaStreamSynchronize')
     else:
         import numpy as np
         for name in names:
@@ -208,7 +273,7 @@ def main():
     print('MEMORY_PROBE_DONE', out, flush=True)
 
 
-EXPECTED_STATUS = ('measured', 'no engine', 'cuda-python not installed')
+EXPECTED_STATUS = ('measured', 'no engine', 'cuda-python not installed', 'libcudart not found')
 CSV_FIELDS = ['run', 'precision', 'runtime', 'loading', 'status', *PHASES, *[f'd_{x}' for x in PHASES],
               'engine_file_mib', 'engine_device_memory_mib', 'io_mib']
 

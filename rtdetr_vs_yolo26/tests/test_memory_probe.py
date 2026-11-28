@@ -30,6 +30,36 @@ class MemoryProbeTests(unittest.TestCase):
         self.assertIn('memory-probe) quant quant/memory_probe.py "$@" ;;', run_sh)
 
 
+class TorchFreeRuntimeTests(unittest.TestCase):
+    """The ctypes runtime keeps torch out of the measured process (#174: 386 of 658 MiB are torch's context)."""
+
+    def test_ctypes_runtime_never_imports_torch_and_a_missing_library_is_an_expected_skip(self):
+        import ast
+        src = (HERE / 'quant/memory_probe.py').read_text()
+        self.assertIn('ctypes', memory_probe.RUNTIMES)
+        self.assertIn('libcudart not found', memory_probe.EXPECTED_STATUS)
+        tree = ast.parse(src)
+        child = next(n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == 'child')
+        loader = next(n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == 'load_libcudart')
+        for node in ast.walk(loader):  # the library is located without importing torch
+            if isinstance(node, (ast.Import, ast.ImportFrom)):
+                names = [a.name for a in node.names] + ([node.module] if isinstance(node, ast.ImportFrom) else [])
+                self.assertFalse(any(n and n.startswith('torch') for n in names))
+        # inside child(), torch is imported only on the torch branch
+        torch_imports = [n for n in ast.walk(child) if isinstance(n, ast.Import) and any(a.name == 'torch'
+                                                                                         for a in n.names)]
+        self.assertEqual(len(torch_imports), 1)
+        branch = next(n for n in ast.walk(child) if isinstance(n, ast.If) and torch_imports[0] in ast.walk(n)
+                      and "a.runtime == 'torch'" in ast.unparse(n.test))
+        self.assertIsNotNone(branch)
+
+    def test_libcudart_lookup_returns_none_when_nothing_loads(self):
+        from unittest import mock
+        with mock.patch('ctypes.CDLL', side_effect=OSError('missing')), \
+                mock.patch('ctypes.util.find_library', return_value=None):
+            self.assertEqual(memory_probe.load_libcudart(), (None, None))
+
+
 class MemoryProbeControlTests(unittest.TestCase):
     """#174: an unexpected child failure stops the probe with a non-zero exit after saving; probe.json and
     memory.csv always hold the same rows, skipped ones included."""
