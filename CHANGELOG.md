@@ -6,6 +6,8 @@
 
 ## [Unreleased]
 
+- 2026-11-29：归档#179 NEU-DET老师NEU-A6_s42，原因是首项640部署通过后按修订续跑两老师。train/best val/best test三步原生RC0，best43/早停63，180 val与360 test AP50:95=50.481266/44.129098%；原配置、有限指标、best SHA/严格回读、预测图数与标注/划分绑定及历史保护均核验。小结果写results/runs/rtdetr_vs_yolo26/NEU-A6_s42，原始产物保持，仅公开worker CPU字典键匿名化且数值不变。按issue不跑weld-only recorder；固定两老师hash与其余学生、量化仍待执行，全issue未完成。（marker: issue179-neu-a6-teacher-delivery）
+
 - 2026-11-29：归档#179 LoHi-WELD老师LW-A6_s42，原因是首项640部署通过后按修订续跑两老师。train/best val/best test三步原生RC0，best26/早停46，484 val与605 test AP50:95=27.074270/27.924356%；原配置、有限指标、best SHA/严格回读、预测图数与标注/划分绑定及历史保护均核验。小结果写results/runs/rtdetr_vs_yolo26/LW-A6_s42，原始产物保持，仅公开worker CPU字典键匿名化且数值不变。按issue不跑weld-only recorder；NEU老师/固定老师hash与其余学生、量化仍待执行，全issue未完成。（marker: issue179-lohi-a6-teacher-delivery）
 
 - 2026-11-29：归档#179首个公开集正式LW-R18A_s42，原因是按修订先核640部署链路。9步原生RC0，best42/早停62；LoHi-WELD val/test AP50:95=26.487080/27.762110%，全484图ORT FP32 passed且原阈值不改，FP16/INT8 test AP50:95=27.728041/27.632065%，各605图。输入/500张train校准/权重与引擎绑定和历史保护核验通过；原始产物保留，小结果归档results/runs/rtdetr_vs_yolo26/LW-R18A_s42，运维worker键仅在公开副本匿名化且科研数值不改。按issue跳过weld-only recorder；全单未完成，不作三种子结论。（marker: issue179-lw-r18a-s42-formal-delivery）
