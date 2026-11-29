@@ -108,7 +108,7 @@ def main():
     p.add_argument('--run')
     p.add_argument('--precision', choices=['fp32', 'fp16', 'int8'], required=True,
                    help='fp32 = TensorRT without reduced-precision flags (backend control for fp16/int8)')
-    p.add_argument('--calib-list', default=str(common.repo_path(common.matrix()['quant']['calibration_list'])))
+    p.add_argument('--calib-list', default=str(common.calibration_list()))
     p.add_argument('--workspace-gb', type=float, default=8)
     p.add_argument('--int8-only', action='store_true', help='INT8 without the FP16 flag (diagnostic)')
     p.add_argument('--calibrator', choices=sorted(CALIBRATORS), default='entropy2')

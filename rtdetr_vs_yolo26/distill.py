@@ -330,6 +330,10 @@ def verify_teacher(spec):
     if not path.is_file():
         raise SystemExit(f'Missing teacher checkpoint {path} ({spec["teacher"]} seed 42 best)')
     digest = common.sha256(path)
+    if spec['teacher_weights_sha256'] is None:
+        # public-dataset students (PUBLIC.md): the teacher is trained first, then its hash is pinned in a commit
+        raise SystemExit(f'{spec["teacher"]} teacher hash is not pinned yet: {path} sha256 {digest}; '
+                         'write it into teacher_weights_sha256 of experiments.yaml and commit before training students')
     if digest != spec['teacher_weights_sha256']:
         raise SystemExit(f'{path} sha256 {digest} != pinned {spec["teacher_weights_sha256"]}')
     return path, digest

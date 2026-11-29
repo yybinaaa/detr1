@@ -164,6 +164,8 @@ def main():
     p.add_argument('--precision', choices=['fp32', 'fp16', 'int8'], default='fp32')
     p.add_argument('--device', default='cuda')
     p.add_argument('--limit', type=int, default=0, help='first N images; never passes full FP32 verification')
+    p.add_argument('--split', default='val', help='val, or test for the public datasets (PUBLIC.md; TensorRT only, '
+                   'files get a test_ prefix). The ONNX Runtime FP32 verification always uses val')
     p.add_argument('--latency-runs', type=int, default=300)
     p.add_argument('--warmup', type=int, default=50)
     p.add_argument('--fp32-tolerance', type=float, default=DEFAULT_TOLERANCE,
@@ -181,6 +183,10 @@ def main():
     if a.device == 'cuda':
         # torch.cuda.set_device() (TensorRT backend) rejects a CUDA device without an index (issue #7 v5).
         a.device = 'cuda:0'
+    if a.split not in common.SPLITS or a.split == 'train':
+        p.error(f'--split must be one of {[s for s in common.SPLITS if s != "train"]} for {common.DATASET}')
+    if a.split != 'val' and a.backend != 'tensorrt':
+        p.error('ONNX Runtime runs the FP32 verification, which is defined on val; --split test is TensorRT only')
     common.verify_split()
     run = common.resolve(a.run) if a.run else common.run_dir(a.exp, a.seed)
     qdir = run / 'quant'
@@ -201,7 +207,7 @@ def main():
     # Separate loading measurements; no inference result uses a loading delta as a peak.
     with GpuMemoryMonitor(a.device) as loading:
         backend = TensorRTBackend(engine_path, a.device) if a.backend == 'tensorrt' else OnnxRuntimeBackend(engine_path, a.device)
-    gt = json.loads(common.annotation_path('val').read_text())
+    gt = json.loads(common.annotation_path(a.split).read_text())
     images = sorted(gt['images'], key=lambda x: x['id'])
     if a.limit:
         images = images[:a.limit]
@@ -215,7 +221,8 @@ def main():
         _, _, preprocess = pipeline.steps(family, a.preprocess)
     except ValueError as error:
         p.error(str(error))
-    first_x, _, _ = preprocess(common.DATA_ROOT / 'images/val' / images[0]['file_name'])
+    image_root = common.DATA_ROOT / 'images' / a.split
+    first_x, _, _ = preprocess(image_root / images[0]['file_name'])
     for _ in range(a.warmup):
         backend(first_x)
     results, ids, end_to_end = [], [], []
@@ -223,7 +230,7 @@ def main():
                           allocator_scope='PyTorch I/O buffers only; TRT engine/context allocations excluded') as accuracy_memory:
         for n, info in enumerate(images, 1):
             t = time.perf_counter()
-            x, meta, (w, h) = preprocess(common.DATA_ROOT / 'images/val' / info['file_name'])
+            x, meta, (w, h) = preprocess(image_root / info['file_name'])
             if (w, h) != (info['width'], info['height']):
                 raise ValueError(f"{info['file_name']} decodes to {(w, h)}, COCO says {(info['width'], info['height'])}")
             probe = x.copy() if capture and info['id'] in PROBE_IDS else None
@@ -239,12 +246,16 @@ def main():
     if capture:
         capture.finish()
     tag = f'{a.backend}_{a.precision}' + pipeline.variant_tag(a.preprocess) + (f'_first{a.limit}' if a.limit else '')
+    if a.split != 'val':
+        tag = f'{a.split}_{tag}'
     pred_path = qdir / f'{tag}_predictions.json'
     common.save_json(pred_path, {'ids': ids, 'results': results, 'backend': a.backend,
-                               'precision': a.precision, 'preprocess': a.preprocess, 'engine': str(engine_path),
+                               'precision': a.precision, 'preprocess': a.preprocess, 'split': a.split,
+                               'engine': str(engine_path),
                                'engine_sha256': common.sha256(engine_path)})
     metric_path = qdir / f'{tag}_metrics.json'
-    cmd = [a.eval_python, str(common.HERE / 'unified_eval.py'), '--predictions', str(pred_path), '--output', str(metric_path)]
+    cmd = [a.eval_python, str(common.HERE / 'unified_eval.py'), '--predictions', str(pred_path), '--output', str(metric_path),
+           '--split', a.split]
     if a.limit:
         cmd.append('--fast')
     subprocess.run(cmd, check=True)
@@ -272,7 +283,8 @@ def main():
                note='Different validation images; accuracy-pass timing, not repeated one-image steady-state timing')
     phase_memory = [item['memory']['nvml_process']['peak_mib'] for item in [pure, transfer, end]]
     phase_memory = [item for item in phase_memory if item is not None]
-    latency = {'backend': a.backend, 'precision': a.precision, 'preprocess': a.preprocess, 'device': a.device,
+    latency = {'backend': a.backend, 'precision': a.precision, 'preprocess': a.preprocess, 'split': a.split,
+               'device': a.device,
                'engine': str(engine_path), 'engine_sha256': common.sha256(engine_path),
                'engine_mb': Path(engine_path).stat().st_size / 2 ** 20,
                'providers': getattr(backend, 'providers', None), 'fp32_verification': verification,

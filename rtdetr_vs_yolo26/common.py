@@ -10,11 +10,35 @@ REPO = HERE.parent
 # The repository is checked out at /home/seu/Desktop/detr on the server; data, weights,
 # virtual environments and outputs live under the same root. DETR_ROOT can override that root.
 ROOT = Path(os.environ.get('DETR_ROOT', '/home/seu/Desktop/detr'))
-DATA_ROOT = ROOT / 'data/weld_only'
-CLASSES = ['overlap', 'porosity', 'slag', 'spatter', 'undercut', 'weld']
-INPUT_SIZE = 1280
+# Dataset of this process. The weld data is the default; the public datasets of the reproduction (PUBLIC.md)
+# are chosen with DETR_DATASET, which run.sh sets from the experiment's `dataset` entry. Every path, class list,
+# input size and split below follows the active dataset, so one process never mixes two datasets.
+DATASETS = {
+    'weld': {'root': 'data/weld_only', 'classes': ['overlap', 'porosity', 'slag', 'spatter', 'undercut', 'weld'],
+             'input_size': 1280, 'splits': ('train', 'val'), 'manifest': 'split/split_manifest.json',
+             'calibration_list': None},  # None: quant.calibration_list of experiments.yaml
+    # LoHi-WELD (Block et al., IEEE Access 2024): low- and high-resolution weld-bead crops, the authors' test split
+    # and their fold0 train/val split of the rest (public_data.py lohi-weld)
+    'lohi_weld': {'root': 'data/public/lohi_weld', 'classes': ['pore', 'deposit', 'discontinuity', 'stain'],
+                  'input_size': 640, 'splits': ('train', 'val', 'test'),
+                  'manifest': 'split/lohi_weld/split_manifest.json',
+                  'calibration_list': 'rtdetr_vs_yolo26/quant/calib_images_lohi_weld.txt'},
+    # NEU-DET (hot-rolled steel strip, 200x200): stratified 70/10/20 split, seed 0 (public_data.py neu-det)
+    'neu_det': {'root': 'data/public/neu_det',
+                'classes': ['crazing', 'inclusion', 'patches', 'pitted_surface', 'rolled-in_scale', 'scratches'],
+                'input_size': 640, 'splits': ('train', 'val', 'test'),
+                'manifest': 'split/neu_det/split_manifest.json',
+                'calibration_list': 'rtdetr_vs_yolo26/quant/calib_images_neu_det.txt'},
+}
+DATASET = os.environ.get('DETR_DATASET') or 'weld'
+if DATASET not in DATASETS:
+    raise SystemExit(f'DETR_DATASET={DATASET!r} is not one of {sorted(DATASETS)}')
+DATA_ROOT = ROOT / DATASETS[DATASET]['root']
+CLASSES = list(DATASETS[DATASET]['classes'])
+INPUT_SIZE = DATASETS[DATASET]['input_size']
+SPLITS = DATASETS[DATASET]['splits']  # train and val always; test for the public datasets
 # A temporary code checkout can share the verified read-only server manifest.
-SPLIT_MANIFEST = Path(os.environ.get('DETR_SPLIT_MANIFEST') or HERE / 'split/split_manifest.json')
+SPLIT_MANIFEST = Path(os.environ.get('DETR_SPLIT_MANIFEST') or HERE / DATASETS[DATASET]['manifest'])
 
 
 def load_yaml(path):
@@ -26,13 +50,37 @@ def matrix():
     return load_yaml(HERE / 'experiments.yaml')
 
 
-def experiment(exp_id):
-    """An entry of the selection matrix (`experiments`) or of the later `improvements`."""
-    mx = matrix()
-    exps = {**mx['experiments'], **mx.get('improvements', {})}
+def entries(mx=None):
+    """Every runnable entry: the selection matrix, the improvements and the public-dataset reproduction."""
+    mx = mx or matrix()
+    return {**mx['experiments'], **mx.get('improvements', {}), **mx.get('public', {})}
+
+
+def dataset_of(exp_id):
+    """The dataset an entry trains and evaluates on (`dataset` in experiments.yaml; the weld data if absent)."""
+    exps = entries()
     if exp_id not in exps:
         raise SystemExit(f'Unknown experiment {exp_id}; choose from {", ".join(exps)}')
+    return exps[exp_id].get('dataset', 'weld')
+
+
+def experiment(exp_id):
+    """An entry of the selection matrix (`experiments`), of the later `improvements` or of `public`. The entry must
+    belong to this process's dataset (DETR_DATASET), so its paths, classes and input size are the ones in use."""
+    exps = entries()
+    if exp_id not in exps:
+        raise SystemExit(f'Unknown experiment {exp_id}; choose from {", ".join(exps)}')
+    dataset = exps[exp_id].get('dataset', 'weld')
+    if dataset != DATASET:
+        raise SystemExit(f'{exp_id} is a {dataset} experiment but DETR_DATASET is {DATASET!r}; '
+                         f'run it through run.sh or export DETR_DATASET={dataset}')
     return {'id': exp_id, **exps[exp_id]}
+
+
+def calibration_list():
+    """INT8 calibration image list of the active dataset (built from its training split by quant/make_calib_list.py)."""
+    path = DATASETS[DATASET]['calibration_list'] or matrix()['quant']['calibration_list']
+    return repo_path(path)
 
 
 def stopped_early_at(run, epoch):
@@ -111,11 +159,11 @@ def annotation_path(split):
 
 def quick_fingerprint():
     """Read every image's bytes on each check; unchanged stat fields do not prove unchanged content."""
-    fp = {f'instances_{s}.json': sha256(annotation_path(s)) for s in ['train', 'val']}
+    fp = {f'instances_{s}.json': sha256(annotation_path(s)) for s in SPLITS}
     data_yaml = DATA_ROOT / 'data.yaml'
     if data_yaml.exists():
         fp['data.yaml'] = sha256(data_yaml)
-    for split in ['train', 'val']:
+    for split in SPLITS:
         images = DATA_ROOT / 'images' / split
         if not images.is_dir():
             raise SystemExit(f'Missing images directory {images}')
@@ -152,7 +200,7 @@ def verify_split(allow_unfrozen=False):
     if manifest.get('problem_counts') and not allow_unfrozen:
         raise SystemExit(f'The frozen split has unresolved problems: {manifest["problem_counts"]}')
     frozen = manifest['fingerprint']
-    if any(f'images/{s}' not in frozen for s in ['train', 'val']):
+    if any(f'images/{s}' not in frozen for s in SPLITS):
         raise SystemExit('The split manifest predates image-content verification; run run.sh split again.')
     current = quick_fingerprint()
     changed = sorted(k for k in set(frozen) | set(current) if frozen.get(k) != current.get(k))
@@ -238,7 +286,9 @@ def environment_record():
 if __name__ == '__main__':
     # Tiny CLI used by run.sh: `python common.py family A1` / `python common.py rundir A1 42`.
     command, *args = sys.argv[1:]
-    if command == 'family':
+    if command == 'dataset':  # read before DETR_DATASET is set, so no dataset check here
+        print(dataset_of(args[0]))
+    elif command == 'family':
         print(experiment(args[0])['family'])
     elif command == 'rundir':
         print(run_dir(args[0], int(args[1])))

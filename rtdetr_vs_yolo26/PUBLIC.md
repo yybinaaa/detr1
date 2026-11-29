@@ -1,0 +1,107 @@
+# 公开数据集复现（LoHi-WELD、NEU-DET）
+
+目的：在两个公开数据集上复现论文的两条主结论，回应“只在一个私有数据集上验证”的审稿意见。两条主结论是：
+
+1. R50 → R18 查询蒸馏（KDG18）在三个种子上都提升 R18；
+2. INT8 后蒸馏增益保持。
+
+配方完全沿用本数据（A6、R18A、KDG18），不在公开集上调参。服务器仍用现有的 RTX 4090（环境与主实验相同，INT8 精度和显存可以直接并排比较）。
+
+## 数据（`public_data.py`）
+
+| 数据集 | 内容 | 划分 | 类别 |
+|---|---|---|---|
+| LoHi-WELD（Block 等，IEEE Access 2024） | 3,022 张 MAG 机器人焊道裁剪图，低分辨率档 2,000 张（约 201×88），高分辨率档 1,022 张（约 391×194），22,412 个框 | 作者的划分，两档合并：`kfold_<档>/test.txt` 为 test（400 + 205），其余按 `fold0` 分 train（1,280 + 653）/ val（320 + 164） | pore、deposit、discontinuity、stain |
+| NEU-DET（Song、Yan 2013） | 1,800 张 200×200 灰度热轧钢带图，每类 300 张，VOC XML | 没有官方划分：按文件名类别分层，`random.Random(0)` 打乱后 70/10/20，每类 210/30/60 | crazing、inclusion、patches、pitted_surface、rolled-in_scale、scratches |
+
+- **LoHi-WELD 的标注和划分**：都取作者仓库 `SylvioBlock/LoHi-Weld` 的提交 `14e7b7a6`（YOLO 标注 `<档>_resolution_welds/<stem>.yolo`）。6 个列表文件的 SHA256 写在 `public_data.LOHI_LIST_SHA256`，不一致就停。
+- **LoHi-WELD 的图像**：在作者 Google Drive 压缩包里按文件名查找。图像旁边若带 `.yolo`，必须与仓库里的一致。
+- **LoHi-WELD 的空图**：低分辨率档有 77 张图没有缺陷框，保留，作为负样本。
+- **输出**：写到 `data/public/<数据集>/`，结构与本数据相同：
+  - `images/{train,val,test}`，图像字节原样复制；
+  - `labels/`（YOLO）、`annotations/instances_*.json`（COCO）、`data.yaml`；
+  - `conversion_report.json`，记录各划分的图数、框数、每类框数和丢弃的空框数。
+- **冻结与校验**：用 `run.sh split` 冻结，之后每一步都校验 train、val、test 三个划分的字节。
+- **数据集选择**：`common.DATASETS` 定义每个数据集的根目录、类别、输入尺寸和划分。进程按 `DETR_DATASET` 选数据集，默认是焊缝数据，行为不变。带实验名的 `run.sh` 命令（train、evaluate、export、engine、quant-eval）会按条目的 `dataset` 自动设置这个变量。
+
+## 预先确定的协议
+
+- **条目**（`experiments.yaml` 的 `public` 段）：
+
+  | 数据集 | 老师（R50，A6 配方） | 学生基线（R18，R18A 配方） | 蒸馏学生（R18，KDG18 配方） |
+  |---|---|---|---|
+  | LoHi-WELD | `LW-A6` | `LW-R18A` | `LW-KDG18` |
+  | NEU-DET | `NEU-A6` | `NEU-R18A` | `NEU-KDG18` |
+
+  老师只跑 seed 42。学生跑 seed 42、43、44。
+- **和本数据唯一的不同：输入 640。** 两个数据集的原图长边都不超过 400 px，1280 会放大 3 倍以上。模型、损失、增强、学习率、120 轮 / lr_drop 100 都不变。
+- **早停**：所有条目都用 20 轮早停，按 best 比较。老师也一样，而 A6 当时跑满了 120 轮；早停不改变 best 的选法。
+- **选权重与报告**：在 val 上选 best；正式结果是 best 权重在 test 上的 AP50:95，val 的结果一并报告。test 只评一次，不用它挑任何东西。
+- **老师权重**：
+  1. 老师训完后，把 `best.pth` 的 SHA256 填进对应 KDG18 条目的 `teacher_weights_sha256`，单独提交（`config(rtdetr): 固定 LW-A6、NEU-A6 老师权重哈希`）；
+  2. 之后再训学生。没填时 `distill.verify_teacher` 会停下，并打印要填的哈希。
+
+## 判定（每个数据集分别算，test，best，PyTorch FP32）
+
+1. **蒸馏有效**：KDG18 − R18A 的三个同种子配对差都 > 0，且平均 ≥ max(0.56, 2 × R18A 三种子样本标准差)。与 #141 相同。
+2. **追平 R50**：只描述性报告，KDG18 三种子均值与老师 seed 42 的差，老师只有一个种子。
+3. **INT8**（TensorRT，Entropy2，校准集为 500 张 train 图）：
+   - INT8 相对同权重 PyTorch FP32 的平均掉点在 ±0.3 内，算“近无损”；
+   - INT8 下三个蒸馏配对差都 > 0，且平均 ≥ 0.56，算“蒸馏增益保持”。
+   - 两条都与 #151 相同。
+4. 不通过就如实写，不补种子，不调配方。
+
+LoHi-WELD 作者的基线是 YOLOv7-tiny，五折，mAP@0.5 最高 0.69。我们另报 AP50 供对照，但划分和训练协议不同，不能直接比较。
+
+## 命令
+
+数据准备（每个数据集一次，`DETR_DATASET` 要手动设）。命令在仓库根目录执行；`run.sh` 会切到 `rtdetr_vs_yolo26/` 再启动 Python，所以参数里的路径一律写绝对路径：
+
+```bash
+R=/home/seu/Desktop/detr
+git clone https://github.com/SylvioBlock/LoHi-Weld $R/data/public_raw/LoHi-Weld
+git -C $R/data/public_raw/LoHi-Weld checkout 14e7b7a628af00c16bde27c58a032adc5c7c7802
+# 图像：作者 README 里的 Google Drive 压缩包（high/low weld beads），解压到 $R/data/public_raw/lohi_weld_images/
+DETR_DATASET=lohi_weld bash rtdetr_vs_yolo26/run.sh public-data lohi-weld \
+  --source $R/data/public_raw/lohi_weld_images --lists $R/data/public_raw/LoHi-Weld/weld-dataset
+DETR_DATASET=lohi_weld bash rtdetr_vs_yolo26/run.sh split
+DETR_DATASET=lohi_weld bash rtdetr_vs_yolo26/run.sh calib
+
+# NEU-DET：原始压缩包（IMAGES/ + ANNOTATIONS/）或 Kaggle 版（train/、validation/）都可以，解压到 $R/data/public_raw/neu_det/
+DETR_DATASET=neu_det bash rtdetr_vs_yolo26/run.sh public-data neu-det --source $R/data/public_raw/neu_det
+DETR_DATASET=neu_det bash rtdetr_vs_yolo26/run.sh split
+DETR_DATASET=neu_det bash rtdetr_vs_yolo26/run.sh calib
+```
+
+`split` 必须打印 `SPLIT_FROZEN`；有 `SPLIT_PROBLEMS` 就停下回报。
+
+训练与评估（`D` 依次取 `LW`、`NEU`）：
+
+```bash
+bash rtdetr_vs_yolo26/run.sh train $D-A6 --seed 42
+# 固定老师哈希并提交（见上），然后：
+for s in 42 43 44; do
+  bash rtdetr_vs_yolo26/run.sh train $D-R18A --seed $s
+  bash rtdetr_vs_yolo26/run.sh train $D-KDG18 --seed $s
+done
+for e in $D-A6:42 $D-R18A:42 $D-R18A:43 $D-R18A:44 $D-KDG18:42 $D-KDG18:43 $D-KDG18:44; do
+  bash rtdetr_vs_yolo26/run.sh evaluate ${e%:*} --seed ${e#*:} --weights best
+  bash rtdetr_vs_yolo26/run.sh evaluate ${e%:*} --seed ${e#*:} --weights best --split test
+done
+```
+
+量化（六个学生运行各一遍）：
+
+```bash
+E=$D-KDG18; s=42   # 依次 R18A、KDG18 × 42/43/44
+bash rtdetr_vs_yolo26/run.sh export $E --seed $s --weights best
+bash rtdetr_vs_yolo26/run.sh quant-eval $E --seed $s --backend onnxruntime --precision fp32   # FP32 核对，val
+bash rtdetr_vs_yolo26/run.sh engine $E --seed $s --precision fp16
+bash rtdetr_vs_yolo26/run.sh engine $E --seed $s --precision int8
+bash rtdetr_vs_yolo26/run.sh quant-eval $E --seed $s --backend tensorrt --precision fp16 --split test
+bash rtdetr_vs_yolo26/run.sh quant-eval $E --seed $s --backend tensorrt --precision int8 --split test
+```
+
+test 的文件带 `test_` 前缀：`eval/test_best_metrics.json`、`quant/test_tensorrt_int8_metrics.json`。归档位置与其他运行相同，在 `results/runs/rtdetr_vs_yolo26/<EXP>_s<seed>/`。
+
+`paper-experiment-recorder` 按焊缝六类核对，公开集运行不跑它；判读直接读归档的指标文件。

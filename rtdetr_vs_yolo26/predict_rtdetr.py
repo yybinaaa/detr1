@@ -115,6 +115,8 @@ def main():
     p.add_argument('--run', help='run directory instead of --exp/--seed')
     p.add_argument('--weights', default='last', help='last | best | path to a checkpoint with an "ema" state')
     p.add_argument('--output', help='default: <run>/eval/<weights>_predictions.json')
+    p.add_argument('--split', default='val', help='val (every model choice) or test (the public datasets\' held-out '
+                   'split, PUBLIC.md; files get a test_ prefix)')
     p.add_argument('--preprocess', choices=('default', 'pil_draft'), default='default')
     p.add_argument('--device', default='cuda' if torch.cuda.is_available() else 'cpu')
     p.add_argument('--batch-size', type=int, default=4)
@@ -151,6 +153,8 @@ def main():
     unknown = set(a.tile_classes) - set(common.CLASSES)
     if a.tiles and unknown:
         raise SystemExit(f'Unknown --tile-classes {sorted(unknown)}; choose from {common.CLASSES}')
+    if a.split not in common.SPLITS or a.split == 'train':
+        raise SystemExit(f'--split must be one of {[s for s in common.SPLITS if s != "train"]} for {common.DATASET}')
     fingerprint = common.verify_split()
     run = common.resolve(a.run) if a.run else common.run_dir(a.exp, a.seed)
     import rtdetr_lib
@@ -185,7 +189,7 @@ def main():
         print('TRUNCATION', json.dumps(truncation), flush=True)
     encoder_logits = score_fusion.EncoderLogits(model.decoder) if fusion is not None else None
     post = {'bbox': post['bbox'].to(a.device)}
-    dataset = rtdetr_lib.ComparisonDataset('val', size, training=False, normalize=False)
+    dataset = rtdetr_lib.ComparisonDataset(a.split, size, training=False, normalize=False)
     if a.preprocess == 'pil_draft':
         if exp['resize'] != 'stretch':
             p.error('pil_draft requires a stretch run')
@@ -233,12 +237,14 @@ def main():
     if fusion is not None:
         tag += f'_esf{a.enc_score_fusion}'
     tag += truncation_tag(a.decoder_layers, a.num_queries)
+    if a.split != 'val':
+        tag = f'{a.split}_{tag}'  # run.sh evaluate --split test reads <run>/eval/test_<tag>_predictions.json
     out = common.resolve(a.output) if a.output else run / 'eval' / f'{tag}_predictions.json'
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps({
         'ids': ids, 'results': results, 'experiment': exp['id'], 'seed': cfg['seed'], 'checkpoint': str(ck_path),
         'checkpoint_epoch': epoch, 'weights': 'EMA', 'resize': exp['resize'], 'device': a.device,
-        'input_size': size, 'train_size': train_size,
+        'input_size': size, 'train_size': train_size, 'split': a.split,
         'checkpoint_sha256': common.sha256(ck_path), 'split_fingerprint': fingerprint,
         'split_manifest_sha256': common.split_manifest_sha256(),
         'precision': 'fp32', 'tiling': tiling, 'enc_score_fusion': fusion, 'truncation': truncation,

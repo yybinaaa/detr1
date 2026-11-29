@@ -14,10 +14,17 @@ default stays the training transform above, and the ONNX Runtime FP32 check alwa
   * cv2_reduced2: OpenCV decode at half resolution (IMREAD_REDUCED_COLOR_2), INTER_AREA stretch.
 Every variant keeps the original image size for mapping boxes back and ignores EXIF orientation, as PIL does.
 """
+import sys
+from pathlib import Path
+
 import numpy as np
 from PIL import Image
 
-SIZE = 1280
+if str(Path(__file__).resolve().parents[1]) not in sys.path:
+    sys.path.append(str(Path(__file__).resolve().parents[1]))
+import common  # noqa: E402
+
+SIZE = common.INPUT_SIZE  # network canvas of the active dataset: 1280 for the weld data, 640 for PUBLIC.md
 SCORE_THRESHOLD = 0.001
 MAX_DETECTIONS = 300
 PAD_VALUE = 114

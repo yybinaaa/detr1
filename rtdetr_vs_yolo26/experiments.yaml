@@ -2066,6 +2066,91 @@ improvements:
     prune: *pr18_spec
     role: 剪枝表的蒸馏消融：同一个剪枝起点，与 PR18-K50 比蒸馏在恢复中的作用
 
+# Public-dataset reproduction of the main result (PUBLIC.md, 2026-11-29): the A6 teacher, the R18A student
+# baseline and the KDG18 query distillation, recipes unchanged, on LoHi-WELD and NEU-DET. `dataset` selects
+# common.DATASETS (run.sh exports DETR_DATASET from it); both train at 640 (originals <= 400 px on the long side).
+# Teachers: seed 42 only; students: seeds 42/43/44. A teacher's best.pth hash is pinned (teacher_weights_sha256)
+# in its own commit after the teacher finishes, before any student starts.
+public:
+  LW-A6: &pub_a6
+    family: rtdetr
+    dataset: lohi_weld
+    title: LoHi-WELD · RT-DETR-R50 + 官方增强（老师，A6 配方）
+    base: A6
+    change: 同 A6，数据换成 LoHi-WELD（4 类，640 输入）；20 轮早停
+    scale: r50
+    train_config: rtdetr_vs_yolo26/configs/public/rtdetr_r50_640.json
+    native_config: rtdetr_vs_yolo26/configs/public/rtdetr_r50_native_lohi_weld.yml
+    weights: weights/rtdetr_r50vd_coco.pth
+    weights_sha256: dfaafa5a3d29958a360c35f1fad553a6f287bfae9967e8ee007e65cff21ddf45
+    resize: stretch
+    augment: official
+    epochs: 120
+    lr_drop: 100
+    early_stop_patience: 20
+    role: 公开集复现的 R50 老师（seed 42）
+  LW-R18A: &pub_r18a
+    family: rtdetr
+    dataset: lohi_weld
+    title: LoHi-WELD · RT-DETR-R18 + 官方增强（学生基线，R18A 配方）
+    base: R18A
+    change: 同 R18A，数据换成 LoHi-WELD（4 类，640 输入）
+    scale: r18
+    train_config: rtdetr_vs_yolo26/configs/public/rtdetr_r18_640.json
+    native_config: rtdetr_vs_yolo26/configs/public/rtdetr_r18_native_lohi_weld.yml
+    weights: weights/rtdetr_r18vd_dec3_6x_coco.pth
+    weights_sha256: 3ba8b5c909c9a1c4f21e96d0a7251ab1a485093955ca327d0061fef8d33c66f0
+    resize: stretch
+    augment: official
+    epochs: 120
+    lr_drop: 100
+    early_stop_patience: 20
+    role: 公开集复现的学生基线（seed 42/43/44）
+  LW-KDG18:
+    <<: *pub_r18a
+    title: LoHi-WELD · RT-DETR-R18 + LW-A6 查询蒸馏（KDG18 配方）
+    base: KDG18
+    change: 同 KDG18，数据换成 LoHi-WELD（4 类，640 输入），老师换成同数据的 LW-A6 seed 42 best
+    distill:
+      teacher: LW-A6
+      teacher_native_config: rtdetr_vs_yolo26/configs/public/rtdetr_r50_native_lohi_weld.yml
+      teacher_weights: outputs/rtdetr_vs_yolo26/LW-A6_s42/best.pth
+      teacher_weights_sha256: null  # pinned after LW-A6 seed 42 finishes (PUBLIC.md)
+      feature_weight: 0
+      feature_tau: 1.0
+      logit_weight: 1
+      general_points: 300
+    role: 公开集复现的主结论：与 LW-R18A 同种子配对
+  NEU-A6:
+    <<: *pub_a6
+    dataset: neu_det
+    title: NEU-DET · RT-DETR-R50 + 官方增强（老师，A6 配方）
+    change: 同 A6，数据换成 NEU-DET（6 类，640 输入）；20 轮早停
+    native_config: rtdetr_vs_yolo26/configs/public/rtdetr_r50_native_neu_det.yml
+  NEU-R18A:
+    <<: *pub_r18a
+    dataset: neu_det
+    title: NEU-DET · RT-DETR-R18 + 官方增强（学生基线，R18A 配方）
+    change: 同 R18A，数据换成 NEU-DET（6 类，640 输入）
+    native_config: rtdetr_vs_yolo26/configs/public/rtdetr_r18_native_neu_det.yml
+  NEU-KDG18:
+    <<: *pub_r18a
+    dataset: neu_det
+    title: NEU-DET · RT-DETR-R18 + NEU-A6 查询蒸馏（KDG18 配方）
+    base: KDG18
+    change: 同 KDG18，数据换成 NEU-DET（6 类，640 输入），老师换成同数据的 NEU-A6 seed 42 best
+    native_config: rtdetr_vs_yolo26/configs/public/rtdetr_r18_native_neu_det.yml
+    distill:
+      teacher: NEU-A6
+      teacher_native_config: rtdetr_vs_yolo26/configs/public/rtdetr_r50_native_neu_det.yml
+      teacher_weights: outputs/rtdetr_vs_yolo26/NEU-A6_s42/best.pth
+      teacher_weights_sha256: null  # pinned after NEU-A6 seed 42 finishes (PUBLIC.md)
+      feature_weight: 0
+      feature_tau: 1.0
+      logit_weight: 1
+      general_points: 300
+    role: 公开集复现的主结论：与 NEU-R18A 同种子配对
+
 # Section 4.1: each scale enters the main table with its better recipe (mean AP50:95 over seeds).
 main_table:
   RT-DETR-R18: [A2]

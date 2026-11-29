@@ -559,3 +559,9 @@ bash rtdetr_vs_yolo26/run.sh recheck predict --exp A3 --seed 42 --weights best -
 bash rtdetr_vs_yolo26/run.sh recheck evaluate --output $OUT --workers 8   # 归档到 results/rtdetr_vs_yolo26_recheck_<日期>/
 ```
 
+## 公开数据集复现（LoHi-WELD、NEU-DET）
+
+`PUBLIC.md` 写明数据转换、预先确定的协议与判定，以及全部命令。
+- 数据集由 `DETR_DATASET`（`common.DATASETS`）选择，带实验名的命令会按条目的 `dataset` 自动设置。
+- 条目在 `experiments.yaml` 的 `public` 段。
+- 正式结果是 best 权重在 test 上的 AP（`evaluate --split test`、`quant-eval --split test`）。

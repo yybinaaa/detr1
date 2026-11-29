@@ -6,6 +6,13 @@
 
 ## [Unreleased]
 
+- 2026-11-29：新增公开数据集复现（LoHi-WELD、NEU-DET），见 `rtdetr_vs_yolo26/PUBLIC.md`。
+  - `common.DATASETS` 按 `DETR_DATASET` 切换数据根目录、类别、输入尺寸和划分；默认仍是焊缝数据，行为不变。
+  - `public_data.py` 把两个数据集转成现有结构：LoHi-WELD 用作者提交 14e7b7a6 的标注与划分；NEU-DET 按类别分层，70/10/20，种子 0。
+  - `experiments.yaml` 新增 `public` 段，共 6 个条目：A6、R18A、KDG18 三个配方，分别用在两个数据集上。输入 640，20 轮早停；老师权重哈希在老师训完后再固定。
+  - `evaluate`、`quant-eval` 新增 `--split test`。在 val 上选 best；test 只评一次，结果文件带 `test_` 前缀。
+  - 焊缝数据的实验与结果不受影响。
+
 - 2026-11-29：归档 #177 同场torch/ctypes部署显存诊断，原因是补测直接调用libcudart的进程分配。采用测试修订c4d9c28，8项CPU测试0跳过及原生probe均RC0；12条记录状态{"measured": 10, "no engine": 2}，实际9.939秒，JSON/CSV全字段及原引擎/#174历史保护通过，libcudart实测路径在probe.json。未训练/装包/建引擎，科研判读交Claude。路径results/rtdetr_vs_yolo26_memory_probe_2026-11-29/r2_ctypes/。（marker: issue177-ctypes-memory-delivery）
 
 - 2026-11-29：归档 #174 TensorRT 部署显存拆分，原因是核对既有引擎的上下文、权重、执行与I/O分配。采用修复 #175 后源码5626745，5项CPU测试0跳过及原生probe均RC0；54行含24实测、24缺cuda-python和6缺引擎的预期状态，JSON/CSV全字段及输入SHA核对通过。测量39.688秒，不训练、不安装包、不构建引擎；科研判读交Claude。原始数据及诊断核对见 results/rtdetr_vs_yolo26_memory_probe_2026-11-29/。（marker: issue174-memory-probe-delivery）

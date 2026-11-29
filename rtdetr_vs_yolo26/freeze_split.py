@@ -1,7 +1,7 @@
 #!/usr/bin/env python
 """Freeze the train/val split and check that YOLO and COCO describe the same data (doc 3.1, checklist 1-2).
 
-    python freeze_split.py            # writes split/split_manifest.json; commit it
+    python freeze_split.py            # writes common.SPLIT_MANIFEST (split/split_manifest.json for the weld data)
     python freeze_split.py --check    # compare the current data against the committed manifest
 
 Checks, each reported in the manifest:
@@ -155,7 +155,7 @@ def inspect_split(split, data, hash_images):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument('--output', default=str(common.HERE / 'split/split_manifest.json'))
+    p.add_argument('--output', default=str(common.SPLIT_MANIFEST))
     p.add_argument('--no-image-hash', action='store_true', help='skip per-image SHA256 (faster, weaker manifest)')
     p.add_argument('--check', action='store_true', help='only compare against the existing manifest')
     a = p.parse_args()
@@ -166,7 +166,7 @@ def main():
     data = yaml.safe_load((common.DATA_ROOT / 'data.yaml').read_text())
     names = data['names']
     names = [names[k] for k in sorted(names)] if isinstance(names, dict) else list(names)
-    splits = {s: inspect_split(s, data, not a.no_image_hash) for s in ['train', 'val']}
+    splits = {s: inspect_split(s, data, not a.no_image_hash) for s in common.SPLITS}
     problems = {}
     for split, info in splits.items():
         coco_names = [c['name'] for c in info['categories']]
@@ -176,11 +176,14 @@ def main():
             info['problems']['unexpected_classes'] = coco_names
         problems.update({f'{split}.{k}': len(v) if isinstance(v, list) else v for k, v in info['problems'].items()})
     if not a.no_image_hash:
-        train_hash = {r['sha256'] for r in splits['train']['images'] if 'sha256' in r}
-        shared = [r['file_name'] for r in splits['val']['images'] if r.get('sha256') in train_hash]
-        if shared:
-            problems['val_images_identical_to_train'] = len(shared)
-            splits['val']['problems']['identical_to_train'] = shared
+        # no image may appear in two splits (train/val, and test for the public datasets)
+        hashes = {s: {r['sha256'] for r in info['images'] if 'sha256' in r} for s, info in splits.items()}
+        for i, first in enumerate(common.SPLITS):
+            for second in common.SPLITS[i + 1:]:
+                shared = [r['file_name'] for r in splits[second]['images'] if r.get('sha256') in hashes[first]]
+                if shared:
+                    problems[f'{second}_images_identical_to_{first}'] = len(shared)
+                    splits[second]['problems'][f'identical_to_{first}'] = shared
     manifest = {
         'created_at': datetime.datetime.now(datetime.timezone.utc).isoformat(),
         'data_root': str(common.DATA_ROOT), 'yolo_names': names,
