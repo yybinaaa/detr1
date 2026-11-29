@@ -6,6 +6,8 @@
 
 ## [Unreleased]
 
+- 2026-11-29：归档#179阶段5学生NEU-R18A_s42训练与best val/test，原因是老师哈希90893b6固定后按预设矩阵执行。3步原生RC0，best36/停止56，180 val/360 test AP50:95=46.849792/42.579034%；原配方/教师身份（适用时）、有限指标、严格回读、best EMA及完整预测/标注/冻结划分绑定和历史保护核验。小结果写results/runs/rtdetr_vs_yolo26/NEU-R18A_s42，公开worker键匿名化保持数值与原件，权重/预测不进Git；量化与其余矩阵仍待执行，按评论7252983773统一最终汇总，不作三种子结论。（marker: issue179-stage5-NEU-R18A_s42）
+
 - 2026-11-29：归档#179阶段5学生LW-KDG18_s42训练与best val/test，原因是老师哈希90893b6固定后按预设矩阵执行。3步原生RC0，best47/停止67，484 val/605 test AP50:95=27.171012/28.270358%；原配方/教师身份（适用时）、有限指标、严格回读、best EMA及完整预测/标注/冻结划分绑定和历史保护核验。小结果写results/runs/rtdetr_vs_yolo26/LW-KDG18_s42，公开worker键匿名化保持数值与原件，权重/预测不进Git；量化与其余矩阵仍待执行，按评论7252983773统一最终汇总，不作三种子结论。（marker: issue179-stage5-LW-KDG18_s42）
 
 - 2026-11-29：按#179阶段4把LW-KDG18、NEU-KDG18两处teacher_weights_sha256固定为已完成的LW-A6_s42/NEU-A6_s42 best.pth实际SHA，原因是老师完成后必须先冻结身份再训练蒸馏学生。仅替换这两处null；LoHi老师来自97b1e06、NEU老师来自1fad041，运行科研源码均180730f，完整权重哈希见配置与提交正文。语义差异仅两个指定字段，12项公开集CPU测试（0跳过）及两次原生distill.verify_teacher均RC0，两个实际权重SHA核验一致；科研配方和原产物不改，未运行学生或量化结果，不作性能结论。（marker: issue179-pin-public-teacher-hashes）
