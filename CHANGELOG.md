@@ -6,6 +6,8 @@
 
 ## [Unreleased]
 
+- 2026-11-29：归档#179 LoHi-WELD老师LW-A6_s42，原因是首项640部署通过后按修订续跑两老师。train/best val/best test三步原生RC0，best26/早停46，484 val与605 test AP50:95=27.074270/27.924356%；原配置、有限指标、best SHA/严格回读、预测图数与标注/划分绑定及历史保护均核验。小结果写results/runs/rtdetr_vs_yolo26/LW-A6_s42，原始产物保持，仅公开worker CPU字典键匿名化且数值不变。按issue不跑weld-only recorder；NEU老师/固定老师hash与其余学生、量化仍待执行，全issue未完成。（marker: issue179-lohi-a6-teacher-delivery）
+
 - 2026-11-29：归档#179首个公开集正式LW-R18A_s42，原因是按修订先核640部署链路。9步原生RC0，best42/早停62；LoHi-WELD val/test AP50:95=26.487080/27.762110%，全484图ORT FP32 passed且原阈值不改，FP16/INT8 test AP50:95=27.728041/27.632065%，各605图。输入/500张train校准/权重与引擎绑定和历史保护核验通过；原始产物保留，小结果归档results/runs/rtdetr_vs_yolo26/LW-R18A_s42，运维worker键仅在公开副本匿名化且科研数值不改。按issue跳过weld-only recorder；全单未完成，不作三种子结论。（marker: issue179-lw-r18a-s42-formal-delivery）
 
 - 2026-11-29：归档#179两公开集转换报告，原因是在公开数据复现前固定作者标注和预设划分。563项原生CPU检查560通过/3跳过、RC0；LoHi-WELD 1933/484/605图与22412框（77空图），NEU-DET 1260/180/360图与4189框，原生转换/冻结/校准均RC0，SPLIT_FROZEN且问题为空、各500唯一train校准图。报告字节/SHA、作者六列表哈希和划分核对通过；数据/权重/清单不进Git，本阶段未训练，不声明模型精度。见results/public_data_2026-11-29/。（marker: issue179-public-data-frozen）
