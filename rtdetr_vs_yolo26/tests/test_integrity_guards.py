@@ -153,6 +153,33 @@ class FP32BindingTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'overall.ar50_100'):
             verify_fp32(self.run, self.candidate)
 
+    def test_class_recall_allows_one_box_of_a_small_class(self):
+        # #179 NEU-KDG18 seed 44: a 59-box class moved AR100 by 6 of 590 box-threshold matches (-1.017 points)
+        boxes = [{'id': i + 1, 'image_id': 1, 'category_id': 1 if i < 59 else 0, 'iscrowd': 0} for i in range(259)]
+        common.save_json(self.annotation, {'images': [{'id': 1}], 'annotations': boxes,
+                                           'categories': [{'id': i, 'name': n} for i, n in enumerate(common.CLASSES)]})
+        for path in (self.run / 'eval/last_metrics.json', self.candidate):
+            metric = json.loads(path.read_text())
+            metric['annotations_sha256'] = common.sha256(self.annotation)
+            common.save_json(path, metric)
+        metric = json.loads(self.candidate.read_text())
+        metric['per_class']['porosity']['ar100'] -= 6 / 590
+        common.save_json(self.candidate, metric)
+        report = verify_fp32(self.run, self.candidate)
+        self.assertEqual(report['status'], 'passed')
+        self.assertEqual(report['class_boxes']['porosity'], 59)
+        self.assertAlmostEqual(report['class_recall_tolerance']['porosity'], 1 / 59)
+        self.assertEqual(report['class_recall_tolerance']['overlap'], .01)  # 200 boxes: the 1-point bound
+        metric['per_class']['porosity']['ar100'] -= 7 / 590  # more than one box
+        common.save_json(self.candidate, metric)
+        with self.assertRaisesRegex(ValueError, 'porosity.ar100'):
+            verify_fp32(self.run, self.candidate)
+        metric['per_class']['porosity']['ar100'] += 13 / 590
+        metric['per_class']['porosity']['ap50_95'] += .011  # per-class AP keeps 1 point
+        common.save_json(self.candidate, metric)
+        with self.assertRaisesRegex(ValueError, 'porosity.ap50_95'):
+            verify_fp32(self.run, self.candidate)
+
     def test_changed_onnx_invalidates_verified_record(self):
         verify_fp32(self.run, self.candidate)
         self.onnx.write_bytes(b'changed')
