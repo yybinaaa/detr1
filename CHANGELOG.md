@@ -6,6 +6,8 @@
 
 ## [Unreleased]
 
+- 2026-11-29：归档#179两公开集转换报告，原因是在公开数据复现前固定作者标注和预设划分。563项原生CPU检查560通过/3跳过、RC0；LoHi-WELD 1933/484/605图与22412框（77空图），NEU-DET 1260/180/360图与4189框，原生转换/冻结/校准均RC0，SPLIT_FROZEN且问题为空、各500唯一train校准图。报告字节/SHA、作者六列表哈希和划分核对通过；数据/权重/清单不进Git，本阶段未训练，不声明模型精度。见results/public_data_2026-11-29/。（marker: issue179-public-data-frozen）
+
 - 2026-11-29：新增公开数据集复现（LoHi-WELD、NEU-DET），见 `rtdetr_vs_yolo26/PUBLIC.md`。
   - `common.DATASETS` 按 `DETR_DATASET` 切换数据根目录、类别、输入尺寸和划分；默认仍是焊缝数据，行为不变。
   - `public_data.py` 把两个数据集转成现有结构：LoHi-WELD 用作者提交 14e7b7a6 的标注与划分；NEU-DET 按类别分层，70/10/20，种子 0。
