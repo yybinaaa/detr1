@@ -1,3 +1,7 @@
+本运行量化在完整val的ONNX FP32校验处按原协议停止，见[原始差异与日志](quant/README.md)。<!-- issue179-quant-fp32-failed -->
+
+以下为原训练交付记录。
+
 # #179 公开集学生训练：NEU-KDG18_s44
 
 执行源码 90893b6068f74000599661b8831caa42f7e93d84；neu_det，R18、官方增强、640、seed44、batch6/effective6、120轮/lr_drop100、20轮早停。train/best val/best test三步原生RC0，实际89轮、best69，checkpoint严格回读通过。

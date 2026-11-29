@@ -1,0 +1,105 @@
+{
+  "status": "stopped_fp32_verification_failed",
+  "issue": 179,
+  "source_commit": "90893b6068f74000599661b8831caa42f7e93d84",
+  "run": "NEU-KDG18_s44",
+  "best_epoch": 69,
+  "best_weights_sha256": "4eab5d83ab212c84fe3f915ac454fe44430f7788aef4508bc3255db6d9236bf1",
+  "native_commands": {
+    "quant_NEU-KDG18_s44_00_export": {
+      "returncode": 0,
+      "seconds": 4.433130664983764,
+      "log_sha256": "fefaa2b400cfbdbafa148c11231de24e66121acb6fe962d9818fa59691ce62b0",
+      "command": "bash rtdetr_vs_yolo26/run.sh export NEU-KDG18 --seed 44 --weights best"
+    },
+    "quant_NEU-KDG18_s44_01_ort_fp32": {
+      "returncode": 1,
+      "seconds": 7.238393625011668,
+      "log_sha256": "b6073beeec3e032bfccd221cc0b5390529c39d2c21c18b4e49807f8beb093924",
+      "command": "bash rtdetr_vs_yolo26/run.sh quant-eval NEU-KDG18 --seed 44 --backend onnxruntime --precision fp32"
+    }
+  },
+  "fp32_status": "failed",
+  "full_validation": true,
+  "images": 180,
+  "tolerances": {
+    "ap": 0.001,
+    "recall": 0.002,
+    "per_class": 0.01
+  },
+  "failed_metric": "rolled-in_scale.ar100",
+  "failed_difference": {
+    "pytorch": 0.676271186440678,
+    "onnx_fp32": 0.6661016949152542,
+    "delta": -0.01016949152542379,
+    "delta_percentage_points": -1.016949152542379
+  },
+  "overall_differences": {
+    "overall.ap50_95": {
+      "pytorch": 0.5014022359022087,
+      "onnx_fp32": 0.5013918856890848,
+      "delta": -1.035021312389972e-05,
+      "delta_percentage_points": -0.001035021312389972
+    },
+    "overall.ap50": {
+      "pytorch": 0.8176983458852309,
+      "onnx_fp32": 0.8177246902729397,
+      "delta": 2.634438770876546e-05,
+      "delta_percentage_points": 0.002634438770876546
+    },
+    "overall.ar100": {
+      "pytorch": 0.7388026099262518,
+      "onnx_fp32": 0.7370898126203806,
+      "delta": -0.0017127973058711499,
+      "delta_percentage_points": -0.171279730587115
+    },
+    "overall.ar50_100": {
+      "pytorch": 0.9955555555555556,
+      "onnx_fp32": 0.9955555555555556,
+      "delta": 0.0,
+      "delta_percentage_points": 0.0
+    }
+  },
+  "cancelled_steps": [
+    "engine fp16",
+    "engine int8",
+    "tensorrt fp16 test",
+    "tensorrt int8 test"
+  ],
+  "formal_training_runs_completed": 14,
+  "quant_runs_delivered": 11,
+  "first_LW_R18A_s42_reused": true,
+  "current_run_quantization_complete": false,
+  "full_issue_complete": false,
+  "source_files": {
+    "export.json": {
+      "source_sha256": "d48d8ec0d8b4250ef3ab79bb6563c1e82512dfd22d73651e414f3c90a7dddbaf",
+      "published_sha256": "d48d8ec0d8b4250ef3ab79bb6563c1e82512dfd22d73651e414f3c90a7dddbaf",
+      "bytes": 3421
+    },
+    "fp32_verification.json": {
+      "source_sha256": "ce888c903c96583ec231223bdb79233d9699ec3eab037397e844f55bbd3c9180",
+      "published_sha256": "ce888c903c96583ec231223bdb79233d9699ec3eab037397e844f55bbd3c9180",
+      "bytes": 8453
+    },
+    "onnxruntime_fp32_metrics.json": {
+      "source_sha256": "010484153bf791342551c80e18c5b0bc60a42ebcdeef47be2439b497eb31d076",
+      "published_sha256": "010484153bf791342551c80e18c5b0bc60a42ebcdeef47be2439b497eb31d076",
+      "bytes": 5144
+    },
+    "console_00_export.log": {
+      "source_sha256": "fefaa2b400cfbdbafa148c11231de24e66121acb6fe962d9818fa59691ce62b0",
+      "published_sha256": "fefaa2b400cfbdbafa148c11231de24e66121acb6fe962d9818fa59691ce62b0",
+      "bytes": 1145
+    },
+    "console_01_ort_fp32.log": {
+      "source_sha256": "b6073beeec3e032bfccd221cc0b5390529c39d2c21c18b4e49807f8beb093924",
+      "published_sha256": "b6073beeec3e032bfccd221cc0b5390529c39d2c21c18b4e49807f8beb093924",
+      "bytes": 1340
+    }
+  },
+  "scientific_metrics_unchanged": true,
+  "environment_recipe_tolerances_changed": false,
+  "successful_native_steps_repeated": false,
+  "required_next_action": "Claude review under issue179 original fail-stop protocol"
+}
