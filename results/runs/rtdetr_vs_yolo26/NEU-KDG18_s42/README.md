@@ -1,3 +1,7 @@
+本运行已追加完成量化交付，见[量化指标与验证](quant/README.md)。<!-- issue179-quant-delivered -->
+
+以下为训练交付时的记录。
+
 # #179 公开集学生训练：NEU-KDG18_s42
 
 执行源码 90893b6068f74000599661b8831caa42f7e93d84；neu_det，R18、官方增强、640、seed42、batch6/effective6、120轮/lr_drop100、20轮早停。train/best val/best test三步原生RC0，实际95轮、best75，checkpoint严格回读通过。
