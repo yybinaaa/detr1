@@ -1,0 +1,280 @@
+"""Public-dataset reproduction (PUBLIC.md): dataset registry, matrix entries and the two converters (CPU only)."""
+import json
+import os
+import random
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+import yaml
+from PIL import Image
+
+HERE = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(HERE))
+import common  # noqa: E402
+import public_data  # noqa: E402
+
+DESCRIPTIVE = {'title', 'change', 'role', 'base'}
+
+
+def probe(dataset, code):
+    """Run `code` in a fresh interpreter with DETR_DATASET=dataset and return its stdout as JSON."""
+    env = {**os.environ, 'DETR_DATASET': dataset}
+    env.pop('DETR_SPLIT_MANIFEST', None)
+    out = subprocess.run([sys.executable, '-c', f'import json, common\n{code}'], cwd=HERE, env=env,
+                         capture_output=True, text=True)
+    return out
+
+
+class RegistryTests(unittest.TestCase):
+    def test_weld_is_the_default_and_unchanged(self):
+        out = probe('', 'print(json.dumps([common.DATASET, common.CLASSES, common.INPUT_SIZE, list(common.SPLITS), '
+                        'str(common.DATA_ROOT), str(common.SPLIT_MANIFEST), str(common.calibration_list())]))')
+        self.assertEqual(out.returncode, 0, out.stderr)
+        name, classes, size, splits, root, manifest, calib = json.loads(out.stdout)
+        self.assertEqual((name, classes, size, splits), ('weld', ['overlap', 'porosity', 'slag', 'spatter', 'undercut',
+                                                                 'weld'], 1280, ['train', 'val']))
+        self.assertTrue(root.endswith('data/weld_only'))
+        self.assertEqual(Path(manifest), HERE / 'split/split_manifest.json')
+        self.assertEqual(Path(calib), common.repo_path(common.matrix()['quant']['calibration_list']))
+
+    def test_public_datasets(self):
+        for dataset, classes in (('lohi_weld', ['pore', 'deposit', 'discontinuity', 'stain']),
+                                 ('neu_det', ['crazing', 'inclusion', 'patches', 'pitted_surface', 'rolled-in_scale',
+                                              'scratches'])):
+            with self.subTest(dataset):
+                out = probe(dataset, 'import quant.pipeline as p\nprint(json.dumps([common.CLASSES, common.INPUT_SIZE, '
+                                     'list(common.SPLITS), str(common.DATA_ROOT), str(common.SPLIT_MANIFEST), '
+                                     'str(common.calibration_list()), p.SIZE]))')
+                self.assertEqual(out.returncode, 0, out.stderr)
+                got, size, splits, root, manifest, calib, canvas = json.loads(out.stdout)
+                self.assertEqual((got, size, splits, canvas), (classes, 640, ['train', 'val', 'test'], 640))
+                self.assertTrue(root.endswith(f'data/public/{dataset}'))
+                self.assertEqual(Path(manifest), HERE / f'split/{dataset}/split_manifest.json')
+                self.assertEqual(Path(calib), HERE / f'quant/calib_images_{dataset}.txt')
+
+    def test_unknown_dataset_stops(self):
+        self.assertNotEqual(probe('coco', 'print(1)').returncode, 0)
+
+    def test_experiments_belong_to_one_dataset(self):
+        self.assertEqual(common.dataset_of('KDG18'), 'weld')
+        self.assertEqual(common.dataset_of('LW-KDG18'), 'lohi_weld')
+        self.assertEqual(common.dataset_of('NEU-A6'), 'neu_det')
+        with self.assertRaises(SystemExit):
+            common.experiment('LW-A6')  # this process runs on the weld data
+        out = probe('lohi_weld', "e = common.experiment('LW-KDG18')\nprint(json.dumps(e['distill']['teacher']))")
+        self.assertEqual((out.returncode, out.stdout.strip()), (0, '"LW-A6"'), out.stderr)
+        out = probe('lohi_weld', "common.experiment('KDG18')")
+        self.assertNotEqual(out.returncode, 0)
+
+
+class EntryTests(unittest.TestCase):
+    """The public entries are the A6 / R18A / KDG18 recipes with only the data, the 640 input and early stopping changed."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.mx = common.matrix()
+        cls.public = cls.mx['public']
+        cls.weld = {**cls.mx['experiments'], **cls.mx['improvements']}
+
+    def test_entries(self):
+        self.assertEqual(set(self.public), {f'{d}-{m}' for d in ('LW', 'NEU') for m in ('A6', 'R18A', 'KDG18')})
+        for prefix, dataset in (('LW', 'lohi_weld'), ('NEU', 'neu_det')):
+            for model, base in (('A6', 'A6'), ('R18A', 'R18A'), ('KDG18', 'KDG18')):
+                with self.subTest(prefix=prefix, model=model):
+                    entry, ref = self.public[f'{prefix}-{model}'], self.weld[base]
+                    self.assertEqual(entry['dataset'], dataset)
+                    self.assertEqual(entry['early_stop_patience'], 20)
+                    fixed = {'dataset', 'train_config', 'native_config', 'distill', 'early_stop_patience'} | DESCRIPTIVE
+                    self.assertEqual({k: v for k, v in entry.items() if k not in fixed},
+                                     {k: v for k, v in ref.items() if k not in fixed})
+                    self.assertEqual(entry['train_config'],
+                                     f"rtdetr_vs_yolo26/configs/public/rtdetr_{entry['scale']}_640.json")
+                    self.assertEqual(entry['native_config'], f"rtdetr_vs_yolo26/configs/public/"
+                                                             f"rtdetr_{entry['scale']}_native_{dataset}.yml")
+
+    def test_distillation_is_kdg18_with_the_dataset_teacher(self):
+        kdg18 = self.weld['KDG18']['distill']
+        for prefix, dataset in (('LW', 'lohi_weld'), ('NEU', 'neu_det')):
+            with self.subTest(prefix):
+                spec = self.public[f'{prefix}-KDG18']['distill']
+                teacher = {'teacher': f'{prefix}-A6', 'teacher_weights': f'outputs/rtdetr_vs_yolo26/{prefix}-A6_s42/best.pth',
+                           'teacher_native_config': self.public[f'{prefix}-A6']['native_config'],
+                           'teacher_weights_sha256': spec['teacher_weights_sha256']}
+                self.assertEqual(spec, {**kdg18, **teacher})
+                sha = spec['teacher_weights_sha256']
+                self.assertTrue(sha is None or (len(sha) == 64 and set(sha) <= set('0123456789abcdef')))
+                self.assertNotIn('distill', self.public[f'{prefix}-R18A'])
+
+    def test_configs(self):
+        for scale in ('r50', 'r18'):
+            ref = json.loads((HERE / f'configs/rtdetr_{scale}.json').read_text())
+            cfg = json.loads((HERE / f'configs/public/rtdetr_{scale}_640.json').read_text())
+            self.assertEqual(cfg['size'], 640)
+            dropped = {'classes', 'num_classes', 'dataset_root', 'native_config'}
+            self.assertEqual({k: v for k, v in cfg.items() if k not in {'size', 'reference_config'}},
+                             {k: v for k, v in ref.items() if k not in dropped | {'size', 'reference_config'}})
+            source = {'r50': common.REPO / 'benchmarks/weld_only/configs/rtdetr_native.yml',
+                      'r18': HERE / 'configs/rtdetr_r18_native.yml'}[scale]
+            base = yaml.safe_load(source.read_text())
+            for dataset, spec in common.DATASETS.items():
+                if dataset == 'weld':
+                    continue
+                with self.subTest(scale=scale, dataset=dataset):
+                    native = yaml.safe_load((HERE / f'configs/public/rtdetr_{scale}_native_{dataset}.yml').read_text())
+                    self.assertEqual(native['num_classes'], len(spec['classes']))
+                    for block in ('HybridEncoder', 'RTDETRTransformer'):
+                        self.assertEqual(native[block]['eval_spatial_size'], [640, 640])
+                    same = lambda d: {k: v for k, v in d.items()  # noqa: E731
+                                      if k not in {'num_classes', 'train_dataloader', 'val_dataloader', 'output_dir',
+                                                   'HybridEncoder', 'RTDETRTransformer'}}
+                    self.assertEqual(same(native), same(base))
+                    for block in ('HybridEncoder', 'RTDETRTransformer'):
+                        self.assertEqual({k: v for k, v in native[block].items() if k != 'eval_spatial_size'},
+                                         {k: v for k, v in base[block].items() if k != 'eval_spatial_size'})
+
+
+def jpeg(path, size, seed):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    rng = random.Random(seed)
+    Image.new('RGB', size, tuple(rng.randrange(256) for _ in range(3))).save(path, quality=90)
+
+
+class LohiWeldTests(unittest.TestCase):
+    def make(self, root):
+        source, lists = root / 'archive', root / 'repo'
+        plan = {'low': {'train': 4, 'val': 2, 'test': 2}, 'high': {'train': 3, 'val': 1, 'test': 1}}
+        files = {'train': 'fold0/train.txt', 'val': 'fold0/val.txt', 'test': 'test.txt'}
+        labels = {}
+        n = 0
+        for tier, counts in plan.items():
+            size = (201, 88) if tier == 'low' else (391, 194)
+            for split, count in counts.items():
+                stems = [f'{tier[0]}{n + i:03d}' for i in range(count)]
+                n += count
+                lst = lists / f'kfold_{tier}' / files[split]
+                lst.parent.mkdir(parents=True, exist_ok=True)
+                lst.write_text(''.join(f'weld-dataset/kfold_{tier}/{split}/images/{s}.jpg\n' for s in stems))
+                for i, stem in enumerate(stems):
+                    jpeg(source / f'{tier}_resolution_welds' / f'{stem}.jpg', size, hash(stem) % 1000)
+                    text = '' if i == 0 and tier == 'low' else f'{i % 4} 0.5 0.5 0.2 0.25\n3 0.98 0.1 0.06 0.3\n'
+                    label = lists / f'{tier}_resolution_welds' / f'{stem}.yolo'
+                    label.parent.mkdir(parents=True, exist_ok=True)
+                    label.write_text(text)
+                    labels[(tier, split, stem)] = text
+        return source, lists, plan, labels
+
+    def test_conversion(self):
+        import freeze_split
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            source, lists, plan, labels = self.make(root)
+            # an extra copy of one image elsewhere in the archive (identical bytes) is allowed
+            first = next(iter(sorted((source / 'low_resolution_welds').glob('*.jpg'))))
+            copy = source / 'kfold_low/test/images' / first.name
+            copy.parent.mkdir(parents=True)
+            copy.write_bytes(first.read_bytes())
+            splits, report = public_data.lohi_weld_items(source, lists, pinned=None, counts=plan)
+            classes = ['pore', 'deposit', 'discontinuity', 'stain']
+            out = public_data.write_dataset(root / 'out', classes, splits, report)
+            for split in public_data.SPLITS:
+                expected = plan['low'][split] + plan['high'][split]
+                self.assertEqual(out['splits'][split]['images'], expected)
+                coco = json.loads((root / f'out/annotations/instances_{split}.json').read_text())
+                self.assertEqual([c['name'] for c in coco['categories']], classes)
+                for im in coco['images']:
+                    tier = 'low' if im['file_name'].startswith('low_') else 'high'
+                    stem = im['file_name'][len(tier) + 1:-4]
+                    self.assertEqual((im['width'], im['height']), (201, 88) if tier == 'low' else (391, 194))
+                    boxes = [(a['category_id'], (a['bbox'][0] + a['bbox'][2] / 2) / im['width'],
+                              (a['bbox'][1] + a['bbox'][3] / 2) / im['height'], a['bbox'][2] / im['width'],
+                              a['bbox'][3] / im['height']) for a in coco['annotations'] if a['image_id'] == im['id']]
+                    rows = public_data.yolo_rows((root / f'out/labels/{split}/{Path(im["file_name"]).stem}.txt').read_text())
+                    self.assertIsNone(freeze_split.compare_labels(boxes, rows))
+                    # the box at the right edge is clipped to the image: x1 = 1.0
+                    self.assertEqual(len(boxes), len(public_data.yolo_rows(labels[(tier, split, stem)])))
+                    for b in boxes:
+                        self.assertLessEqual(b[1] + b[3] / 2, 1 + 1e-9)
+                    self.assertEqual((root / f'out/images/{split}' / im['file_name']).read_bytes(),
+                                     (source / f'{tier}_resolution_welds' / f'{stem}.jpg').read_bytes())
+            self.assertEqual(out['splits']['train']['images_without_boxes'], 1)
+            data = yaml.safe_load((root / 'out/data.yaml').read_text())
+            self.assertEqual((data['test'], data['names']), ('images/test', dict(enumerate(classes))))
+            with self.assertRaises(SystemExit):  # the output must be a new data root
+                public_data.write_dataset(root / 'out', classes, splits, report)
+
+    def test_guards(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            source, lists, plan, _ = self.make(root)
+            with self.assertRaises(SystemExit):  # the pinned list hashes of the authors' commit
+                public_data.lohi_weld_items(source, lists)
+            with self.assertRaises(SystemExit):  # list lengths
+                public_data.lohi_weld_items(source, lists, pinned=None, counts={**plan, 'low': {**plan['low'], 'val': 3}})
+            image = next(iter(sorted((source / 'high_resolution_welds').glob('*.jpg'))))
+            image.with_suffix('.yolo').write_text('0 0.5 0.5 0.1 0.1\n')  # archive label differs from the repository
+            with self.assertRaises(SystemExit):
+                public_data.lohi_weld_items(source, lists, pinned=None, counts=plan)
+            image.with_suffix('.yolo').unlink()
+            image.unlink()
+            with self.assertRaises(SystemExit):  # listed image missing
+                public_data.lohi_weld_items(source, lists, pinned=None, counts=plan)
+
+    def test_pinned_lists(self):
+        self.assertEqual(len(public_data.LOHI_LIST_SHA256), 6)
+        totals = {t: sum(c.values()) for t, c in public_data.LOHI_COUNTS.items()}
+        self.assertEqual(totals, {'low': 2000, 'high': 1022})
+
+
+class NeuDetTests(unittest.TestCase):
+    CLASSES = ['crazing', 'inclusion', 'patches', 'pitted_surface', 'rolled-in_scale', 'scratches']
+
+    def make(self, root, per_class=10):
+        (root / 'IMAGES').mkdir(parents=True, exist_ok=True)
+        (root / 'ANNOTATIONS').mkdir(exist_ok=True)
+        for cls in self.CLASSES:
+            for i in range(1, per_class + 1):
+                stem = f'{cls}_{i}'
+                Image.new('L', (200, 200), i).save(root / 'IMAGES' / f'{stem}.jpg')
+                (root / 'ANNOTATIONS' / f'{stem}.xml').write_text(
+                    f'<annotation><filename>{stem}.jpg</filename><size><width>200</width><height>200</height>'
+                    f'<depth>1</depth></size><object><name>{cls}</name><bndbox><xmin>1</xmin><ymin>11</ymin>'
+                    f'<xmax>200</xmax><ymax>60</ymax></bndbox></object></annotation>')
+
+    def test_conversion(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self.make(root / 'src')
+            splits, report = public_data.neu_det_items(root / 'src', self.CLASSES, expected=60)
+            again, _ = public_data.neu_det_items(root / 'src', self.CLASSES, expected=60)
+            self.assertEqual({s: [i['name'] for i in v] for s, v in splits.items()},
+                             {s: [i['name'] for i in v] for s, v in again.items()})
+            for split, n in (('train', 7), ('val', 1), ('test', 2)):
+                per = {c: sum(1 for it in splits[split] if it['group'] == c) for c in self.CLASSES}
+                self.assertEqual(per, dict.fromkeys(self.CLASSES, n))
+            out = public_data.write_dataset(root / 'out', self.CLASSES, splits, report)
+            coco = json.loads((root / 'out/annotations/instances_train.json').read_text())
+            self.assertEqual(coco['annotations'][0]['bbox'], [0.0, 10.0, 200.0, 50.0])  # VOC 1-based inclusive
+            self.assertEqual(out['splits']['test']['boxes'], 12)
+            with self.assertRaises(SystemExit):
+                public_data.neu_det_items(root / 'src', self.CLASSES)  # 1,800 images expected by default
+
+    def test_guards(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self.make(root, per_class=2)
+            xml = root / 'ANNOTATIONS/crazing_1.xml'
+            xml.write_text(xml.read_text().replace('<name>crazing</name>', '<name>rust</name>'))
+            with self.assertRaises(SystemExit):
+                public_data.neu_det_items(root, self.CLASSES, expected=12)
+            xml.write_text(xml.read_text().replace('<name>rust</name>', '<name>crazing</name>'))
+            (root / 'copy').mkdir()
+            (root / 'copy/crazing_1.xml').write_text(xml.read_text().replace('<xmin>1</xmin>', '<xmin>2</xmin>'))
+            with self.assertRaises(SystemExit):  # two different annotation files for one image
+                public_data.neu_det_items(root, self.CLASSES, expected=12)
+
+
+if __name__ == '__main__':
+    unittest.main()

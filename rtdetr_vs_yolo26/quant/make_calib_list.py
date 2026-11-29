@@ -21,7 +21,7 @@ def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument('--count', type=int, default=common.matrix()['quant']['calibration_images'])
     p.add_argument('--seed', type=int, default=0)
-    p.add_argument('--output', default=str(common.repo_path(common.matrix()['quant']['calibration_list'])))
+    p.add_argument('--output', default=str(common.calibration_list()))  # per dataset (common.DATASETS)
     a = p.parse_args()
     common.verify_split()
     coco = json.loads(common.annotation_path('train').read_text())

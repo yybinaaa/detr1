@@ -27,6 +27,9 @@
 #   exclude-images --exclude FILE_NAME ... --pred GROUP/NAME=PRED.json|EXP:SEED ... [--weights best|last] [--output DIR]   (AP without some val images, sensitivity check)
 #   stage-timing <EXP> --seed N --backend tensorrt|onnxruntime [--precision ...] [--preprocess VARIANT]   (read/decode/pre/infer/post)
 #   fp32-gap <EXP> --seed N [--variants ...]   (ORT FP32 vs PyTorch: TF32, CPU, box-level diff)
+#   public-data lohi-weld|neu-det --source DIR ...   (convert a public dataset; see PUBLIC.md)
+# Commands that take an <EXP> export DETR_DATASET from its `dataset` entry (common.DATASETS); for split,
+# calib and public-data set DETR_DATASET=lohi_weld|neu_det yourself (the weld data is the default).
 #   legacy --exp A1|A3 --source <old run dir>   (section 7 dry run with the old weights)
 set -euo pipefail
 HERE="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
@@ -48,6 +51,14 @@ quant() {  # TensorRT/ONNX Runtime steps: .venv_quant with its own CUDA 12 libra
     exec "${QUANT_PYTHON:-${YOLO_PY:-$YOLO_PYTHON}}" -u "$HERE/$1" "${@:2}" )
 }
 family() { ( cd "$HERE"; "$DETR_PY" common.py family "$1" ); }
+use_dataset() {  # <EXP>: every later step runs on the experiment's dataset
+  local dataset
+  dataset="$(cd "$HERE"; "$DETR_PY" common.py dataset "$1")" || exit 2
+  if [ -n "${DETR_DATASET:-}" ] && [ "$DETR_DATASET" != "$dataset" ]; then
+    echo "$1 is a $dataset experiment but DETR_DATASET=$DETR_DATASET" >&2; exit 2
+  fi
+  export DETR_DATASET="$dataset"
+}
 rundir() { ( cd "$HERE"; "$DETR_PY" common.py "$@" ); }
 
 # Automatic commits (scripts/autogit.py, see AGENTS.md): train/evaluate/summarize publish their
@@ -120,9 +131,10 @@ case "$cmd" in
     detr profile_models.py --exp A2 A1 --merge "$@"
     yolo profile_models.py --exp A3 A4 A5 --merge "$@" ;;
   calib)     detr quant/make_calib_list.py "$@" ;;
+  public-data) detr public_data.py "$@" ;;
   legacy)    detr quant/adopt_legacy_run.py "$@" ;;
   train)
-    exp="$1"; shift
+    exp="$1"; shift; use_dataset "$exp"
     fam="$(family "$exp")"; seed=""; output=""; publish=1
     prev=""
     for arg in "$@"; do
@@ -145,8 +157,8 @@ case "$cmd" in
     fi
     exit "$code" ;;
   evaluate)
-    exp="$1"; shift
-    weights=last; seed=""; run=""; prediction=""; size=""; tiles=""; esf=""; layers=""; queries=""; args=()
+    exp="$1"; shift; use_dataset "$exp"
+    weights=last; seed=""; run=""; prediction=""; size=""; tiles=""; esf=""; layers=""; queries=""; split=val; args=()
     while [ $# -gt 0 ]; do
       case "$1" in
         --weights) weights="$2"; args+=("$1" "$2"); shift 2 ;;
@@ -155,6 +167,7 @@ case "$cmd" in
         --enc-score-fusion) esf="$2"; args+=("$1" "$2"); shift 2 ;;
         --decoder-layers) layers="$2"; args+=("$1" "$2"); shift 2 ;;
         --num-queries) queries="$2"; args+=("$1" "$2"); shift 2 ;;
+        --split) split="$2"; args+=("$1" "$2"); shift 2 ;;
         --seed) seed="$2"; args+=("$1" "$2"); shift 2 ;;
         --run) run="$2"; args+=("$1" "$2"); shift 2 ;;
         --output) prediction="$2"; args+=("$1" "$2"); shift 2 ;;
@@ -171,6 +184,7 @@ case "$cmd" in
     if [ "$(family "$exp")" = rtdetr ]; then detr predict_rtdetr.py --exp "$exp" "${args[@]}"
     elif [ -n "$size" ] || [ -n "$tiles" ] || [ -n "$esf" ] || [ -n "$layers" ] || [ -n "$queries" ]; then
       echo 'evaluate --size/--tiles/--enc-score-fusion/--decoder-layers/--num-queries is implemented for RT-DETR runs only' >&2; exit 2
+    elif [ "$split" != val ]; then echo 'evaluate --split is implemented for RT-DETR runs only' >&2; exit 2
     else yolo predict_yolo.py --exp "$exp" "${args[@]}"; fi
     tag="$weights"; [ "$tag" = last ] || [ "$tag" = best ] || tag=custom
     [ -z "$size" ] || tag="${tag}_s${size}"   # same name predict_rtdetr.py gives an explicit --size
@@ -178,13 +192,14 @@ case "$cmd" in
     [ -z "$esf" ] || tag="${tag}_esf${esf}"   # and --enc-score-fusion (as written on the command line)
     [ -z "$layers" ] || tag="${tag}_L${layers}"   # and --decoder-layers
     [ -z "$queries" ] || tag="${tag}_Q${queries}"   # and --num-queries
+    [ "$split" = val ] || tag="${split}_${tag}"   # and --split test (public datasets)
     if [ -n "$prediction" ]; then
       prediction="$(cd "$HERE"; "$DETR_PY" common.py resolve "$prediction")"
       metrics="${prediction%.json}_metrics.json"
     else
       prediction="$run/eval/${tag}_predictions.json"; metrics="$run/eval/${tag}_metrics.json"
     fi
-    detr unified_eval.py --predictions "$prediction" --output "$metrics"
+    detr unified_eval.py --predictions "$prediction" --output "$metrics" --split "$split"
     # Predictions stay on the server; metrics and run metadata go to results/.
     publish_run "$run" "exp(eval): 归档 $(basename "$run") ${tag} 权重评估结果" ;;
   summarize)
@@ -203,21 +218,21 @@ case "$cmd" in
       for exp in A1 A2 A3 A4 A5 A6 B1_l B1_x B2; do echo "bash rtdetr_vs_yolo26/run.sh train $exp --seed 42"; done
     else yolo summarize.py --plan-stage 2 | sed -n '/^bash /p' | sort -u; fi ;;
   export)
-    exp="$1"; shift
+    exp="$1"; shift; use_dataset "$exp"
     if [ "$(family "$exp")" = rtdetr ]; then detr quant/export_onnx.py --exp "$exp" --check "$@"
     else yolo quant/export_onnx.py --exp "$exp" --check "$@"; fi ;;
-  engine)     exp="$1"; shift; quant quant/build_engine.py --exp "$exp" "$@" ;;
+  engine)     exp="$1"; shift; use_dataset "$exp"; quant quant/build_engine.py --exp "$exp" "$@" ;;
   quant-eval)
-    exp="$1"; shift
+    exp="$1"; shift; use_dataset "$exp"
     quant quant/evaluate_backend.py --exp "$exp" --eval-python "$DETR_PY" "$@"
-    run=""; seed=""; backend=""; precision=fp32; prev=""
+    run=""; seed=""; backend=""; precision=fp32; split=val; prev=""
     for arg in "$@"; do
-      case "$prev" in --run) run="$arg" ;; --seed) seed="$arg" ;; --backend) backend="$arg" ;; --precision) precision="$arg" ;; esac
+      case "$prev" in --run) run="$arg" ;; --seed) seed="$arg" ;; --backend) backend="$arg" ;; --precision) precision="$arg" ;; --split) split="$arg" ;; esac
       prev="$arg"
     done
     if [ -n "$run" ]; then run="$(rundir resolve "$run")"; elif [ -n "$seed" ]; then run="$(rundir rundir "$exp" "$seed")"; fi
     # Export, engine build and backend metrics/latency JSON of the run; engines and predictions stay on the server.
-    [ -n "$run" ] && publish_run "$run" "exp(quant): 归档 $(basename "$run") ${backend} ${precision} 量化评估结果"
+    [ -n "$run" ] && publish_run "$run" "exp(quant): 归档 $(basename "$run") ${backend} ${precision} ${split} 量化评估结果"
     exit 0 ;;
   compare-cases)
     out="$(rundir outputroot)/summary/cases"; prev=""
@@ -286,7 +301,7 @@ case "$cmd" in
     autogit publish --dest "results/rtdetr_vs_yolo26_exclude_$(date +%F)" --source "$out" \
       --message "exp(results): 归档剔除指定验证图后的重算 AP" ;;
   stage-timing|fp32-gap)
-    exp="$1"; shift
+    exp="$1"; shift; use_dataset "$exp"
     if [ "$cmd" = stage-timing ]; then quant quant/stage_timing.py --exp "$exp" "$@"
     else quant quant/diagnose_fp32_gap.py --exp "$exp" --eval-python "$DETR_PY" "$@"; fi
     run=""; seed=""; prev=""

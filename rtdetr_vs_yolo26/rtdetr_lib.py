@@ -30,6 +30,7 @@ _base_preflight_output = weld_train.preflight_output
 
 weld_train.ROOT = common.ROOT
 weld_train.DATA_ROOT = common.DATA_ROOT
+weld_train.EXPECTED_NAMES = list(common.CLASSES)  # the active dataset's classes (common.DATASETS)
 _base_build = weld_train.build
 
 
@@ -389,6 +390,9 @@ def make_config(exp, seed, epochs=None, lr_drop=None, batch_size=None):
         cfg['batch_size'] = int(batch_size)
     if not 0 < cfg['lr_drop'] < cfg['epochs']:
         raise ValueError('lr-drop must be strictly between 0 and epochs')
+    if exp.get('dataset', 'weld') != 'weld' and int(cfg['size']) != common.INPUT_SIZE:
+        # public-dataset entries train at the dataset's input size (PUBLIC.md); weld entries keep their own (S1600)
+        raise ValueError(f"{exp['id']}: train_config size {cfg['size']} != {common.DATASET} input size {common.INPUT_SIZE}")
     # The model caches position embeddings/anchors for eval_spatial_size; it must match the input
     native = yaml.safe_load(common.repo_path(exp['native_config']).read_text())
     for block in ('HybridEncoder', 'RTDETRTransformer', 'StaticQueryTransformer'):
