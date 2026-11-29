@@ -6,6 +6,8 @@
 
 ## [Unreleased]
 
+- 2026-11-29：按#179阶段4把LW-KDG18、NEU-KDG18两处teacher_weights_sha256固定为已完成的LW-A6_s42/NEU-A6_s42 best.pth实际SHA，原因是老师完成后必须先冻结身份再训练蒸馏学生。仅替换这两处null；LoHi老师来自97b1e06、NEU老师来自1fad041，运行科研源码均180730f，完整权重哈希见配置与提交正文。语义差异仅两个指定字段，12项公开集CPU测试（0跳过）及两次原生distill.verify_teacher均RC0，两个实际权重SHA核验一致；科研配方和原产物不改，未运行学生或量化结果，不作性能结论。（marker: issue179-pin-public-teacher-hashes）
+
 - 2026-11-29：归档#179 NEU-DET老师NEU-A6_s42，原因是首项640部署通过后按修订续跑两老师。train/best val/best test三步原生RC0，best43/早停63，180 val与360 test AP50:95=50.481266/44.129098%；原配置、有限指标、best SHA/严格回读、预测图数与标注/划分绑定及历史保护均核验。小结果写results/runs/rtdetr_vs_yolo26/NEU-A6_s42，原始产物保持，仅公开worker CPU字典键匿名化且数值不变。按issue不跑weld-only recorder；固定两老师hash与其余学生、量化仍待执行，全issue未完成。（marker: issue179-neu-a6-teacher-delivery）
 
 - 2026-11-29：归档#179 LoHi-WELD老师LW-A6_s42，原因是首项640部署通过后按修订续跑两老师。train/best val/best test三步原生RC0，best26/早停46，484 val与605 test AP50:95=27.074270/27.924356%；原配置、有限指标、best SHA/严格回读、预测图数与标注/划分绑定及历史保护均核验。小结果写results/runs/rtdetr_vs_yolo26/LW-A6_s42，原始产物保持，仅公开worker CPU字典键匿名化且数值不变。按issue不跑weld-only recorder；NEU老师/固定老师hash与其余学生、量化仍待执行，全issue未完成。（marker: issue179-lohi-a6-teacher-delivery）
