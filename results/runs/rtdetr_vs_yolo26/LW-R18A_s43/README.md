@@ -1,3 +1,7 @@
+本运行已追加完成量化交付，见[量化指标与验证](quant/README.md)。<!-- issue179-quant-delivered -->
+
+以下为训练交付时的记录。
+
 # #179 公开集学生训练：LW-R18A_s43
 
 执行源码 90893b6068f74000599661b8831caa42f7e93d84；lohi_weld，R18、官方增强、640、seed43、batch6/effective6、120轮/lr_drop100、20轮早停。train/best val/best test三步原生RC0，实际60轮、best40，checkpoint严格回读通过。
