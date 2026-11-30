@@ -1,0 +1,50 @@
+[
+  {
+    "name": "/model/decoder/input_proj.0/conv/Conv",
+    "type": "CaskConvolution",
+    "inputs": [
+      [
+        "/model/encoder/fpn_blocks.1/conv3/act/Mul_output_0",
+        "Int8"
+      ]
+    ],
+    "outputs": [
+      [
+        "/model/decoder/input_proj.0/conv/Conv_output_0",
+        "Half"
+      ]
+    ]
+  },
+  {
+    "name": "Reformatting CopyNode for Input Tensor 0 to /model/decoder/input_proj.1/conv/Conv",
+    "type": "Reformat",
+    "inputs": [
+      [
+        "/model/encoder/pan_blocks.0/conv3/act/Mul_output_0",
+        "Int8"
+      ]
+    ],
+    "outputs": [
+      [
+        "Reformatted Input Tensor 0 to /model/decoder/input_proj.1/conv/Conv",
+        "Half"
+      ]
+    ]
+  },
+  {
+    "name": "/model/decoder/input_proj.2/conv/Conv",
+    "type": "CaskConvolution",
+    "inputs": [
+      [
+        "/model/encoder/pan_blocks.1/conv3/act/Mul_output_0",
+        "Int8"
+      ]
+    ],
+    "outputs": [
+      [
+        "/model/decoder/input_proj.2/conv/Conv_output_0",
+        "Half"
+      ]
+    ]
+  }
+]
