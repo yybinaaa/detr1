@@ -109,6 +109,36 @@ def layer_precisions(engine):
     return layers, info
 
 
+def keep_decoder_boundary_fp16(network):
+    """Convert encoder outputs to FP16 only on the edges consumed by the decoder."""
+    encoder_outputs = set()
+    decoder_layers = []
+    for index in range(network.num_layers):
+        layer = network.get_layer(index)
+        owner = precision_segments.segment_of(layer.name)
+        if owner == 'encoder':
+            encoder_outputs.update(layer.get_output(j).name for j in range(layer.num_outputs))
+        elif owner == 'decoder':
+            decoder_layers.append(layer)
+
+    casts = {}
+    for layer in decoder_layers:
+        for index in range(layer.num_inputs):
+            tensor = layer.get_input(index)
+            if tensor is None or tensor.name not in encoder_outputs or tensor.is_shape_tensor:
+                continue
+            if tensor.name not in casts:
+                cast = network.add_cast(tensor, trt.DataType.HALF)
+                cast.name = tensor.name + '/BoundaryCastToFP16'
+                output = cast.get_output(0)
+                output.name = cast.name + '_output'
+                casts[tensor.name] = output
+            layer.set_input(index, casts[tensor.name])
+    if not casts:
+        raise SystemExit('no encoder-to-decoder floating tensor matched --fp16-decoder-boundary')
+    return sorted(casts)
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument('--exp')
@@ -124,12 +154,16 @@ def main():
     p.add_argument('--no-tf32', action='store_true', help='clear TensorRT\'s default TF32 flag (strict FP32 math, diagnostic)')
     p.add_argument('--fp16-segments', nargs='+', default=[], choices=precision_segments.SEGMENTS,
                    help='INT8 only: keep these parts of the model in FP16 (diagnostic mixed precision)')
+    p.add_argument('--fp16-decoder-boundary', action='store_true',
+                   help='keep encoder scales and cast encoder-to-decoder inputs to FP16 (requires decoder in --fp16-segments)')
     a = p.parse_args()
     if a.precision != 'int8' and (a.int8_only or a.calibrator != 'entropy2' or a.fp16_segments):
         p.error('--int8-only/--calibrator/--fp16-segments apply to --precision int8 only')
     if a.fp16_segments and a.int8_only:
         p.error('--fp16-segments needs the FP16 flag; drop --int8-only')
     segments = precision_segments.check(a.fp16_segments)
+    if a.fp16_decoder_boundary and ('decoder' not in segments or 'encoder' in segments):
+        p.error('--fp16-decoder-boundary needs decoder in --fp16-segments and the encoder left INT8-eligible')
     tag = precision_segments.artifact_tag(a.precision, segments)
     fingerprint = common.verify_split()
     run = common.resolve(a.run) if a.run else common.run_dir(a.exp, a.seed)
@@ -170,6 +204,7 @@ def main():
         missing = [s for s in segments if s not in set(fp16_tensors.values())]
         if missing:
             raise SystemExit(f'no network layer matched FP16 segment(s) {missing}')
+    decoder_boundary = keep_decoder_boundary_fp16(network) if a.fp16_decoder_boundary else []
     scales = None
     calib = None
     if explicit:
@@ -222,6 +257,7 @@ def main():
     report = {'family': family, 'experiment': export['experiment'], 'precision': a.precision, 'artifact_tag': tag,
               'fp16_segments': segments,
               'fp16_segment_tensors': {s: sum(v == s for v in fp16_tensors.values()) for s in segments},
+              'fp16_decoder_boundary_tensors': decoder_boundary,
               'calibration_scales': scales,
               'engine_layers_by_segment': by_segment if counted else None,
               'engine': str(engine_path), 'engine_mb': engine_path.stat().st_size / 2 ** 20,
