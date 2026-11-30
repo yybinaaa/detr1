@@ -6,6 +6,8 @@
 
 ## [Unreleased]
 
+- 2026-11-30：归档 #180 NEU-DET INT8 分段定位。在完成对照前停止，保存退出码、同种子基线、分段层数、缓存复用与实测指标，供后续评估 TensorRT 精度约束。（marker: issue180-revised-segment-diagnosis-20261130）
+
 - 2026-11-30：公开数据集新增 YOLO26 对照 `LW-A3/A4`、`NEU-A3/A4`。配方用 #13 的 YOLO 正式配置（batch 6、300 轮），只把输入改成 640；`evaluate --split test` 现在也支持 YOLO 运行。焊缝训练器里写死的 6 类，在公开数据集上由适配器换成该数据集的类别数。见 `rtdetr_vs_yolo26/PUBLIC.md` 的 #181 一节。
 - 2026-11-30：归档 #180 NEU-DET INT8 分段定位。对照失败后按预设停止，保存退出码、同种子基线、分段层数、缓存复用与实测指标，供后续评估 TensorRT 精度约束。（marker: issue180-segment-diagnosis-20261130）
 
