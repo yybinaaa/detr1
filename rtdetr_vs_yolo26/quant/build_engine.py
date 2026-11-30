@@ -22,11 +22,11 @@ narrow that down; the defaults are the design-doc configuration:
     --profiling default    builder profiling verbosity left at its default (no per-layer formats)
 
 Mixed precision (diagnostic, #180): `--fp16-segments backbone encoder decoder heads` (any subset, see
-quant/precision_segments.py) builds an INT8 engine whose float layers in those segments carry an FP16 precision
-and output-type constraint (PREFER_PRECISION_CONSTRAINTS). The INT8 parts reuse the plain INT8 engine's
-calibration cache (same ONNX, list and calibrator), so they keep identical scales. Files are named by
-precision_segments.artifact_tag, e.g. <run>/quant/int8_fp16-backbone.engine; the build record counts INT8
-layers per segment from the engine inspector, so a constraint the builder did not keep is visible.
+quant/precision_segments.py) builds an INT8 engine from the plain INT8 engine's calibration cache with the scales
+of every tensor produced in those segments removed, so TensorRT runs those layers in FP16 and the rest with the
+identical INT8 scales. The plain INT8 engine must be built first; a build that recalibrates instead of reading
+the filtered cache stops. Files are named by precision_segments.artifact_tag, e.g.
+<run>/quant/int8_fp16-backbone.engine; the build record counts INT8 layers per segment (engine inspector).
 """
 import argparse
 import hashlib
@@ -159,26 +159,18 @@ def main():
         config.set_flag(trt.BuilderFlag.FP16)
     if a.no_tf32:
         config.clear_flag(trt.BuilderFlag.TF32)
-    constrained = dict.fromkeys(segments, 0)
+    fp16_tensors = {}  # tensor name -> segment, for every tensor produced by a layer of an FP16 segment
     if segments:
-        # Precision and output type FP16 on every float layer of the chosen segments; constants and shape
-        # layers carry no arithmetic. PREFER: an unsatisfiable constraint is reported, not fatal.
-        config.set_flag(trt.BuilderFlag.PREFER_PRECISION_CONSTRAINTS)
-        skip = {trt.LayerType.CONSTANT, trt.LayerType.SHAPE}
-        floats = {trt.float32, trt.float16}
         for i in range(network.num_layers):
             layer = network.get_layer(i)
             segment = precision_segments.segment_of(layer.name)
-            if segment not in constrained or layer.type in skip or layer.num_outputs == 0:
-                continue
-            if not all(layer.get_output(j).dtype in floats for j in range(layer.num_outputs)):
-                continue
-            layer.precision = trt.float16
-            for j in range(layer.num_outputs):
-                layer.set_output_type(j, trt.float16)
-            constrained[segment] += 1
-        if not all(constrained.values()):
-            raise SystemExit(f'no network layer matched FP16 segment(s) {[s for s, n in constrained.items() if not n]}')
+            if segment in segments:
+                for j in range(layer.num_outputs):
+                    fp16_tensors[layer.get_output(j).name] = segment
+        missing = [s for s in segments if s not in set(fp16_tensors.values())]
+        if missing:
+            raise SystemExit(f'no network layer matched FP16 segment(s) {missing}')
+    scales = None
     calib = None
     if explicit:
         config.set_flag(trt.BuilderFlag.INT8)
@@ -191,13 +183,29 @@ def main():
                           'split': fingerprint, 'family': family, 'input_size': pipeline.SIZE,
                           'calibrator': a.calibrator}
         cache_key = hashlib.sha256(json.dumps(cache_identity, sort_keys=True).encode()).hexdigest()
-        calib = make_calibrator(a.calibrator, family, images, qdir / f'int8_calibration_{cache_key}.cache')
+        base_cache = qdir / f'int8_calibration_{cache_key}.cache'
+        cache_path = base_cache
+        if segments:
+            if not base_cache.exists():
+                raise SystemExit(f'{base_cache} is missing: build the plain INT8 engine first; '
+                                 'FP16-segment variants reuse its scales')
+            text, kept, dropped = precision_segments.filter_calibration_cache(base_cache.read_text(), set(fp16_tensors))
+            cache_path = qdir / f'{tag}_calibration_{cache_key}.cache'
+            cache_path.write_text(text)
+            scales = {'base_cache': str(base_cache), 'base_cache_sha256': common.sha256(base_cache),
+                      'kept': len(kept), 'dropped': len(dropped),
+                      'dropped_per_segment': {s: sum(fp16_tensors[n] == s for n in dropped) for s in segments}}
+            if not all(scales['dropped_per_segment'].values()):
+                raise SystemExit(f'no calibration scale of FP16 segment(s) found: {scales["dropped_per_segment"]}')
+        calib = make_calibrator(a.calibrator, family, images, cache_path)
         cache_reused = calib.cache.exists()
         config.int8_calibrator = calib
     started = time.time()
     serialized = builder.build_serialized_network(network, config)
     if serialized is None:
         raise SystemExit('TensorRT build failed')
+    if segments and calib.index:
+        raise SystemExit('TensorRT recalibrated instead of reading the filtered cache; the FP16 segments are not kept')
     engine_path = qdir / f'{tag}.engine'
     engine_path.write_bytes(bytes(serialized))
     engine = trt.Runtime(logger).deserialize_cuda_engine(engine_path.read_bytes())
@@ -212,7 +220,9 @@ def main():
     not_int8 = [l for l in layers if l['int8'] is False]
     counted = a.precision == 'int8' and a.profiling == 'detailed'  # default verbosity gives names only
     report = {'family': family, 'experiment': export['experiment'], 'precision': a.precision, 'artifact_tag': tag,
-              'fp16_segments': segments, 'constrained_network_layers': constrained,
+              'fp16_segments': segments,
+              'fp16_segment_tensors': {s: sum(v == s for v in fp16_tensors.values()) for s in segments},
+              'calibration_scales': scales,
               'engine_layers_by_segment': by_segment if counted else None,
               'engine': str(engine_path), 'engine_mb': engine_path.stat().st_size / 2 ** 20,
               'engine_sha256': common.sha256(engine_path),

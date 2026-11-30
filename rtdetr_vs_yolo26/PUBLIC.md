@@ -119,9 +119,11 @@ test 的文件带 `test_` 前缀：`eval/test_best_metrics.json`、`quant/test_t
   | heads | 解码器里的 MLP 头：enc / dec 的 score、bbox 头和 query_pos_head |
   | decoder | 解码器的其余部分 |
 
-- **建引擎**：`run.sh engine ... --precision int8 --fp16-segments <段...>`。所列段内的浮点层加 FP16 精度和输出类型约束，用 `PREFER_PRECISION_CONSTRAINTS`，其余照常 INT8。
-  - 校准缓存复用普通 INT8 引擎的那一份，INT8 部分的尺度完全相同。
-  - 构建记录 `int8_fp16-<段>_build.json` 按段统计引擎里的 INT8 层，没生效的约束能直接看出来。
+- **建引擎**：`run.sh engine ... --precision int8 --fp16-segments <段...>`，要先建好普通 INT8 引擎。
+  - 原理：从普通 INT8 引擎的校准缓存里，删掉所列段内各层输出张量的尺度。隐式 INT8 下，张量没有尺度，产生它和使用它的层就退回 FP16；其余部分沿用完全相同的 INT8 尺度。
+  - 为什么不用逐层精度约束：最初的写法是给段内浮点层加 FP16 约束（`PREFER_PRECISION_CONSTRAINTS`），但 TensorRT 对编码器的 Conv+SiLU 融合层不遵守，20 层仍是 INT8，对照门因此未过，见 #180。
+  - 如果 TensorRT 没有读过滤后的缓存而是重新校准，构建会停下。
+  - 构建记录 `int8_fp16-<段>_build.json` 记下删掉的尺度个数，并按段统计引擎里的 INT8 层。
 - **评估**：`run.sh quant-eval ... --backend tensorrt --precision int8 --fp16-segments <段...> --split test`，文件为 `quant/test_tensorrt_int8_fp16-<段>_metrics.json`。
 - **矩阵**：NEU-KDG18 seed 42/43/44，每个种子 8 个引擎。
   - A 组（单段 FP16）：每次只把一个段留 FP16，共 4 个；

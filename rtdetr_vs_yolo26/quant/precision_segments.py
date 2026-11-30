@@ -10,6 +10,11 @@ parser keeps that name for the network layers, and the built engine joins fused 
     decoder   the rest of model.decoder: input projections, enc_output, query selection, decoder layers
 
 Everything else (the postprocessor, unscoped glue) belongs to no segment and keeps the builder's choice.
+
+An implicit-INT8 engine runs a layer in INT8 only if its tensors have calibration scales; a tensor without one makes
+every layer that produces or consumes it fall back to FP16. A segment is kept in FP16 by dropping, from the plain
+INT8 engine's calibration cache, the scales of every tensor its layers produce (filter_calibration_cache). Per-layer
+precision constraints were tried first and were not obeyed for the encoder's Conv+SiLU fusions (#180 control).
 Pure Python, so the mapping is testable without TensorRT (tests/test_precision_segments.py).
 """
 import re
@@ -65,3 +70,23 @@ def artifact_tag(precision, segments):
     if segments and precision != 'int8':
         raise ValueError('FP16 segments apply to INT8 engines only')
     return precision + (f'_fp16-{"-".join(segments)}' if segments else '')
+
+
+def filter_calibration_cache(text, drop):
+    """A TensorRT calibration cache (first line 'TRT-...', then '<tensor>: <hex scale>') without the scales of the
+    tensors in `drop`. Returns (cache text, names of the scales kept, names of the scales dropped)."""
+    lines = [line for line in text.splitlines() if line.strip()]
+    if not lines or not lines[0].startswith('TRT-'):
+        raise ValueError('not a TensorRT calibration cache')
+    out, kept, dropped = [lines[0]], [], []
+    for line in lines[1:]:
+        name, sep, _ = line.rpartition(':')
+        if not sep or not name.strip():
+            raise ValueError(f'unreadable calibration cache line {line!r}')
+        if name.strip() in drop:
+            dropped.append(name.strip())
+        else:
+            kept.append(name.strip())
+            out.append(line)
+    return '\n'.join(out) + '\n', kept, dropped
+

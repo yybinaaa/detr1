@@ -41,6 +41,17 @@ class SegmentTests(unittest.TestCase):
             'encoder')
         self.assertEqual(ps.engine_layer_segment('/postprocessor/TopK + Constant_1'), None)
 
+    def test_filter_calibration_cache(self):
+        text = 'TRT-100300-EntropyCalibration2\nimages: 3c010a14\n/model/backbone/a/Conv_output_0: 3d8f0000\n' \
+               '(Unnamed Layer* 12) [ElementWise]_output: 3e000000\n\n'
+        out, kept, dropped = ps.filter_calibration_cache(text, {'/model/backbone/a/Conv_output_0', 'absent'})
+        self.assertEqual(out, 'TRT-100300-EntropyCalibration2\nimages: 3c010a14\n'
+                              '(Unnamed Layer* 12) [ElementWise]_output: 3e000000\n')
+        self.assertEqual((kept, dropped), (['images', '(Unnamed Layer* 12) [ElementWise]_output'],
+                                           ['/model/backbone/a/Conv_output_0']))
+        with self.assertRaises(ValueError):
+            ps.filter_calibration_cache('images: 3c010a14\n', set())
+
     def test_tags(self):
         self.assertEqual(ps.artifact_tag('int8', []), 'int8')
         self.assertEqual(ps.artifact_tag('fp16', None), 'fp16')
