@@ -6,6 +6,7 @@
 
 ## [Unreleased]
 
+- 2026-11-30：#179 公开数据集复现完成。查询蒸馏在 LoHi-WELD、NEU-DET 上都按预注册判据通过：test AP50:95 三种子配对差平均分别为 +0.83、+1.74，每个种子都为正；在 TensorRT INT8 下增益仍保持，分别为 +0.97、+1.63。INT8 只在 LoHi-WELD 上近无损（−0.23）；NEU-DET 平均掉 1.64，而 FP16 不掉。[判读](research_reviews/drafts/public_179/review.md)，[汇总](results/public_reproduction_issue179_20261130/README.md)
 - 2026-11-30：完成#179两公开集14训练/12学生量化的统一汇总，原因是按原预设判据交付可复核结论；添加完整best/stop、val/test与逐类AP、FP16/INT8、纯执行延迟/引擎、训练耗时/三类峰值显存表及原精度CSV/JSON、来源SHA/blob和复算脚本。逐源校验与复算实际通过；区分原固定门失败和作者修订后的通过，近无损等性能判据按实际统计，不补种子/调配方，不重复训练/评估。（marker: issue179-public-reproduction-complete-summary）
 
 - 2026-11-30：按#179评论7264855718/ed52749续接NEU-KDG18_s44量化，原因是执行明确的逐类召回 max(1pp,1/n) 核对修订；原固定1pp失败JSON/指标/日志和README保留，原成功export复用、五步续接RC0、完整180val新门通过、360test两精度指标/完整延迟归档。16项单元通过，冻结split/calib和所有绑定SHA核验；未改模型/环境/性能验收，二进制与预测不入Git，整单汇总待完成。（marker: issue179-neu-kdg18-s44-revised-quant）
