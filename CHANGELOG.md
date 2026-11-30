@@ -6,7 +6,7 @@
 
 ## [Unreleased]
 
-- 2026-11-30：公开数据集新增 YOLO26 对照 `LW-A3/A4`、`NEU-A3/A4`。配方同 A3、A4，只把输入改成 640；`evaluate --split test` 现在也支持 YOLO 运行。焊缝训练器里写死的 6 类，在公开数据集上由适配器换成该数据集的类别数。见 `rtdetr_vs_yolo26/PUBLIC.md` 的 #181 一节。
+- 2026-11-30：公开数据集新增 YOLO26 对照 `LW-A3/A4`、`NEU-A3/A4`。配方用 #13 的 YOLO 正式配置（batch 6、300 轮），只把输入改成 640；`evaluate --split test` 现在也支持 YOLO 运行。焊缝训练器里写死的 6 类，在公开数据集上由适配器换成该数据集的类别数。见 `rtdetr_vs_yolo26/PUBLIC.md` 的 #181 一节。
 - 2026-11-30：归档 #180 NEU-DET INT8 分段定位。对照失败后按预设停止，保存退出码、同种子基线、分段层数、缓存复用与实测指标，供后续评估 TensorRT 精度约束。（marker: issue180-segment-diagnosis-20261130）
 
 - 2026-11-30：`build_engine.py`、`evaluate_backend.py` 新增 `--fp16-segments`。用它建 INT8 引擎时，骨干、编码器、解码器、检测头中指定的段保留 FP16（混合精度诊断）。做法是在原校准缓存里删掉这些段内张量的尺度，TensorRT 就让这些层退回 FP16，其余部分的 INT8 尺度不变。最初用逐层精度约束实现，TensorRT 对编码器的 Conv+SiLU 融合层不遵守（#180 对照门未过），已改掉。构建记录里按段统计 INT8 层数；不加这个参数时，原有引擎和文件名都不变。见 `rtdetr_vs_yolo26/PUBLIC.md` 的 #180 一节。

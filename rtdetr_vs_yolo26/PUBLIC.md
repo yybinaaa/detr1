@@ -149,7 +149,7 @@ LoHi-WELD 作者的 YOLOv7-tiny 换了划分和协议，不能直接拿来比。
 | `LW-A3`、`NEU-A3` | YOLO26-n | 同 A3 | 最小规模 |
 | `LW-A4`、`NEU-A4` | YOLO26-l | 同 A4 | 规模接近 R18 |
 
-- **配方**：沿用 A3、A4，只把 `imgsz` 改成 640（`configs/public/yolo26_heavy_640.yaml`）。重增强，200 轮，不早停。
+- **配方**：沿用焊缝对比里 YOLO 的正式配置（#13：A3、A4 的重增强配方，物理 batch 6，300 轮，不早停），只把 `imgsz` 改成 640（`configs/public/yolo26_heavy_640.yaml`）。焊缝上 300 轮比 200 轮高 1.5 点左右，用正式配置对 YOLO 更公平。
 - **选权重**：用 Ultralytics 在 val 上选出的 `best.pt`，与 RT-DETR 在 val 上选 best 的做法一致。
 - **种子与报告**：42/43/44 三个种子，test AP50:95 按统一评估口径计算（`evaluate --weights best --split test`）。
 - **类别数**：焊缝训练器的检测头写死 6 类，由 `yolo_training_adapter.install_classes` 换成数据集的类别数。

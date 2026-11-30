@@ -87,7 +87,8 @@ class EntryTests(unittest.TestCase):
                     entry, ref = self.public[f'{prefix}-{model}'], self.weld[model]
                     self.assertEqual(entry['dataset'], dataset)
                     self.assertEqual(entry['train_config'], 'rtdetr_vs_yolo26/configs/public/yolo26_heavy_640.yaml')
-                    fixed = {'dataset', 'train_config'} | DESCRIPTIVE
+                    self.assertEqual(entry['epochs'], 300)  # the formal YOLO configuration (#13), not the matrix 200
+                    fixed = {'dataset', 'train_config', 'epochs'} | DESCRIPTIVE
                     self.assertEqual({k: v for k, v in entry.items() if k not in fixed},
                                      {k: v for k, v in ref.items() if k not in fixed})
             for model, base in (('A6', 'A6'), ('R18A', 'R18A'), ('KDG18', 'KDG18')):
