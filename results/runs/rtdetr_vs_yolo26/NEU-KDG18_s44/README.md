@@ -1,3 +1,7 @@
+本运行已按明确修订完成量化，见[完整量化及原失败记录](quant/README.md)。<!-- issue179-revised-quant-delivered -->
+
+以下为原训练与首次量化交接的历史记录。
+
 本运行量化在完整val的ONNX FP32校验处按原协议停止，见[原始差异与日志](quant/README.md)。<!-- issue179-quant-fp32-failed -->
 
 以下为原训练交付记录。
