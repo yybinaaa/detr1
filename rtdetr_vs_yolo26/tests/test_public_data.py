@@ -80,8 +80,16 @@ class EntryTests(unittest.TestCase):
         cls.weld = {**cls.mx['experiments'], **cls.mx['improvements']}
 
     def test_entries(self):
-        self.assertEqual(set(self.public), {f'{d}-{m}' for d in ('LW', 'NEU') for m in ('A6', 'R18A', 'KDG18')})
+        self.assertEqual(set(self.public), {f'{d}-{m}' for d in ('LW', 'NEU') for m in ('A6', 'R18A', 'KDG18', 'A3', 'A4')})
         for prefix, dataset in (('LW', 'lohi_weld'), ('NEU', 'neu_det')):
+            for model in ('A3', 'A4'):
+                with self.subTest(prefix=prefix, model=model):
+                    entry, ref = self.public[f'{prefix}-{model}'], self.weld[model]
+                    self.assertEqual(entry['dataset'], dataset)
+                    self.assertEqual(entry['train_config'], 'rtdetr_vs_yolo26/configs/public/yolo26_heavy_640.yaml')
+                    fixed = {'dataset', 'train_config'} | DESCRIPTIVE
+                    self.assertEqual({k: v for k, v in entry.items() if k not in fixed},
+                                     {k: v for k, v in ref.items() if k not in fixed})
             for model, base in (('A6', 'A6'), ('R18A', 'R18A'), ('KDG18', 'KDG18')):
                 with self.subTest(prefix=prefix, model=model):
                     entry, ref = self.public[f'{prefix}-{model}'], self.weld[base]
@@ -107,6 +115,24 @@ class EntryTests(unittest.TestCase):
                 sha = spec['teacher_weights_sha256']
                 self.assertTrue(sha is None or (len(sha) == 64 and set(sha) <= set('0123456789abcdef')))
                 self.assertNotIn('distill', self.public[f'{prefix}-R18A'])
+
+    def test_yolo_recipe(self):
+        ref = yaml.safe_load((HERE / 'configs/yolo26_heavy.yaml').read_text())['train']
+        pub = yaml.safe_load((HERE / 'configs/public/yolo26_heavy_640.yaml').read_text())['train']
+        self.assertEqual(pub['imgsz'], 640)
+        self.assertNotIn('data', pub)  # train_yolo.py sets the active dataset's data.yaml
+        self.assertEqual({k: v for k, v in pub.items() if k != 'imgsz'},
+                         {k: v for k, v in ref.items() if k not in ('imgsz', 'data')})
+
+    def test_yolo_class_count(self):
+        import yolo_training_adapter
+
+        class Shared:
+            @staticmethod
+            def DetectionModel(cfg=None, nc=None, ch=3, verbose=True):
+                return nc
+        yolo_training_adapter.install_classes(Shared, 4)
+        self.assertEqual(Shared.DetectionModel(cfg={}, nc=6, ch=3, verbose=False), 4)
 
     def test_configs(self):
         for scale in ('r50', 'r18'):

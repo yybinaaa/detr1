@@ -184,7 +184,6 @@ case "$cmd" in
     if [ "$(family "$exp")" = rtdetr ]; then detr predict_rtdetr.py --exp "$exp" "${args[@]}"
     elif [ -n "$size" ] || [ -n "$tiles" ] || [ -n "$esf" ] || [ -n "$layers" ] || [ -n "$queries" ]; then
       echo 'evaluate --size/--tiles/--enc-score-fusion/--decoder-layers/--num-queries is implemented for RT-DETR runs only' >&2; exit 2
-    elif [ "$split" != val ]; then echo 'evaluate --split is implemented for RT-DETR runs only' >&2; exit 2
     else yolo predict_yolo.py --exp "$exp" "${args[@]}"; fi
     tag="$weights"; [ "$tag" = last ] || [ "$tag" = best ] || tag=custom
     [ -z "$size" ] || tag="${tag}_s${size}"   # same name predict_rtdetr.py gives an explicit --size

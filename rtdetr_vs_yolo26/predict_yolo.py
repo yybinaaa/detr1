@@ -4,7 +4,7 @@
     python predict_yolo.py --exp A4 --seed 42                 # weights/last.pt = last-epoch EMA
     python predict_yolo.py --exp A4 --seed 42 --weights best  # weights/best.pt (Ultralytics fitness)
 
-Inference: imgsz 1280 square letterbox (rect=False, same as training), FP32, batch 1,
+Inference: imgsz common.INPUT_SIZE (1280 weld, 640 public) square letterbox (rect=False, same as training), FP32, batch 1,
 conf 0.001, max_det 300, default end-to-end (NMS-free) YOLO26 head (doc 3.4).
 """
 import argparse
@@ -25,7 +25,10 @@ def main():
     p.add_argument('--output')
     p.add_argument('--device', default='0')
     p.add_argument('--allow-incomplete', action='store_true')
+    p.add_argument('--split', default='val', help='val, or test for the public datasets (PUBLIC.md; test_ prefix)')
     a = p.parse_args()
+    if a.split not in common.SPLITS or a.split == 'train':
+        raise SystemExit(f'--split must be one of {[s for s in common.SPLITS if s != "train"]} for {common.DATASET}')
     fingerprint = common.verify_split()
     run = common.resolve(a.run) if a.run else common.run_dir(a.exp, a.seed)
     meta = json.loads((run / 'comparison_run.json').read_text()) if (run / 'comparison_run.json').exists() else {}
@@ -41,7 +44,7 @@ def main():
         raise SystemExit(f'{run} has {epochs_done} epochs in results.csv, planned {planned}')
 
     from ultralytics import YOLO
-    gt = json.loads(common.annotation_path('val').read_text())
+    gt = json.loads(common.annotation_path(a.split).read_text())
     cat_by_name = {c['name']: c['id'] for c in gt['categories']}
     images = sorted(gt['images'], key=lambda x: x['id'])
     model = YOLO(str(weights))
@@ -53,7 +56,7 @@ def main():
     results, ids, shape_errors = [], [], []
     started = time.time()
     for n, info in enumerate(images, 1):
-        path = common.DATA_ROOT / 'images/val' / info['file_name']
+        path = common.DATA_ROOT / 'images' / a.split / info['file_name']
         result = next(iter(model.predict(source=str(path), imgsz=common.INPUT_SIZE, rect=False, half=False,
                                          batch=1, device=a.device, conf=0.001, max_det=300,
                                          verbose=False, save=False, stream=True)))
@@ -72,12 +75,14 @@ def main():
         # Ultralytics decodes with OpenCV (EXIF rotation applied); COCO sizes come from the raw file.
         raise SystemExit(f'{len(shape_errors)} images decode to a different size than COCO, e.g. {shape_errors[:3]}; '
                          'see freeze_split.py exif_rotation/size_mismatch')
-    out = common.resolve(a.output) if a.output else run / 'eval' / f'{a.weights if a.weights in ("last", "best") else "custom"}_predictions.json'
+    tag = a.weights if a.weights in ('last', 'best') else 'custom'
+    tag = tag if a.split == 'val' else f'{a.split}_{tag}'  # run.sh evaluate --split test reads test_<weights>_*
+    out = common.resolve(a.output) if a.output else run / 'eval' / f'{tag}_predictions.json'
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps({
         'ids': ids, 'results': results, 'experiment': meta.get('experiment', {}).get('id'), 'seed': meta.get('seed'),
         'checkpoint': str(weights), 'epochs_in_results_csv': epochs_done, 'weights': 'EMA (Ultralytics checkpoint)',
-        'checkpoint_sha256': common.sha256(weights), 'split_fingerprint': fingerprint,
+        'checkpoint_sha256': common.sha256(weights), 'split_fingerprint': fingerprint, 'split': a.split,
         'split_manifest_sha256': common.split_manifest_sha256(),
         'end2end_head': end2end, 'inference': {'imgsz': common.INPUT_SIZE, 'rect': False, 'precision': 'fp32',
                                                'conf': 0.001, 'max_det': 300, 'batch': 1},

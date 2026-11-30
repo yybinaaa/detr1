@@ -140,3 +140,18 @@ test 的文件带 `test_` 前缀：`eval/test_best_metrics.json`、`quant/test_t
   - 一两个段留 FP16 就能恢复 ≥ 70%，且引擎 ≤ 36.7 MiB（INT8 与 FP16 引擎大小的中点）：把混合精度当补偿方案，另开单在 NEU 的六个学生上复测，并在本数据和 LoHi-WELD 上检查有没有副作用。
   - 没有一个段的 R ≥ 50%（损失分散）：混合精度不划算，下一步改做 QAT。
 
+## YOLO26 对照（#181）
+
+LoHi-WELD 作者的 YOLOv7-tiny 换了划分和协议，不能直接拿来比。所以在同一冻结划分、同一评估口径下补两档 YOLO 作为外部对照：
+
+| 条目 | 模型 | 配方 | 说明 |
+|---|---|---|---|
+| `LW-A3`、`NEU-A3` | YOLO26-n | 同 A3 | 最小规模 |
+| `LW-A4`、`NEU-A4` | YOLO26-l | 同 A4 | 规模接近 R18 |
+
+- **配方**：沿用 A3、A4，只把 `imgsz` 改成 640（`configs/public/yolo26_heavy_640.yaml`）。重增强，200 轮，不早停。
+- **选权重**：用 Ultralytics 在 val 上选出的 `best.pt`，与 RT-DETR 在 val 上选 best 的做法一致。
+- **种子与报告**：42/43/44 三个种子，test AP50:95 按统一评估口径计算（`evaluate --weights best --split test`）。
+- **类别数**：焊缝训练器的检测头写死 6 类，由 `yolo_training_adapter.install_classes` 换成数据集的类别数。
+- **判读**：只作描述，不设判据。表里与 R18A、KDG18 三种子均值并列，标出每个种子。
+

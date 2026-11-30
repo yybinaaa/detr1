@@ -26,3 +26,16 @@ def install(shared, physical_batch, effective_batch=6):
 
     shared.RecordedDetectionTrainer = ComparisonDetectionTrainer
     return ComparisonDetectionTrainer
+
+
+def install_classes(shared, num_classes):
+    """The weld trainer builds its detection head with nc=6; the public datasets (PUBLIC.md) have their own class
+    count. Wrap the trainer's DetectionModel so the head gets `num_classes`; everything else is unchanged."""
+    original = shared.DetectionModel
+
+    def detection_model(*args, nc=None, **kwargs):
+        return original(*args, nc=num_classes, **kwargs)
+
+    shared.DetectionModel = detection_model
+    return detection_model
+

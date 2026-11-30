@@ -2150,6 +2150,42 @@ public:
       logit_weight: 1
       general_points: 300
     role: 公开集复现的主结论：与 NEU-R18A 同种子配对
+  # YOLO26 references (2026-11-30): the A3 / A4 recipe (heavy augmentation, 200 epochs, no early stopping;
+  # Ultralytics best.pt is chosen on val) at 640, seeds 42/43/44, reported on test like the RT-DETR entries.
+  LW-A3: &pub_yolo
+    family: yolo
+    dataset: lohi_weld
+    title: LoHi-WELD · YOLO26-n（A3 配方）
+    base: A3
+    change: 同 A3，数据换成 LoHi-WELD（4 类，640 输入）
+    scale: n
+    model: yolo26n
+    train_config: rtdetr_vs_yolo26/configs/public/yolo26_heavy_640.yaml
+    weights: benchmarks/weld_only/.venv_yolo/assets/yolo26n.pt
+    weights_sha256: 9b09cc8bf347f0fc8a5f7657480587f25db09b34bf33b0652110fb03a8ad4fef
+    augment: heavy
+    epochs: 200
+    role: 公开集上的 YOLO 对照（最小规模）
+  LW-A4: &pub_yolo_l
+    <<: *pub_yolo
+    title: LoHi-WELD · YOLO26-l（A4 配方）
+    base: A4
+    change: 同 A4，数据换成 LoHi-WELD（4 类，640 输入）
+    scale: l
+    model: yolo26l
+    weights: benchmarks/weld_only/.venv_yolo/assets/yolo26l.pt
+    weights_sha256: 9fe3c544f2b19bebad7ea41e76d7ad3d88b7c2f10d11d24430c5311f6b32db26
+    role: 公开集上的 YOLO 对照（规模接近 R18）
+  NEU-A3:
+    <<: *pub_yolo
+    dataset: neu_det
+    title: NEU-DET · YOLO26-n（A3 配方）
+    change: 同 A3，数据换成 NEU-DET（6 类，640 输入）
+  NEU-A4:
+    <<: *pub_yolo_l
+    dataset: neu_det
+    title: NEU-DET · YOLO26-l（A4 配方）
+    change: 同 A4，数据换成 NEU-DET（6 类，640 输入）
 
 # Section 4.1: each scale enters the main table with its better recipe (mean AP50:95 over seeds).
 main_table:

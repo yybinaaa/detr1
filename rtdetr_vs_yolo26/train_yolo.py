@@ -74,6 +74,13 @@ def launch(a, exp, fingerprint, out):
     cfg = {'experiment': copy.deepcopy(base['experiment']), 'train': recipe['train']}
     cfg['experiment'].update(model=exp['model'], checkpoint=str(weights), checkpoint_sha256=weights_sha,
                              output=str(out), comparison_experiment=exp['id'])
+    public = exp.get('dataset', 'weld') != 'weld'
+    if public:
+        # PUBLIC.md: the dataset's classes and input size; yolo_train.py checks data.yaml against these classes
+        cfg['experiment'].update(classes=list(common.CLASSES), num_classes=len(common.CLASSES))
+        if int(cfg['train']['imgsz']) != common.INPUT_SIZE:
+            raise SystemExit(f"{exp['id']}: recipe imgsz {cfg['train']['imgsz']} != {common.DATASET} input size "
+                             f"{common.INPUT_SIZE}")
     epochs = int(exp['epochs'] if a.epochs is None else a.epochs)
     # Ultralytics stretches the cosine LR schedule over `epochs`; close_mosaic stays the last 20.
     cfg['train'].update(seed=int(a.seed), epochs=epochs, data=str(common.DATA_ROOT / 'data.yaml'))
@@ -96,7 +103,9 @@ def launch(a, exp, fingerprint, out):
         'physical_batch': cfg['train']['batch'], 'nbs': cfg['train']['nbs'],
         'gradient_accumulation': 6 // cfg['train']['batch'],
         'batch_policy': 'fixed accumulation from first batch; OOM stops the run',
-        'note': 'run_report.json "model" is hard-coded to yolo26n by yolo_train.py; this file names the real model',
+        'note': 'run_report.json "model" (yolo26n) and "num_classes" (6) are hard-coded by yolo_train.py; this file '
+                'names the real model, and classes below the real classes',
+        'dataset': common.DATASET, 'classes': list(common.CLASSES),
         'split_fingerprint': fingerprint, 'split_manifest_sha256': common.split_manifest_sha256(),
         'smoke': a.smoke, 'environment': common.environment_record(),
         'smoke_epochs': a.smoke_epochs if a.smoke else None,
@@ -120,6 +129,8 @@ def launch(a, exp, fingerprint, out):
     spec.loader.exec_module(shared)
     import yolo_training_adapter
     yolo_training_adapter.install(shared, int(cfg['train']['batch']))
+    if public:
+        yolo_training_adapter.install_classes(shared, len(common.CLASSES))
     sys.argv = argv[1:]
     shared.main()
 
