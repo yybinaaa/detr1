@@ -1,0 +1,125 @@
+{
+  "onnx_node_inputs_outputs": {
+    "nodes": [
+      [
+        "/model/encoder/lateral_convs.0/conv/Conv",
+        [
+          [
+            "/model/encoder/Reshape_1_output_0",
+            "/model/encoder/Reshape_1",
+            "3d4ed0e0",
+            null
+          ],
+          [
+            "onnx::Conv_2526",
+            "initializer",
+            null,
+            null
+          ],
+          [
+            "onnx::Conv_2527",
+            "initializer",
+            null,
+            null
+          ]
+        ],
+        [
+          [
+            "/model/encoder/lateral_convs.0/conv/Conv_output_0",
+            "/model/encoder/lateral_convs.0/conv/Conv",
+            "3d57852e",
+            null
+          ]
+        ]
+      ],
+      [
+        "/model/encoder/lateral_convs.0/act/Sigmoid",
+        [
+          [
+            "/model/encoder/lateral_convs.0/conv/Conv_output_0",
+            "/model/encoder/lateral_convs.0/conv/Conv",
+            "3d57852e",
+            null
+          ]
+        ],
+        [
+          [
+            "/model/encoder/lateral_convs.0/act/Sigmoid_output_0",
+            "/model/encoder/lateral_convs.0/act/Sigmoid",
+            "3c00c91a",
+            null
+          ]
+        ]
+      ],
+      [
+        "/model/encoder/lateral_convs.0/act/Mul",
+        [
+          [
+            "/model/encoder/lateral_convs.0/conv/Conv_output_0",
+            "/model/encoder/lateral_convs.0/conv/Conv",
+            "3d57852e",
+            null
+          ],
+          [
+            "/model/encoder/lateral_convs.0/act/Sigmoid_output_0",
+            "/model/encoder/lateral_convs.0/act/Sigmoid",
+            "3c00c91a",
+            null
+          ]
+        ],
+        [
+          [
+            "/model/encoder/lateral_convs.0/act/Mul_output_0",
+            "/model/encoder/lateral_convs.0/act/Mul",
+            "3ce71553",
+            null
+          ]
+        ]
+      ]
+    ],
+    "cache_entries": [
+      1114,
+      388
+    ],
+    "filtered_zero_scales": 0
+  },
+  "build_probes": [
+    {
+      "mode": "workspace16",
+      "workspace_gib": 16,
+      "errors": [
+        "[11/30/2026-12:42:45] [TRT] [E] IBuilder::buildSerializedNetwork: Error Code 10: Internal Error (Could not find any implementation for node /model/encoder/lateral_convs.0/conv/Conv + PWN(PWN(/model/encoder/lateral_convs.0/act/Sigmoid), PWN(/model/encoder/lateral_convs.0/act/Mul)). In computeCosts at optimizer/common/tactic/optimizer.cpp:4115)"
+      ],
+      "calibration_batches": 0,
+      "build_gate": false,
+      "returncode": 1,
+      "seconds": 26.50729683181271,
+      "log_sha256": "eee94c75257ddac87ce8e1b00d8373027fefeb017d1d97abe207214cafa43ea2"
+    },
+    {
+      "mode": "static",
+      "workspace_gib": 8,
+      "errors": [
+        "[11/30/2026-12:42:51] [TRT] [E] IBuilder::buildSerializedNetwork: Error Code 10: Internal Error (Could not find any implementation for node /model/encoder/lateral_convs.0/conv/Conv + PWN(PWN(/model/encoder/lateral_convs.0/act/Sigmoid), PWN(/model/encoder/lateral_convs.0/act/Mul)). In computeCosts at optimizer/common/tactic/optimizer.cpp:4115)"
+      ],
+      "calibration_batches": 0,
+      "build_gate": false,
+      "returncode": 1,
+      "seconds": 5.266245656879619,
+      "log_sha256": "6d175db218f93ee65742368de89b2e6d9d7dbed309b2f61aa126867c35ce1186"
+    },
+    {
+      "mode": "no_jit_conv",
+      "workspace_gib": 8,
+      "errors": [
+        "[11/30/2026-12:43:17] [TRT] [E] IBuilder::buildSerializedNetwork: Error Code 10: Internal Error (Could not find any implementation for node /model/encoder/lateral_convs.0/conv/Conv + PWN(PWN(/model/encoder/lateral_convs.0/act/Sigmoid), PWN(/model/encoder/lateral_convs.0/act/Mul)). In computeCosts at optimizer/common/tactic/optimizer.cpp:4115)"
+      ],
+      "calibration_batches": 0,
+      "build_gate": false,
+      "returncode": 1,
+      "seconds": 26.141021875897422,
+      "log_sha256": "055abccc81a1f6ba9a7340219d84141e9e7dd7e644121b2054ccd37211f23aca"
+    }
+  ],
+  "range_probe": "Experimental range parser rejected ONNXTRT_Broadcast_858_output before invocation of the TensorRT builder. No evidence from this probe about GPU tactic availability."
+}

@@ -1,0 +1,3655 @@
+{
+  "issue": 180,
+  "revision_comment_id": 7268998769,
+  "source_commit": "35f18344dbd382524e9702990869771f30f99358",
+  "stage": {
+    "returncode": 0,
+    "gate_passed": true,
+    "variants_attempted": 21,
+    "variants_evaluated": 21,
+    "variants_build_failed": 0,
+    "variants_verified": 21,
+    "matrix_attempted": true,
+    "matrix_complete": true,
+    "protected_originals": true,
+    "source_commit": "35f18344dbd382524e9702990869771f30f99358",
+    "seconds": 3387.578842639923,
+    "phase": "matrix_complete_awaiting_archive"
+  },
+  "gate": {
+    "passed": true,
+    "engine_built": true,
+    "requested_segments_int8_zero": true,
+    "cache_reused": true,
+    "ap_threshold": null,
+    "row": {
+      "number": 0,
+      "seed": 42,
+      "tag": "int8_fp16-backbone-decoder-heads",
+      "group": "C",
+      "tested_segment": null,
+      "fp16_segments": [
+        "backbone",
+        "decoder",
+        "heads"
+      ],
+      "outcome": "evaluated",
+      "ap50_95": 0.4421598734566352,
+      "ap50": 0.7657909458066003,
+      "baselines": {
+        "fp16": {
+          "ap50_95": 0.44101056239840564,
+          "ap50": 0.7651336012187459,
+          "metric_sha256": "d921399875a416247f984fa74dea19a6f9a2714243df9b696f41f7378f34705a"
+        },
+        "int8": {
+          "ap50_95": 0.42899170680932486,
+          "ap50": 0.7524945148466384,
+          "metric_sha256": "bc940d56a7fe3bed0709f7dd6b0ed0a4305059b073d0cbe4d692374719b049a7"
+        }
+      },
+      "delta_int8_pp": 1.3168166647310353,
+      "delta_fp16_pp": 0.1149311058229574,
+      "recovery_ratio": 1.0956256649987317,
+      "encoder_share": -0.0956256649987318,
+      "engine_mib": 40.89045333862305,
+      "execute_mean_ms": 0.988020726169149,
+      "execute_p95_ms": 1.0098644183017313,
+      "inference_nvml_peak_mib": 568.0,
+      "engine_layers_by_segment": {
+        "backbone": {
+          "layers": 28,
+          "int8": 0
+        },
+        "none": {
+          "layers": 107,
+          "int8": 2
+        },
+        "encoder": {
+          "layers": 47,
+          "int8": 41
+        },
+        "decoder": {
+          "layers": 38,
+          "int8": 0
+        },
+        "heads": {
+          "layers": 10,
+          "int8": 0
+        }
+      },
+      "fp16_segments_with_int8": [],
+      "fp16_decoder_boundary_tensors": [
+        "/model/encoder/fpn_blocks.1/conv3/act/Mul_output_0",
+        "/model/encoder/pan_blocks.0/conv3/act/Mul_output_0",
+        "/model/encoder/pan_blocks.1/conv3/act/Mul_output_0"
+      ],
+      "calibration_cache_verified_reused": true,
+      "calibration_scales": {
+        "base_cache": "[issue180-run]/runs/NEU-KDG18_s42/quant/int8_calibration_3d886edef987fa1fea15a5e75225bf4b4438cc8449d9e293f4ec47abdb7ebc87.cache",
+        "base_cache_sha256": "89d1e5790c01b85810d1c05c0e2a3b1f2670bc2f86d6be6658d8a8c5ced75838",
+        "kept": 551,
+        "dropped": 563,
+        "dropped_per_segment": {
+          "backbone": 54,
+          "decoder": 458,
+          "heads": 51
+        }
+      },
+      "missing_scale_verified_counts": {
+        "backbone": 54,
+        "decoder": 458,
+        "heads": 51
+      },
+      "missing_scale_examples": {
+        "backbone": [
+          "/model/backbone/MaxPool_output_0",
+          "/model/backbone/conv1/conv1_1/act/Relu_output_0",
+          "/model/backbone/conv1/conv1_1/conv/Conv_output_0"
+        ],
+        "decoder": [
+          "/model/decoder/Add_output_0",
+          "/model/decoder/Concat_3_output_0",
+          "/model/decoder/Constant_12_output_0_output"
+        ],
+        "heads": [
+          "/model/decoder/decoder/dec_bbox_head.0/act/Relu_output_0",
+          "/model/decoder/decoder/dec_bbox_head.0/act_1/Relu_output_0",
+          "/model/decoder/decoder/dec_bbox_head.0/layers.0/Add_output_0"
+        ]
+      },
+      "filtered_cache_sha256": "85163cb8e5d082df0312f697a785daa86227a92e784b1cf451224cde2ae5b66d",
+      "build_seconds": 133.38969206809998,
+      "test_seconds": 8.857461929321289,
+      "logs": [
+        "00_s42_int8_fp16-backbone-decoder-heads_build.log",
+        "00_s42_int8_fp16-backbone-decoder-heads_test.log"
+      ],
+      "source_files": {
+        "int8_fp16-backbone-decoder-heads_build.json": "e9eab2ae7a8791a0251075b7746c9f229b96c30c944968ebcc90745e38cdb32b",
+        "int8_fp16-backbone-decoder-heads_layers.json": "8958d0399d39f0a070e7620546a206d6019f4780db38ac8a3f358b0288fb180f",
+        "test_tensorrt_int8_fp16-backbone-decoder-heads_metrics.json": "7dfc5bf61bfd4d7ff4562cd73d259d112a0b406b704e6f6edef45591863ea152",
+        "test_tensorrt_int8_fp16-backbone-decoder-heads_latency.json": "90fd7e88c31781f32c4f1ce2ce1cda49faeff234bcad258962b4382b745e0c68"
+      }
+    }
+  },
+  "rows": [
+    {
+      "number": 0,
+      "seed": 42,
+      "tag": "int8_fp16-backbone-decoder-heads",
+      "group": "C",
+      "tested_segment": null,
+      "fp16_segments": [
+        "backbone",
+        "decoder",
+        "heads"
+      ],
+      "outcome": "evaluated",
+      "ap50_95": 0.4421598734566352,
+      "ap50": 0.7657909458066003,
+      "baselines": {
+        "fp16": {
+          "ap50_95": 0.44101056239840564,
+          "ap50": 0.7651336012187459,
+          "metric_sha256": "d921399875a416247f984fa74dea19a6f9a2714243df9b696f41f7378f34705a"
+        },
+        "int8": {
+          "ap50_95": 0.42899170680932486,
+          "ap50": 0.7524945148466384,
+          "metric_sha256": "bc940d56a7fe3bed0709f7dd6b0ed0a4305059b073d0cbe4d692374719b049a7"
+        }
+      },
+      "delta_int8_pp": 1.3168166647310353,
+      "delta_fp16_pp": 0.1149311058229574,
+      "recovery_ratio": 1.0956256649987317,
+      "encoder_share": -0.0956256649987318,
+      "engine_mib": 40.89045333862305,
+      "execute_mean_ms": 0.988020726169149,
+      "execute_p95_ms": 1.0098644183017313,
+      "inference_nvml_peak_mib": 568.0,
+      "engine_layers_by_segment": {
+        "backbone": {
+          "layers": 28,
+          "int8": 0
+        },
+        "none": {
+          "layers": 107,
+          "int8": 2
+        },
+        "encoder": {
+          "layers": 47,
+          "int8": 41
+        },
+        "decoder": {
+          "layers": 38,
+          "int8": 0
+        },
+        "heads": {
+          "layers": 10,
+          "int8": 0
+        }
+      },
+      "fp16_segments_with_int8": [],
+      "fp16_decoder_boundary_tensors": [
+        "/model/encoder/fpn_blocks.1/conv3/act/Mul_output_0",
+        "/model/encoder/pan_blocks.0/conv3/act/Mul_output_0",
+        "/model/encoder/pan_blocks.1/conv3/act/Mul_output_0"
+      ],
+      "calibration_cache_verified_reused": true,
+      "calibration_scales": {
+        "base_cache": "[issue180-run]/runs/NEU-KDG18_s42/quant/int8_calibration_3d886edef987fa1fea15a5e75225bf4b4438cc8449d9e293f4ec47abdb7ebc87.cache",
+        "base_cache_sha256": "89d1e5790c01b85810d1c05c0e2a3b1f2670bc2f86d6be6658d8a8c5ced75838",
+        "kept": 551,
+        "dropped": 563,
+        "dropped_per_segment": {
+          "backbone": 54,
+          "decoder": 458,
+          "heads": 51
+        }
+      },
+      "missing_scale_verified_counts": {
+        "backbone": 54,
+        "decoder": 458,
+        "heads": 51
+      },
+      "missing_scale_examples": {
+        "backbone": [
+          "/model/backbone/MaxPool_output_0",
+          "/model/backbone/conv1/conv1_1/act/Relu_output_0",
+          "/model/backbone/conv1/conv1_1/conv/Conv_output_0"
+        ],
+        "decoder": [
+          "/model/decoder/Add_output_0",
+          "/model/decoder/Concat_3_output_0",
+          "/model/decoder/Constant_12_output_0_output"
+        ],
+        "heads": [
+          "/model/decoder/decoder/dec_bbox_head.0/act/Relu_output_0",
+          "/model/decoder/decoder/dec_bbox_head.0/act_1/Relu_output_0",
+          "/model/decoder/decoder/dec_bbox_head.0/layers.0/Add_output_0"
+        ]
+      },
+      "filtered_cache_sha256": "85163cb8e5d082df0312f697a785daa86227a92e784b1cf451224cde2ae5b66d",
+      "build_seconds": 133.38969206809998,
+      "test_seconds": 8.857461929321289,
+      "logs": [
+        "00_s42_int8_fp16-backbone-decoder-heads_build.log",
+        "00_s42_int8_fp16-backbone-decoder-heads_test.log"
+      ],
+      "source_files": {
+        "int8_fp16-backbone-decoder-heads_build.json": "e9eab2ae7a8791a0251075b7746c9f229b96c30c944968ebcc90745e38cdb32b",
+        "int8_fp16-backbone-decoder-heads_layers.json": "8958d0399d39f0a070e7620546a206d6019f4780db38ac8a3f358b0288fb180f",
+        "test_tensorrt_int8_fp16-backbone-decoder-heads_metrics.json": "7dfc5bf61bfd4d7ff4562cd73d259d112a0b406b704e6f6edef45591863ea152",
+        "test_tensorrt_int8_fp16-backbone-decoder-heads_latency.json": "90fd7e88c31781f32c4f1ce2ce1cda49faeff234bcad258962b4382b745e0c68"
+      }
+    },
+    {
+      "number": 1,
+      "seed": 42,
+      "tag": "int8_fp16-backbone",
+      "group": "A",
+      "tested_segment": "backbone",
+      "fp16_segments": [
+        "backbone"
+      ],
+      "outcome": "evaluated",
+      "ap50_95": 0.4418315062855141,
+      "ap50": 0.7673368195529169,
+      "baselines": {
+        "fp16": {
+          "ap50_95": 0.44101056239840564,
+          "ap50": 0.7651336012187459,
+          "metric_sha256": "d921399875a416247f984fa74dea19a6f9a2714243df9b696f41f7378f34705a"
+        },
+        "int8": {
+          "ap50_95": 0.42899170680932486,
+          "ap50": 0.7524945148466384,
+          "metric_sha256": "bc940d56a7fe3bed0709f7dd6b0ed0a4305059b073d0cbe4d692374719b049a7"
+        }
+      },
+      "delta_int8_pp": 1.283979947618924,
+      "delta_fp16_pp": 0.08209438871084607,
+      "recovery_ratio": 1.0683046635367093,
+      "encoder_share": null,
+      "engine_mib": 40.6979866027832,
+      "execute_mean_ms": 0.980812746565789,
+      "execute_p95_ms": 1.0095698991790414,
+      "inference_nvml_peak_mib": 568.0,
+      "engine_layers_by_segment": {
+        "backbone": {
+          "layers": 28,
+          "int8": 0
+        },
+        "none": {
+          "layers": 107,
+          "int8": 0
+        },
+        "encoder": {
+          "layers": 46,
+          "int8": 40
+        },
+        "decoder": {
+          "layers": 37,
+          "int8": 3
+        },
+        "heads": {
+          "layers": 10,
+          "int8": 0
+        }
+      },
+      "fp16_segments_with_int8": [],
+      "fp16_decoder_boundary_tensors": [],
+      "calibration_cache_verified_reused": true,
+      "calibration_scales": {
+        "base_cache": "[issue180-run]/runs/NEU-KDG18_s42/quant/int8_calibration_3d886edef987fa1fea15a5e75225bf4b4438cc8449d9e293f4ec47abdb7ebc87.cache",
+        "base_cache_sha256": "89d1e5790c01b85810d1c05c0e2a3b1f2670bc2f86d6be6658d8a8c5ced75838",
+        "kept": 1060,
+        "dropped": 54,
+        "dropped_per_segment": {
+          "backbone": 54
+        }
+      },
+      "missing_scale_verified_counts": {
+        "backbone": 54
+      },
+      "missing_scale_examples": {
+        "backbone": [
+          "/model/backbone/MaxPool_output_0",
+          "/model/backbone/conv1/conv1_1/act/Relu_output_0",
+          "/model/backbone/conv1/conv1_1/conv/Conv_output_0"
+        ]
+      },
+      "filtered_cache_sha256": "7dcf48d3e195824033b321f81bc42f848339e8230f3d9a26adadd27b4481869a",
+      "build_seconds": 126.81454586982727,
+      "test_seconds": 8.67170262336731,
+      "logs": [
+        "01_s42_int8_fp16-backbone_build.log",
+        "01_s42_int8_fp16-backbone_test.log"
+      ],
+      "source_files": {
+        "int8_fp16-backbone_build.json": "c7d9bd81cde5779241eca30ae2966352e6a7b478c76c32603410f9acbd3cf867",
+        "int8_fp16-backbone_layers.json": "673189dc1157b3444d05c9430acbd0df03fc7e85af797d1e303450deb626f893",
+        "test_tensorrt_int8_fp16-backbone_metrics.json": "8730faced4b17ffa6e0f511e9db38def15032d1cd7bbdc7c480bdf9e48fc1d8f",
+        "test_tensorrt_int8_fp16-backbone_latency.json": "efd97fd980d5896d26e55a9370bb86bdd98a518ca38a70e4aea6ab51d7cd38f2"
+      }
+    },
+    {
+      "number": 2,
+      "seed": 42,
+      "tag": "int8_fp16-decoder",
+      "group": "A",
+      "tested_segment": "decoder",
+      "fp16_segments": [
+        "decoder"
+      ],
+      "outcome": "evaluated",
+      "ap50_95": 0.42904660487949603,
+      "ap50": 0.7515695434896181,
+      "baselines": {
+        "fp16": {
+          "ap50_95": 0.44101056239840564,
+          "ap50": 0.7651336012187459,
+          "metric_sha256": "d921399875a416247f984fa74dea19a6f9a2714243df9b696f41f7378f34705a"
+        },
+        "int8": {
+          "ap50_95": 0.42899170680932486,
+          "ap50": 0.7524945148466384,
+          "metric_sha256": "bc940d56a7fe3bed0709f7dd6b0ed0a4305059b073d0cbe4d692374719b049a7"
+        }
+      },
+      "delta_int8_pp": 0.00548980701711721,
+      "delta_fp16_pp": -1.1963957518909607,
+      "recovery_ratio": 0.00456766201775878,
+      "encoder_share": null,
+      "engine_mib": 29.89474868774414,
+      "execute_mean_ms": 0.8549509104341269,
+      "execute_p95_ms": 0.8724897867068648,
+      "inference_nvml_peak_mib": 554.0,
+      "engine_layers_by_segment": {
+        "backbone": {
+          "layers": 31,
+          "int8": 28
+        },
+        "none": {
+          "layers": 107,
+          "int8": 5
+        },
+        "encoder": {
+          "layers": 46,
+          "int8": 42
+        },
+        "decoder": {
+          "layers": 38,
+          "int8": 0
+        },
+        "heads": {
+          "layers": 10,
+          "int8": 0
+        }
+      },
+      "fp16_segments_with_int8": [],
+      "fp16_decoder_boundary_tensors": [
+        "/model/encoder/fpn_blocks.1/conv3/act/Mul_output_0",
+        "/model/encoder/pan_blocks.0/conv3/act/Mul_output_0",
+        "/model/encoder/pan_blocks.1/conv3/act/Mul_output_0"
+      ],
+      "calibration_cache_verified_reused": true,
+      "calibration_scales": {
+        "base_cache": "[issue180-run]/runs/NEU-KDG18_s42/quant/int8_calibration_3d886edef987fa1fea15a5e75225bf4b4438cc8449d9e293f4ec47abdb7ebc87.cache",
+        "base_cache_sha256": "89d1e5790c01b85810d1c05c0e2a3b1f2670bc2f86d6be6658d8a8c5ced75838",
+        "kept": 656,
+        "dropped": 458,
+        "dropped_per_segment": {
+          "decoder": 458
+        }
+      },
+      "missing_scale_verified_counts": {
+        "decoder": 458
+      },
+      "missing_scale_examples": {
+        "decoder": [
+          "/model/decoder/Add_output_0",
+          "/model/decoder/Concat_3_output_0",
+          "/model/decoder/Constant_12_output_0_output"
+        ]
+      },
+      "filtered_cache_sha256": "125792b631c8dbfbadf6689097683658d9e1d8d3f431444dff6f7dac922dad9a",
+      "build_seconds": 157.97313022613525,
+      "test_seconds": 8.275969505310059,
+      "logs": [
+        "02_s42_int8_fp16-decoder_build.log",
+        "02_s42_int8_fp16-decoder_test.log"
+      ],
+      "source_files": {
+        "int8_fp16-decoder_build.json": "13cc8a9a7b562a9e735ada049596bd0c99b2652a33b6b4eab1eea808ad0d520b",
+        "int8_fp16-decoder_layers.json": "33df180ffbbb823e5c2eb5b380ffdb9fd9627a0632d163c230113ce9c95b00e3",
+        "test_tensorrt_int8_fp16-decoder_metrics.json": "2a8b54edf9591b2d9e85642ef4244a735a9b7b764caf50616846f823a8ad2edd",
+        "test_tensorrt_int8_fp16-decoder_latency.json": "7a93b906130a3521affd9080171de23e02e15eba87b7b7ae36478afe2ecf71e6"
+      }
+    },
+    {
+      "number": 3,
+      "seed": 42,
+      "tag": "int8_fp16-heads",
+      "group": "A",
+      "tested_segment": "heads",
+      "fp16_segments": [
+        "heads"
+      ],
+      "outcome": "evaluated",
+      "ap50_95": 0.42909637588948113,
+      "ap50": 0.7526412986883867,
+      "baselines": {
+        "fp16": {
+          "ap50_95": 0.44101056239840564,
+          "ap50": 0.7651336012187459,
+          "metric_sha256": "d921399875a416247f984fa74dea19a6f9a2714243df9b696f41f7378f34705a"
+        },
+        "int8": {
+          "ap50_95": 0.42899170680932486,
+          "ap50": 0.7524945148466384,
+          "metric_sha256": "bc940d56a7fe3bed0709f7dd6b0ed0a4305059b073d0cbe4d692374719b049a7"
+        }
+      },
+      "delta_int8_pp": 0.010466908015627219,
+      "delta_fp16_pp": -1.1914186508924507,
+      "recovery_ratio": 0.008708739312199145,
+      "encoder_share": null,
+      "engine_mib": 29.822223663330078,
+      "execute_mean_ms": 0.8569114872564872,
+      "execute_p95_ms": 0.876676884945482,
+      "inference_nvml_peak_mib": 554.0,
+      "engine_layers_by_segment": {
+        "backbone": {
+          "layers": 33,
+          "int8": 30
+        },
+        "none": {
+          "layers": 107,
+          "int8": 3
+        },
+        "encoder": {
+          "layers": 45,
+          "int8": 41
+        },
+        "decoder": {
+          "layers": 37,
+          "int8": 3
+        },
+        "heads": {
+          "layers": 10,
+          "int8": 0
+        }
+      },
+      "fp16_segments_with_int8": [],
+      "fp16_decoder_boundary_tensors": [],
+      "calibration_cache_verified_reused": true,
+      "calibration_scales": {
+        "base_cache": "[issue180-run]/runs/NEU-KDG18_s42/quant/int8_calibration_3d886edef987fa1fea15a5e75225bf4b4438cc8449d9e293f4ec47abdb7ebc87.cache",
+        "base_cache_sha256": "89d1e5790c01b85810d1c05c0e2a3b1f2670bc2f86d6be6658d8a8c5ced75838",
+        "kept": 1063,
+        "dropped": 51,
+        "dropped_per_segment": {
+          "heads": 51
+        }
+      },
+      "missing_scale_verified_counts": {
+        "heads": 51
+      },
+      "missing_scale_examples": {
+        "heads": [
+          "/model/decoder/decoder/dec_bbox_head.0/act/Relu_output_0",
+          "/model/decoder/decoder/dec_bbox_head.0/act_1/Relu_output_0",
+          "/model/decoder/decoder/dec_bbox_head.0/layers.0/Add_output_0"
+        ]
+      },
+      "filtered_cache_sha256": "e065b60ea226754ccd69e2cd0b5cd3c8b44d8dddb4e7200e1c65c1226a9b99ff",
+      "build_seconds": 154.18398928642273,
+      "test_seconds": 8.28800082206726,
+      "logs": [
+        "03_s42_int8_fp16-heads_build.log",
+        "03_s42_int8_fp16-heads_test.log"
+      ],
+      "source_files": {
+        "int8_fp16-heads_build.json": "7f180d509be954a7fcba02361398b2cf6828704e5a43ff2a11f2d3ee00b17747",
+        "int8_fp16-heads_layers.json": "75c97902c09c8d7e4e9a2466c97b44819a1a818708daa228b56a194c6f5f7060",
+        "test_tensorrt_int8_fp16-heads_metrics.json": "3376318b416805e12ceba217b754d7ad2840c2219813f1a4eaf58ce9a569386d",
+        "test_tensorrt_int8_fp16-heads_latency.json": "ed6be27c8ef05a6730b167ca06259241e0efe6f458c30784991ce8f5275f0e13"
+      }
+    },
+    {
+      "number": 4,
+      "seed": 42,
+      "tag": "int8_fp16-decoder-heads",
+      "group": "B",
+      "tested_segment": "backbone",
+      "fp16_segments": [
+        "decoder",
+        "heads"
+      ],
+      "outcome": "evaluated",
+      "ap50_95": 0.42801043242769216,
+      "ap50": 0.7513163176373601,
+      "baselines": {
+        "fp16": {
+          "ap50_95": 0.44101056239840564,
+          "ap50": 0.7651336012187459,
+          "metric_sha256": "d921399875a416247f984fa74dea19a6f9a2714243df9b696f41f7378f34705a"
+        },
+        "int8": {
+          "ap50_95": 0.42899170680932486,
+          "ap50": 0.7524945148466384,
+          "metric_sha256": "bc940d56a7fe3bed0709f7dd6b0ed0a4305059b073d0cbe4d692374719b049a7"
+        }
+      },
+      "delta_int8_pp": -0.09812743816327019,
+      "delta_fp16_pp": -1.300012997071348,
+      "recovery_ratio": -0.08164457708637393,
+      "encoder_share": null,
+      "engine_mib": 29.883831024169922,
+      "execute_mean_ms": 0.8379532195006808,
+      "execute_p95_ms": 0.867435266263783,
+      "inference_nvml_peak_mib": 554.0,
+      "engine_layers_by_segment": {
+        "backbone": {
+          "layers": 31,
+          "int8": 28
+        },
+        "none": {
+          "layers": 107,
+          "int8": 5
+        },
+        "encoder": {
+          "layers": 46,
+          "int8": 42
+        },
+        "decoder": {
+          "layers": 37,
+          "int8": 0
+        },
+        "heads": {
+          "layers": 10,
+          "int8": 0
+        }
+      },
+      "fp16_segments_with_int8": [],
+      "fp16_decoder_boundary_tensors": [
+        "/model/encoder/fpn_blocks.1/conv3/act/Mul_output_0",
+        "/model/encoder/pan_blocks.0/conv3/act/Mul_output_0",
+        "/model/encoder/pan_blocks.1/conv3/act/Mul_output_0"
+      ],
+      "calibration_cache_verified_reused": true,
+      "calibration_scales": {
+        "base_cache": "[issue180-run]/runs/NEU-KDG18_s42/quant/int8_calibration_3d886edef987fa1fea15a5e75225bf4b4438cc8449d9e293f4ec47abdb7ebc87.cache",
+        "base_cache_sha256": "89d1e5790c01b85810d1c05c0e2a3b1f2670bc2f86d6be6658d8a8c5ced75838",
+        "kept": 605,
+        "dropped": 509,
+        "dropped_per_segment": {
+          "decoder": 458,
+          "heads": 51
+        }
+      },
+      "missing_scale_verified_counts": {
+        "decoder": 458,
+        "heads": 51
+      },
+      "missing_scale_examples": {
+        "decoder": [
+          "/model/decoder/Add_output_0",
+          "/model/decoder/Concat_3_output_0",
+          "/model/decoder/Constant_12_output_0_output"
+        ],
+        "heads": [
+          "/model/decoder/decoder/dec_bbox_head.0/act/Relu_output_0",
+          "/model/decoder/decoder/dec_bbox_head.0/act_1/Relu_output_0",
+          "/model/decoder/decoder/dec_bbox_head.0/layers.0/Add_output_0"
+        ]
+      },
+      "filtered_cache_sha256": "5268a4453024b5106188e252cb54c37109e171b22ee3e316afe61b365d8010f0",
+      "build_seconds": 157.79896473884583,
+      "test_seconds": 8.302627086639404,
+      "logs": [
+        "04_s42_int8_fp16-decoder-heads_build.log",
+        "04_s42_int8_fp16-decoder-heads_test.log"
+      ],
+      "source_files": {
+        "int8_fp16-decoder-heads_build.json": "0c8f0bb11fce308cc83ae69b7063f1450a5d615e1853812afdd2da2ae17a5ef1",
+        "int8_fp16-decoder-heads_layers.json": "5519f74d89f8ddf0bb21d00a372b86bd1f26d0fab758e2760a18c969c0fa18af",
+        "test_tensorrt_int8_fp16-decoder-heads_metrics.json": "21fb6b4fab47405ec685a809d2585805c9397dadc62d100e0923c708a2b1389c",
+        "test_tensorrt_int8_fp16-decoder-heads_latency.json": "0955fea581e8570adba933ba5fc3b49888fb5f1b69e8fc9fa2d0acc2434da771"
+      }
+    },
+    {
+      "number": 5,
+      "seed": 42,
+      "tag": "int8_fp16-backbone-heads",
+      "group": "B",
+      "tested_segment": "decoder",
+      "fp16_segments": [
+        "backbone",
+        "heads"
+      ],
+      "outcome": "evaluated",
+      "ap50_95": 0.4427434284201942,
+      "ap50": 0.7672317110461618,
+      "baselines": {
+        "fp16": {
+          "ap50_95": 0.44101056239840564,
+          "ap50": 0.7651336012187459,
+          "metric_sha256": "d921399875a416247f984fa74dea19a6f9a2714243df9b696f41f7378f34705a"
+        },
+        "int8": {
+          "ap50_95": 0.42899170680932486,
+          "ap50": 0.7524945148466384,
+          "metric_sha256": "bc940d56a7fe3bed0709f7dd6b0ed0a4305059b073d0cbe4d692374719b049a7"
+        }
+      },
+      "delta_int8_pp": 1.375172161086935,
+      "delta_fp16_pp": 0.17328660217885705,
+      "recovery_ratio": 1.1441789535571834,
+      "encoder_share": null,
+      "engine_mib": 40.98739242553711,
+      "execute_mean_ms": 0.9782325786848863,
+      "execute_p95_ms": 1.0048500611446798,
+      "inference_nvml_peak_mib": 568.0,
+      "engine_layers_by_segment": {
+        "backbone": {
+          "layers": 28,
+          "int8": 0
+        },
+        "none": {
+          "layers": 107,
+          "int8": 0
+        },
+        "encoder": {
+          "layers": 46,
+          "int8": 40
+        },
+        "decoder": {
+          "layers": 37,
+          "int8": 3
+        },
+        "heads": {
+          "layers": 10,
+          "int8": 0
+        }
+      },
+      "fp16_segments_with_int8": [],
+      "fp16_decoder_boundary_tensors": [],
+      "calibration_cache_verified_reused": true,
+      "calibration_scales": {
+        "base_cache": "[issue180-run]/runs/NEU-KDG18_s42/quant/int8_calibration_3d886edef987fa1fea15a5e75225bf4b4438cc8449d9e293f4ec47abdb7ebc87.cache",
+        "base_cache_sha256": "89d1e5790c01b85810d1c05c0e2a3b1f2670bc2f86d6be6658d8a8c5ced75838",
+        "kept": 1009,
+        "dropped": 105,
+        "dropped_per_segment": {
+          "backbone": 54,
+          "heads": 51
+        }
+      },
+      "missing_scale_verified_counts": {
+        "backbone": 54,
+        "heads": 51
+      },
+      "missing_scale_examples": {
+        "backbone": [
+          "/model/backbone/MaxPool_output_0",
+          "/model/backbone/conv1/conv1_1/act/Relu_output_0",
+          "/model/backbone/conv1/conv1_1/conv/Conv_output_0"
+        ],
+        "heads": [
+          "/model/decoder/decoder/dec_bbox_head.0/act/Relu_output_0",
+          "/model/decoder/decoder/dec_bbox_head.0/act_1/Relu_output_0",
+          "/model/decoder/decoder/dec_bbox_head.0/layers.0/Add_output_0"
+        ]
+      },
+      "filtered_cache_sha256": "034daff869e438a02c1f824b7432d11cb51a6582007a304a9ea9a1ce3e811e49",
+      "build_seconds": 128.39618730545044,
+      "test_seconds": 8.653030633926392,
+      "logs": [
+        "05_s42_int8_fp16-backbone-heads_build.log",
+        "05_s42_int8_fp16-backbone-heads_test.log"
+      ],
+      "source_files": {
+        "int8_fp16-backbone-heads_build.json": "e8a9db8327cf9541baf67218e8b26b2d6bec07a3be408f4597ccf8d41b7d3b64",
+        "int8_fp16-backbone-heads_layers.json": "0bcad9a4dbdcb1d7c1413a20ac0d744f520a6b3d4adac1f4b218d46a8439e173",
+        "test_tensorrt_int8_fp16-backbone-heads_metrics.json": "af28cfafc322034ce59bea57ee27b72d83ce3e6ce76b038998254f561aeb4a5a",
+        "test_tensorrt_int8_fp16-backbone-heads_latency.json": "c3d4b5cd0f2341ed1041467e3c364042e4ea038d60c0ff656501663681778685"
+      }
+    },
+    {
+      "number": 6,
+      "seed": 42,
+      "tag": "int8_fp16-backbone-decoder",
+      "group": "B",
+      "tested_segment": "heads",
+      "fp16_segments": [
+        "backbone",
+        "decoder"
+      ],
+      "outcome": "evaluated",
+      "ap50_95": 0.44295491303731543,
+      "ap50": 0.7678528075280255,
+      "baselines": {
+        "fp16": {
+          "ap50_95": 0.44101056239840564,
+          "ap50": 0.7651336012187459,
+          "metric_sha256": "d921399875a416247f984fa74dea19a6f9a2714243df9b696f41f7378f34705a"
+        },
+        "int8": {
+          "ap50_95": 0.42899170680932486,
+          "ap50": 0.7524945148466384,
+          "metric_sha256": "bc940d56a7fe3bed0709f7dd6b0ed0a4305059b073d0cbe4d692374719b049a7"
+        }
+      },
+      "delta_int8_pp": 1.3963206227990577,
+      "delta_fp16_pp": 0.19443506389097975,
+      "recovery_ratio": 1.1617750229627732,
+      "encoder_share": null,
+      "engine_mib": 40.78548049926758,
+      "execute_mean_ms": 0.9655090204129616,
+      "execute_p95_ms": 1.0053145582787693,
+      "inference_nvml_peak_mib": 568.0,
+      "engine_layers_by_segment": {
+        "backbone": {
+          "layers": 28,
+          "int8": 0
+        },
+        "none": {
+          "layers": 107,
+          "int8": 2
+        },
+        "encoder": {
+          "layers": 48,
+          "int8": 41
+        },
+        "decoder": {
+          "layers": 37,
+          "int8": 0
+        },
+        "heads": {
+          "layers": 10,
+          "int8": 0
+        }
+      },
+      "fp16_segments_with_int8": [],
+      "fp16_decoder_boundary_tensors": [
+        "/model/encoder/fpn_blocks.1/conv3/act/Mul_output_0",
+        "/model/encoder/pan_blocks.0/conv3/act/Mul_output_0",
+        "/model/encoder/pan_blocks.1/conv3/act/Mul_output_0"
+      ],
+      "calibration_cache_verified_reused": true,
+      "calibration_scales": {
+        "base_cache": "[issue180-run]/runs/NEU-KDG18_s42/quant/int8_calibration_3d886edef987fa1fea15a5e75225bf4b4438cc8449d9e293f4ec47abdb7ebc87.cache",
+        "base_cache_sha256": "89d1e5790c01b85810d1c05c0e2a3b1f2670bc2f86d6be6658d8a8c5ced75838",
+        "kept": 602,
+        "dropped": 512,
+        "dropped_per_segment": {
+          "backbone": 54,
+          "decoder": 458
+        }
+      },
+      "missing_scale_verified_counts": {
+        "backbone": 54,
+        "decoder": 458
+      },
+      "missing_scale_examples": {
+        "backbone": [
+          "/model/backbone/MaxPool_output_0",
+          "/model/backbone/conv1/conv1_1/act/Relu_output_0",
+          "/model/backbone/conv1/conv1_1/conv/Conv_output_0"
+        ],
+        "decoder": [
+          "/model/decoder/Add_output_0",
+          "/model/decoder/Concat_3_output_0",
+          "/model/decoder/Constant_12_output_0_output"
+        ]
+      },
+      "filtered_cache_sha256": "b64ff16632a0c48d3975e891d3688fa0946eba65cb8ee7f71c11a9c7557c95e4",
+      "build_seconds": 132.4655203819275,
+      "test_seconds": 8.600548028945923,
+      "logs": [
+        "06_s42_int8_fp16-backbone-decoder_build.log",
+        "06_s42_int8_fp16-backbone-decoder_test.log"
+      ],
+      "source_files": {
+        "int8_fp16-backbone-decoder_build.json": "2a085c1052f68fb710b867fcf04073be3d897c0dab7d3b4eb3b747464c0ef3a6",
+        "int8_fp16-backbone-decoder_layers.json": "fb3a6ef0652e40d1b7547d9385f258c09c305369366d64babd87b652fdbf8a12",
+        "test_tensorrt_int8_fp16-backbone-decoder_metrics.json": "5ecfb59a33991bd95edc9ac9f979fc60900cdba1f9e4328c6cb20f18ff22443b",
+        "test_tensorrt_int8_fp16-backbone-decoder_latency.json": "e1a25857fafa9bc06508a9d41724283ff6f6ba06eb029a2e6d711fd730faba2c"
+      }
+    },
+    {
+      "number": 7,
+      "seed": 43,
+      "tag": "int8_fp16-backbone-decoder-heads",
+      "group": "C",
+      "tested_segment": null,
+      "fp16_segments": [
+        "backbone",
+        "decoder",
+        "heads"
+      ],
+      "outcome": "evaluated",
+      "ap50_95": 0.45221781031800046,
+      "ap50": 0.7779806779720579,
+      "baselines": {
+        "fp16": {
+          "ap50_95": 0.45537299595034214,
+          "ap50": 0.77559278502359,
+          "metric_sha256": "f51ab118605f1155df80d4b0390be7ba547721db04a5a9d40d91ceed82131355"
+        },
+        "int8": {
+          "ap50_95": 0.43646644286017333,
+          "ap50": 0.7649336618897815,
+          "metric_sha256": "4a11c2a4ad18b231e199a215d93e8c22e83bc844c56a76eecd431e9c4ffe544a"
+        }
+      },
+      "delta_int8_pp": 1.5751367457827126,
+      "delta_fp16_pp": -0.3155185632341684,
+      "recovery_ratio": 0.8331168237121792,
+      "encoder_share": 0.16688317628782076,
+      "engine_mib": 41.020931243896484,
+      "execute_mean_ms": 0.9669031489950916,
+      "execute_p95_ms": 0.9885930456221104,
+      "inference_nvml_peak_mib": 568.0,
+      "engine_layers_by_segment": {
+        "backbone": {
+          "layers": 28,
+          "int8": 0
+        },
+        "none": {
+          "layers": 108,
+          "int8": 3
+        },
+        "encoder": {
+          "layers": 46,
+          "int8": 40
+        },
+        "decoder": {
+          "layers": 37,
+          "int8": 0
+        },
+        "heads": {
+          "layers": 10,
+          "int8": 0
+        }
+      },
+      "fp16_segments_with_int8": [],
+      "fp16_decoder_boundary_tensors": [
+        "/model/encoder/fpn_blocks.1/conv3/act/Mul_output_0",
+        "/model/encoder/pan_blocks.0/conv3/act/Mul_output_0",
+        "/model/encoder/pan_blocks.1/conv3/act/Mul_output_0"
+      ],
+      "calibration_cache_verified_reused": true,
+      "calibration_scales": {
+        "base_cache": "[issue180-run]/runs/NEU-KDG18_s43/quant/int8_calibration_3a7484629fd853dbdc48d803fd7e4908ee10c9a6892a1e79db679f43f6df6e81.cache",
+        "base_cache_sha256": "f34c1bc71a0fda1dc8ad507b440a8b73525e3b079f451c6c7c08831c28d8650a",
+        "kept": 551,
+        "dropped": 563,
+        "dropped_per_segment": {
+          "backbone": 54,
+          "decoder": 458,
+          "heads": 51
+        }
+      },
+      "missing_scale_verified_counts": {
+        "backbone": 54,
+        "decoder": 458,
+        "heads": 51
+      },
+      "missing_scale_examples": {
+        "backbone": [
+          "/model/backbone/MaxPool_output_0",
+          "/model/backbone/conv1/conv1_1/act/Relu_output_0",
+          "/model/backbone/conv1/conv1_1/conv/Conv_output_0"
+        ],
+        "decoder": [
+          "/model/decoder/Add_output_0",
+          "/model/decoder/Concat_3_output_0",
+          "/model/decoder/Constant_12_output_0_output"
+        ],
+        "heads": [
+          "/model/decoder/decoder/dec_bbox_head.0/act/Relu_output_0",
+          "/model/decoder/decoder/dec_bbox_head.0/act_1/Relu_output_0",
+          "/model/decoder/decoder/dec_bbox_head.0/layers.0/Add_output_0"
+        ]
+      },
+      "filtered_cache_sha256": "d2ed0496a782d9e12ac9e6bb322b31c8e54f08d63f1334e58ddeb44b70e9df99",
+      "build_seconds": 133.46645379066467,
+      "test_seconds": 8.72883677482605,
+      "logs": [
+        "07_s43_int8_fp16-backbone-decoder-heads_build.log",
+        "07_s43_int8_fp16-backbone-decoder-heads_test.log"
+      ],
+      "source_files": {
+        "int8_fp16-backbone-decoder-heads_build.json": "66ad979ec42449a0622de99af0bc22e2e77571ebc1b40e8165e268b148a872ad",
+        "int8_fp16-backbone-decoder-heads_layers.json": "7f714482f44e3e325b7b6124a8684377ed5a0618fa401842c7aefaf3d939cbab",
+        "test_tensorrt_int8_fp16-backbone-decoder-heads_metrics.json": "2ea8af4474fa5a1ba33c7f2497ada6c7b3e43d5c24c43feab9b5483aaa2b6d13",
+        "test_tensorrt_int8_fp16-backbone-decoder-heads_latency.json": "043dbae2def09e9fc455a35950e46f5b7eac04479b5aec12ca5876a1b44e8ee9"
+      }
+    },
+    {
+      "number": 8,
+      "seed": 43,
+      "tag": "int8_fp16-backbone",
+      "group": "A",
+      "tested_segment": "backbone",
+      "fp16_segments": [
+        "backbone"
+      ],
+      "outcome": "evaluated",
+      "ap50_95": 0.4523853015604709,
+      "ap50": 0.7759778738990972,
+      "baselines": {
+        "fp16": {
+          "ap50_95": 0.45537299595034214,
+          "ap50": 0.77559278502359,
+          "metric_sha256": "f51ab118605f1155df80d4b0390be7ba547721db04a5a9d40d91ceed82131355"
+        },
+        "int8": {
+          "ap50_95": 0.43646644286017333,
+          "ap50": 0.7649336618897815,
+          "metric_sha256": "4a11c2a4ad18b231e199a215d93e8c22e83bc844c56a76eecd431e9c4ffe544a"
+        }
+      },
+      "delta_int8_pp": 1.5918858700297578,
+      "delta_fp16_pp": -0.29876943898712316,
+      "recovery_ratio": 0.8419757226173185,
+      "encoder_share": null,
+      "engine_mib": 40.38387680053711,
+      "execute_mean_ms": 0.9789296371551851,
+      "execute_p95_ms": 1.0086707188747823,
+      "inference_nvml_peak_mib": 568.0,
+      "engine_layers_by_segment": {
+        "backbone": {
+          "layers": 28,
+          "int8": 0
+        },
+        "none": {
+          "layers": 107,
+          "int8": 0
+        },
+        "encoder": {
+          "layers": 46,
+          "int8": 40
+        },
+        "decoder": {
+          "layers": 37,
+          "int8": 3
+        },
+        "heads": {
+          "layers": 10,
+          "int8": 0
+        }
+      },
+      "fp16_segments_with_int8": [],
+      "fp16_decoder_boundary_tensors": [],
+      "calibration_cache_verified_reused": true,
+      "calibration_scales": {
+        "base_cache": "[issue180-run]/runs/NEU-KDG18_s43/quant/int8_calibration_3a7484629fd853dbdc48d803fd7e4908ee10c9a6892a1e79db679f43f6df6e81.cache",
+        "base_cache_sha256": "f34c1bc71a0fda1dc8ad507b440a8b73525e3b079f451c6c7c08831c28d8650a",
+        "kept": 1060,
+        "dropped": 54,
+        "dropped_per_segment": {
+          "backbone": 54
+        }
+      },
+      "missing_scale_verified_counts": {
+        "backbone": 54
+      },
+      "missing_scale_examples": {
+        "backbone": [
+          "/model/backbone/MaxPool_output_0",
+          "/model/backbone/conv1/conv1_1/act/Relu_output_0",
+          "/model/backbone/conv1/conv1_1/conv/Conv_output_0"
+        ]
+      },
+      "filtered_cache_sha256": "2b4328758d725e39f526314e0ad248b1e66f2911c431fabc5fa6c5480db8aca2",
+      "build_seconds": 128.2085735797882,
+      "test_seconds": 8.595533609390259,
+      "logs": [
+        "08_s43_int8_fp16-backbone_build.log",
+        "08_s43_int8_fp16-backbone_test.log"
+      ],
+      "source_files": {
+        "int8_fp16-backbone_build.json": "0043c8dbfc19d75687d51ced01fc6ee93a3a17e6150ee09791e83701380eee85",
+        "int8_fp16-backbone_layers.json": "b0aec636370af15c8236ed0db9ef65f9b52acbd60ddd16912789b78fffe7e161",
+        "test_tensorrt_int8_fp16-backbone_metrics.json": "49ee6d2e3d323fe2b344ab97d0126e95a8f5c90d8862a0cd71a01405e01dfa38",
+        "test_tensorrt_int8_fp16-backbone_latency.json": "16b61fff6a778abfc35e5d3e6e4d0d2f5c61544ba82af57b1dbf814a7c1dab49"
+      }
+    },
+    {
+      "number": 9,
+      "seed": 43,
+      "tag": "int8_fp16-decoder",
+      "group": "A",
+      "tested_segment": "decoder",
+      "fp16_segments": [
+        "decoder"
+      ],
+      "outcome": "evaluated",
+      "ap50_95": 0.4365932153041169,
+      "ap50": 0.7665403662453764,
+      "baselines": {
+        "fp16": {
+          "ap50_95": 0.45537299595034214,
+          "ap50": 0.77559278502359,
+          "metric_sha256": "f51ab118605f1155df80d4b0390be7ba547721db04a5a9d40d91ceed82131355"
+        },
+        "int8": {
+          "ap50_95": 0.43646644286017333,
+          "ap50": 0.7649336618897815,
+          "metric_sha256": "4a11c2a4ad18b231e199a215d93e8c22e83bc844c56a76eecd431e9c4ffe544a"
+        }
+      },
+      "delta_int8_pp": 0.012677244394354581,
+      "delta_fp16_pp": -1.8779780646225264,
+      "recovery_ratio": 0.006705211856383596,
+      "encoder_share": null,
+      "engine_mib": 30.103511810302734,
+      "execute_mean_ms": 0.8497786878918608,
+      "execute_p95_ms": 0.8714328985661268,
+      "inference_nvml_peak_mib": 554.0,
+      "engine_layers_by_segment": {
+        "backbone": {
+          "layers": 33,
+          "int8": 30
+        },
+        "none": {
+          "layers": 107,
+          "int8": 5
+        },
+        "encoder": {
+          "layers": 46,
+          "int8": 42
+        },
+        "decoder": {
+          "layers": 37,
+          "int8": 0
+        },
+        "heads": {
+          "layers": 10,
+          "int8": 0
+        }
+      },
+      "fp16_segments_with_int8": [],
+      "fp16_decoder_boundary_tensors": [
+        "/model/encoder/fpn_blocks.1/conv3/act/Mul_output_0",
+        "/model/encoder/pan_blocks.0/conv3/act/Mul_output_0",
+        "/model/encoder/pan_blocks.1/conv3/act/Mul_output_0"
+      ],
+      "calibration_cache_verified_reused": true,
+      "calibration_scales": {
+        "base_cache": "[issue180-run]/runs/NEU-KDG18_s43/quant/int8_calibration_3a7484629fd853dbdc48d803fd7e4908ee10c9a6892a1e79db679f43f6df6e81.cache",
+        "base_cache_sha256": "f34c1bc71a0fda1dc8ad507b440a8b73525e3b079f451c6c7c08831c28d8650a",
+        "kept": 656,
+        "dropped": 458,
+        "dropped_per_segment": {
+          "decoder": 458
+        }
+      },
+      "missing_scale_verified_counts": {
+        "decoder": 458
+      },
+      "missing_scale_examples": {
+        "decoder": [
+          "/model/decoder/Add_output_0",
+          "/model/decoder/Concat_3_output_0",
+          "/model/decoder/Constant_12_output_0_output"
+        ]
+      },
+      "filtered_cache_sha256": "5b26786f1fddc90824b0d592757c95a7d2a4b4fd645b69324f0fbfadfcec1365",
+      "build_seconds": 158.24808287620544,
+      "test_seconds": 8.31426477432251,
+      "logs": [
+        "09_s43_int8_fp16-decoder_build.log",
+        "09_s43_int8_fp16-decoder_test.log"
+      ],
+      "source_files": {
+        "int8_fp16-decoder_build.json": "d9a5e77c63bf9f0a3012826b32efebac29c20bfda3511b1013b49f76dac0154b",
+        "int8_fp16-decoder_layers.json": "407da17d7dd003a67d7795d97bbf1cdde8544708a6ae3227b7597d94f959ba98",
+        "test_tensorrt_int8_fp16-decoder_metrics.json": "e3e0a121c2bf55dac481b7b5e2c47a51a9c2c35da887e66c0057bae7b84db1b5",
+        "test_tensorrt_int8_fp16-decoder_latency.json": "80c488d1213fec852412163a62cf20f80be4e827b1695743528d2483c69c894d"
+      }
+    },
+    {
+      "number": 10,
+      "seed": 43,
+      "tag": "int8_fp16-heads",
+      "group": "A",
+      "tested_segment": "heads",
+      "fp16_segments": [
+        "heads"
+      ],
+      "outcome": "evaluated",
+      "ap50_95": 0.43776229256508015,
+      "ap50": 0.7674631308582363,
+      "baselines": {
+        "fp16": {
+          "ap50_95": 0.45537299595034214,
+          "ap50": 0.77559278502359,
+          "metric_sha256": "f51ab118605f1155df80d4b0390be7ba547721db04a5a9d40d91ceed82131355"
+        },
+        "int8": {
+          "ap50_95": 0.43646644286017333,
+          "ap50": 0.7649336618897815,
+          "metric_sha256": "4a11c2a4ad18b231e199a215d93e8c22e83bc844c56a76eecd431e9c4ffe544a"
+        }
+      },
+      "delta_int8_pp": 0.12958497049068152,
+      "delta_fp16_pp": -1.7610703385261994,
+      "recovery_ratio": 0.06853971206314927,
+      "encoder_share": null,
+      "engine_mib": 29.84994125366211,
+      "execute_mean_ms": 0.8579653959410886,
+      "execute_p95_ms": 0.8735578041523695,
+      "inference_nvml_peak_mib": 554.0,
+      "engine_layers_by_segment": {
+        "backbone": {
+          "layers": 33,
+          "int8": 30
+        },
+        "none": {
+          "layers": 107,
+          "int8": 3
+        },
+        "encoder": {
+          "layers": 45,
+          "int8": 41
+        },
+        "decoder": {
+          "layers": 37,
+          "int8": 3
+        },
+        "heads": {
+          "layers": 10,
+          "int8": 0
+        }
+      },
+      "fp16_segments_with_int8": [],
+      "fp16_decoder_boundary_tensors": [],
+      "calibration_cache_verified_reused": true,
+      "calibration_scales": {
+        "base_cache": "[issue180-run]/runs/NEU-KDG18_s43/quant/int8_calibration_3a7484629fd853dbdc48d803fd7e4908ee10c9a6892a1e79db679f43f6df6e81.cache",
+        "base_cache_sha256": "f34c1bc71a0fda1dc8ad507b440a8b73525e3b079f451c6c7c08831c28d8650a",
+        "kept": 1063,
+        "dropped": 51,
+        "dropped_per_segment": {
+          "heads": 51
+        }
+      },
+      "missing_scale_verified_counts": {
+        "heads": 51
+      },
+      "missing_scale_examples": {
+        "heads": [
+          "/model/decoder/decoder/dec_bbox_head.0/act/Relu_output_0",
+          "/model/decoder/decoder/dec_bbox_head.0/act_1/Relu_output_0",
+          "/model/decoder/decoder/dec_bbox_head.0/layers.0/Add_output_0"
+        ]
+      },
+      "filtered_cache_sha256": "4ecb9dbd21cd2c62b883ef2a13915ff19a172e0063352f6af4600cd3bee6fc88",
+      "build_seconds": 153.45201301574707,
+      "test_seconds": 8.294410943984985,
+      "logs": [
+        "10_s43_int8_fp16-heads_build.log",
+        "10_s43_int8_fp16-heads_test.log"
+      ],
+      "source_files": {
+        "int8_fp16-heads_build.json": "34b53644e23d600c206bfbb990951ad56386cd7833838d02ee8ab8a1dc801170",
+        "int8_fp16-heads_layers.json": "96a39a93ff47a55d368f831adf3364c3fbc1c8609362254ac84d5ba299a5ffdf",
+        "test_tensorrt_int8_fp16-heads_metrics.json": "67c116146630376549bd8addfbc43201a1a330772fb90822367e400f3da4cf6e",
+        "test_tensorrt_int8_fp16-heads_latency.json": "7429c6b0cb40b5d843b189e5a02313071bd86356d0af49e033af550dd4cb2cf2"
+      }
+    },
+    {
+      "number": 11,
+      "seed": 43,
+      "tag": "int8_fp16-decoder-heads",
+      "group": "B",
+      "tested_segment": "backbone",
+      "fp16_segments": [
+        "decoder",
+        "heads"
+      ],
+      "outcome": "evaluated",
+      "ap50_95": 0.4368686081659009,
+      "ap50": 0.7650859895145034,
+      "baselines": {
+        "fp16": {
+          "ap50_95": 0.45537299595034214,
+          "ap50": 0.77559278502359,
+          "metric_sha256": "f51ab118605f1155df80d4b0390be7ba547721db04a5a9d40d91ceed82131355"
+        },
+        "int8": {
+          "ap50_95": 0.43646644286017333,
+          "ap50": 0.7649336618897815,
+          "metric_sha256": "4a11c2a4ad18b231e199a215d93e8c22e83bc844c56a76eecd431e9c4ffe544a"
+        }
+      },
+      "delta_int8_pp": 0.040216530572756426,
+      "delta_fp16_pp": -1.8504387784441245,
+      "recovery_ratio": 0.021271212357406682,
+      "encoder_share": null,
+      "engine_mib": 30.030040740966797,
+      "execute_mean_ms": 0.8528599406902989,
+      "execute_p95_ms": 0.8667419431731105,
+      "inference_nvml_peak_mib": 554.0,
+      "engine_layers_by_segment": {
+        "backbone": {
+          "layers": 32,
+          "int8": 29
+        },
+        "none": {
+          "layers": 108,
+          "int8": 6
+        },
+        "encoder": {
+          "layers": 45,
+          "int8": 41
+        },
+        "decoder": {
+          "layers": 38,
+          "int8": 0
+        },
+        "heads": {
+          "layers": 10,
+          "int8": 0
+        }
+      },
+      "fp16_segments_with_int8": [],
+      "fp16_decoder_boundary_tensors": [
+        "/model/encoder/fpn_blocks.1/conv3/act/Mul_output_0",
+        "/model/encoder/pan_blocks.0/conv3/act/Mul_output_0",
+        "/model/encoder/pan_blocks.1/conv3/act/Mul_output_0"
+      ],
+      "calibration_cache_verified_reused": true,
+      "calibration_scales": {
+        "base_cache": "[issue180-run]/runs/NEU-KDG18_s43/quant/int8_calibration_3a7484629fd853dbdc48d803fd7e4908ee10c9a6892a1e79db679f43f6df6e81.cache",
+        "base_cache_sha256": "f34c1bc71a0fda1dc8ad507b440a8b73525e3b079f451c6c7c08831c28d8650a",
+        "kept": 605,
+        "dropped": 509,
+        "dropped_per_segment": {
+          "decoder": 458,
+          "heads": 51
+        }
+      },
+      "missing_scale_verified_counts": {
+        "decoder": 458,
+        "heads": 51
+      },
+      "missing_scale_examples": {
+        "decoder": [
+          "/model/decoder/Add_output_0",
+          "/model/decoder/Concat_3_output_0",
+          "/model/decoder/Constant_12_output_0_output"
+        ],
+        "heads": [
+          "/model/decoder/decoder/dec_bbox_head.0/act/Relu_output_0",
+          "/model/decoder/decoder/dec_bbox_head.0/act_1/Relu_output_0",
+          "/model/decoder/decoder/dec_bbox_head.0/layers.0/Add_output_0"
+        ]
+      },
+      "filtered_cache_sha256": "2d995e665cecff87b19f2ca2d287640530f67b5a79e181c50403f7865b68729b",
+      "build_seconds": 157.97593522071838,
+      "test_seconds": 8.307132959365845,
+      "logs": [
+        "11_s43_int8_fp16-decoder-heads_build.log",
+        "11_s43_int8_fp16-decoder-heads_test.log"
+      ],
+      "source_files": {
+        "int8_fp16-decoder-heads_build.json": "b39eb7a8fee6f93fb39cd95a486b5e455aaa064fcd2acf507094c318998ba3a0",
+        "int8_fp16-decoder-heads_layers.json": "7b60f270fdfa198ef18d4c68b0f972586911a41651fe0fcb26ab622aebac57c2",
+        "test_tensorrt_int8_fp16-decoder-heads_metrics.json": "b1297a3337d27bb29dbce438033c5c372b1cffa22258633282225ca7f0a4c563",
+        "test_tensorrt_int8_fp16-decoder-heads_latency.json": "c34269a0a08358633bedc71559823c1c9761d8b9f5fe8ab75dff931fe3bbd0a4"
+      }
+    },
+    {
+      "number": 12,
+      "seed": 43,
+      "tag": "int8_fp16-backbone-heads",
+      "group": "B",
+      "tested_segment": "decoder",
+      "fp16_segments": [
+        "backbone",
+        "heads"
+      ],
+      "outcome": "evaluated",
+      "ap50_95": 0.4525418946387578,
+      "ap50": 0.7777600737586959,
+      "baselines": {
+        "fp16": {
+          "ap50_95": 0.45537299595034214,
+          "ap50": 0.77559278502359,
+          "metric_sha256": "f51ab118605f1155df80d4b0390be7ba547721db04a5a9d40d91ceed82131355"
+        },
+        "int8": {
+          "ap50_95": 0.43646644286017333,
+          "ap50": 0.7649336618897815,
+          "metric_sha256": "4a11c2a4ad18b231e199a215d93e8c22e83bc844c56a76eecd431e9c4ffe544a"
+        }
+      },
+      "delta_int8_pp": 1.6075451778584493,
+      "delta_fp16_pp": -0.28311013115843164,
+      "recovery_ratio": 0.8502581989386285,
+      "encoder_share": null,
+      "engine_mib": 40.9223747253418,
+      "execute_mean_ms": 0.9893425026287636,
+      "execute_p95_ms": 1.012881356291473,
+      "inference_nvml_peak_mib": 568.0,
+      "engine_layers_by_segment": {
+        "backbone": {
+          "layers": 28,
+          "int8": 0
+        },
+        "none": {
+          "layers": 107,
+          "int8": 0
+        },
+        "encoder": {
+          "layers": 46,
+          "int8": 40
+        },
+        "decoder": {
+          "layers": 37,
+          "int8": 3
+        },
+        "heads": {
+          "layers": 10,
+          "int8": 0
+        }
+      },
+      "fp16_segments_with_int8": [],
+      "fp16_decoder_boundary_tensors": [],
+      "calibration_cache_verified_reused": true,
+      "calibration_scales": {
+        "base_cache": "[issue180-run]/runs/NEU-KDG18_s43/quant/int8_calibration_3a7484629fd853dbdc48d803fd7e4908ee10c9a6892a1e79db679f43f6df6e81.cache",
+        "base_cache_sha256": "f34c1bc71a0fda1dc8ad507b440a8b73525e3b079f451c6c7c08831c28d8650a",
+        "kept": 1009,
+        "dropped": 105,
+        "dropped_per_segment": {
+          "backbone": 54,
+          "heads": 51
+        }
+      },
+      "missing_scale_verified_counts": {
+        "backbone": 54,
+        "heads": 51
+      },
+      "missing_scale_examples": {
+        "backbone": [
+          "/model/backbone/MaxPool_output_0",
+          "/model/backbone/conv1/conv1_1/act/Relu_output_0",
+          "/model/backbone/conv1/conv1_1/conv/Conv_output_0"
+        ],
+        "heads": [
+          "/model/decoder/decoder/dec_bbox_head.0/act/Relu_output_0",
+          "/model/decoder/decoder/dec_bbox_head.0/act_1/Relu_output_0",
+          "/model/decoder/decoder/dec_bbox_head.0/layers.0/Add_output_0"
+        ]
+      },
+      "filtered_cache_sha256": "bbc9dad0a95e4bedca5e3ddfe6a88b1cf59435b377ddb3b200f35f8b9d0053c7",
+      "build_seconds": 128.42406296730042,
+      "test_seconds": 8.627487182617188,
+      "logs": [
+        "12_s43_int8_fp16-backbone-heads_build.log",
+        "12_s43_int8_fp16-backbone-heads_test.log"
+      ],
+      "source_files": {
+        "int8_fp16-backbone-heads_build.json": "147d31b78c8a7bae4577fd0678b8a27a0ec486b9e3bfce81c3706fb0d5396669",
+        "int8_fp16-backbone-heads_layers.json": "57397057c8f3340ea97d2d6d70c810bd808c66eec083e73139c459882358affa",
+        "test_tensorrt_int8_fp16-backbone-heads_metrics.json": "71824dbadcfa21711cf5d2aabdfc24b40e0e10327b129482716ad5a7b7fb094a",
+        "test_tensorrt_int8_fp16-backbone-heads_latency.json": "6fee61bc96508bb332157f27cb1a07ae00f3369eec359ba23ff8c1ace88782cd"
+      }
+    },
+    {
+      "number": 13,
+      "seed": 43,
+      "tag": "int8_fp16-backbone-decoder",
+      "group": "B",
+      "tested_segment": "heads",
+      "fp16_segments": [
+        "backbone",
+        "decoder"
+      ],
+      "outcome": "evaluated",
+      "ap50_95": 0.45487530315172375,
+      "ap50": 0.7795916546781627,
+      "baselines": {
+        "fp16": {
+          "ap50_95": 0.45537299595034214,
+          "ap50": 0.77559278502359,
+          "metric_sha256": "f51ab118605f1155df80d4b0390be7ba547721db04a5a9d40d91ceed82131355"
+        },
+        "int8": {
+          "ap50_95": 0.43646644286017333,
+          "ap50": 0.7649336618897815,
+          "metric_sha256": "4a11c2a4ad18b231e199a215d93e8c22e83bc844c56a76eecd431e9c4ffe544a"
+        }
+      },
+      "delta_int8_pp": 1.8408860291550422,
+      "delta_fp16_pp": -0.04976927986183877,
+      "recovery_ratio": 0.9736761748032653,
+      "encoder_share": null,
+      "engine_mib": 40.87827682495117,
+      "execute_mean_ms": 0.9866671597895523,
+      "execute_p95_ms": 1.008639659266919,
+      "inference_nvml_peak_mib": 568.0,
+      "engine_layers_by_segment": {
+        "backbone": {
+          "layers": 28,
+          "int8": 0
+        },
+        "none": {
+          "layers": 107,
+          "int8": 2
+        },
+        "encoder": {
+          "layers": 47,
+          "int8": 41
+        },
+        "decoder": {
+          "layers": 38,
+          "int8": 0
+        },
+        "heads": {
+          "layers": 10,
+          "int8": 0
+        }
+      },
+      "fp16_segments_with_int8": [],
+      "fp16_decoder_boundary_tensors": [
+        "/model/encoder/fpn_blocks.1/conv3/act/Mul_output_0",
+        "/model/encoder/pan_blocks.0/conv3/act/Mul_output_0",
+        "/model/encoder/pan_blocks.1/conv3/act/Mul_output_0"
+      ],
+      "calibration_cache_verified_reused": true,
+      "calibration_scales": {
+        "base_cache": "[issue180-run]/runs/NEU-KDG18_s43/quant/int8_calibration_3a7484629fd853dbdc48d803fd7e4908ee10c9a6892a1e79db679f43f6df6e81.cache",
+        "base_cache_sha256": "f34c1bc71a0fda1dc8ad507b440a8b73525e3b079f451c6c7c08831c28d8650a",
+        "kept": 602,
+        "dropped": 512,
+        "dropped_per_segment": {
+          "backbone": 54,
+          "decoder": 458
+        }
+      },
+      "missing_scale_verified_counts": {
+        "backbone": 54,
+        "decoder": 458
+      },
+      "missing_scale_examples": {
+        "backbone": [
+          "/model/backbone/MaxPool_output_0",
+          "/model/backbone/conv1/conv1_1/act/Relu_output_0",
+          "/model/backbone/conv1/conv1_1/conv/Conv_output_0"
+        ],
+        "decoder": [
+          "/model/decoder/Add_output_0",
+          "/model/decoder/Concat_3_output_0",
+          "/model/decoder/Constant_12_output_0_output"
+        ]
+      },
+      "filtered_cache_sha256": "623fab84a4201b6487dfee4b7faf35dd49c6fcdc3464c3b13663a83d7f55ce8f",
+      "build_seconds": 133.43625235557556,
+      "test_seconds": 8.610203504562378,
+      "logs": [
+        "13_s43_int8_fp16-backbone-decoder_build.log",
+        "13_s43_int8_fp16-backbone-decoder_test.log"
+      ],
+      "source_files": {
+        "int8_fp16-backbone-decoder_build.json": "be5ffb4c39f2811727ef61aebe0299293539d302e053627e3a1dc6517ad211d8",
+        "int8_fp16-backbone-decoder_layers.json": "b5359e50fe33fd2bd5f0223e08ed574129e6adfd7ef354042f0156d086b46869",
+        "test_tensorrt_int8_fp16-backbone-decoder_metrics.json": "3514314350ebd4b8cf34845931426683177949ebbe5fb82bd5a83ed9a4455c49",
+        "test_tensorrt_int8_fp16-backbone-decoder_latency.json": "12049dbe11f293cb04e6a068a06c6008ee8bbffd59aaf91154595df848e73744"
+      }
+    },
+    {
+      "number": 14,
+      "seed": 44,
+      "tag": "int8_fp16-backbone-decoder-heads",
+      "group": "C",
+      "tested_segment": null,
+      "fp16_segments": [
+        "backbone",
+        "decoder",
+        "heads"
+      ],
+      "outcome": "evaluated",
+      "ap50_95": 0.45729105585322494,
+      "ap50": 0.7674994375386988,
+      "baselines": {
+        "fp16": {
+          "ap50_95": 0.4560745947827801,
+          "ap50": 0.7651096132075685,
+          "metric_sha256": "cf21ada136436f8b5d71120cb078a261e254c4d366515cd2714736f812792d67"
+        },
+        "int8": {
+          "ap50_95": 0.43708073627538924,
+          "ap50": 0.7605887970503952,
+          "metric_sha256": "ee10865bc48683ddba90c6df60a12d52e6bf6a2f4b3304c5e72c03b8695d8bda"
+        }
+      },
+      "delta_int8_pp": 2.02103195778357,
+      "delta_fp16_pp": 0.12164610704448187,
+      "recovery_ratio": 1.0640449685339852,
+      "encoder_share": -0.06404496853398534,
+      "engine_mib": 40.94108200073242,
+      "execute_mean_ms": 0.9658150468021631,
+      "execute_p95_ms": 0.9965380886569619,
+      "inference_nvml_peak_mib": 568.0,
+      "engine_layers_by_segment": {
+        "backbone": {
+          "layers": 28,
+          "int8": 0
+        },
+        "none": {
+          "layers": 107,
+          "int8": 2
+        },
+        "encoder": {
+          "layers": 48,
+          "int8": 42
+        },
+        "decoder": {
+          "layers": 37,
+          "int8": 0
+        },
+        "heads": {
+          "layers": 10,
+          "int8": 0
+        }
+      },
+      "fp16_segments_with_int8": [],
+      "fp16_decoder_boundary_tensors": [
+        "/model/encoder/fpn_blocks.1/conv3/act/Mul_output_0",
+        "/model/encoder/pan_blocks.0/conv3/act/Mul_output_0",
+        "/model/encoder/pan_blocks.1/conv3/act/Mul_output_0"
+      ],
+      "calibration_cache_verified_reused": true,
+      "calibration_scales": {
+        "base_cache": "[issue180-run]/runs/NEU-KDG18_s44/quant/int8_calibration_4f518c7d324a6d1804728d4fb34d875b3b15b8bf2ef34f10ce681d8194d3abe1.cache",
+        "base_cache_sha256": "fb0726d003ab7a5b784c621045a20172c12d00b86aa67b4dc2b0cd0820a9cb80",
+        "kept": 551,
+        "dropped": 563,
+        "dropped_per_segment": {
+          "backbone": 54,
+          "decoder": 458,
+          "heads": 51
+        }
+      },
+      "missing_scale_verified_counts": {
+        "backbone": 54,
+        "decoder": 458,
+        "heads": 51
+      },
+      "missing_scale_examples": {
+        "backbone": [
+          "/model/backbone/MaxPool_output_0",
+          "/model/backbone/conv1/conv1_1/act/Relu_output_0",
+          "/model/backbone/conv1/conv1_1/conv/Conv_output_0"
+        ],
+        "decoder": [
+          "/model/decoder/Add_output_0",
+          "/model/decoder/Concat_3_output_0",
+          "/model/decoder/Constant_12_output_0_output"
+        ],
+        "heads": [
+          "/model/decoder/decoder/dec_bbox_head.0/act/Relu_output_0",
+          "/model/decoder/decoder/dec_bbox_head.0/act_1/Relu_output_0",
+          "/model/decoder/decoder/dec_bbox_head.0/layers.0/Add_output_0"
+        ]
+      },
+      "filtered_cache_sha256": "8301f037f5ed569fbf20d5b0df4fddca65d206cc4f09bd3405766e212c0cc9a0",
+      "build_seconds": 133.68610954284668,
+      "test_seconds": 8.603449821472168,
+      "logs": [
+        "14_s44_int8_fp16-backbone-decoder-heads_build.log",
+        "14_s44_int8_fp16-backbone-decoder-heads_test.log"
+      ],
+      "source_files": {
+        "int8_fp16-backbone-decoder-heads_build.json": "3253f4aea1395220cc0e2ddde300f81e1b26043c4443d734e008c7dff0a37fcc",
+        "int8_fp16-backbone-decoder-heads_layers.json": "fee86af1044f651c232951b190582865cfa9e45c91a726c408628d695cdc9ad3",
+        "test_tensorrt_int8_fp16-backbone-decoder-heads_metrics.json": "5d6eb09ecd0475eb7c3d691b6b55c47b41e66469d47486ccfc83d165b3727b1b",
+        "test_tensorrt_int8_fp16-backbone-decoder-heads_latency.json": "ca4bb3258e755850b9d208c77de7bff7346e2322a7102029665216c5abb22235"
+      }
+    },
+    {
+      "number": 15,
+      "seed": 44,
+      "tag": "int8_fp16-backbone",
+      "group": "A",
+      "tested_segment": "backbone",
+      "fp16_segments": [
+        "backbone"
+      ],
+      "outcome": "evaluated",
+      "ap50_95": 0.45478932786636733,
+      "ap50": 0.7680795362940789,
+      "baselines": {
+        "fp16": {
+          "ap50_95": 0.4560745947827801,
+          "ap50": 0.7651096132075685,
+          "metric_sha256": "cf21ada136436f8b5d71120cb078a261e254c4d366515cd2714736f812792d67"
+        },
+        "int8": {
+          "ap50_95": 0.43708073627538924,
+          "ap50": 0.7605887970503952,
+          "metric_sha256": "ee10865bc48683ddba90c6df60a12d52e6bf6a2f4b3304c5e72c03b8695d8bda"
+        }
+      },
+      "delta_int8_pp": 1.7708591590978096,
+      "delta_fp16_pp": -0.1285266916412786,
+      "recovery_ratio": 0.9323325002177592,
+      "encoder_share": null,
+      "engine_mib": 40.74565505981445,
+      "execute_mean_ms": 0.9919208373563985,
+      "execute_p95_ms": 1.0119553306140006,
+      "inference_nvml_peak_mib": 568.0,
+      "engine_layers_by_segment": {
+        "backbone": {
+          "layers": 28,
+          "int8": 0
+        },
+        "none": {
+          "layers": 107,
+          "int8": 0
+        },
+        "encoder": {
+          "layers": 46,
+          "int8": 40
+        },
+        "decoder": {
+          "layers": 37,
+          "int8": 3
+        },
+        "heads": {
+          "layers": 10,
+          "int8": 0
+        }
+      },
+      "fp16_segments_with_int8": [],
+      "fp16_decoder_boundary_tensors": [],
+      "calibration_cache_verified_reused": true,
+      "calibration_scales": {
+        "base_cache": "[issue180-run]/runs/NEU-KDG18_s44/quant/int8_calibration_4f518c7d324a6d1804728d4fb34d875b3b15b8bf2ef34f10ce681d8194d3abe1.cache",
+        "base_cache_sha256": "fb0726d003ab7a5b784c621045a20172c12d00b86aa67b4dc2b0cd0820a9cb80",
+        "kept": 1060,
+        "dropped": 54,
+        "dropped_per_segment": {
+          "backbone": 54
+        }
+      },
+      "missing_scale_verified_counts": {
+        "backbone": 54
+      },
+      "missing_scale_examples": {
+        "backbone": [
+          "/model/backbone/MaxPool_output_0",
+          "/model/backbone/conv1/conv1_1/act/Relu_output_0",
+          "/model/backbone/conv1/conv1_1/conv/Conv_output_0"
+        ]
+      },
+      "filtered_cache_sha256": "be782b5036c07f66bcd7bf446af34e5dac457667c78554eab8949d91320dec68",
+      "build_seconds": 127.83966565132141,
+      "test_seconds": 8.64882230758667,
+      "logs": [
+        "15_s44_int8_fp16-backbone_build.log",
+        "15_s44_int8_fp16-backbone_test.log"
+      ],
+      "source_files": {
+        "int8_fp16-backbone_build.json": "fa43f141b64056713966cd480ba0c3d7c6ccb45ae958a552ccd733f37e4520eb",
+        "int8_fp16-backbone_layers.json": "5f9d8fb6d34d86061de3c976a7c3a59291785e81652f776777a9d11b5df5346d",
+        "test_tensorrt_int8_fp16-backbone_metrics.json": "affa6e89acced585bece5ef3b9bdbc7c0032bd7bd584ec4f4ad1adf0907243ce",
+        "test_tensorrt_int8_fp16-backbone_latency.json": "e14bd524d5fbd055d89d2c3265a736af73e179d9e035dc7ff2b813550f9c1d52"
+      }
+    },
+    {
+      "number": 16,
+      "seed": 44,
+      "tag": "int8_fp16-decoder",
+      "group": "A",
+      "tested_segment": "decoder",
+      "fp16_segments": [
+        "decoder"
+      ],
+      "outcome": "evaluated",
+      "ap50_95": 0.4370569693763488,
+      "ap50": 0.7609567041433127,
+      "baselines": {
+        "fp16": {
+          "ap50_95": 0.4560745947827801,
+          "ap50": 0.7651096132075685,
+          "metric_sha256": "cf21ada136436f8b5d71120cb078a261e254c4d366515cd2714736f812792d67"
+        },
+        "int8": {
+          "ap50_95": 0.43708073627538924,
+          "ap50": 0.7605887970503952,
+          "metric_sha256": "ee10865bc48683ddba90c6df60a12d52e6bf6a2f4b3304c5e72c03b8695d8bda"
+        }
+      },
+      "delta_int8_pp": -0.002376689904043383,
+      "delta_fp16_pp": -1.9017625406431315,
+      "recovery_ratio": -0.001251293886978555,
+      "encoder_share": null,
+      "engine_mib": 29.984912872314453,
+      "execute_mean_ms": 0.8329490416993698,
+      "execute_p95_ms": 0.8592646336182952,
+      "inference_nvml_peak_mib": 554.0,
+      "engine_layers_by_segment": {
+        "backbone": {
+          "layers": 32,
+          "int8": 29
+        },
+        "none": {
+          "layers": 107,
+          "int8": 5
+        },
+        "encoder": {
+          "layers": 46,
+          "int8": 42
+        },
+        "decoder": {
+          "layers": 38,
+          "int8": 0
+        },
+        "heads": {
+          "layers": 10,
+          "int8": 0
+        }
+      },
+      "fp16_segments_with_int8": [],
+      "fp16_decoder_boundary_tensors": [
+        "/model/encoder/fpn_blocks.1/conv3/act/Mul_output_0",
+        "/model/encoder/pan_blocks.0/conv3/act/Mul_output_0",
+        "/model/encoder/pan_blocks.1/conv3/act/Mul_output_0"
+      ],
+      "calibration_cache_verified_reused": true,
+      "calibration_scales": {
+        "base_cache": "[issue180-run]/runs/NEU-KDG18_s44/quant/int8_calibration_4f518c7d324a6d1804728d4fb34d875b3b15b8bf2ef34f10ce681d8194d3abe1.cache",
+        "base_cache_sha256": "fb0726d003ab7a5b784c621045a20172c12d00b86aa67b4dc2b0cd0820a9cb80",
+        "kept": 656,
+        "dropped": 458,
+        "dropped_per_segment": {
+          "decoder": 458
+        }
+      },
+      "missing_scale_verified_counts": {
+        "decoder": 458
+      },
+      "missing_scale_examples": {
+        "decoder": [
+          "/model/decoder/Add_output_0",
+          "/model/decoder/Concat_3_output_0",
+          "/model/decoder/Constant_12_output_0_output"
+        ]
+      },
+      "filtered_cache_sha256": "963cc45d48a40043c02a61fac2b9bef9291df53fe1021ecb454a5a346057c9bf",
+      "build_seconds": 158.54578971862793,
+      "test_seconds": 8.321003437042236,
+      "logs": [
+        "16_s44_int8_fp16-decoder_build.log",
+        "16_s44_int8_fp16-decoder_test.log"
+      ],
+      "source_files": {
+        "int8_fp16-decoder_build.json": "fad0f248760521145cd112800d1a2a4bfb04080febd597fcd1095b62976306b7",
+        "int8_fp16-decoder_layers.json": "7f9b8c34a3cc62cec190d693c0209c726d0129b63f335178dd2dcf56424a1a2d",
+        "test_tensorrt_int8_fp16-decoder_metrics.json": "d1f86418d0f93148b4c6cf7a5a79de1986770cc56bd718b882aa28dc9b7ff735",
+        "test_tensorrt_int8_fp16-decoder_latency.json": "1e1c4ddd3150bc9b73945b849a86ff4b7813484aa19302915bc3709918c0154f"
+      }
+    },
+    {
+      "number": 17,
+      "seed": 44,
+      "tag": "int8_fp16-heads",
+      "group": "A",
+      "tested_segment": "heads",
+      "fp16_segments": [
+        "heads"
+      ],
+      "outcome": "evaluated",
+      "ap50_95": 0.4367717995651287,
+      "ap50": 0.760571898040969,
+      "baselines": {
+        "fp16": {
+          "ap50_95": 0.4560745947827801,
+          "ap50": 0.7651096132075685,
+          "metric_sha256": "cf21ada136436f8b5d71120cb078a261e254c4d366515cd2714736f812792d67"
+        },
+        "int8": {
+          "ap50_95": 0.43708073627538924,
+          "ap50": 0.7605887970503952,
+          "metric_sha256": "ee10865bc48683ddba90c6df60a12d52e6bf6a2f4b3304c5e72c03b8695d8bda"
+        }
+      },
+      "delta_int8_pp": -0.030893671026055447,
+      "delta_fp16_pp": -1.9302795217651436,
+      "recovery_ratio": -0.0162650843239851,
+      "encoder_share": null,
+      "engine_mib": 29.84341812133789,
+      "execute_mean_ms": 0.8606680187707146,
+      "execute_p95_ms": 0.8802987285889685,
+      "inference_nvml_peak_mib": 554.0,
+      "engine_layers_by_segment": {
+        "backbone": {
+          "layers": 33,
+          "int8": 30
+        },
+        "none": {
+          "layers": 107,
+          "int8": 3
+        },
+        "encoder": {
+          "layers": 45,
+          "int8": 41
+        },
+        "decoder": {
+          "layers": 37,
+          "int8": 3
+        },
+        "heads": {
+          "layers": 10,
+          "int8": 0
+        }
+      },
+      "fp16_segments_with_int8": [],
+      "fp16_decoder_boundary_tensors": [],
+      "calibration_cache_verified_reused": true,
+      "calibration_scales": {
+        "base_cache": "[issue180-run]/runs/NEU-KDG18_s44/quant/int8_calibration_4f518c7d324a6d1804728d4fb34d875b3b15b8bf2ef34f10ce681d8194d3abe1.cache",
+        "base_cache_sha256": "fb0726d003ab7a5b784c621045a20172c12d00b86aa67b4dc2b0cd0820a9cb80",
+        "kept": 1063,
+        "dropped": 51,
+        "dropped_per_segment": {
+          "heads": 51
+        }
+      },
+      "missing_scale_verified_counts": {
+        "heads": 51
+      },
+      "missing_scale_examples": {
+        "heads": [
+          "/model/decoder/decoder/dec_bbox_head.0/act/Relu_output_0",
+          "/model/decoder/decoder/dec_bbox_head.0/act_1/Relu_output_0",
+          "/model/decoder/decoder/dec_bbox_head.0/layers.0/Add_output_0"
+        ]
+      },
+      "filtered_cache_sha256": "558e582424d1171eaf7e042b6280c5fd2cd33b06481a87f0331c466955ec50ae",
+      "build_seconds": 153.56909489631653,
+      "test_seconds": 8.28804898262024,
+      "logs": [
+        "17_s44_int8_fp16-heads_build.log",
+        "17_s44_int8_fp16-heads_test.log"
+      ],
+      "source_files": {
+        "int8_fp16-heads_build.json": "13f143d03671658c982183058d74af786cc3c3b051da20c7551dcd849bbefcfd",
+        "int8_fp16-heads_layers.json": "3d8eba263ef9e1779594a07f08bd4e9e272fa63fb5b969fc7b007818350f935e",
+        "test_tensorrt_int8_fp16-heads_metrics.json": "7524f9ed212b93641f52788c3e91693748da99cfb39d621aff15affa7b113a1f",
+        "test_tensorrt_int8_fp16-heads_latency.json": "0aea60d7cff7028b74ad0d7fd965d4add577a01393bc91b12a7c135ffa18deed"
+      }
+    },
+    {
+      "number": 18,
+      "seed": 44,
+      "tag": "int8_fp16-decoder-heads",
+      "group": "B",
+      "tested_segment": "backbone",
+      "fp16_segments": [
+        "decoder",
+        "heads"
+      ],
+      "outcome": "evaluated",
+      "ap50_95": 0.437135111714243,
+      "ap50": 0.7610516688201803,
+      "baselines": {
+        "fp16": {
+          "ap50_95": 0.4560745947827801,
+          "ap50": 0.7651096132075685,
+          "metric_sha256": "cf21ada136436f8b5d71120cb078a261e254c4d366515cd2714736f812792d67"
+        },
+        "int8": {
+          "ap50_95": 0.43708073627538924,
+          "ap50": 0.7605887970503952,
+          "metric_sha256": "ee10865bc48683ddba90c6df60a12d52e6bf6a2f4b3304c5e72c03b8695d8bda"
+        }
+      },
+      "delta_int8_pp": 0.005437543885378204,
+      "delta_fp16_pp": -1.89394830685371,
+      "recovery_ratio": 0.002862790561097604,
+      "encoder_share": null,
+      "engine_mib": 30.09616470336914,
+      "execute_mean_ms": 0.8555461280047894,
+      "execute_p95_ms": 0.8703177445568144,
+      "inference_nvml_peak_mib": 554.0,
+      "engine_layers_by_segment": {
+        "backbone": {
+          "layers": 33,
+          "int8": 30
+        },
+        "none": {
+          "layers": 107,
+          "int8": 5
+        },
+        "encoder": {
+          "layers": 46,
+          "int8": 42
+        },
+        "decoder": {
+          "layers": 36,
+          "int8": 0
+        },
+        "heads": {
+          "layers": 10,
+          "int8": 0
+        }
+      },
+      "fp16_segments_with_int8": [],
+      "fp16_decoder_boundary_tensors": [
+        "/model/encoder/fpn_blocks.1/conv3/act/Mul_output_0",
+        "/model/encoder/pan_blocks.0/conv3/act/Mul_output_0",
+        "/model/encoder/pan_blocks.1/conv3/act/Mul_output_0"
+      ],
+      "calibration_cache_verified_reused": true,
+      "calibration_scales": {
+        "base_cache": "[issue180-run]/runs/NEU-KDG18_s44/quant/int8_calibration_4f518c7d324a6d1804728d4fb34d875b3b15b8bf2ef34f10ce681d8194d3abe1.cache",
+        "base_cache_sha256": "fb0726d003ab7a5b784c621045a20172c12d00b86aa67b4dc2b0cd0820a9cb80",
+        "kept": 605,
+        "dropped": 509,
+        "dropped_per_segment": {
+          "decoder": 458,
+          "heads": 51
+        }
+      },
+      "missing_scale_verified_counts": {
+        "decoder": 458,
+        "heads": 51
+      },
+      "missing_scale_examples": {
+        "decoder": [
+          "/model/decoder/Add_output_0",
+          "/model/decoder/Concat_3_output_0",
+          "/model/decoder/Constant_12_output_0_output"
+        ],
+        "heads": [
+          "/model/decoder/decoder/dec_bbox_head.0/act/Relu_output_0",
+          "/model/decoder/decoder/dec_bbox_head.0/act_1/Relu_output_0",
+          "/model/decoder/decoder/dec_bbox_head.0/layers.0/Add_output_0"
+        ]
+      },
+      "filtered_cache_sha256": "9bbfdd789de36094e1af27ef0bf9f4ff6fa800978b4e27a0c5efe7ccaf55440d",
+      "build_seconds": 158.49104261398315,
+      "test_seconds": 8.32567834854126,
+      "logs": [
+        "18_s44_int8_fp16-decoder-heads_build.log",
+        "18_s44_int8_fp16-decoder-heads_test.log"
+      ],
+      "source_files": {
+        "int8_fp16-decoder-heads_build.json": "09da5cc930d98784adc2cb6355f1a35568ac3d8ba223033e350235a8910f5226",
+        "int8_fp16-decoder-heads_layers.json": "27f3536dfc06f9a6799338c60e01c3202cd1325d5d862817fd2f52a957da523e",
+        "test_tensorrt_int8_fp16-decoder-heads_metrics.json": "89a46e13350fd7303e7486c039c14b52a60f1daa198d3e696601cdb9cee3eb1e",
+        "test_tensorrt_int8_fp16-decoder-heads_latency.json": "aa1762589e74d0db844d55aa6ad42af9398f92a68e427f3ca6b24eefb317c7ac"
+      }
+    },
+    {
+      "number": 19,
+      "seed": 44,
+      "tag": "int8_fp16-backbone-heads",
+      "group": "B",
+      "tested_segment": "decoder",
+      "fp16_segments": [
+        "backbone",
+        "heads"
+      ],
+      "outcome": "evaluated",
+      "ap50_95": 0.4574260646700729,
+      "ap50": 0.7700393080019174,
+      "baselines": {
+        "fp16": {
+          "ap50_95": 0.4560745947827801,
+          "ap50": 0.7651096132075685,
+          "metric_sha256": "cf21ada136436f8b5d71120cb078a261e254c4d366515cd2714736f812792d67"
+        },
+        "int8": {
+          "ap50_95": 0.43708073627538924,
+          "ap50": 0.7605887970503952,
+          "metric_sha256": "ee10865bc48683ddba90c6df60a12d52e6bf6a2f4b3304c5e72c03b8695d8bda"
+        }
+      },
+      "delta_int8_pp": 2.0345328394683673,
+      "delta_fp16_pp": 0.13514698872927888,
+      "recovery_ratio": 1.071152993309227,
+      "encoder_share": null,
+      "engine_mib": 40.83256912231445,
+      "execute_mean_ms": 0.9767219990802308,
+      "execute_p95_ms": 1.0083800880238414,
+      "inference_nvml_peak_mib": 568.0,
+      "engine_layers_by_segment": {
+        "backbone": {
+          "layers": 28,
+          "int8": 0
+        },
+        "none": {
+          "layers": 107,
+          "int8": 0
+        },
+        "encoder": {
+          "layers": 46,
+          "int8": 40
+        },
+        "decoder": {
+          "layers": 37,
+          "int8": 3
+        },
+        "heads": {
+          "layers": 10,
+          "int8": 0
+        }
+      },
+      "fp16_segments_with_int8": [],
+      "fp16_decoder_boundary_tensors": [],
+      "calibration_cache_verified_reused": true,
+      "calibration_scales": {
+        "base_cache": "[issue180-run]/runs/NEU-KDG18_s44/quant/int8_calibration_4f518c7d324a6d1804728d4fb34d875b3b15b8bf2ef34f10ce681d8194d3abe1.cache",
+        "base_cache_sha256": "fb0726d003ab7a5b784c621045a20172c12d00b86aa67b4dc2b0cd0820a9cb80",
+        "kept": 1009,
+        "dropped": 105,
+        "dropped_per_segment": {
+          "backbone": 54,
+          "heads": 51
+        }
+      },
+      "missing_scale_verified_counts": {
+        "backbone": 54,
+        "heads": 51
+      },
+      "missing_scale_examples": {
+        "backbone": [
+          "/model/backbone/MaxPool_output_0",
+          "/model/backbone/conv1/conv1_1/act/Relu_output_0",
+          "/model/backbone/conv1/conv1_1/conv/Conv_output_0"
+        ],
+        "heads": [
+          "/model/decoder/decoder/dec_bbox_head.0/act/Relu_output_0",
+          "/model/decoder/decoder/dec_bbox_head.0/act_1/Relu_output_0",
+          "/model/decoder/decoder/dec_bbox_head.0/layers.0/Add_output_0"
+        ]
+      },
+      "filtered_cache_sha256": "8519160b9dfe830b91d148ab6645ab44b6c6505b5470c0c27d9296d298c55f24",
+      "build_seconds": 128.134348154068,
+      "test_seconds": 8.668015480041504,
+      "logs": [
+        "19_s44_int8_fp16-backbone-heads_build.log",
+        "19_s44_int8_fp16-backbone-heads_test.log"
+      ],
+      "source_files": {
+        "int8_fp16-backbone-heads_build.json": "f84eb006f2a3ddd79c39debb2f15a924e8fe87926cf07e7238f58c86273a8c36",
+        "int8_fp16-backbone-heads_layers.json": "9e9fc0bed7c83acc146abe8b061163f18b48cbd9827d54f0876b93556a398595",
+        "test_tensorrt_int8_fp16-backbone-heads_metrics.json": "c5e792f33f294ccf362ce7ff415714d2c56fc4ffe588f0c9923aed7f33b68e6e",
+        "test_tensorrt_int8_fp16-backbone-heads_latency.json": "b77ad34c6b9138f7a96ff42f2cc145b3a3381b8c77ffa6211a8e8d3014d137d4"
+      }
+    },
+    {
+      "number": 20,
+      "seed": 44,
+      "tag": "int8_fp16-backbone-decoder",
+      "group": "B",
+      "tested_segment": "heads",
+      "fp16_segments": [
+        "backbone",
+        "decoder"
+      ],
+      "outcome": "evaluated",
+      "ap50_95": 0.45721410178924266,
+      "ap50": 0.7697132792718379,
+      "baselines": {
+        "fp16": {
+          "ap50_95": 0.4560745947827801,
+          "ap50": 0.7651096132075685,
+          "metric_sha256": "cf21ada136436f8b5d71120cb078a261e254c4d366515cd2714736f812792d67"
+        },
+        "int8": {
+          "ap50_95": 0.43708073627538924,
+          "ap50": 0.7605887970503952,
+          "metric_sha256": "ee10865bc48683ddba90c6df60a12d52e6bf6a2f4b3304c5e72c03b8695d8bda"
+        }
+      },
+      "delta_int8_pp": 2.0133365513853416,
+      "delta_fp16_pp": 0.11395070064625368,
+      "recovery_ratio": 1.0599934450400972,
+      "encoder_share": null,
+      "engine_mib": 40.722843170166016,
+      "execute_mean_ms": 0.9838862235968312,
+      "execute_p95_ms": 0.9903119527734816,
+      "inference_nvml_peak_mib": 568.0,
+      "engine_layers_by_segment": {
+        "backbone": {
+          "layers": 28,
+          "int8": 0
+        },
+        "none": {
+          "layers": 107,
+          "int8": 2
+        },
+        "encoder": {
+          "layers": 47,
+          "int8": 41
+        },
+        "decoder": {
+          "layers": 38,
+          "int8": 0
+        },
+        "heads": {
+          "layers": 10,
+          "int8": 0
+        }
+      },
+      "fp16_segments_with_int8": [],
+      "fp16_decoder_boundary_tensors": [
+        "/model/encoder/fpn_blocks.1/conv3/act/Mul_output_0",
+        "/model/encoder/pan_blocks.0/conv3/act/Mul_output_0",
+        "/model/encoder/pan_blocks.1/conv3/act/Mul_output_0"
+      ],
+      "calibration_cache_verified_reused": true,
+      "calibration_scales": {
+        "base_cache": "[issue180-run]/runs/NEU-KDG18_s44/quant/int8_calibration_4f518c7d324a6d1804728d4fb34d875b3b15b8bf2ef34f10ce681d8194d3abe1.cache",
+        "base_cache_sha256": "fb0726d003ab7a5b784c621045a20172c12d00b86aa67b4dc2b0cd0820a9cb80",
+        "kept": 602,
+        "dropped": 512,
+        "dropped_per_segment": {
+          "backbone": 54,
+          "decoder": 458
+        }
+      },
+      "missing_scale_verified_counts": {
+        "backbone": 54,
+        "decoder": 458
+      },
+      "missing_scale_examples": {
+        "backbone": [
+          "/model/backbone/MaxPool_output_0",
+          "/model/backbone/conv1/conv1_1/act/Relu_output_0",
+          "/model/backbone/conv1/conv1_1/conv/Conv_output_0"
+        ],
+        "decoder": [
+          "/model/decoder/Add_output_0",
+          "/model/decoder/Concat_3_output_0",
+          "/model/decoder/Constant_12_output_0_output"
+        ]
+      },
+      "filtered_cache_sha256": "67b9fdbe5b67e1db44fd6cf28f713d48c9fca1f7f3927e8e8192c29ba4d8658e",
+      "build_seconds": 132.84063839912415,
+      "test_seconds": 8.67996597290039,
+      "logs": [
+        "20_s44_int8_fp16-backbone-decoder_build.log",
+        "20_s44_int8_fp16-backbone-decoder_test.log"
+      ],
+      "source_files": {
+        "int8_fp16-backbone-decoder_build.json": "e2da893a9ea981a84deca1e38deff893bcf948b1aa80e93e5b996a1411c79a9f",
+        "int8_fp16-backbone-decoder_layers.json": "5d9937be7fa3900a65131b8bf6525de380e680f79b557aea39bb0ec672e953ec",
+        "test_tensorrt_int8_fp16-backbone-decoder_metrics.json": "666de90852b75791e3d41262ce555543e46b5b75e135e6cbd8be6d3542c8fbe4",
+        "test_tensorrt_int8_fp16-backbone-decoder_latency.json": "8109bab1bc906c8ec95efa8137f21aba7602559e5faa0298f7fbd947374d72c9"
+      }
+    }
+  ],
+  "statistics": {
+    "backbone": {
+      "mean_a_recovery_ratio": 0.9475376287905957,
+      "mean_b_loss_share": 1.0167660104709217,
+      "meets_numeric_major_source_rule": true,
+      "fp16_encoder_and_cache_verified": true
+    },
+    "decoder": {
+      "mean_a_recovery_ratio": 0.00334052666238794,
+      "mean_b_loss_share": -0.024267562853380904,
+      "meets_numeric_major_source_rule": false,
+      "fp16_encoder_and_cache_verified": true
+    },
+    "heads": {
+      "mean_a_recovery_ratio": 0.020327789017121106,
+      "mean_b_loss_share": -0.06755239518707985,
+      "meets_numeric_major_source_rule": false,
+      "fp16_encoder_and_cache_verified": true
+    }
+  },
+  "native_receipts": {
+    "00_s42_int8_fp16-backbone-decoder-heads_build_receipt.json": {
+      "argv": [
+        "bash",
+        "[source]/rtdetr_vs_yolo26/run.sh",
+        "engine",
+        "NEU-KDG18",
+        "--seed",
+        "42",
+        "--run",
+        "[issue180-run]/runs/NEU-KDG18_s42",
+        "--precision",
+        "int8",
+        "--fp16-segments",
+        "backbone",
+        "decoder",
+        "heads",
+        "--fp16-decoder-boundary"
+      ],
+      "returncode": 0,
+      "seconds": 133.38969206809998,
+      "started_at": 1796015265.750851,
+      "finished_at": 1796015399.1405432,
+      "log_sha256": "55d0fd101e8677bfcd62344a0afc5c9cbc44cc0a33358e3aacceab7ea919f9ab",
+      "variant": 0,
+      "seed": 42,
+      "segments": [
+        "backbone",
+        "decoder",
+        "heads"
+      ]
+    },
+    "00_s42_int8_fp16-backbone-decoder-heads_test_receipt.json": {
+      "argv": [
+        "bash",
+        "[source]/rtdetr_vs_yolo26/run.sh",
+        "quant-eval",
+        "NEU-KDG18",
+        "--seed",
+        "42",
+        "--run",
+        "[issue180-run]/runs/NEU-KDG18_s42",
+        "--precision",
+        "int8",
+        "--fp16-segments",
+        "backbone",
+        "decoder",
+        "heads",
+        "--backend",
+        "tensorrt",
+        "--split",
+        "test"
+      ],
+      "returncode": 0,
+      "seconds": 8.857461929321289,
+      "started_at": 1796015399.1686027,
+      "finished_at": 1796015408.0260649,
+      "log_sha256": "08a1b65d947d84ee58dc9a7d6f39a73a6675ba1ef8c1ddd27d649f40493af84c",
+      "variant": 0,
+      "seed": 42,
+      "segments": [
+        "backbone",
+        "decoder",
+        "heads"
+      ]
+    },
+    "01_s42_int8_fp16-backbone_build_receipt.json": {
+      "argv": [
+        "bash",
+        "[source]/rtdetr_vs_yolo26/run.sh",
+        "engine",
+        "NEU-KDG18",
+        "--seed",
+        "42",
+        "--run",
+        "[issue180-run]/runs/NEU-KDG18_s42",
+        "--precision",
+        "int8",
+        "--fp16-segments",
+        "backbone"
+      ],
+      "returncode": 0,
+      "seconds": 126.81454586982727,
+      "started_at": 1796015408.13235,
+      "finished_at": 1796015534.9468963,
+      "log_sha256": "e2a4e97dff4e178ecff660e9b31c19709b3c752314602244d211a87ec0fd5abb",
+      "variant": 1,
+      "seed": 42,
+      "segments": [
+        "backbone"
+      ]
+    },
+    "01_s42_int8_fp16-backbone_test_receipt.json": {
+      "argv": [
+        "bash",
+        "[source]/rtdetr_vs_yolo26/run.sh",
+        "quant-eval",
+        "NEU-KDG18",
+        "--seed",
+        "42",
+        "--run",
+        "[issue180-run]/runs/NEU-KDG18_s42",
+        "--precision",
+        "int8",
+        "--fp16-segments",
+        "backbone",
+        "--backend",
+        "tensorrt",
+        "--split",
+        "test"
+      ],
+      "returncode": 0,
+      "seconds": 8.67170262336731,
+      "started_at": 1796015534.9684634,
+      "finished_at": 1796015543.6401663,
+      "log_sha256": "f18b076a2896d9e896a527d4d10f18f954f894cb4d836886645a79a1308c110d",
+      "variant": 1,
+      "seed": 42,
+      "segments": [
+        "backbone"
+      ]
+    },
+    "02_s42_int8_fp16-decoder_build_receipt.json": {
+      "argv": [
+        "bash",
+        "[source]/rtdetr_vs_yolo26/run.sh",
+        "engine",
+        "NEU-KDG18",
+        "--seed",
+        "42",
+        "--run",
+        "[issue180-run]/runs/NEU-KDG18_s42",
+        "--precision",
+        "int8",
+        "--fp16-segments",
+        "decoder",
+        "--fp16-decoder-boundary"
+      ],
+      "returncode": 0,
+      "seconds": 157.97313022613525,
+      "started_at": 1796015543.7501647,
+      "finished_at": 1796015701.7232957,
+      "log_sha256": "bb2aa1f5d49dbd1b2e7f6d12ae61ce1600f902ad2aca4249429b3ceea055f532",
+      "variant": 2,
+      "seed": 42,
+      "segments": [
+        "decoder"
+      ]
+    },
+    "02_s42_int8_fp16-decoder_test_receipt.json": {
+      "argv": [
+        "bash",
+        "[source]/rtdetr_vs_yolo26/run.sh",
+        "quant-eval",
+        "NEU-KDG18",
+        "--seed",
+        "42",
+        "--run",
+        "[issue180-run]/runs/NEU-KDG18_s42",
+        "--precision",
+        "int8",
+        "--fp16-segments",
+        "decoder",
+        "--backend",
+        "tensorrt",
+        "--split",
+        "test"
+      ],
+      "returncode": 0,
+      "seconds": 8.275969505310059,
+      "started_at": 1796015701.7427602,
+      "finished_at": 1796015710.01873,
+      "log_sha256": "95d85076308f7f226c73751afaef3a4ab217bde15a5d7758aa1c596b0f4c9417",
+      "variant": 2,
+      "seed": 42,
+      "segments": [
+        "decoder"
+      ]
+    },
+    "03_s42_int8_fp16-heads_build_receipt.json": {
+      "argv": [
+        "bash",
+        "[source]/rtdetr_vs_yolo26/run.sh",
+        "engine",
+        "NEU-KDG18",
+        "--seed",
+        "42",
+        "--run",
+        "[issue180-run]/runs/NEU-KDG18_s42",
+        "--precision",
+        "int8",
+        "--fp16-segments",
+        "heads"
+      ],
+      "returncode": 0,
+      "seconds": 154.18398928642273,
+      "started_at": 1796015710.1259558,
+      "finished_at": 1796015864.3099453,
+      "log_sha256": "6e1aa456e567c9d9299688d21cf3eaf4f3283b571eb67d1501ef473f198f31b4",
+      "variant": 3,
+      "seed": 42,
+      "segments": [
+        "heads"
+      ]
+    },
+    "03_s42_int8_fp16-heads_test_receipt.json": {
+      "argv": [
+        "bash",
+        "[source]/rtdetr_vs_yolo26/run.sh",
+        "quant-eval",
+        "NEU-KDG18",
+        "--seed",
+        "42",
+        "--run",
+        "[issue180-run]/runs/NEU-KDG18_s42",
+        "--precision",
+        "int8",
+        "--fp16-segments",
+        "heads",
+        "--backend",
+        "tensorrt",
+        "--split",
+        "test"
+      ],
+      "returncode": 0,
+      "seconds": 8.28800082206726,
+      "started_at": 1796015864.3257267,
+      "finished_at": 1796015872.6137278,
+      "log_sha256": "5f00d202500d47795c8c1b0a804168cb38d5351d5b9378a21a35a8df5cac9b64",
+      "variant": 3,
+      "seed": 42,
+      "segments": [
+        "heads"
+      ]
+    },
+    "04_s42_int8_fp16-decoder-heads_build_receipt.json": {
+      "argv": [
+        "bash",
+        "[source]/rtdetr_vs_yolo26/run.sh",
+        "engine",
+        "NEU-KDG18",
+        "--seed",
+        "42",
+        "--run",
+        "[issue180-run]/runs/NEU-KDG18_s42",
+        "--precision",
+        "int8",
+        "--fp16-segments",
+        "decoder",
+        "heads",
+        "--fp16-decoder-boundary"
+      ],
+      "returncode": 0,
+      "seconds": 157.79896473884583,
+      "started_at": 1796015872.7210546,
+      "finished_at": 1796016030.5200198,
+      "log_sha256": "83d2c20bb01cfb05b2d11e7c624c2f73dffdae16ac2dfb52a18484412c9660a7",
+      "variant": 4,
+      "seed": 42,
+      "segments": [
+        "decoder",
+        "heads"
+      ]
+    },
+    "04_s42_int8_fp16-decoder-heads_test_receipt.json": {
+      "argv": [
+        "bash",
+        "[source]/rtdetr_vs_yolo26/run.sh",
+        "quant-eval",
+        "NEU-KDG18",
+        "--seed",
+        "42",
+        "--run",
+        "[issue180-run]/runs/NEU-KDG18_s42",
+        "--precision",
+        "int8",
+        "--fp16-segments",
+        "decoder",
+        "heads",
+        "--backend",
+        "tensorrt",
+        "--split",
+        "test"
+      ],
+      "returncode": 0,
+      "seconds": 8.302627086639404,
+      "started_at": 1796016030.5495958,
+      "finished_at": 1796016038.8522232,
+      "log_sha256": "0e34f94b83c2697eae3aef4b9131658763e7218f73e8cd43b523475e39c8846e",
+      "variant": 4,
+      "seed": 42,
+      "segments": [
+        "decoder",
+        "heads"
+      ]
+    },
+    "05_s42_int8_fp16-backbone-heads_build_receipt.json": {
+      "argv": [
+        "bash",
+        "[source]/rtdetr_vs_yolo26/run.sh",
+        "engine",
+        "NEU-KDG18",
+        "--seed",
+        "42",
+        "--run",
+        "[issue180-run]/runs/NEU-KDG18_s42",
+        "--precision",
+        "int8",
+        "--fp16-segments",
+        "backbone",
+        "heads"
+      ],
+      "returncode": 0,
+      "seconds": 128.39618730545044,
+      "started_at": 1796016038.9594867,
+      "finished_at": 1796016167.355675,
+      "log_sha256": "7b0973a5654b2bc3e5b171f989163c5c9d5284c26e21603c47ef63e488a55860",
+      "variant": 5,
+      "seed": 42,
+      "segments": [
+        "backbone",
+        "heads"
+      ]
+    },
+    "05_s42_int8_fp16-backbone-heads_test_receipt.json": {
+      "argv": [
+        "bash",
+        "[source]/rtdetr_vs_yolo26/run.sh",
+        "quant-eval",
+        "NEU-KDG18",
+        "--seed",
+        "42",
+        "--run",
+        "[issue180-run]/runs/NEU-KDG18_s42",
+        "--precision",
+        "int8",
+        "--fp16-segments",
+        "backbone",
+        "heads",
+        "--backend",
+        "tensorrt",
+        "--split",
+        "test"
+      ],
+      "returncode": 0,
+      "seconds": 8.653030633926392,
+      "started_at": 1796016167.3815863,
+      "finished_at": 1796016176.0346172,
+      "log_sha256": "5ebdda48acfc869724b0a651de99c7e2b1fb30656bbb11178df2e4921e7d6ecc",
+      "variant": 5,
+      "seed": 42,
+      "segments": [
+        "backbone",
+        "heads"
+      ]
+    },
+    "06_s42_int8_fp16-backbone-decoder_build_receipt.json": {
+      "argv": [
+        "bash",
+        "[source]/rtdetr_vs_yolo26/run.sh",
+        "engine",
+        "NEU-KDG18",
+        "--seed",
+        "42",
+        "--run",
+        "[issue180-run]/runs/NEU-KDG18_s42",
+        "--precision",
+        "int8",
+        "--fp16-segments",
+        "backbone",
+        "decoder",
+        "--fp16-decoder-boundary"
+      ],
+      "returncode": 0,
+      "seconds": 132.4655203819275,
+      "started_at": 1796016176.1471457,
+      "finished_at": 1796016308.6126666,
+      "log_sha256": "5df270edec84c6fbc34c2a4587934f439a6a8d07374531ee9c2ffcc26300f203",
+      "variant": 6,
+      "seed": 42,
+      "segments": [
+        "backbone",
+        "decoder"
+      ]
+    },
+    "06_s42_int8_fp16-backbone-decoder_test_receipt.json": {
+      "argv": [
+        "bash",
+        "[source]/rtdetr_vs_yolo26/run.sh",
+        "quant-eval",
+        "NEU-KDG18",
+        "--seed",
+        "42",
+        "--run",
+        "[issue180-run]/runs/NEU-KDG18_s42",
+        "--precision",
+        "int8",
+        "--fp16-segments",
+        "backbone",
+        "decoder",
+        "--backend",
+        "tensorrt",
+        "--split",
+        "test"
+      ],
+      "returncode": 0,
+      "seconds": 8.600548028945923,
+      "started_at": 1796016308.6365128,
+      "finished_at": 1796016317.2370608,
+      "log_sha256": "25670ebb8879a761cd22a428cc738291c9938f4b3759937db6dc917f43843477",
+      "variant": 6,
+      "seed": 42,
+      "segments": [
+        "backbone",
+        "decoder"
+      ]
+    },
+    "07_s43_int8_fp16-backbone-decoder-heads_build_receipt.json": {
+      "argv": [
+        "bash",
+        "[source]/rtdetr_vs_yolo26/run.sh",
+        "engine",
+        "NEU-KDG18",
+        "--seed",
+        "43",
+        "--run",
+        "[issue180-run]/runs/NEU-KDG18_s43",
+        "--precision",
+        "int8",
+        "--fp16-segments",
+        "backbone",
+        "decoder",
+        "heads",
+        "--fp16-decoder-boundary"
+      ],
+      "returncode": 0,
+      "seconds": 133.46645379066467,
+      "started_at": 1796016317.340917,
+      "finished_at": 1796016450.8073716,
+      "log_sha256": "d39835192211176a63d3cc19488393c41309f90b297962555d2a7b5fb164c1e0",
+      "variant": 7,
+      "seed": 43,
+      "segments": [
+        "backbone",
+        "decoder",
+        "heads"
+      ]
+    },
+    "07_s43_int8_fp16-backbone-decoder-heads_test_receipt.json": {
+      "argv": [
+        "bash",
+        "[source]/rtdetr_vs_yolo26/run.sh",
+        "quant-eval",
+        "NEU-KDG18",
+        "--seed",
+        "43",
+        "--run",
+        "[issue180-run]/runs/NEU-KDG18_s43",
+        "--precision",
+        "int8",
+        "--fp16-segments",
+        "backbone",
+        "decoder",
+        "heads",
+        "--backend",
+        "tensorrt",
+        "--split",
+        "test"
+      ],
+      "returncode": 0,
+      "seconds": 8.72883677482605,
+      "started_at": 1796016450.8324232,
+      "finished_at": 1796016459.5612602,
+      "log_sha256": "b29d3566563b489ab030a80f61bdccbe4e51cbbbb7d51af20d36666bc5263e58",
+      "variant": 7,
+      "seed": 43,
+      "segments": [
+        "backbone",
+        "decoder",
+        "heads"
+      ]
+    },
+    "08_s43_int8_fp16-backbone_build_receipt.json": {
+      "argv": [
+        "bash",
+        "[source]/rtdetr_vs_yolo26/run.sh",
+        "engine",
+        "NEU-KDG18",
+        "--seed",
+        "43",
+        "--run",
+        "[issue180-run]/runs/NEU-KDG18_s43",
+        "--precision",
+        "int8",
+        "--fp16-segments",
+        "backbone"
+      ],
+      "returncode": 0,
+      "seconds": 128.2085735797882,
+      "started_at": 1796016459.6640465,
+      "finished_at": 1796016587.8726206,
+      "log_sha256": "7628cb4e1d8528ebf14e424d25b71d3ba4ccfd0c32af6bff50bdd87413d18260",
+      "variant": 8,
+      "seed": 43,
+      "segments": [
+        "backbone"
+      ]
+    },
+    "08_s43_int8_fp16-backbone_test_receipt.json": {
+      "argv": [
+        "bash",
+        "[source]/rtdetr_vs_yolo26/run.sh",
+        "quant-eval",
+        "NEU-KDG18",
+        "--seed",
+        "43",
+        "--run",
+        "[issue180-run]/runs/NEU-KDG18_s43",
+        "--precision",
+        "int8",
+        "--fp16-segments",
+        "backbone",
+        "--backend",
+        "tensorrt",
+        "--split",
+        "test"
+      ],
+      "returncode": 0,
+      "seconds": 8.595533609390259,
+      "started_at": 1796016587.8938751,
+      "finished_at": 1796016596.489409,
+      "log_sha256": "9e084960e6f24e02a8a4a7c4a0ded91ab90361d85b3374f3b57a52f68e21f92e",
+      "variant": 8,
+      "seed": 43,
+      "segments": [
+        "backbone"
+      ]
+    },
+    "09_s43_int8_fp16-decoder_build_receipt.json": {
+      "argv": [
+        "bash",
+        "[source]/rtdetr_vs_yolo26/run.sh",
+        "engine",
+        "NEU-KDG18",
+        "--seed",
+        "43",
+        "--run",
+        "[issue180-run]/runs/NEU-KDG18_s43",
+        "--precision",
+        "int8",
+        "--fp16-segments",
+        "decoder",
+        "--fp16-decoder-boundary"
+      ],
+      "returncode": 0,
+      "seconds": 158.24808287620544,
+      "started_at": 1796016596.592977,
+      "finished_at": 1796016754.8410604,
+      "log_sha256": "2a4bd0d0bb5da494b35858edb946f5c2ef11820b92606452d3b833afc0111feb",
+      "variant": 9,
+      "seed": 43,
+      "segments": [
+        "decoder"
+      ]
+    },
+    "09_s43_int8_fp16-decoder_test_receipt.json": {
+      "argv": [
+        "bash",
+        "[source]/rtdetr_vs_yolo26/run.sh",
+        "quant-eval",
+        "NEU-KDG18",
+        "--seed",
+        "43",
+        "--run",
+        "[issue180-run]/runs/NEU-KDG18_s43",
+        "--precision",
+        "int8",
+        "--fp16-segments",
+        "decoder",
+        "--backend",
+        "tensorrt",
+        "--split",
+        "test"
+      ],
+      "returncode": 0,
+      "seconds": 8.31426477432251,
+      "started_at": 1796016754.858891,
+      "finished_at": 1796016763.1731558,
+      "log_sha256": "dd56eb1a369de98eeccf3c9b2c3d33a32fb9141156600ce123f8b79267f5abf3",
+      "variant": 9,
+      "seed": 43,
+      "segments": [
+        "decoder"
+      ]
+    },
+    "10_s43_int8_fp16-heads_build_receipt.json": {
+      "argv": [
+        "bash",
+        "[source]/rtdetr_vs_yolo26/run.sh",
+        "engine",
+        "NEU-KDG18",
+        "--seed",
+        "43",
+        "--run",
+        "[issue180-run]/runs/NEU-KDG18_s43",
+        "--precision",
+        "int8",
+        "--fp16-segments",
+        "heads"
+      ],
+      "returncode": 0,
+      "seconds": 153.45201301574707,
+      "started_at": 1796016763.2750497,
+      "finished_at": 1796016916.7270632,
+      "log_sha256": "20983d114c872b806ef4a945d3e01cc21fa336bbe47d8941a1bdf30c7b650109",
+      "variant": 10,
+      "seed": 43,
+      "segments": [
+        "heads"
+      ]
+    },
+    "10_s43_int8_fp16-heads_test_receipt.json": {
+      "argv": [
+        "bash",
+        "[source]/rtdetr_vs_yolo26/run.sh",
+        "quant-eval",
+        "NEU-KDG18",
+        "--seed",
+        "43",
+        "--run",
+        "[issue180-run]/runs/NEU-KDG18_s43",
+        "--precision",
+        "int8",
+        "--fp16-segments",
+        "heads",
+        "--backend",
+        "tensorrt",
+        "--split",
+        "test"
+      ],
+      "returncode": 0,
+      "seconds": 8.294410943984985,
+      "started_at": 1796016916.743668,
+      "finished_at": 1796016925.0380793,
+      "log_sha256": "58976b8b2c75466a5c8bbb2d1528bcc16d4f57c0f556c8d8f08a9e105e54d393",
+      "variant": 10,
+      "seed": 43,
+      "segments": [
+        "heads"
+      ]
+    },
+    "11_s43_int8_fp16-decoder-heads_build_receipt.json": {
+      "argv": [
+        "bash",
+        "[source]/rtdetr_vs_yolo26/run.sh",
+        "engine",
+        "NEU-KDG18",
+        "--seed",
+        "43",
+        "--run",
+        "[issue180-run]/runs/NEU-KDG18_s43",
+        "--precision",
+        "int8",
+        "--fp16-segments",
+        "decoder",
+        "heads",
+        "--fp16-decoder-boundary"
+      ],
+      "returncode": 0,
+      "seconds": 157.97593522071838,
+      "started_at": 1796016925.1384327,
+      "finished_at": 1796017083.1143684,
+      "log_sha256": "7a5dba4a49d3d7422cb5182764aff0ea0f2e2b7fa4168c3e40c8c389800fc93f",
+      "variant": 11,
+      "seed": 43,
+      "segments": [
+        "decoder",
+        "heads"
+      ]
+    },
+    "11_s43_int8_fp16-decoder-heads_test_receipt.json": {
+      "argv": [
+        "bash",
+        "[source]/rtdetr_vs_yolo26/run.sh",
+        "quant-eval",
+        "NEU-KDG18",
+        "--seed",
+        "43",
+        "--run",
+        "[issue180-run]/runs/NEU-KDG18_s43",
+        "--precision",
+        "int8",
+        "--fp16-segments",
+        "decoder",
+        "heads",
+        "--backend",
+        "tensorrt",
+        "--split",
+        "test"
+      ],
+      "returncode": 0,
+      "seconds": 8.307132959365845,
+      "started_at": 1796017083.1317272,
+      "finished_at": 1796017091.4388602,
+      "log_sha256": "5d706913c012eb802e294e2c296fe87475607e71b9c0e1cfc6e95ed899238642",
+      "variant": 11,
+      "seed": 43,
+      "segments": [
+        "decoder",
+        "heads"
+      ]
+    },
+    "12_s43_int8_fp16-backbone-heads_build_receipt.json": {
+      "argv": [
+        "bash",
+        "[source]/rtdetr_vs_yolo26/run.sh",
+        "engine",
+        "NEU-KDG18",
+        "--seed",
+        "43",
+        "--run",
+        "[issue180-run]/runs/NEU-KDG18_s43",
+        "--precision",
+        "int8",
+        "--fp16-segments",
+        "backbone",
+        "heads"
+      ],
+      "returncode": 0,
+      "seconds": 128.42406296730042,
+      "started_at": 1796017091.540802,
+      "finished_at": 1796017219.9648654,
+      "log_sha256": "e0324ad63234d83c1bf8174d68c5df6177cfd249eb16384bb40f39947cc72631",
+      "variant": 12,
+      "seed": 43,
+      "segments": [
+        "backbone",
+        "heads"
+      ]
+    },
+    "12_s43_int8_fp16-backbone-heads_test_receipt.json": {
+      "argv": [
+        "bash",
+        "[source]/rtdetr_vs_yolo26/run.sh",
+        "quant-eval",
+        "NEU-KDG18",
+        "--seed",
+        "43",
+        "--run",
+        "[issue180-run]/runs/NEU-KDG18_s43",
+        "--precision",
+        "int8",
+        "--fp16-segments",
+        "backbone",
+        "heads",
+        "--backend",
+        "tensorrt",
+        "--split",
+        "test"
+      ],
+      "returncode": 0,
+      "seconds": 8.627487182617188,
+      "started_at": 1796017219.9875271,
+      "finished_at": 1796017228.6150143,
+      "log_sha256": "f4a87915da81f022a384b62088b5d3988707f81253280bc8eb95cdc52d15c7f6",
+      "variant": 12,
+      "seed": 43,
+      "segments": [
+        "backbone",
+        "heads"
+      ]
+    },
+    "13_s43_int8_fp16-backbone-decoder_build_receipt.json": {
+      "argv": [
+        "bash",
+        "[source]/rtdetr_vs_yolo26/run.sh",
+        "engine",
+        "NEU-KDG18",
+        "--seed",
+        "43",
+        "--run",
+        "[issue180-run]/runs/NEU-KDG18_s43",
+        "--precision",
+        "int8",
+        "--fp16-segments",
+        "backbone",
+        "decoder",
+        "--fp16-decoder-boundary"
+      ],
+      "returncode": 0,
+      "seconds": 133.43625235557556,
+      "started_at": 1796017228.7157397,
+      "finished_at": 1796017362.1519923,
+      "log_sha256": "6f32f606e954a37c1c37d30e3b16e0897136e04ad2e8bd6245126d93777fd0b6",
+      "variant": 13,
+      "seed": 43,
+      "segments": [
+        "backbone",
+        "decoder"
+      ]
+    },
+    "13_s43_int8_fp16-backbone-decoder_test_receipt.json": {
+      "argv": [
+        "bash",
+        "[source]/rtdetr_vs_yolo26/run.sh",
+        "quant-eval",
+        "NEU-KDG18",
+        "--seed",
+        "43",
+        "--run",
+        "[issue180-run]/runs/NEU-KDG18_s43",
+        "--precision",
+        "int8",
+        "--fp16-segments",
+        "backbone",
+        "decoder",
+        "--backend",
+        "tensorrt",
+        "--split",
+        "test"
+      ],
+      "returncode": 0,
+      "seconds": 8.610203504562378,
+      "started_at": 1796017362.1750402,
+      "finished_at": 1796017370.7852437,
+      "log_sha256": "3b577cc1eecce032e60b45eae2d1fe5df50ea3003a2f6df4564992a0cc4009dd",
+      "variant": 13,
+      "seed": 43,
+      "segments": [
+        "backbone",
+        "decoder"
+      ]
+    },
+    "14_s44_int8_fp16-backbone-decoder-heads_build_receipt.json": {
+      "argv": [
+        "bash",
+        "[source]/rtdetr_vs_yolo26/run.sh",
+        "engine",
+        "NEU-KDG18",
+        "--seed",
+        "44",
+        "--run",
+        "[issue180-run]/runs/NEU-KDG18_s44",
+        "--precision",
+        "int8",
+        "--fp16-segments",
+        "backbone",
+        "decoder",
+        "heads",
+        "--fp16-decoder-boundary"
+      ],
+      "returncode": 0,
+      "seconds": 133.68610954284668,
+      "started_at": 1796017370.8878093,
+      "finished_at": 1796017504.5739193,
+      "log_sha256": "919ce81ccb762b167dd6af39725775ffed0a6f4d0176f55dd4dd1422147bb9dd",
+      "variant": 14,
+      "seed": 44,
+      "segments": [
+        "backbone",
+        "decoder",
+        "heads"
+      ]
+    },
+    "14_s44_int8_fp16-backbone-decoder-heads_test_receipt.json": {
+      "argv": [
+        "bash",
+        "[source]/rtdetr_vs_yolo26/run.sh",
+        "quant-eval",
+        "NEU-KDG18",
+        "--seed",
+        "44",
+        "--run",
+        "[issue180-run]/runs/NEU-KDG18_s44",
+        "--precision",
+        "int8",
+        "--fp16-segments",
+        "backbone",
+        "decoder",
+        "heads",
+        "--backend",
+        "tensorrt",
+        "--split",
+        "test"
+      ],
+      "returncode": 0,
+      "seconds": 8.603449821472168,
+      "started_at": 1796017504.597482,
+      "finished_at": 1796017513.200932,
+      "log_sha256": "a5e83c0b0132e3cae551c37dba77510069bb10864badf7919afa826ec1e92726",
+      "variant": 14,
+      "seed": 44,
+      "segments": [
+        "backbone",
+        "decoder",
+        "heads"
+      ]
+    },
+    "15_s44_int8_fp16-backbone_build_receipt.json": {
+      "argv": [
+        "bash",
+        "[source]/rtdetr_vs_yolo26/run.sh",
+        "engine",
+        "NEU-KDG18",
+        "--seed",
+        "44",
+        "--run",
+        "[issue180-run]/runs/NEU-KDG18_s44",
+        "--precision",
+        "int8",
+        "--fp16-segments",
+        "backbone"
+      ],
+      "returncode": 0,
+      "seconds": 127.83966565132141,
+      "started_at": 1796017513.3007834,
+      "finished_at": 1796017641.1404495,
+      "log_sha256": "f002d3d8f6fc6703cce3f196649893655fb9abef056f14b1c4d58037e0da96d8",
+      "variant": 15,
+      "seed": 44,
+      "segments": [
+        "backbone"
+      ]
+    },
+    "15_s44_int8_fp16-backbone_test_receipt.json": {
+      "argv": [
+        "bash",
+        "[source]/rtdetr_vs_yolo26/run.sh",
+        "quant-eval",
+        "NEU-KDG18",
+        "--seed",
+        "44",
+        "--run",
+        "[issue180-run]/runs/NEU-KDG18_s44",
+        "--precision",
+        "int8",
+        "--fp16-segments",
+        "backbone",
+        "--backend",
+        "tensorrt",
+        "--split",
+        "test"
+      ],
+      "returncode": 0,
+      "seconds": 8.64882230758667,
+      "started_at": 1796017641.16189,
+      "finished_at": 1796017649.8107126,
+      "log_sha256": "24e73acd472d1b823e66aa3ad81d60b35d1dcc0cf755c2891cbed28f1d050dcd",
+      "variant": 15,
+      "seed": 44,
+      "segments": [
+        "backbone"
+      ]
+    },
+    "16_s44_int8_fp16-decoder_build_receipt.json": {
+      "argv": [
+        "bash",
+        "[source]/rtdetr_vs_yolo26/run.sh",
+        "engine",
+        "NEU-KDG18",
+        "--seed",
+        "44",
+        "--run",
+        "[issue180-run]/runs/NEU-KDG18_s44",
+        "--precision",
+        "int8",
+        "--fp16-segments",
+        "decoder",
+        "--fp16-decoder-boundary"
+      ],
+      "returncode": 0,
+      "seconds": 158.54578971862793,
+      "started_at": 1796017649.9090898,
+      "finished_at": 1796017808.4548798,
+      "log_sha256": "006641b94a2c57c8dec85e547f8f65353501155c77bd46db043a49be2d6e88a9",
+      "variant": 16,
+      "seed": 44,
+      "segments": [
+        "decoder"
+      ]
+    },
+    "16_s44_int8_fp16-decoder_test_receipt.json": {
+      "argv": [
+        "bash",
+        "[source]/rtdetr_vs_yolo26/run.sh",
+        "quant-eval",
+        "NEU-KDG18",
+        "--seed",
+        "44",
+        "--run",
+        "[issue180-run]/runs/NEU-KDG18_s44",
+        "--precision",
+        "int8",
+        "--fp16-segments",
+        "decoder",
+        "--backend",
+        "tensorrt",
+        "--split",
+        "test"
+      ],
+      "returncode": 0,
+      "seconds": 8.321003437042236,
+      "started_at": 1796017808.4732502,
+      "finished_at": 1796017816.7942536,
+      "log_sha256": "00548262859eb5320ff486fed1c592d8b4a90c69b36c8ea897482bcebc894b54",
+      "variant": 16,
+      "seed": 44,
+      "segments": [
+        "decoder"
+      ]
+    },
+    "17_s44_int8_fp16-heads_build_receipt.json": {
+      "argv": [
+        "bash",
+        "[source]/rtdetr_vs_yolo26/run.sh",
+        "engine",
+        "NEU-KDG18",
+        "--seed",
+        "44",
+        "--run",
+        "[issue180-run]/runs/NEU-KDG18_s44",
+        "--precision",
+        "int8",
+        "--fp16-segments",
+        "heads"
+      ],
+      "returncode": 0,
+      "seconds": 153.56909489631653,
+      "started_at": 1796017816.8915205,
+      "finished_at": 1796017970.4606159,
+      "log_sha256": "880328a5258b9213a528ad328da531991af912c15bf4ecd7c1ba1478c9afe50a",
+      "variant": 17,
+      "seed": 44,
+      "segments": [
+        "heads"
+      ]
+    },
+    "17_s44_int8_fp16-heads_test_receipt.json": {
+      "argv": [
+        "bash",
+        "[source]/rtdetr_vs_yolo26/run.sh",
+        "quant-eval",
+        "NEU-KDG18",
+        "--seed",
+        "44",
+        "--run",
+        "[issue180-run]/runs/NEU-KDG18_s44",
+        "--precision",
+        "int8",
+        "--fp16-segments",
+        "heads",
+        "--backend",
+        "tensorrt",
+        "--split",
+        "test"
+      ],
+      "returncode": 0,
+      "seconds": 8.28804898262024,
+      "started_at": 1796017970.475408,
+      "finished_at": 1796017978.7634573,
+      "log_sha256": "379f8a44db527da7acd5a33156fb793102eecade39a03219ae6ec73b94006954",
+      "variant": 17,
+      "seed": 44,
+      "segments": [
+        "heads"
+      ]
+    },
+    "18_s44_int8_fp16-decoder-heads_build_receipt.json": {
+      "argv": [
+        "bash",
+        "[source]/rtdetr_vs_yolo26/run.sh",
+        "engine",
+        "NEU-KDG18",
+        "--seed",
+        "44",
+        "--run",
+        "[issue180-run]/runs/NEU-KDG18_s44",
+        "--precision",
+        "int8",
+        "--fp16-segments",
+        "decoder",
+        "heads",
+        "--fp16-decoder-boundary"
+      ],
+      "returncode": 0,
+      "seconds": 158.49104261398315,
+      "started_at": 1796017978.862109,
+      "finished_at": 1796018137.353152,
+      "log_sha256": "c412d327b37f683843bc6c697fc5d9fcb1766e16f7515a9f214037136c245800",
+      "variant": 18,
+      "seed": 44,
+      "segments": [
+        "decoder",
+        "heads"
+      ]
+    },
+    "18_s44_int8_fp16-decoder-heads_test_receipt.json": {
+      "argv": [
+        "bash",
+        "[source]/rtdetr_vs_yolo26/run.sh",
+        "quant-eval",
+        "NEU-KDG18",
+        "--seed",
+        "44",
+        "--run",
+        "[issue180-run]/runs/NEU-KDG18_s44",
+        "--precision",
+        "int8",
+        "--fp16-segments",
+        "decoder",
+        "heads",
+        "--backend",
+        "tensorrt",
+        "--split",
+        "test"
+      ],
+      "returncode": 0,
+      "seconds": 8.32567834854126,
+      "started_at": 1796018137.3713293,
+      "finished_at": 1796018145.6970077,
+      "log_sha256": "86d517f2791cf9f2e90e4c541404e817c79acfa5d59babc088373790df146ab1",
+      "variant": 18,
+      "seed": 44,
+      "segments": [
+        "decoder",
+        "heads"
+      ]
+    },
+    "19_s44_int8_fp16-backbone-heads_build_receipt.json": {
+      "argv": [
+        "bash",
+        "[source]/rtdetr_vs_yolo26/run.sh",
+        "engine",
+        "NEU-KDG18",
+        "--seed",
+        "44",
+        "--run",
+        "[issue180-run]/runs/NEU-KDG18_s44",
+        "--precision",
+        "int8",
+        "--fp16-segments",
+        "backbone",
+        "heads"
+      ],
+      "returncode": 0,
+      "seconds": 128.134348154068,
+      "started_at": 1796018145.7966342,
+      "finished_at": 1796018273.930983,
+      "log_sha256": "2190a914c16f6151d88bfd0d49cff00d095be5395c5553f458d79f304090c278",
+      "variant": 19,
+      "seed": 44,
+      "segments": [
+        "backbone",
+        "heads"
+      ]
+    },
+    "19_s44_int8_fp16-backbone-heads_test_receipt.json": {
+      "argv": [
+        "bash",
+        "[source]/rtdetr_vs_yolo26/run.sh",
+        "quant-eval",
+        "NEU-KDG18",
+        "--seed",
+        "44",
+        "--run",
+        "[issue180-run]/runs/NEU-KDG18_s44",
+        "--precision",
+        "int8",
+        "--fp16-segments",
+        "backbone",
+        "heads",
+        "--backend",
+        "tensorrt",
+        "--split",
+        "test"
+      ],
+      "returncode": 0,
+      "seconds": 8.668015480041504,
+      "started_at": 1796018273.9534655,
+      "finished_at": 1796018282.6214812,
+      "log_sha256": "1f08c1ce0873cc57d17604327aa900f48cf18709c7eafe04798837b134bfcddd",
+      "variant": 19,
+      "seed": 44,
+      "segments": [
+        "backbone",
+        "heads"
+      ]
+    },
+    "20_s44_int8_fp16-backbone-decoder_build_receipt.json": {
+      "argv": [
+        "bash",
+        "[source]/rtdetr_vs_yolo26/run.sh",
+        "engine",
+        "NEU-KDG18",
+        "--seed",
+        "44",
+        "--run",
+        "[issue180-run]/runs/NEU-KDG18_s44",
+        "--precision",
+        "int8",
+        "--fp16-segments",
+        "backbone",
+        "decoder",
+        "--fp16-decoder-boundary"
+      ],
+      "returncode": 0,
+      "seconds": 132.84063839912415,
+      "started_at": 1796018282.7194095,
+      "finished_at": 1796018415.5600483,
+      "log_sha256": "497ce7ef39c0303895b4e57ec5114d0bb635707cdb3ae1fbc6e72db6298f9f35",
+      "variant": 20,
+      "seed": 44,
+      "segments": [
+        "backbone",
+        "decoder"
+      ]
+    },
+    "20_s44_int8_fp16-backbone-decoder_test_receipt.json": {
+      "argv": [
+        "bash",
+        "[source]/rtdetr_vs_yolo26/run.sh",
+        "quant-eval",
+        "NEU-KDG18",
+        "--seed",
+        "44",
+        "--run",
+        "[issue180-run]/runs/NEU-KDG18_s44",
+        "--precision",
+        "int8",
+        "--fp16-segments",
+        "backbone",
+        "decoder",
+        "--backend",
+        "tensorrt",
+        "--split",
+        "test"
+      ],
+      "returncode": 0,
+      "seconds": 8.67996597290039,
+      "started_at": 1796018415.582905,
+      "finished_at": 1796018424.2628713,
+      "log_sha256": "d21e1cd57a4bc86d930dd10ac0ed02a359b34a877d01157bca3fb7419b414c8b",
+      "variant": 20,
+      "seed": 44,
+      "segments": [
+        "backbone",
+        "decoder"
+      ]
+    },
+    "after_receipt.json": {
+      "argv": [
+        "python3",
+        "-B",
+        "[server-root]/.code_sync/issue179U_20261130_v2/final_done_v1/monitor_completed_issue179.py",
+        "8517a66810b4dbd040fe4de4231e533a9c89237bdb38275685c950a3a0060a4f"
+      ],
+      "returncode": 0,
+      "seconds": 113.64360880851746,
+      "started_at": 1796018424.9811285,
+      "finished_at": 1796018538.6247377,
+      "log_sha256": "4a8b25df63402f034e392c77033bbdaf449539b8387dcdb6ce235b44597fe24f"
+    },
+    "before_receipt.json": {
+      "argv": [
+        "python3",
+        "-B",
+        "[server-root]/.code_sync/issue179U_20261130_v2/final_done_v1/monitor_completed_issue179.py",
+        "8517a66810b4dbd040fe4de4231e533a9c89237bdb38275685c950a3a0060a4f"
+      ],
+      "returncode": 0,
+      "seconds": 113.31796622276306,
+      "started_at": 1796015152.4170356,
+      "finished_at": 1796015265.735002,
+      "log_sha256": "4a8b25df63402f034e392c77033bbdaf449539b8387dcdb6ce235b44597fe24f"
+    },
+    "run_receipt.json": {
+      "returncode": 0,
+      "gate_passed": true,
+      "variants_attempted": 21,
+      "variants_evaluated": 21,
+      "variants_build_failed": 0,
+      "variants_verified": 21,
+      "matrix_attempted": true,
+      "matrix_complete": true,
+      "protected_originals": true,
+      "source_commit": "35f18344dbd382524e9702990869771f30f99358",
+      "seconds": 3387.578842639923,
+      "phase": "matrix_complete_awaiting_archive"
+    },
+    "unit_tests_receipt.json": {
+      "argv": [
+        "[server-root]/benchmarks/.venv/bin/python",
+        "-B",
+        "-m",
+        "unittest",
+        "rtdetr_vs_yolo26.tests.test_precision_segments",
+        "rtdetr_vs_yolo26.tests.test_integrity_guards"
+      ],
+      "returncode": 0,
+      "seconds": 0.07434821128845215,
+      "started_at": 1796015151.1234798,
+      "finished_at": 1796015151.197829,
+      "log_sha256": "fe4988a7fe402c28910775152ccb012e903125901080fe3c18a3d0a2893c856b"
+    }
+  },
+  "native_source_sha256": {
+    "variants/s42/int8_fp16-backbone-decoder-heads/int8_fp16-backbone-decoder-heads_build.json": "e9eab2ae7a8791a0251075b7746c9f229b96c30c944968ebcc90745e38cdb32b",
+    "variants/s42/int8_fp16-backbone-decoder-heads/int8_fp16-backbone-decoder-heads_layers.json": "8958d0399d39f0a070e7620546a206d6019f4780db38ac8a3f358b0288fb180f",
+    "variants/s42/int8_fp16-backbone-decoder-heads/test_tensorrt_int8_fp16-backbone-decoder-heads_metrics.json": "7dfc5bf61bfd4d7ff4562cd73d259d112a0b406b704e6f6edef45591863ea152",
+    "variants/s42/int8_fp16-backbone-decoder-heads/test_tensorrt_int8_fp16-backbone-decoder-heads_latency.json": "90fd7e88c31781f32c4f1ce2ce1cda49faeff234bcad258962b4382b745e0c68",
+    "variants/s42/int8_fp16-backbone-decoder-heads/build.log": "55d0fd101e8677bfcd62344a0afc5c9cbc44cc0a33358e3aacceab7ea919f9ab",
+    "variants/s42/int8_fp16-backbone-decoder-heads/test.log": "08a1b65d947d84ee58dc9a7d6f39a73a6675ba1ef8c1ddd27d649f40493af84c",
+    "variants/s42/int8_fp16-backbone/int8_fp16-backbone_build.json": "c7d9bd81cde5779241eca30ae2966352e6a7b478c76c32603410f9acbd3cf867",
+    "variants/s42/int8_fp16-backbone/int8_fp16-backbone_layers.json": "673189dc1157b3444d05c9430acbd0df03fc7e85af797d1e303450deb626f893",
+    "variants/s42/int8_fp16-backbone/test_tensorrt_int8_fp16-backbone_metrics.json": "8730faced4b17ffa6e0f511e9db38def15032d1cd7bbdc7c480bdf9e48fc1d8f",
+    "variants/s42/int8_fp16-backbone/test_tensorrt_int8_fp16-backbone_latency.json": "efd97fd980d5896d26e55a9370bb86bdd98a518ca38a70e4aea6ab51d7cd38f2",
+    "variants/s42/int8_fp16-backbone/build.log": "e2a4e97dff4e178ecff660e9b31c19709b3c752314602244d211a87ec0fd5abb",
+    "variants/s42/int8_fp16-backbone/test.log": "f18b076a2896d9e896a527d4d10f18f954f894cb4d836886645a79a1308c110d",
+    "variants/s42/int8_fp16-decoder/int8_fp16-decoder_build.json": "13cc8a9a7b562a9e735ada049596bd0c99b2652a33b6b4eab1eea808ad0d520b",
+    "variants/s42/int8_fp16-decoder/int8_fp16-decoder_layers.json": "33df180ffbbb823e5c2eb5b380ffdb9fd9627a0632d163c230113ce9c95b00e3",
+    "variants/s42/int8_fp16-decoder/test_tensorrt_int8_fp16-decoder_metrics.json": "2a8b54edf9591b2d9e85642ef4244a735a9b7b764caf50616846f823a8ad2edd",
+    "variants/s42/int8_fp16-decoder/test_tensorrt_int8_fp16-decoder_latency.json": "7a93b906130a3521affd9080171de23e02e15eba87b7b7ae36478afe2ecf71e6",
+    "variants/s42/int8_fp16-decoder/build.log": "bb2aa1f5d49dbd1b2e7f6d12ae61ce1600f902ad2aca4249429b3ceea055f532",
+    "variants/s42/int8_fp16-decoder/test.log": "95d85076308f7f226c73751afaef3a4ab217bde15a5d7758aa1c596b0f4c9417",
+    "variants/s42/int8_fp16-heads/int8_fp16-heads_build.json": "7f180d509be954a7fcba02361398b2cf6828704e5a43ff2a11f2d3ee00b17747",
+    "variants/s42/int8_fp16-heads/int8_fp16-heads_layers.json": "75c97902c09c8d7e4e9a2466c97b44819a1a818708daa228b56a194c6f5f7060",
+    "variants/s42/int8_fp16-heads/test_tensorrt_int8_fp16-heads_metrics.json": "3376318b416805e12ceba217b754d7ad2840c2219813f1a4eaf58ce9a569386d",
+    "variants/s42/int8_fp16-heads/test_tensorrt_int8_fp16-heads_latency.json": "ed6be27c8ef05a6730b167ca06259241e0efe6f458c30784991ce8f5275f0e13",
+    "variants/s42/int8_fp16-heads/build.log": "6e1aa456e567c9d9299688d21cf3eaf4f3283b571eb67d1501ef473f198f31b4",
+    "variants/s42/int8_fp16-heads/test.log": "5f00d202500d47795c8c1b0a804168cb38d5351d5b9378a21a35a8df5cac9b64",
+    "variants/s42/int8_fp16-decoder-heads/int8_fp16-decoder-heads_build.json": "0c8f0bb11fce308cc83ae69b7063f1450a5d615e1853812afdd2da2ae17a5ef1",
+    "variants/s42/int8_fp16-decoder-heads/int8_fp16-decoder-heads_layers.json": "5519f74d89f8ddf0bb21d00a372b86bd1f26d0fab758e2760a18c969c0fa18af",
+    "variants/s42/int8_fp16-decoder-heads/test_tensorrt_int8_fp16-decoder-heads_metrics.json": "21fb6b4fab47405ec685a809d2585805c9397dadc62d100e0923c708a2b1389c",
+    "variants/s42/int8_fp16-decoder-heads/test_tensorrt_int8_fp16-decoder-heads_latency.json": "0955fea581e8570adba933ba5fc3b49888fb5f1b69e8fc9fa2d0acc2434da771",
+    "variants/s42/int8_fp16-decoder-heads/build.log": "83d2c20bb01cfb05b2d11e7c624c2f73dffdae16ac2dfb52a18484412c9660a7",
+    "variants/s42/int8_fp16-decoder-heads/test.log": "0e34f94b83c2697eae3aef4b9131658763e7218f73e8cd43b523475e39c8846e",
+    "variants/s42/int8_fp16-backbone-heads/int8_fp16-backbone-heads_build.json": "e8a9db8327cf9541baf67218e8b26b2d6bec07a3be408f4597ccf8d41b7d3b64",
+    "variants/s42/int8_fp16-backbone-heads/int8_fp16-backbone-heads_layers.json": "0bcad9a4dbdcb1d7c1413a20ac0d744f520a6b3d4adac1f4b218d46a8439e173",
+    "variants/s42/int8_fp16-backbone-heads/test_tensorrt_int8_fp16-backbone-heads_metrics.json": "af28cfafc322034ce59bea57ee27b72d83ce3e6ce76b038998254f561aeb4a5a",
+    "variants/s42/int8_fp16-backbone-heads/test_tensorrt_int8_fp16-backbone-heads_latency.json": "c3d4b5cd0f2341ed1041467e3c364042e4ea038d60c0ff656501663681778685",
+    "variants/s42/int8_fp16-backbone-heads/build.log": "7b0973a5654b2bc3e5b171f989163c5c9d5284c26e21603c47ef63e488a55860",
+    "variants/s42/int8_fp16-backbone-heads/test.log": "5ebdda48acfc869724b0a651de99c7e2b1fb30656bbb11178df2e4921e7d6ecc",
+    "variants/s42/int8_fp16-backbone-decoder/int8_fp16-backbone-decoder_build.json": "2a085c1052f68fb710b867fcf04073be3d897c0dab7d3b4eb3b747464c0ef3a6",
+    "variants/s42/int8_fp16-backbone-decoder/int8_fp16-backbone-decoder_layers.json": "fb3a6ef0652e40d1b7547d9385f258c09c305369366d64babd87b652fdbf8a12",
+    "variants/s42/int8_fp16-backbone-decoder/test_tensorrt_int8_fp16-backbone-decoder_metrics.json": "5ecfb59a33991bd95edc9ac9f979fc60900cdba1f9e4328c6cb20f18ff22443b",
+    "variants/s42/int8_fp16-backbone-decoder/test_tensorrt_int8_fp16-backbone-decoder_latency.json": "e1a25857fafa9bc06508a9d41724283ff6f6ba06eb029a2e6d711fd730faba2c",
+    "variants/s42/int8_fp16-backbone-decoder/build.log": "5df270edec84c6fbc34c2a4587934f439a6a8d07374531ee9c2ffcc26300f203",
+    "variants/s42/int8_fp16-backbone-decoder/test.log": "25670ebb8879a761cd22a428cc738291c9938f4b3759937db6dc917f43843477",
+    "variants/s43/int8_fp16-backbone-decoder-heads/int8_fp16-backbone-decoder-heads_build.json": "66ad979ec42449a0622de99af0bc22e2e77571ebc1b40e8165e268b148a872ad",
+    "variants/s43/int8_fp16-backbone-decoder-heads/int8_fp16-backbone-decoder-heads_layers.json": "7f714482f44e3e325b7b6124a8684377ed5a0618fa401842c7aefaf3d939cbab",
+    "variants/s43/int8_fp16-backbone-decoder-heads/test_tensorrt_int8_fp16-backbone-decoder-heads_metrics.json": "2ea8af4474fa5a1ba33c7f2497ada6c7b3e43d5c24c43feab9b5483aaa2b6d13",
+    "variants/s43/int8_fp16-backbone-decoder-heads/test_tensorrt_int8_fp16-backbone-decoder-heads_latency.json": "043dbae2def09e9fc455a35950e46f5b7eac04479b5aec12ca5876a1b44e8ee9",
+    "variants/s43/int8_fp16-backbone-decoder-heads/build.log": "d39835192211176a63d3cc19488393c41309f90b297962555d2a7b5fb164c1e0",
+    "variants/s43/int8_fp16-backbone-decoder-heads/test.log": "b29d3566563b489ab030a80f61bdccbe4e51cbbbb7d51af20d36666bc5263e58",
+    "variants/s43/int8_fp16-backbone/int8_fp16-backbone_build.json": "0043c8dbfc19d75687d51ced01fc6ee93a3a17e6150ee09791e83701380eee85",
+    "variants/s43/int8_fp16-backbone/int8_fp16-backbone_layers.json": "b0aec636370af15c8236ed0db9ef65f9b52acbd60ddd16912789b78fffe7e161",
+    "variants/s43/int8_fp16-backbone/test_tensorrt_int8_fp16-backbone_metrics.json": "49ee6d2e3d323fe2b344ab97d0126e95a8f5c90d8862a0cd71a01405e01dfa38",
+    "variants/s43/int8_fp16-backbone/test_tensorrt_int8_fp16-backbone_latency.json": "16b61fff6a778abfc35e5d3e6e4d0d2f5c61544ba82af57b1dbf814a7c1dab49",
+    "variants/s43/int8_fp16-backbone/build.log": "7628cb4e1d8528ebf14e424d25b71d3ba4ccfd0c32af6bff50bdd87413d18260",
+    "variants/s43/int8_fp16-backbone/test.log": "9e084960e6f24e02a8a4a7c4a0ded91ab90361d85b3374f3b57a52f68e21f92e",
+    "variants/s43/int8_fp16-decoder/int8_fp16-decoder_build.json": "d9a5e77c63bf9f0a3012826b32efebac29c20bfda3511b1013b49f76dac0154b",
+    "variants/s43/int8_fp16-decoder/int8_fp16-decoder_layers.json": "407da17d7dd003a67d7795d97bbf1cdde8544708a6ae3227b7597d94f959ba98",
+    "variants/s43/int8_fp16-decoder/test_tensorrt_int8_fp16-decoder_metrics.json": "e3e0a121c2bf55dac481b7b5e2c47a51a9c2c35da887e66c0057bae7b84db1b5",
+    "variants/s43/int8_fp16-decoder/test_tensorrt_int8_fp16-decoder_latency.json": "80c488d1213fec852412163a62cf20f80be4e827b1695743528d2483c69c894d",
+    "variants/s43/int8_fp16-decoder/build.log": "2a4bd0d0bb5da494b35858edb946f5c2ef11820b92606452d3b833afc0111feb",
+    "variants/s43/int8_fp16-decoder/test.log": "dd56eb1a369de98eeccf3c9b2c3d33a32fb9141156600ce123f8b79267f5abf3",
+    "variants/s43/int8_fp16-heads/int8_fp16-heads_build.json": "34b53644e23d600c206bfbb990951ad56386cd7833838d02ee8ab8a1dc801170",
+    "variants/s43/int8_fp16-heads/int8_fp16-heads_layers.json": "96a39a93ff47a55d368f831adf3364c3fbc1c8609362254ac84d5ba299a5ffdf",
+    "variants/s43/int8_fp16-heads/test_tensorrt_int8_fp16-heads_metrics.json": "67c116146630376549bd8addfbc43201a1a330772fb90822367e400f3da4cf6e",
+    "variants/s43/int8_fp16-heads/test_tensorrt_int8_fp16-heads_latency.json": "7429c6b0cb40b5d843b189e5a02313071bd86356d0af49e033af550dd4cb2cf2",
+    "variants/s43/int8_fp16-heads/build.log": "20983d114c872b806ef4a945d3e01cc21fa336bbe47d8941a1bdf30c7b650109",
+    "variants/s43/int8_fp16-heads/test.log": "58976b8b2c75466a5c8bbb2d1528bcc16d4f57c0f556c8d8f08a9e105e54d393",
+    "variants/s43/int8_fp16-decoder-heads/int8_fp16-decoder-heads_build.json": "b39eb7a8fee6f93fb39cd95a486b5e455aaa064fcd2acf507094c318998ba3a0",
+    "variants/s43/int8_fp16-decoder-heads/int8_fp16-decoder-heads_layers.json": "7b60f270fdfa198ef18d4c68b0f972586911a41651fe0fcb26ab622aebac57c2",
+    "variants/s43/int8_fp16-decoder-heads/test_tensorrt_int8_fp16-decoder-heads_metrics.json": "b1297a3337d27bb29dbce438033c5c372b1cffa22258633282225ca7f0a4c563",
+    "variants/s43/int8_fp16-decoder-heads/test_tensorrt_int8_fp16-decoder-heads_latency.json": "c34269a0a08358633bedc71559823c1c9761d8b9f5fe8ab75dff931fe3bbd0a4",
+    "variants/s43/int8_fp16-decoder-heads/build.log": "7a5dba4a49d3d7422cb5182764aff0ea0f2e2b7fa4168c3e40c8c389800fc93f",
+    "variants/s43/int8_fp16-decoder-heads/test.log": "5d706913c012eb802e294e2c296fe87475607e71b9c0e1cfc6e95ed899238642",
+    "variants/s43/int8_fp16-backbone-heads/int8_fp16-backbone-heads_build.json": "147d31b78c8a7bae4577fd0678b8a27a0ec486b9e3bfce81c3706fb0d5396669",
+    "variants/s43/int8_fp16-backbone-heads/int8_fp16-backbone-heads_layers.json": "57397057c8f3340ea97d2d6d70c810bd808c66eec083e73139c459882358affa",
+    "variants/s43/int8_fp16-backbone-heads/test_tensorrt_int8_fp16-backbone-heads_metrics.json": "71824dbadcfa21711cf5d2aabdfc24b40e0e10327b129482716ad5a7b7fb094a",
+    "variants/s43/int8_fp16-backbone-heads/test_tensorrt_int8_fp16-backbone-heads_latency.json": "6fee61bc96508bb332157f27cb1a07ae00f3369eec359ba23ff8c1ace88782cd",
+    "variants/s43/int8_fp16-backbone-heads/build.log": "e0324ad63234d83c1bf8174d68c5df6177cfd249eb16384bb40f39947cc72631",
+    "variants/s43/int8_fp16-backbone-heads/test.log": "f4a87915da81f022a384b62088b5d3988707f81253280bc8eb95cdc52d15c7f6",
+    "variants/s43/int8_fp16-backbone-decoder/int8_fp16-backbone-decoder_build.json": "be5ffb4c39f2811727ef61aebe0299293539d302e053627e3a1dc6517ad211d8",
+    "variants/s43/int8_fp16-backbone-decoder/int8_fp16-backbone-decoder_layers.json": "b5359e50fe33fd2bd5f0223e08ed574129e6adfd7ef354042f0156d086b46869",
+    "variants/s43/int8_fp16-backbone-decoder/test_tensorrt_int8_fp16-backbone-decoder_metrics.json": "3514314350ebd4b8cf34845931426683177949ebbe5fb82bd5a83ed9a4455c49",
+    "variants/s43/int8_fp16-backbone-decoder/test_tensorrt_int8_fp16-backbone-decoder_latency.json": "12049dbe11f293cb04e6a068a06c6008ee8bbffd59aaf91154595df848e73744",
+    "variants/s43/int8_fp16-backbone-decoder/build.log": "6f32f606e954a37c1c37d30e3b16e0897136e04ad2e8bd6245126d93777fd0b6",
+    "variants/s43/int8_fp16-backbone-decoder/test.log": "3b577cc1eecce032e60b45eae2d1fe5df50ea3003a2f6df4564992a0cc4009dd",
+    "variants/s44/int8_fp16-backbone-decoder-heads/int8_fp16-backbone-decoder-heads_build.json": "3253f4aea1395220cc0e2ddde300f81e1b26043c4443d734e008c7dff0a37fcc",
+    "variants/s44/int8_fp16-backbone-decoder-heads/int8_fp16-backbone-decoder-heads_layers.json": "fee86af1044f651c232951b190582865cfa9e45c91a726c408628d695cdc9ad3",
+    "variants/s44/int8_fp16-backbone-decoder-heads/test_tensorrt_int8_fp16-backbone-decoder-heads_metrics.json": "5d6eb09ecd0475eb7c3d691b6b55c47b41e66469d47486ccfc83d165b3727b1b",
+    "variants/s44/int8_fp16-backbone-decoder-heads/test_tensorrt_int8_fp16-backbone-decoder-heads_latency.json": "ca4bb3258e755850b9d208c77de7bff7346e2322a7102029665216c5abb22235",
+    "variants/s44/int8_fp16-backbone-decoder-heads/build.log": "919ce81ccb762b167dd6af39725775ffed0a6f4d0176f55dd4dd1422147bb9dd",
+    "variants/s44/int8_fp16-backbone-decoder-heads/test.log": "a5e83c0b0132e3cae551c37dba77510069bb10864badf7919afa826ec1e92726",
+    "variants/s44/int8_fp16-backbone/int8_fp16-backbone_build.json": "fa43f141b64056713966cd480ba0c3d7c6ccb45ae958a552ccd733f37e4520eb",
+    "variants/s44/int8_fp16-backbone/int8_fp16-backbone_layers.json": "5f9d8fb6d34d86061de3c976a7c3a59291785e81652f776777a9d11b5df5346d",
+    "variants/s44/int8_fp16-backbone/test_tensorrt_int8_fp16-backbone_metrics.json": "affa6e89acced585bece5ef3b9bdbc7c0032bd7bd584ec4f4ad1adf0907243ce",
+    "variants/s44/int8_fp16-backbone/test_tensorrt_int8_fp16-backbone_latency.json": "e14bd524d5fbd055d89d2c3265a736af73e179d9e035dc7ff2b813550f9c1d52",
+    "variants/s44/int8_fp16-backbone/build.log": "f002d3d8f6fc6703cce3f196649893655fb9abef056f14b1c4d58037e0da96d8",
+    "variants/s44/int8_fp16-backbone/test.log": "24e73acd472d1b823e66aa3ad81d60b35d1dcc0cf755c2891cbed28f1d050dcd",
+    "variants/s44/int8_fp16-decoder/int8_fp16-decoder_build.json": "fad0f248760521145cd112800d1a2a4bfb04080febd597fcd1095b62976306b7",
+    "variants/s44/int8_fp16-decoder/int8_fp16-decoder_layers.json": "7f9b8c34a3cc62cec190d693c0209c726d0129b63f335178dd2dcf56424a1a2d",
+    "variants/s44/int8_fp16-decoder/test_tensorrt_int8_fp16-decoder_metrics.json": "d1f86418d0f93148b4c6cf7a5a79de1986770cc56bd718b882aa28dc9b7ff735",
+    "variants/s44/int8_fp16-decoder/test_tensorrt_int8_fp16-decoder_latency.json": "1e1c4ddd3150bc9b73945b849a86ff4b7813484aa19302915bc3709918c0154f",
+    "variants/s44/int8_fp16-decoder/build.log": "006641b94a2c57c8dec85e547f8f65353501155c77bd46db043a49be2d6e88a9",
+    "variants/s44/int8_fp16-decoder/test.log": "00548262859eb5320ff486fed1c592d8b4a90c69b36c8ea897482bcebc894b54",
+    "variants/s44/int8_fp16-heads/int8_fp16-heads_build.json": "13f143d03671658c982183058d74af786cc3c3b051da20c7551dcd849bbefcfd",
+    "variants/s44/int8_fp16-heads/int8_fp16-heads_layers.json": "3d8eba263ef9e1779594a07f08bd4e9e272fa63fb5b969fc7b007818350f935e",
+    "variants/s44/int8_fp16-heads/test_tensorrt_int8_fp16-heads_metrics.json": "7524f9ed212b93641f52788c3e91693748da99cfb39d621aff15affa7b113a1f",
+    "variants/s44/int8_fp16-heads/test_tensorrt_int8_fp16-heads_latency.json": "0aea60d7cff7028b74ad0d7fd965d4add577a01393bc91b12a7c135ffa18deed",
+    "variants/s44/int8_fp16-heads/build.log": "880328a5258b9213a528ad328da531991af912c15bf4ecd7c1ba1478c9afe50a",
+    "variants/s44/int8_fp16-heads/test.log": "379f8a44db527da7acd5a33156fb793102eecade39a03219ae6ec73b94006954",
+    "variants/s44/int8_fp16-decoder-heads/int8_fp16-decoder-heads_build.json": "09da5cc930d98784adc2cb6355f1a35568ac3d8ba223033e350235a8910f5226",
+    "variants/s44/int8_fp16-decoder-heads/int8_fp16-decoder-heads_layers.json": "27f3536dfc06f9a6799338c60e01c3202cd1325d5d862817fd2f52a957da523e",
+    "variants/s44/int8_fp16-decoder-heads/test_tensorrt_int8_fp16-decoder-heads_metrics.json": "89a46e13350fd7303e7486c039c14b52a60f1daa198d3e696601cdb9cee3eb1e",
+    "variants/s44/int8_fp16-decoder-heads/test_tensorrt_int8_fp16-decoder-heads_latency.json": "aa1762589e74d0db844d55aa6ad42af9398f92a68e427f3ca6b24eefb317c7ac",
+    "variants/s44/int8_fp16-decoder-heads/build.log": "c412d327b37f683843bc6c697fc5d9fcb1766e16f7515a9f214037136c245800",
+    "variants/s44/int8_fp16-decoder-heads/test.log": "86d517f2791cf9f2e90e4c541404e817c79acfa5d59babc088373790df146ab1",
+    "variants/s44/int8_fp16-backbone-heads/int8_fp16-backbone-heads_build.json": "f84eb006f2a3ddd79c39debb2f15a924e8fe87926cf07e7238f58c86273a8c36",
+    "variants/s44/int8_fp16-backbone-heads/int8_fp16-backbone-heads_layers.json": "9e9fc0bed7c83acc146abe8b061163f18b48cbd9827d54f0876b93556a398595",
+    "variants/s44/int8_fp16-backbone-heads/test_tensorrt_int8_fp16-backbone-heads_metrics.json": "c5e792f33f294ccf362ce7ff415714d2c56fc4ffe588f0c9923aed7f33b68e6e",
+    "variants/s44/int8_fp16-backbone-heads/test_tensorrt_int8_fp16-backbone-heads_latency.json": "b77ad34c6b9138f7a96ff42f2cc145b3a3381b8c77ffa6211a8e8d3014d137d4",
+    "variants/s44/int8_fp16-backbone-heads/build.log": "2190a914c16f6151d88bfd0d49cff00d095be5395c5553f458d79f304090c278",
+    "variants/s44/int8_fp16-backbone-heads/test.log": "1f08c1ce0873cc57d17604327aa900f48cf18709c7eafe04798837b134bfcddd",
+    "variants/s44/int8_fp16-backbone-decoder/int8_fp16-backbone-decoder_build.json": "e2da893a9ea981a84deca1e38deff893bcf948b1aa80e93e5b996a1411c79a9f",
+    "variants/s44/int8_fp16-backbone-decoder/int8_fp16-backbone-decoder_layers.json": "5d9937be7fa3900a65131b8bf6525de380e680f79b557aea39bb0ec672e953ec",
+    "variants/s44/int8_fp16-backbone-decoder/test_tensorrt_int8_fp16-backbone-decoder_metrics.json": "666de90852b75791e3d41262ce555543e46b5b75e135e6cbd8be6d3542c8fbe4",
+    "variants/s44/int8_fp16-backbone-decoder/test_tensorrt_int8_fp16-backbone-decoder_latency.json": "8109bab1bc906c8ec95efa8137f21aba7602559e5faa0298f7fbd947374d72c9",
+    "variants/s44/int8_fp16-backbone-decoder/build.log": "497ce7ef39c0303895b4e57ec5114d0bb635707cdb3ae1fbc6e72db6298f9f35",
+    "variants/s44/int8_fp16-backbone-decoder/test.log": "d21e1cd57a4bc86d930dd10ac0ed02a359b34a877d01157bca3fb7419b414c8b"
+  },
+  "previous_control_archives": [
+    "df7a550",
+    "f5e2a73",
+    "ae11a81"
+  ],
+  "units": "AP is a proportion; differences are percentage points. R and encoder share use the matching original #179 baselines."
+}
