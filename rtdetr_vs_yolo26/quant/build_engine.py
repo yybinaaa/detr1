@@ -20,6 +20,13 @@ narrow that down; the defaults are the design-doc configuration:
     --int8-only            INT8 without the FP16 flag (fallback layers run in FP32)
     --calibrator minmax    IInt8MinMaxCalibrator instead of IInt8EntropyCalibrator2
     --profiling default    builder profiling verbosity left at its default (no per-layer formats)
+
+Mixed precision (diagnostic, #180): `--fp16-segments backbone encoder decoder heads` (any subset, see
+quant/precision_segments.py) builds an INT8 engine whose float layers in those segments carry an FP16 precision
+and output-type constraint (PREFER_PRECISION_CONSTRAINTS). The INT8 parts reuse the plain INT8 engine's
+calibration cache (same ONNX, list and calibrator), so they keep identical scales. Files are named by
+precision_segments.artifact_tag, e.g. <run>/quant/int8_fp16-backbone.engine; the build record counts INT8
+layers per segment from the engine inspector, so a constraint the builder did not keep is visible.
 """
 import argparse
 import hashlib
@@ -33,6 +40,7 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import common  # noqa: E402
 from quant import pipeline  # noqa: E402
+from quant import precision_segments  # noqa: E402
 from quant.fp32_verification import qat_export_binding, require_verified_fp32  # noqa: E402
 
 import tensorrt as trt  # noqa: E402
@@ -114,9 +122,15 @@ def main():
     p.add_argument('--calibrator', choices=sorted(CALIBRATORS), default='entropy2')
     p.add_argument('--profiling', choices=['detailed', 'default'], default='detailed')
     p.add_argument('--no-tf32', action='store_true', help='clear TensorRT\'s default TF32 flag (strict FP32 math, diagnostic)')
+    p.add_argument('--fp16-segments', nargs='+', default=[], choices=precision_segments.SEGMENTS,
+                   help='INT8 only: keep these parts of the model in FP16 (diagnostic mixed precision)')
     a = p.parse_args()
-    if a.precision != 'int8' and (a.int8_only or a.calibrator != 'entropy2'):
-        p.error('--int8-only/--calibrator apply to --precision int8 only')
+    if a.precision != 'int8' and (a.int8_only or a.calibrator != 'entropy2' or a.fp16_segments):
+        p.error('--int8-only/--calibrator/--fp16-segments apply to --precision int8 only')
+    if a.fp16_segments and a.int8_only:
+        p.error('--fp16-segments needs the FP16 flag; drop --int8-only')
+    segments = precision_segments.check(a.fp16_segments)
+    tag = precision_segments.artifact_tag(a.precision, segments)
     fingerprint = common.verify_split()
     run = common.resolve(a.run) if a.run else common.run_dir(a.exp, a.seed)
     qdir = run / 'quant'
@@ -126,7 +140,7 @@ def main():
     # Runtime FP32 check is skipped (fp32_verification.QAT_SKIP_REASON); the export only has to be unchanged.
     explicit = 'qat' in common.experiment(export['experiment'])
     fp32_verification = qat_export_binding(run) if explicit else require_verified_fp32(run, export['onnx'])
-    if explicit and (a.precision != 'int8' or a.int8_only or a.calibrator != 'entropy2'):
+    if explicit and (a.precision != 'int8' or a.int8_only or a.calibrator != 'entropy2' or segments):
         p.error('a QAT export carries its Q/DQ scales: build it with --precision int8 and no calibrator options')
     logger = trt.Logger(trt.Logger.INFO)
     builder = trt.Builder(logger)
@@ -145,6 +159,26 @@ def main():
         config.set_flag(trt.BuilderFlag.FP16)
     if a.no_tf32:
         config.clear_flag(trt.BuilderFlag.TF32)
+    constrained = dict.fromkeys(segments, 0)
+    if segments:
+        # Precision and output type FP16 on every float layer of the chosen segments; constants and shape
+        # layers carry no arithmetic. PREFER: an unsatisfiable constraint is reported, not fatal.
+        config.set_flag(trt.BuilderFlag.PREFER_PRECISION_CONSTRAINTS)
+        skip = {trt.LayerType.CONSTANT, trt.LayerType.SHAPE}
+        floats = {trt.float32, trt.float16}
+        for i in range(network.num_layers):
+            layer = network.get_layer(i)
+            segment = precision_segments.segment_of(layer.name)
+            if segment not in constrained or layer.type in skip or layer.num_outputs == 0:
+                continue
+            if not all(layer.get_output(j).dtype in floats for j in range(layer.num_outputs)):
+                continue
+            layer.precision = trt.float16
+            for j in range(layer.num_outputs):
+                layer.set_output_type(j, trt.float16)
+            constrained[segment] += 1
+        if not all(constrained.values()):
+            raise SystemExit(f'no network layer matched FP16 segment(s) {[s for s, n in constrained.items() if not n]}')
     calib = None
     if explicit:
         config.set_flag(trt.BuilderFlag.INT8)
@@ -158,19 +192,28 @@ def main():
                           'calibrator': a.calibrator}
         cache_key = hashlib.sha256(json.dumps(cache_identity, sort_keys=True).encode()).hexdigest()
         calib = make_calibrator(a.calibrator, family, images, qdir / f'int8_calibration_{cache_key}.cache')
+        cache_reused = calib.cache.exists()
         config.int8_calibrator = calib
     started = time.time()
     serialized = builder.build_serialized_network(network, config)
     if serialized is None:
         raise SystemExit('TensorRT build failed')
-    engine_path = qdir / f'{a.precision}.engine'
+    engine_path = qdir / f'{tag}.engine'
     engine_path.write_bytes(bytes(serialized))
     engine = trt.Runtime(logger).deserialize_cuda_engine(engine_path.read_bytes())
     layers, raw = layer_precisions(engine)
-    common.save_json(qdir / f'{a.precision}_layers.json', raw)
+    common.save_json(qdir / f'{tag}_layers.json', raw)
+    by_segment = {}
+    for layer in layers:
+        seg = precision_segments.engine_layer_segment(layer['name']) or 'none'
+        row = by_segment.setdefault(seg, {'layers': 0, 'int8': 0})
+        row['layers'] += 1
+        row['int8'] += int(bool(layer['int8']))
     not_int8 = [l for l in layers if l['int8'] is False]
     counted = a.precision == 'int8' and a.profiling == 'detailed'  # default verbosity gives names only
-    report = {'family': family, 'experiment': export['experiment'], 'precision': a.precision,
+    report = {'family': family, 'experiment': export['experiment'], 'precision': a.precision, 'artifact_tag': tag,
+              'fp16_segments': segments, 'constrained_network_layers': constrained,
+              'engine_layers_by_segment': by_segment if counted else None,
               'engine': str(engine_path), 'engine_mb': engine_path.stat().st_size / 2 ** 20,
               'engine_sha256': common.sha256(engine_path),
               'build_seconds': time.time() - started, 'onnx_sha256': export['onnx_sha256'],
@@ -184,6 +227,7 @@ def main():
               'calibration_list_sha256': common.sha256(a.calib_list) if calib else None,
               'calibration_images': len(calib.images) if calib else None,
               'calibration_cache': str(calib.cache) if calib else None,
+              'calibration_cache_reused': cache_reused if calib else None,
               'layers_total': len(layers),
               'layers_not_int8': len(not_int8) if counted else None,
               'layers_not_int8_names': [l['name'] for l in not_int8][:500] if counted else None,
@@ -191,9 +235,10 @@ def main():
                                      or 'grid' in (l['type'] or '').lower()],
               'split_fingerprint': fingerprint, 'fp32_verification': fp32_verification,
               'environment': common.environment_record()}
-    common.save_json(qdir / f'{a.precision}_build.json', report)
-    print('ENGINE_BUILT', json.dumps({k: report[k] for k in ['experiment', 'precision', 'engine_mb', 'layers_total',
-                                                             'layers_not_int8', 'tensorrt']}))
+    common.save_json(qdir / f'{tag}_build.json', report)
+    print('ENGINE_BUILT', json.dumps({k: report[k] for k in ['experiment', 'artifact_tag', 'engine_mb', 'layers_total',
+                                                             'layers_not_int8', 'engine_layers_by_segment',
+                                                             'tensorrt']}))
 
 
 if __name__ == '__main__':

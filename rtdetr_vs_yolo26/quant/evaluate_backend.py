@@ -23,6 +23,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import common  # noqa: E402
 from performance_metrics import GpuMemoryMonitor, latency_summary, measure_calls  # noqa: E402
 from quant import pipeline  # noqa: E402
+from quant import precision_segments  # noqa: E402
 from quant.fp32_verification import (DEFAULT_CLASS_TOLERANCE, DEFAULT_RECALL_TOLERANCE,  # noqa: E402
                                      DEFAULT_TOLERANCE, require_qat_engine, require_verified_engine,
                                      verify_fp32)
@@ -177,6 +178,8 @@ def main():
     p.add_argument('--eval-python', default=str(common.ROOT / 'benchmarks/.venv/bin/python'))
     p.add_argument('--preprocess', choices=pipeline.VARIANTS, default=pipeline.DEFAULT_VARIANT,
                    help='RT-DETR deployment preprocessing (TensorRT only); default: the training transform')
+    p.add_argument('--fp16-segments', nargs='+', default=[], choices=precision_segments.SEGMENTS,
+                   help='TensorRT INT8 only: evaluate the engine built with the same --fp16-segments')
     a = p.parse_args()
     if a.limit < 0 or a.latency_runs < 1 or a.warmup < 0:
         p.error('limit/warmup must be nonnegative and latency-runs positive')
@@ -187,6 +190,9 @@ def main():
         p.error(f'--split must be one of {[s for s in common.SPLITS if s != "train"]} for {common.DATASET}')
     if a.split != 'val' and a.backend != 'tensorrt':
         p.error('ONNX Runtime runs the FP32 verification, which is defined on val; --split test is TensorRT only')
+    if a.fp16_segments and (a.backend != 'tensorrt' or a.precision != 'int8'):
+        p.error('--fp16-segments selects a mixed-precision TensorRT INT8 engine')
+    engine_tag = precision_segments.artifact_tag(a.precision, a.fp16_segments)
     common.verify_split()
     run = common.resolve(a.run) if a.run else common.run_dir(a.exp, a.seed)
     qdir = run / 'quant'
@@ -196,8 +202,11 @@ def main():
     if a.backend == 'tensorrt':
         # TensorRT FP32 separates the backend change from reduced precision; the reference stays PyTorch.
         qat_run = 'qat' in common.experiment(export['experiment'])  # Q/DQ export: no ORT check (#165)
-        verification = require_qat_engine(run, a.precision) if qat_run else require_verified_engine(run, a.precision)
-        engine_path = qdir / f'{a.precision}.engine'
+        if qat_run and a.fp16_segments:
+            p.error('--fp16-segments applies to calibrated (non-QAT) engines')
+        verification = require_qat_engine(run, a.precision) if qat_run else \
+            require_verified_engine(run, a.precision, engine_tag)
+        engine_path = qdir / f'{engine_tag}.engine'
     else:
         if a.precision != 'fp32':
             p.error('ONNX Runtime pipeline verification uses the FP32 export')
@@ -245,12 +254,13 @@ def main():
                 print('BACKEND_EVAL', n, len(images), flush=True)
     if capture:
         capture.finish()
-    tag = f'{a.backend}_{a.precision}' + pipeline.variant_tag(a.preprocess) + (f'_first{a.limit}' if a.limit else '')
+    tag = f'{a.backend}_{engine_tag}' + pipeline.variant_tag(a.preprocess) + (f'_first{a.limit}' if a.limit else '')
     if a.split != 'val':
         tag = f'{a.split}_{tag}'
     pred_path = qdir / f'{tag}_predictions.json'
     common.save_json(pred_path, {'ids': ids, 'results': results, 'backend': a.backend,
-                               'precision': a.precision, 'preprocess': a.preprocess, 'split': a.split,
+                               'precision': a.precision, 'engine_tag': engine_tag, 'fp16_segments': a.fp16_segments,
+                               'preprocess': a.preprocess, 'split': a.split,
                                'engine': str(engine_path),
                                'engine_sha256': common.sha256(engine_path)})
     metric_path = qdir / f'{tag}_metrics.json'
@@ -283,7 +293,8 @@ def main():
                note='Different validation images; accuracy-pass timing, not repeated one-image steady-state timing')
     phase_memory = [item['memory']['nvml_process']['peak_mib'] for item in [pure, transfer, end]]
     phase_memory = [item for item in phase_memory if item is not None]
-    latency = {'backend': a.backend, 'precision': a.precision, 'preprocess': a.preprocess, 'split': a.split,
+    latency = {'backend': a.backend, 'precision': a.precision, 'engine_tag': engine_tag, 'preprocess': a.preprocess,
+               'split': a.split,
                'device': a.device,
                'engine': str(engine_path), 'engine_sha256': common.sha256(engine_path),
                'engine_mb': Path(engine_path).stat().st_size / 2 ** 20,

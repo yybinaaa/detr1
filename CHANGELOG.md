@@ -6,6 +6,7 @@
 
 ## [Unreleased]
 
+- 2026-11-30：`build_engine.py`、`evaluate_backend.py` 新增 `--fp16-segments`。用它建 INT8 引擎时，骨干、编码器、解码器、检测头中指定的段保留 FP16（混合精度诊断）。INT8 部分复用原来的校准缓存，构建记录里按段统计 INT8 层数；不加这个参数时，原有引擎和文件名都不变。见 `rtdetr_vs_yolo26/PUBLIC.md` 的 #180 一节。
 - 2026-11-30：#179 公开数据集复现完成。查询蒸馏在 LoHi-WELD、NEU-DET 上都按预注册判据通过：test AP50:95 三种子配对差平均分别为 +0.83、+1.74，每个种子都为正；在 TensorRT INT8 下增益仍保持，分别为 +0.97、+1.63。INT8 只在 LoHi-WELD 上近无损（−0.23）；NEU-DET 平均掉 1.64，而 FP16 不掉。[判读](research_reviews/drafts/public_179/review.md)，[汇总](results/public_reproduction_issue179_20261130/README.md)
 - 2026-11-30：完成#179两公开集14训练/12学生量化的统一汇总，原因是按原预设判据交付可复核结论；添加完整best/stop、val/test与逐类AP、FP16/INT8、纯执行延迟/引擎、训练耗时/三类峰值显存表及原精度CSV/JSON、来源SHA/blob和复算脚本。逐源校验与复算实际通过；区分原固定门失败和作者修订后的通过，近无损等性能判据按实际统计，不补种子/调配方，不重复训练/评估。（marker: issue179-public-reproduction-complete-summary）
 

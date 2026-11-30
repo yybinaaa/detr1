@@ -1,0 +1,67 @@
+"""Which part of RT-DETR a TensorRT layer belongs to, for INT8 engines that keep some parts in FP16.
+
+The ONNX exporter names every node by the module call path ('/model/backbone/res_layers.0/.../Conv'); the ONNX
+parser keeps that name for the network layers, and the built engine joins fused layers with ' + '. Segments:
+
+    backbone  model.backbone (PResNet)
+    encoder   model.encoder (HybridEncoder: input projections, AIFI, CCFM)
+    heads     the MLP heads of the decoder: enc_score_head, enc_bbox_head, dec_score_head, dec_bbox_head,
+              query_pos_head
+    decoder   the rest of model.decoder: input projections, enc_output, query selection, decoder layers
+
+Everything else (the postprocessor, unscoped glue) belongs to no segment and keeps the builder's choice.
+Pure Python, so the mapping is testable without TensorRT (tests/test_precision_segments.py).
+"""
+import re
+
+SEGMENTS = ('backbone', 'encoder', 'decoder', 'heads')
+HEADS = ('enc_score_head', 'enc_bbox_head', 'dec_score_head', 'dec_bbox_head', 'query_pos_head')
+# a scope path ends at whitespace, brackets, braces, commas, '+' or the '...' that engine names use as an ellipsis
+_END = re.compile(r'\.\.\.|[\s\[\]{},+]')
+
+
+def _paths(name):
+    """Module call paths ('/model/<path>/<op>') named in a layer name, as lists of parts."""
+    for chunk in (name or '').split('/model/')[1:]:
+        yield [part for part in _END.split(chunk, maxsplit=1)[0].split('/') if part]
+
+
+def _classify(parts):
+    if not parts or parts[0] not in ('backbone', 'encoder', 'decoder'):
+        return None
+    if parts[0] == 'decoder' and any(part.split('.')[0] in HEADS for part in parts[1:]):
+        return 'heads'
+    return parts[0]
+
+
+def segment_of(name):
+    """Segment of one network layer name (its first module path), or None."""
+    for parts in _paths(name):
+        return _classify(parts)
+    return None
+
+
+def engine_layer_segment(name):
+    """Segment of a built engine layer, which may fuse several network layers (' + ', or a Myelin
+    '{ForeignNode[first...last]}'): the segment if every named path agrees, 'mixed' if they do not, None if
+    no path has one."""
+    found = {_classify(parts) for parts in _paths(name)} - {None}
+    return found.pop() if len(found) == 1 else ('mixed' if found else None)
+
+
+def check(segments):
+    segments = list(segments or [])
+    unknown = sorted(set(segments) - set(SEGMENTS))
+    if unknown:
+        raise ValueError(f'unknown FP16 segments {unknown}; choose from {list(SEGMENTS)}')
+    if len(set(segments)) != len(segments):
+        raise ValueError('an FP16 segment is listed twice')
+    return [s for s in SEGMENTS if s in segments]  # canonical order
+
+
+def artifact_tag(precision, segments):
+    """File stem of an engine and its records: 'int8', or 'int8_fp16-backbone-heads' with FP16 segments."""
+    segments = check(segments)
+    if segments and precision != 'int8':
+        raise ValueError('FP16 segments apply to INT8 engines only')
+    return precision + (f'_fp16-{"-".join(segments)}' if segments else '')

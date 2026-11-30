@@ -211,13 +211,18 @@ def require_qat_engine(run, precision):
     return record
 
 
-def require_verified_engine(run, precision):
+def require_verified_engine(run, precision, tag=None):
+    """tag: the engine's file stem when it is not the precision itself (mixed-precision variants, e.g.
+    'int8_fp16-backbone', quant/precision_segments.py)."""
     record = require_verified_fp32(run)
     run = Path(run)
-    build = _read(run / f'quant/{precision}_build.json')
+    tag = tag or precision
+    build = _read(run / f'quant/{tag}_build.json')
     if build.get('precision') != precision or build.get('onnx_sha256') != record['bindings']['onnx']['sha256']:
         raise ValueError('TensorRT engine was built from another export; rebuild the engine')
-    path = run / f'quant/{precision}.engine'
+    if build.get('artifact_tag', precision) != tag:
+        raise ValueError(f'{tag}_build.json describes engine {build.get("artifact_tag")}; rebuild the engine')
+    path = run / f'quant/{tag}.engine'
     if common.sha256(path) != build.get('engine_sha256'):
         raise ValueError('TensorRT engine hash differs from its build record; rebuild the engine')
     return record

@@ -105,3 +105,36 @@ bash rtdetr_vs_yolo26/run.sh quant-eval $E --seed $s --backend tensorrt --precis
 test 的文件带 `test_` 前缀：`eval/test_best_metrics.json`、`quant/test_tensorrt_int8_metrics.json`。归档位置与其他运行相同，在 `results/runs/rtdetr_vs_yolo26/<EXP>_s<seed>/`。
 
 `paper-experiment-recorder` 按焊缝六类核对，公开集运行不跑它；判读直接读归档的指标文件。
+
+## NEU-DET 的 INT8 损失定位（#180，免训练）
+
+#179 中 NEU-DET 的 INT8 平均掉 1.64，FP16 不掉；本数据和 LoHi-WELD 只掉 0.2–0.3。本节先找出损失集中在模型的哪一段，再决定补偿方法：敏感段留 FP16 的混合精度，还是 QAT。
+
+- **段的划分**（`quant/precision_segments.py`，按 ONNX 节点的模块路径）：
+
+  | 段 | 包含 |
+  |---|---|
+  | backbone | 骨干 |
+  | encoder | HybridEncoder |
+  | heads | 解码器里的 MLP 头：enc / dec 的 score、bbox 头和 query_pos_head |
+  | decoder | 解码器的其余部分 |
+
+- **建引擎**：`run.sh engine ... --precision int8 --fp16-segments <段...>`。所列段内的浮点层加 FP16 精度和输出类型约束，用 `PREFER_PRECISION_CONSTRAINTS`，其余照常 INT8。
+  - 校准缓存复用普通 INT8 引擎的那一份，INT8 部分的尺度完全相同。
+  - 构建记录 `int8_fp16-<段>_build.json` 按段统计引擎里的 INT8 层，没生效的约束能直接看出来。
+- **评估**：`run.sh quant-eval ... --backend tensorrt --precision int8 --fp16-segments <段...> --split test`，文件为 `quant/test_tensorrt_int8_fp16-<段>_metrics.json`。
+- **矩阵**：NEU-KDG18 seed 42/43/44，每个种子 8 个引擎。
+  - A 组（单段 FP16）：每次只把一个段留 FP16，共 4 个；
+  - B 组（单段 INT8）：每次只把一个段做 INT8，其余三段留 FP16，共 4 个。
+  - **对照门**：seed 42 先建一个四段全留 FP16 的引擎。它的 test AP 与 FP16 引擎之差必须 ≤ 0.10，且四段的 INT8 层数都为 0，否则说明约束机制没生效，停下。
+
+**预注册判读**（test AP50:95，三种子均值）：
+
+- 记号：每个种子的损失 L = AP(FP16 引擎) − AP(INT8)。一个变体的恢复比例 R = (AP(变体) − AP(INT8)) / L。
+- **主要来源**：一个段同时满足两条，就算主要来源：
+  - A 组里它单独留 FP16 时，R ≥ 50%；
+  - B 组里只有它做 INT8 时，掉点 ≥ L 的 50%。
+- **下一步按结果分流**：
+  - 一两个段留 FP16 就能恢复 ≥ 70%，且引擎 ≤ 36.7 MiB（INT8 与 FP16 引擎大小的中点）：把混合精度当补偿方案，另开单在 NEU 的六个学生上复测，并在本数据和 LoHi-WELD 上检查有没有副作用。
+  - 没有一个段的 R ≥ 50%（损失分散）：混合精度不划算，下一步改做 QAT。
+
