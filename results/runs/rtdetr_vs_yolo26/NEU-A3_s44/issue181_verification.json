@@ -1,0 +1,154 @@
+{
+  "verification_passed": true,
+  "source_commit": "0f47877fa092de8ba68340fa98a6be2bf52ab748",
+  "observed_classes": [
+    "crazing",
+    "inclusion",
+    "patches",
+    "pitted_surface",
+    "rolled-in_scale",
+    "scratches"
+  ],
+  "best_weight_sha256": "be56cdbb62d0bff116b0bc16004fa4349a3ce41b4b2df6f5fb7113c042ec7808",
+  "row": {
+    "exp": "NEU-A3",
+    "seed": 44,
+    "output": "[run]",
+    "smoke": false,
+    "epochs": 300,
+    "best_native_ap_epoch": 239,
+    "train_seconds": 2906.2956166267395,
+    "native_training_seconds": 2904.724023103714,
+    "peak_torch_allocated_mib": 1055.6650390625,
+    "peak_torch_reserved_mib": 1382.0,
+    "outcome": "complete",
+    "metrics": {
+      "val": {
+        "images": 180,
+        "ap50_95": 0.2778809925476525,
+        "ap50": 0.6537055622697452,
+        "per_class": {
+          "crazing": 0.09626555000137019,
+          "inclusion": 0.21788692759683662,
+          "patches": 0.4826095511163477,
+          "pitted_surface": 0.47555709297001536,
+          "rolled-in_scale": 0.26250399431873234,
+          "scratches": 0.13246283928261257
+        },
+        "sha256": "b8297f0d4b3aa86f85c68040729321a038dd81ca51a12ceba038f8b57b74f002"
+      },
+      "test": {
+        "images": 360,
+        "ap50_95": 0.24583913887249018,
+        "ap50": 0.6006923963842443,
+        "per_class": {
+          "crazing": 0.12912815355408647,
+          "inclusion": 0.16326941619759006,
+          "patches": 0.4554525150738197,
+          "pitted_surface": 0.3821313022347975,
+          "rolled-in_scale": 0.25117596628959704,
+          "scratches": 0.09387747988505023
+        },
+        "sha256": "4e29499d6526139d81d7f663411388f16f4235aa24e2a3a97bd995030ff658cb"
+      }
+    },
+    "model": "yolo26n",
+    "native_validation_best_epoch": 239,
+    "native_validation_best_ap50_95": 0.43142,
+    "peak_device_memory_mib": 7687.0,
+    "checkpoint_sha256": "be56cdbb62d0bff116b0bc16004fa4349a3ce41b4b2df6f5fb7113c042ec7808",
+    "archive": "results/runs/rtdetr_vs_yolo26/NEU-A3_s44"
+  },
+  "run_receipts": {
+    "train": {
+      "step": "formal_NEU-A3_s44_train",
+      "argv": [
+        "bash",
+        "[source]/rtdetr_vs_yolo26/run.sh",
+        "train",
+        "NEU-A3",
+        "--seed",
+        "44",
+        "--output",
+        "[run]"
+      ],
+      "phase": "formal_training",
+      "returncode": 0,
+      "started_at": 1796040422.7901442,
+      "seconds": 2906.2956166267395,
+      "log_sha256": "91999d00648da06019bc947c3a18a64182c4e6c2319720230123e7cce1a30f8c",
+      "exp": "NEU-A3",
+      "seed": 44,
+      "output": "[run]"
+    },
+    "checkpoint": {
+      "step": "formal_NEU-A3_s44_checkpoint",
+      "argv": [
+        "[server-root]/benchmarks/weld_only/.venv_yolo/bin/python",
+        "-B",
+        "-c",
+        "import json,sys,yaml; from ultralytics import YOLO;ck=YOLO(sys.argv[1]); head=ck.model.model[-1];classes=json.loads(sys.argv[2]); assert head.nc==len(classes);assert [ck.names[i] for i in sorted(ck.names)]==classes;args=yaml.safe_load(open(sys.argv[3]));assert [int(args[k]) for k in ('imgsz','batch','epochs')]==[640,6,int(sys.argv[4])];print('YOLO_HEAD',head.nc,classes);print('WEIGHT_METADATA',json.dumps({k:ck.ckpt.get(k) for k in ('epoch','train_metrics','best_fitness')},default=str))",
+        "[run]/weights/best.pt",
+        "[\"crazing\", \"inclusion\", \"patches\", \"pitted_surface\", \"rolled-in_scale\", \"scratches\"]",
+        "[run]/args.yaml",
+        "300"
+      ],
+      "phase": "formal_checkpoint",
+      "returncode": 0,
+      "started_at": 1796043329.0888891,
+      "seconds": 0.868396520614624,
+      "log_sha256": "0e660cba246f88978315845cd174f1fb52f1c7bed22866b7b0e1ccffc652c897",
+      "exp": "NEU-A3",
+      "seed": 44,
+      "output": "[run]"
+    },
+    "val": {
+      "step": "formal_NEU-A3_s44_val",
+      "argv": [
+        "bash",
+        "[source]/rtdetr_vs_yolo26/run.sh",
+        "evaluate",
+        "NEU-A3",
+        "--run",
+        "[run]",
+        "--weights",
+        "best",
+        "--split",
+        "val"
+      ],
+      "phase": "formal_evaluating",
+      "returncode": 0,
+      "started_at": 1796043329.971678,
+      "seconds": 3.0106406211853027,
+      "log_sha256": "93a421ea2d97ca61903e249ba9381b9359de25306bfbaace9fbe68c847553397",
+      "split": "val",
+      "exp": "NEU-A3",
+      "seed": 44,
+      "output": "[run]"
+    },
+    "test": {
+      "step": "formal_NEU-A3_s44_test",
+      "argv": [
+        "bash",
+        "[source]/rtdetr_vs_yolo26/run.sh",
+        "evaluate",
+        "NEU-A3",
+        "--run",
+        "[run]",
+        "--weights",
+        "best",
+        "--split",
+        "test"
+      ],
+      "phase": "formal_evaluating",
+      "returncode": 0,
+      "started_at": 1796043333.0139654,
+      "seconds": 4.366128921508789,
+      "log_sha256": "a862ddd0630c9cf3f5f99a204f55aa93763175abf29d1bc52f65c691581c074b",
+      "split": "test",
+      "exp": "NEU-A3",
+      "seed": 44,
+      "output": "[run]"
+    }
+  }
+}
