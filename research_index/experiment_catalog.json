@@ -1,7 +1,8 @@
 {
   "counts": {
     "complete": 130,
-    "partial": 32
+    "invalid": 13,
+    "partial": 45
   },
   "duplicates": [
     {
@@ -15145,6 +15146,1935 @@
     {
       "archive_layout": "rtdetr_vs_yolo26",
       "archive_manifest_validation": {
+        "checked": 0,
+        "file_sha256_checked": 0
+      },
+      "errors": [],
+      "evaluation": {
+        "best": {
+          "annotations_sha256": "84807ca634f263ce32f5d877d7b8f0e87b5afcee0ebefc0fe29b4bbdafb682d6",
+          "ap50": 0.5927186815508748,
+          "ap50_95": 0.24898662919554423,
+          "ap75": 0.15087363451776978,
+          "ap_s_1280": 0.1264321142284586,
+          "ar100": 0.48817881849304545,
+          "ar50_100": 0.919468163060408,
+          "images": 484,
+          "per_class_ap50_95": {
+            "overlap": null,
+            "porosity": null,
+            "slag": null,
+            "spatter": null,
+            "undercut": null,
+            "weld": null
+          },
+          "settings": {
+            "ap50": "101 recall points, IoU 0.50, maxDets=100",
+            "ap50_95": "101 recall points, IoU 0.50:0.05:0.95, maxDets=100",
+            "ar100": "COCO maximum recall averaged over IoU 0.50:0.05:0.95, maxDets=100",
+            "ar50_100": "COCO maximum recall at IoU 0.50, maxDets=100",
+            "area": "all",
+            "coco_summary_max_dets": 100,
+            "coordinates": "original image pixels",
+            "evaluator": "pycocotools 2.x via StableCOCOeval",
+            "max_detections_per_image": 300,
+            "metric_units": "proportions in [0, 1]; unavailable categories are null",
+            "overall_aggregation": "unweighted category mean over valid categories",
+            "recall_at_p90": "separate IoU 0.50 PR-curve working point at precision >= 0.9",
+            "recall_note": "COCO AR is not recall at a fixed confidence or precision threshold",
+            "score_threshold": 0.001
+          },
+          "size_definition": "GT and detections rescaled per image to a 1280-pixel long side, then COCO area thresholds 32^2 / 96^2",
+          "source": "best_metrics.json",
+          "split_fingerprint": {
+            "data.yaml": "01773aef17331233041c767e8e5856af677cac95da5cae5ed1f26426ef0cfaa6",
+            "images/test": "8542b3dc5970c362fdae185c1c18d55f936491336f774b68af850547f3d1aee8",
+            "images/train": "448ce9de2454a925295824e8cfad03e78ad013a0bc7779c1123b7d00d001957f",
+            "images/val": "440ef3d058cab4d59e96cd5390c6fda19385384de631d09995d9c47784187cc3",
+            "instances_test.json": "9555a491dddc6935de7281497bb7b85a955e51ff1d60ee6b16976e88b1c9aa22",
+            "instances_train.json": "a48d50f3577c9b8c5ab36925ec522e4471530f31d2df97aa6d5b617d15c20c02",
+            "instances_val.json": "84807ca634f263ce32f5d877d7b8f0e87b5afcee0ebefc0fe29b4bbdafb682d6",
+            "labels/test": "6523bbbfe6f24ef9fb72372b3336e978dd6b082a09b92d0db3ffd1d1eb623246",
+            "labels/train": "2b575465d03847e6de80af51a563dbc992176f2fe23bdf89ba8387fda1c1525d",
+            "labels/val": "914ae923546817379a955091db86e25d0af8d00f35ae802fdfef665e78d72603"
+          }
+        },
+        "last": null
+      },
+      "experiment_id": "LW-A3",
+      "hypothesis_context": {
+        "base_experiment": "A3",
+        "change": "同 A3 正式配置（batch 6、300 轮），数据换成 LoHi-WELD（4 类，640 输入）",
+        "role": "公开集上的 YOLO 对照（最小规模）"
+      },
+      "model": {
+        "family": "yolo",
+        "scale": "n",
+        "title": "LoHi-WELD · YOLO26-n（A3 配方）"
+      },
+      "provenance": {
+        "checkpoint_best_sha256": null,
+        "dataset_fingerprint": {
+          "data.yaml": "01773aef17331233041c767e8e5856af677cac95da5cae5ed1f26426ef0cfaa6",
+          "images/test": "8542b3dc5970c362fdae185c1c18d55f936491336f774b68af850547f3d1aee8",
+          "images/train": "448ce9de2454a925295824e8cfad03e78ad013a0bc7779c1123b7d00d001957f",
+          "images/val": "440ef3d058cab4d59e96cd5390c6fda19385384de631d09995d9c47784187cc3",
+          "instances_test.json": "9555a491dddc6935de7281497bb7b85a955e51ff1d60ee6b16976e88b1c9aa22",
+          "instances_train.json": "a48d50f3577c9b8c5ab36925ec522e4471530f31d2df97aa6d5b617d15c20c02",
+          "instances_val.json": "84807ca634f263ce32f5d877d7b8f0e87b5afcee0ebefc0fe29b4bbdafb682d6",
+          "labels/test": "6523bbbfe6f24ef9fb72372b3336e978dd6b082a09b92d0db3ffd1d1eb623246",
+          "labels/train": "2b575465d03847e6de80af51a563dbc992176f2fe23bdf89ba8387fda1c1525d",
+          "labels/val": "914ae923546817379a955091db86e25d0af8d00f35ae802fdfef665e78d72603"
+        },
+        "environment": {
+          "cuda": "11.8",
+          "gpu": "NVIDIA GeForce RTX 4090",
+          "nvidia_driver": "570.211.01",
+          "python": "3.11.11",
+          "torch": "2.1.0+cu118"
+        },
+        "execution_code_commit": "0f47877fa092de8ba68340fa98a6be2bf52ab748",
+        "initial_weights_sha256": "9b09cc8bf347f0fc8a5f7657480587f25db09b34bf33b0652110fb03a8ad4fef"
+      },
+      "run_id": "LW-A3_s42",
+      "schema_version": "detr1-record/v1",
+      "seed": 42,
+      "source_directory": "results/runs/rtdetr_vs_yolo26/LW-A3_s42",
+      "source_files": {
+        "autogit_manifest.json": {
+          "bytes": 1181,
+          "sha256": "80ed729f6ff116e531af426ec6ed811161bcb47f08d09f1f4e1fe5cc8b496949"
+        },
+        "comparison_run.json": {
+          "bytes": 4083,
+          "sha256": "9061d9ace9c2c18f4d359d868c6a2300d40a32c49044a5792c9ae8b2f4e11b55"
+        },
+        "eval/best_metrics.json": {
+          "bytes": 4509,
+          "sha256": "891158b8e0c3ad6ab7ba8ffb6c62df1dd8377def88c64ce40e879f810e6ec8f5"
+        }
+      },
+      "status": "partial",
+      "training": {
+        "best_epoch": null,
+        "config": {
+          "batch_size": null,
+          "early_stop_patience": null,
+          "effective_batch_size": null,
+          "ema_decay": null,
+          "epochs": null,
+          "initialization": null,
+          "lr": null,
+          "lr_backbone": null,
+          "lr_drop": null,
+          "size": null
+        },
+        "early_stopped": false,
+        "last_epoch_seen": null,
+        "planned_epochs": 300,
+        "training_best_ap50_95": null
+      },
+      "warnings": [
+        "best 未提供 overlap 的 AP50:95",
+        "best 未提供 porosity 的 AP50:95",
+        "best 未提供 slag 的 AP50:95",
+        "best 未提供 spatter 的 AP50:95",
+        "best 未提供 undercut 的 AP50:95",
+        "best 未提供 weld 的 AP50:95",
+        "正式评估或训练证明不完整，不能标记 complete",
+        "缺失 comparison_run.json 或 config.json，训练设置不完整",
+        "缺失逐轮 metrics.jsonl，无法验证训练轮次与最佳轮次"
+      ]
+    },
+    {
+      "archive_layout": "rtdetr_vs_yolo26",
+      "archive_manifest_validation": {
+        "checked": 0,
+        "file_sha256_checked": 0
+      },
+      "errors": [],
+      "evaluation": {
+        "best": {
+          "annotations_sha256": "84807ca634f263ce32f5d877d7b8f0e87b5afcee0ebefc0fe29b4bbdafb682d6",
+          "ap50": 0.605449645232931,
+          "ap50_95": 0.2492128939409502,
+          "ap75": 0.14777066979707454,
+          "ap_s_1280": 0.12313345528452939,
+          "ar100": 0.4839508816355661,
+          "ar50_100": 0.9154752519455114,
+          "images": 484,
+          "per_class_ap50_95": {
+            "overlap": null,
+            "porosity": null,
+            "slag": null,
+            "spatter": null,
+            "undercut": null,
+            "weld": null
+          },
+          "settings": {
+            "ap50": "101 recall points, IoU 0.50, maxDets=100",
+            "ap50_95": "101 recall points, IoU 0.50:0.05:0.95, maxDets=100",
+            "ar100": "COCO maximum recall averaged over IoU 0.50:0.05:0.95, maxDets=100",
+            "ar50_100": "COCO maximum recall at IoU 0.50, maxDets=100",
+            "area": "all",
+            "coco_summary_max_dets": 100,
+            "coordinates": "original image pixels",
+            "evaluator": "pycocotools 2.x via StableCOCOeval",
+            "max_detections_per_image": 300,
+            "metric_units": "proportions in [0, 1]; unavailable categories are null",
+            "overall_aggregation": "unweighted category mean over valid categories",
+            "recall_at_p90": "separate IoU 0.50 PR-curve working point at precision >= 0.9",
+            "recall_note": "COCO AR is not recall at a fixed confidence or precision threshold",
+            "score_threshold": 0.001
+          },
+          "size_definition": "GT and detections rescaled per image to a 1280-pixel long side, then COCO area thresholds 32^2 / 96^2",
+          "source": "best_metrics.json",
+          "split_fingerprint": {
+            "data.yaml": "01773aef17331233041c767e8e5856af677cac95da5cae5ed1f26426ef0cfaa6",
+            "images/test": "8542b3dc5970c362fdae185c1c18d55f936491336f774b68af850547f3d1aee8",
+            "images/train": "448ce9de2454a925295824e8cfad03e78ad013a0bc7779c1123b7d00d001957f",
+            "images/val": "440ef3d058cab4d59e96cd5390c6fda19385384de631d09995d9c47784187cc3",
+            "instances_test.json": "9555a491dddc6935de7281497bb7b85a955e51ff1d60ee6b16976e88b1c9aa22",
+            "instances_train.json": "a48d50f3577c9b8c5ab36925ec522e4471530f31d2df97aa6d5b617d15c20c02",
+            "instances_val.json": "84807ca634f263ce32f5d877d7b8f0e87b5afcee0ebefc0fe29b4bbdafb682d6",
+            "labels/test": "6523bbbfe6f24ef9fb72372b3336e978dd6b082a09b92d0db3ffd1d1eb623246",
+            "labels/train": "2b575465d03847e6de80af51a563dbc992176f2fe23bdf89ba8387fda1c1525d",
+            "labels/val": "914ae923546817379a955091db86e25d0af8d00f35ae802fdfef665e78d72603"
+          }
+        },
+        "last": null
+      },
+      "experiment_id": "LW-A3",
+      "hypothesis_context": {
+        "base_experiment": "A3",
+        "change": "同 A3 正式配置（batch 6、300 轮），数据换成 LoHi-WELD（4 类，640 输入）",
+        "role": "公开集上的 YOLO 对照（最小规模）"
+      },
+      "model": {
+        "family": "yolo",
+        "scale": "n",
+        "title": "LoHi-WELD · YOLO26-n（A3 配方）"
+      },
+      "provenance": {
+        "checkpoint_best_sha256": null,
+        "dataset_fingerprint": {
+          "data.yaml": "01773aef17331233041c767e8e5856af677cac95da5cae5ed1f26426ef0cfaa6",
+          "images/test": "8542b3dc5970c362fdae185c1c18d55f936491336f774b68af850547f3d1aee8",
+          "images/train": "448ce9de2454a925295824e8cfad03e78ad013a0bc7779c1123b7d00d001957f",
+          "images/val": "440ef3d058cab4d59e96cd5390c6fda19385384de631d09995d9c47784187cc3",
+          "instances_test.json": "9555a491dddc6935de7281497bb7b85a955e51ff1d60ee6b16976e88b1c9aa22",
+          "instances_train.json": "a48d50f3577c9b8c5ab36925ec522e4471530f31d2df97aa6d5b617d15c20c02",
+          "instances_val.json": "84807ca634f263ce32f5d877d7b8f0e87b5afcee0ebefc0fe29b4bbdafb682d6",
+          "labels/test": "6523bbbfe6f24ef9fb72372b3336e978dd6b082a09b92d0db3ffd1d1eb623246",
+          "labels/train": "2b575465d03847e6de80af51a563dbc992176f2fe23bdf89ba8387fda1c1525d",
+          "labels/val": "914ae923546817379a955091db86e25d0af8d00f35ae802fdfef665e78d72603"
+        },
+        "environment": {
+          "cuda": "11.8",
+          "gpu": "NVIDIA GeForce RTX 4090",
+          "nvidia_driver": "570.211.01",
+          "python": "3.11.11",
+          "torch": "2.1.0+cu118"
+        },
+        "execution_code_commit": "0f47877fa092de8ba68340fa98a6be2bf52ab748",
+        "initial_weights_sha256": "9b09cc8bf347f0fc8a5f7657480587f25db09b34bf33b0652110fb03a8ad4fef"
+      },
+      "run_id": "LW-A3_s43",
+      "schema_version": "detr1-record/v1",
+      "seed": 43,
+      "source_directory": "results/runs/rtdetr_vs_yolo26/LW-A3_s43",
+      "source_files": {
+        "autogit_manifest.json": {
+          "bytes": 1181,
+          "sha256": "44ef6f1052bbfde1405b70e23b8a2afd9d85fc8916457837d74d411b7aeac69a"
+        },
+        "comparison_run.json": {
+          "bytes": 4083,
+          "sha256": "208d17f83f5cb774683c981d7934d5179ca740ad7b948348c3bf2d72f266df76"
+        },
+        "eval/best_metrics.json": {
+          "bytes": 4479,
+          "sha256": "e82115355070207fe52e47fe8f49d92c5af8ba3ef455717d634017e5be3f5a05"
+        }
+      },
+      "status": "partial",
+      "training": {
+        "best_epoch": null,
+        "config": {
+          "batch_size": null,
+          "early_stop_patience": null,
+          "effective_batch_size": null,
+          "ema_decay": null,
+          "epochs": null,
+          "initialization": null,
+          "lr": null,
+          "lr_backbone": null,
+          "lr_drop": null,
+          "size": null
+        },
+        "early_stopped": false,
+        "last_epoch_seen": null,
+        "planned_epochs": 300,
+        "training_best_ap50_95": null
+      },
+      "warnings": [
+        "best 未提供 overlap 的 AP50:95",
+        "best 未提供 porosity 的 AP50:95",
+        "best 未提供 slag 的 AP50:95",
+        "best 未提供 spatter 的 AP50:95",
+        "best 未提供 undercut 的 AP50:95",
+        "best 未提供 weld 的 AP50:95",
+        "正式评估或训练证明不完整，不能标记 complete",
+        "缺失 comparison_run.json 或 config.json，训练设置不完整",
+        "缺失逐轮 metrics.jsonl，无法验证训练轮次与最佳轮次"
+      ]
+    },
+    {
+      "archive_layout": "rtdetr_vs_yolo26",
+      "archive_manifest_validation": {
+        "checked": 0,
+        "file_sha256_checked": 0
+      },
+      "errors": [],
+      "evaluation": {
+        "best": {
+          "annotations_sha256": "84807ca634f263ce32f5d877d7b8f0e87b5afcee0ebefc0fe29b4bbdafb682d6",
+          "ap50": 0.5928246618310311,
+          "ap50_95": 0.24730343576237715,
+          "ap75": 0.1460024411137374,
+          "ap_s_1280": 0.1339857769410101,
+          "ar100": 0.48394601211632227,
+          "ar50_100": 0.9108149397804655,
+          "images": 484,
+          "per_class_ap50_95": {
+            "overlap": null,
+            "porosity": null,
+            "slag": null,
+            "spatter": null,
+            "undercut": null,
+            "weld": null
+          },
+          "settings": {
+            "ap50": "101 recall points, IoU 0.50, maxDets=100",
+            "ap50_95": "101 recall points, IoU 0.50:0.05:0.95, maxDets=100",
+            "ar100": "COCO maximum recall averaged over IoU 0.50:0.05:0.95, maxDets=100",
+            "ar50_100": "COCO maximum recall at IoU 0.50, maxDets=100",
+            "area": "all",
+            "coco_summary_max_dets": 100,
+            "coordinates": "original image pixels",
+            "evaluator": "pycocotools 2.x via StableCOCOeval",
+            "max_detections_per_image": 300,
+            "metric_units": "proportions in [0, 1]; unavailable categories are null",
+            "overall_aggregation": "unweighted category mean over valid categories",
+            "recall_at_p90": "separate IoU 0.50 PR-curve working point at precision >= 0.9",
+            "recall_note": "COCO AR is not recall at a fixed confidence or precision threshold",
+            "score_threshold": 0.001
+          },
+          "size_definition": "GT and detections rescaled per image to a 1280-pixel long side, then COCO area thresholds 32^2 / 96^2",
+          "source": "best_metrics.json",
+          "split_fingerprint": {
+            "data.yaml": "01773aef17331233041c767e8e5856af677cac95da5cae5ed1f26426ef0cfaa6",
+            "images/test": "8542b3dc5970c362fdae185c1c18d55f936491336f774b68af850547f3d1aee8",
+            "images/train": "448ce9de2454a925295824e8cfad03e78ad013a0bc7779c1123b7d00d001957f",
+            "images/val": "440ef3d058cab4d59e96cd5390c6fda19385384de631d09995d9c47784187cc3",
+            "instances_test.json": "9555a491dddc6935de7281497bb7b85a955e51ff1d60ee6b16976e88b1c9aa22",
+            "instances_train.json": "a48d50f3577c9b8c5ab36925ec522e4471530f31d2df97aa6d5b617d15c20c02",
+            "instances_val.json": "84807ca634f263ce32f5d877d7b8f0e87b5afcee0ebefc0fe29b4bbdafb682d6",
+            "labels/test": "6523bbbfe6f24ef9fb72372b3336e978dd6b082a09b92d0db3ffd1d1eb623246",
+            "labels/train": "2b575465d03847e6de80af51a563dbc992176f2fe23bdf89ba8387fda1c1525d",
+            "labels/val": "914ae923546817379a955091db86e25d0af8d00f35ae802fdfef665e78d72603"
+          }
+        },
+        "last": null
+      },
+      "experiment_id": "LW-A3",
+      "hypothesis_context": {
+        "base_experiment": "A3",
+        "change": "同 A3 正式配置（batch 6、300 轮），数据换成 LoHi-WELD（4 类，640 输入）",
+        "role": "公开集上的 YOLO 对照（最小规模）"
+      },
+      "model": {
+        "family": "yolo",
+        "scale": "n",
+        "title": "LoHi-WELD · YOLO26-n（A3 配方）"
+      },
+      "provenance": {
+        "checkpoint_best_sha256": null,
+        "dataset_fingerprint": {
+          "data.yaml": "01773aef17331233041c767e8e5856af677cac95da5cae5ed1f26426ef0cfaa6",
+          "images/test": "8542b3dc5970c362fdae185c1c18d55f936491336f774b68af850547f3d1aee8",
+          "images/train": "448ce9de2454a925295824e8cfad03e78ad013a0bc7779c1123b7d00d001957f",
+          "images/val": "440ef3d058cab4d59e96cd5390c6fda19385384de631d09995d9c47784187cc3",
+          "instances_test.json": "9555a491dddc6935de7281497bb7b85a955e51ff1d60ee6b16976e88b1c9aa22",
+          "instances_train.json": "a48d50f3577c9b8c5ab36925ec522e4471530f31d2df97aa6d5b617d15c20c02",
+          "instances_val.json": "84807ca634f263ce32f5d877d7b8f0e87b5afcee0ebefc0fe29b4bbdafb682d6",
+          "labels/test": "6523bbbfe6f24ef9fb72372b3336e978dd6b082a09b92d0db3ffd1d1eb623246",
+          "labels/train": "2b575465d03847e6de80af51a563dbc992176f2fe23bdf89ba8387fda1c1525d",
+          "labels/val": "914ae923546817379a955091db86e25d0af8d00f35ae802fdfef665e78d72603"
+        },
+        "environment": {
+          "cuda": "11.8",
+          "gpu": "NVIDIA GeForce RTX 4090",
+          "nvidia_driver": "570.211.01",
+          "python": "3.11.11",
+          "torch": "2.1.0+cu118"
+        },
+        "execution_code_commit": "0f47877fa092de8ba68340fa98a6be2bf52ab748",
+        "initial_weights_sha256": "9b09cc8bf347f0fc8a5f7657480587f25db09b34bf33b0652110fb03a8ad4fef"
+      },
+      "run_id": "LW-A3_s44",
+      "schema_version": "detr1-record/v1",
+      "seed": 44,
+      "source_directory": "results/runs/rtdetr_vs_yolo26/LW-A3_s44",
+      "source_files": {
+        "autogit_manifest.json": {
+          "bytes": 1181,
+          "sha256": "6e2e5ec2899fb7a7bc2bf86fdc9acfa82bdb0784ed1c9dd6a3b7df9ea85c2f88"
+        },
+        "comparison_run.json": {
+          "bytes": 4083,
+          "sha256": "19ba2ed6677de7414c379641d41f429a6e68791f9ff3d66d98ce433e7ef1013d"
+        },
+        "eval/best_metrics.json": {
+          "bytes": 4452,
+          "sha256": "3c0c522db743ca39377a5cb84a4b6b8b891fc46c07967d6858adf58f4e0f8e53"
+        }
+      },
+      "status": "partial",
+      "training": {
+        "best_epoch": null,
+        "config": {
+          "batch_size": null,
+          "early_stop_patience": null,
+          "effective_batch_size": null,
+          "ema_decay": null,
+          "epochs": null,
+          "initialization": null,
+          "lr": null,
+          "lr_backbone": null,
+          "lr_drop": null,
+          "size": null
+        },
+        "early_stopped": false,
+        "last_epoch_seen": null,
+        "planned_epochs": 300,
+        "training_best_ap50_95": null
+      },
+      "warnings": [
+        "best 未提供 overlap 的 AP50:95",
+        "best 未提供 porosity 的 AP50:95",
+        "best 未提供 slag 的 AP50:95",
+        "best 未提供 spatter 的 AP50:95",
+        "best 未提供 undercut 的 AP50:95",
+        "best 未提供 weld 的 AP50:95",
+        "正式评估或训练证明不完整，不能标记 complete",
+        "缺失 comparison_run.json 或 config.json，训练设置不完整",
+        "缺失逐轮 metrics.jsonl，无法验证训练轮次与最佳轮次"
+      ]
+    },
+    {
+      "archive_layout": "rtdetr_vs_yolo26",
+      "archive_manifest_validation": {
+        "checked": 0,
+        "file_sha256_checked": 0
+      },
+      "errors": [],
+      "evaluation": {
+        "best": {
+          "annotations_sha256": "84807ca634f263ce32f5d877d7b8f0e87b5afcee0ebefc0fe29b4bbdafb682d6",
+          "ap50": 0.6224372917507291,
+          "ap50_95": 0.2645652520546052,
+          "ap75": 0.15967666148616327,
+          "ap_s_1280": 0.14535460795481303,
+          "ar100": 0.4842673332922841,
+          "ar50_100": 0.9222873697697012,
+          "images": 484,
+          "per_class_ap50_95": {
+            "overlap": null,
+            "porosity": null,
+            "slag": null,
+            "spatter": null,
+            "undercut": null,
+            "weld": null
+          },
+          "settings": {
+            "ap50": "101 recall points, IoU 0.50, maxDets=100",
+            "ap50_95": "101 recall points, IoU 0.50:0.05:0.95, maxDets=100",
+            "ar100": "COCO maximum recall averaged over IoU 0.50:0.05:0.95, maxDets=100",
+            "ar50_100": "COCO maximum recall at IoU 0.50, maxDets=100",
+            "area": "all",
+            "coco_summary_max_dets": 100,
+            "coordinates": "original image pixels",
+            "evaluator": "pycocotools 2.x via StableCOCOeval",
+            "max_detections_per_image": 300,
+            "metric_units": "proportions in [0, 1]; unavailable categories are null",
+            "overall_aggregation": "unweighted category mean over valid categories",
+            "recall_at_p90": "separate IoU 0.50 PR-curve working point at precision >= 0.9",
+            "recall_note": "COCO AR is not recall at a fixed confidence or precision threshold",
+            "score_threshold": 0.001
+          },
+          "size_definition": "GT and detections rescaled per image to a 1280-pixel long side, then COCO area thresholds 32^2 / 96^2",
+          "source": "best_metrics.json",
+          "split_fingerprint": {
+            "data.yaml": "01773aef17331233041c767e8e5856af677cac95da5cae5ed1f26426ef0cfaa6",
+            "images/test": "8542b3dc5970c362fdae185c1c18d55f936491336f774b68af850547f3d1aee8",
+            "images/train": "448ce9de2454a925295824e8cfad03e78ad013a0bc7779c1123b7d00d001957f",
+            "images/val": "440ef3d058cab4d59e96cd5390c6fda19385384de631d09995d9c47784187cc3",
+            "instances_test.json": "9555a491dddc6935de7281497bb7b85a955e51ff1d60ee6b16976e88b1c9aa22",
+            "instances_train.json": "a48d50f3577c9b8c5ab36925ec522e4471530f31d2df97aa6d5b617d15c20c02",
+            "instances_val.json": "84807ca634f263ce32f5d877d7b8f0e87b5afcee0ebefc0fe29b4bbdafb682d6",
+            "labels/test": "6523bbbfe6f24ef9fb72372b3336e978dd6b082a09b92d0db3ffd1d1eb623246",
+            "labels/train": "2b575465d03847e6de80af51a563dbc992176f2fe23bdf89ba8387fda1c1525d",
+            "labels/val": "914ae923546817379a955091db86e25d0af8d00f35ae802fdfef665e78d72603"
+          }
+        },
+        "last": null
+      },
+      "experiment_id": "LW-A4",
+      "hypothesis_context": {
+        "base_experiment": "A4",
+        "change": "同 A4 正式配置（batch 6、300 轮），数据换成 LoHi-WELD（4 类，640 输入）",
+        "role": "公开集上的 YOLO 对照（规模接近 R18）"
+      },
+      "model": {
+        "family": "yolo",
+        "scale": "l",
+        "title": "LoHi-WELD · YOLO26-l（A4 配方）"
+      },
+      "provenance": {
+        "checkpoint_best_sha256": null,
+        "dataset_fingerprint": {
+          "data.yaml": "01773aef17331233041c767e8e5856af677cac95da5cae5ed1f26426ef0cfaa6",
+          "images/test": "8542b3dc5970c362fdae185c1c18d55f936491336f774b68af850547f3d1aee8",
+          "images/train": "448ce9de2454a925295824e8cfad03e78ad013a0bc7779c1123b7d00d001957f",
+          "images/val": "440ef3d058cab4d59e96cd5390c6fda19385384de631d09995d9c47784187cc3",
+          "instances_test.json": "9555a491dddc6935de7281497bb7b85a955e51ff1d60ee6b16976e88b1c9aa22",
+          "instances_train.json": "a48d50f3577c9b8c5ab36925ec522e4471530f31d2df97aa6d5b617d15c20c02",
+          "instances_val.json": "84807ca634f263ce32f5d877d7b8f0e87b5afcee0ebefc0fe29b4bbdafb682d6",
+          "labels/test": "6523bbbfe6f24ef9fb72372b3336e978dd6b082a09b92d0db3ffd1d1eb623246",
+          "labels/train": "2b575465d03847e6de80af51a563dbc992176f2fe23bdf89ba8387fda1c1525d",
+          "labels/val": "914ae923546817379a955091db86e25d0af8d00f35ae802fdfef665e78d72603"
+        },
+        "environment": {
+          "cuda": "11.8",
+          "gpu": "NVIDIA GeForce RTX 4090",
+          "nvidia_driver": "570.211.01",
+          "python": "3.11.11",
+          "torch": "2.1.0+cu118"
+        },
+        "execution_code_commit": "0f47877fa092de8ba68340fa98a6be2bf52ab748",
+        "initial_weights_sha256": "9fe3c544f2b19bebad7ea41e76d7ad3d88b7c2f10d11d24430c5311f6b32db26"
+      },
+      "run_id": "LW-A4_s42",
+      "schema_version": "detr1-record/v1",
+      "seed": 42,
+      "source_directory": "results/runs/rtdetr_vs_yolo26/LW-A4_s42",
+      "source_files": {
+        "autogit_manifest.json": {
+          "bytes": 1181,
+          "sha256": "ddce345a4be8b1c8a728273ed6628bd5041fb9ed4fa6501fecd0d7ee2499e691"
+        },
+        "comparison_run.json": {
+          "bytes": 4087,
+          "sha256": "e761ac0a41ddb97815d7b8585068520fc66805dfa7fdf69a16260fb5b10b17a6"
+        },
+        "eval/best_metrics.json": {
+          "bytes": 4486,
+          "sha256": "b94b173ff1415924916fe0ff2cd4373d84e558713a056730e0c8bc4897b233fd"
+        }
+      },
+      "status": "partial",
+      "training": {
+        "best_epoch": null,
+        "config": {
+          "batch_size": null,
+          "early_stop_patience": null,
+          "effective_batch_size": null,
+          "ema_decay": null,
+          "epochs": null,
+          "initialization": null,
+          "lr": null,
+          "lr_backbone": null,
+          "lr_drop": null,
+          "size": null
+        },
+        "early_stopped": false,
+        "last_epoch_seen": null,
+        "planned_epochs": 300,
+        "training_best_ap50_95": null
+      },
+      "warnings": [
+        "best 未提供 overlap 的 AP50:95",
+        "best 未提供 porosity 的 AP50:95",
+        "best 未提供 slag 的 AP50:95",
+        "best 未提供 spatter 的 AP50:95",
+        "best 未提供 undercut 的 AP50:95",
+        "best 未提供 weld 的 AP50:95",
+        "正式评估或训练证明不完整，不能标记 complete",
+        "缺失 comparison_run.json 或 config.json，训练设置不完整",
+        "缺失逐轮 metrics.jsonl，无法验证训练轮次与最佳轮次"
+      ]
+    },
+    {
+      "archive_layout": "rtdetr_vs_yolo26",
+      "archive_manifest_validation": {
+        "checked": 0,
+        "file_sha256_checked": 0
+      },
+      "errors": [],
+      "evaluation": {
+        "best": {
+          "annotations_sha256": "84807ca634f263ce32f5d877d7b8f0e87b5afcee0ebefc0fe29b4bbdafb682d6",
+          "ap50": 0.6179743906347843,
+          "ap50_95": 0.26092893161470887,
+          "ap75": 0.1615784566428673,
+          "ap_s_1280": 0.18734369189832834,
+          "ar100": 0.4821356899255175,
+          "ar50_100": 0.9162633355374942,
+          "images": 484,
+          "per_class_ap50_95": {
+            "overlap": null,
+            "porosity": null,
+            "slag": null,
+            "spatter": null,
+            "undercut": null,
+            "weld": null
+          },
+          "settings": {
+            "ap50": "101 recall points, IoU 0.50, maxDets=100",
+            "ap50_95": "101 recall points, IoU 0.50:0.05:0.95, maxDets=100",
+            "ar100": "COCO maximum recall averaged over IoU 0.50:0.05:0.95, maxDets=100",
+            "ar50_100": "COCO maximum recall at IoU 0.50, maxDets=100",
+            "area": "all",
+            "coco_summary_max_dets": 100,
+            "coordinates": "original image pixels",
+            "evaluator": "pycocotools 2.x via StableCOCOeval",
+            "max_detections_per_image": 300,
+            "metric_units": "proportions in [0, 1]; unavailable categories are null",
+            "overall_aggregation": "unweighted category mean over valid categories",
+            "recall_at_p90": "separate IoU 0.50 PR-curve working point at precision >= 0.9",
+            "recall_note": "COCO AR is not recall at a fixed confidence or precision threshold",
+            "score_threshold": 0.001
+          },
+          "size_definition": "GT and detections rescaled per image to a 1280-pixel long side, then COCO area thresholds 32^2 / 96^2",
+          "source": "best_metrics.json",
+          "split_fingerprint": {
+            "data.yaml": "01773aef17331233041c767e8e5856af677cac95da5cae5ed1f26426ef0cfaa6",
+            "images/test": "8542b3dc5970c362fdae185c1c18d55f936491336f774b68af850547f3d1aee8",
+            "images/train": "448ce9de2454a925295824e8cfad03e78ad013a0bc7779c1123b7d00d001957f",
+            "images/val": "440ef3d058cab4d59e96cd5390c6fda19385384de631d09995d9c47784187cc3",
+            "instances_test.json": "9555a491dddc6935de7281497bb7b85a955e51ff1d60ee6b16976e88b1c9aa22",
+            "instances_train.json": "a48d50f3577c9b8c5ab36925ec522e4471530f31d2df97aa6d5b617d15c20c02",
+            "instances_val.json": "84807ca634f263ce32f5d877d7b8f0e87b5afcee0ebefc0fe29b4bbdafb682d6",
+            "labels/test": "6523bbbfe6f24ef9fb72372b3336e978dd6b082a09b92d0db3ffd1d1eb623246",
+            "labels/train": "2b575465d03847e6de80af51a563dbc992176f2fe23bdf89ba8387fda1c1525d",
+            "labels/val": "914ae923546817379a955091db86e25d0af8d00f35ae802fdfef665e78d72603"
+          }
+        },
+        "last": null
+      },
+      "experiment_id": "LW-A4",
+      "hypothesis_context": {
+        "base_experiment": "A4",
+        "change": "同 A4 正式配置（batch 6、300 轮），数据换成 LoHi-WELD（4 类，640 输入）",
+        "role": "公开集上的 YOLO 对照（规模接近 R18）"
+      },
+      "model": {
+        "family": "yolo",
+        "scale": "l",
+        "title": "LoHi-WELD · YOLO26-l（A4 配方）"
+      },
+      "provenance": {
+        "checkpoint_best_sha256": null,
+        "dataset_fingerprint": {
+          "data.yaml": "01773aef17331233041c767e8e5856af677cac95da5cae5ed1f26426ef0cfaa6",
+          "images/test": "8542b3dc5970c362fdae185c1c18d55f936491336f774b68af850547f3d1aee8",
+          "images/train": "448ce9de2454a925295824e8cfad03e78ad013a0bc7779c1123b7d00d001957f",
+          "images/val": "440ef3d058cab4d59e96cd5390c6fda19385384de631d09995d9c47784187cc3",
+          "instances_test.json": "9555a491dddc6935de7281497bb7b85a955e51ff1d60ee6b16976e88b1c9aa22",
+          "instances_train.json": "a48d50f3577c9b8c5ab36925ec522e4471530f31d2df97aa6d5b617d15c20c02",
+          "instances_val.json": "84807ca634f263ce32f5d877d7b8f0e87b5afcee0ebefc0fe29b4bbdafb682d6",
+          "labels/test": "6523bbbfe6f24ef9fb72372b3336e978dd6b082a09b92d0db3ffd1d1eb623246",
+          "labels/train": "2b575465d03847e6de80af51a563dbc992176f2fe23bdf89ba8387fda1c1525d",
+          "labels/val": "914ae923546817379a955091db86e25d0af8d00f35ae802fdfef665e78d72603"
+        },
+        "environment": {
+          "cuda": "11.8",
+          "gpu": "NVIDIA GeForce RTX 4090",
+          "nvidia_driver": "570.211.01",
+          "python": "3.11.11",
+          "torch": "2.1.0+cu118"
+        },
+        "execution_code_commit": "0f47877fa092de8ba68340fa98a6be2bf52ab748",
+        "initial_weights_sha256": "9fe3c544f2b19bebad7ea41e76d7ad3d88b7c2f10d11d24430c5311f6b32db26"
+      },
+      "run_id": "LW-A4_s43",
+      "schema_version": "detr1-record/v1",
+      "seed": 43,
+      "source_directory": "results/runs/rtdetr_vs_yolo26/LW-A4_s43",
+      "source_files": {
+        "autogit_manifest.json": {
+          "bytes": 1181,
+          "sha256": "9d761f29ec34c9d496b2452e76aac8bd3c76bbedd41042ceecf249f6c575d50b"
+        },
+        "comparison_run.json": {
+          "bytes": 4087,
+          "sha256": "5be6b2cbe624b45c1bd485db36498c604b05b8d6b359f07115b0700ab98706a3"
+        },
+        "eval/best_metrics.json": {
+          "bytes": 4482,
+          "sha256": "ee0e531ac37181b5af73fd696636d10b3be8cc3ecdc92270e17f1a990a9efa41"
+        }
+      },
+      "status": "partial",
+      "training": {
+        "best_epoch": null,
+        "config": {
+          "batch_size": null,
+          "early_stop_patience": null,
+          "effective_batch_size": null,
+          "ema_decay": null,
+          "epochs": null,
+          "initialization": null,
+          "lr": null,
+          "lr_backbone": null,
+          "lr_drop": null,
+          "size": null
+        },
+        "early_stopped": false,
+        "last_epoch_seen": null,
+        "planned_epochs": 300,
+        "training_best_ap50_95": null
+      },
+      "warnings": [
+        "best 未提供 overlap 的 AP50:95",
+        "best 未提供 porosity 的 AP50:95",
+        "best 未提供 slag 的 AP50:95",
+        "best 未提供 spatter 的 AP50:95",
+        "best 未提供 undercut 的 AP50:95",
+        "best 未提供 weld 的 AP50:95",
+        "正式评估或训练证明不完整，不能标记 complete",
+        "缺失 comparison_run.json 或 config.json，训练设置不完整",
+        "缺失逐轮 metrics.jsonl，无法验证训练轮次与最佳轮次"
+      ]
+    },
+    {
+      "archive_layout": "rtdetr_vs_yolo26",
+      "archive_manifest_validation": {
+        "checked": 0,
+        "file_sha256_checked": 0
+      },
+      "errors": [],
+      "evaluation": {
+        "best": {
+          "annotations_sha256": "84807ca634f263ce32f5d877d7b8f0e87b5afcee0ebefc0fe29b4bbdafb682d6",
+          "ap50": 0.6261856352167323,
+          "ap50_95": 0.26599838181774477,
+          "ap75": 0.16202230397426937,
+          "ap_s_1280": 0.17194136891790116,
+          "ar100": 0.48758362158648855,
+          "ar50_100": 0.922968054469793,
+          "images": 484,
+          "per_class_ap50_95": {
+            "overlap": null,
+            "porosity": null,
+            "slag": null,
+            "spatter": null,
+            "undercut": null,
+            "weld": null
+          },
+          "settings": {
+            "ap50": "101 recall points, IoU 0.50, maxDets=100",
+            "ap50_95": "101 recall points, IoU 0.50:0.05:0.95, maxDets=100",
+            "ar100": "COCO maximum recall averaged over IoU 0.50:0.05:0.95, maxDets=100",
+            "ar50_100": "COCO maximum recall at IoU 0.50, maxDets=100",
+            "area": "all",
+            "coco_summary_max_dets": 100,
+            "coordinates": "original image pixels",
+            "evaluator": "pycocotools 2.x via StableCOCOeval",
+            "max_detections_per_image": 300,
+            "metric_units": "proportions in [0, 1]; unavailable categories are null",
+            "overall_aggregation": "unweighted category mean over valid categories",
+            "recall_at_p90": "separate IoU 0.50 PR-curve working point at precision >= 0.9",
+            "recall_note": "COCO AR is not recall at a fixed confidence or precision threshold",
+            "score_threshold": 0.001
+          },
+          "size_definition": "GT and detections rescaled per image to a 1280-pixel long side, then COCO area thresholds 32^2 / 96^2",
+          "source": "best_metrics.json",
+          "split_fingerprint": {
+            "data.yaml": "01773aef17331233041c767e8e5856af677cac95da5cae5ed1f26426ef0cfaa6",
+            "images/test": "8542b3dc5970c362fdae185c1c18d55f936491336f774b68af850547f3d1aee8",
+            "images/train": "448ce9de2454a925295824e8cfad03e78ad013a0bc7779c1123b7d00d001957f",
+            "images/val": "440ef3d058cab4d59e96cd5390c6fda19385384de631d09995d9c47784187cc3",
+            "instances_test.json": "9555a491dddc6935de7281497bb7b85a955e51ff1d60ee6b16976e88b1c9aa22",
+            "instances_train.json": "a48d50f3577c9b8c5ab36925ec522e4471530f31d2df97aa6d5b617d15c20c02",
+            "instances_val.json": "84807ca634f263ce32f5d877d7b8f0e87b5afcee0ebefc0fe29b4bbdafb682d6",
+            "labels/test": "6523bbbfe6f24ef9fb72372b3336e978dd6b082a09b92d0db3ffd1d1eb623246",
+            "labels/train": "2b575465d03847e6de80af51a563dbc992176f2fe23bdf89ba8387fda1c1525d",
+            "labels/val": "914ae923546817379a955091db86e25d0af8d00f35ae802fdfef665e78d72603"
+          }
+        },
+        "last": null
+      },
+      "experiment_id": "LW-A4",
+      "hypothesis_context": {
+        "base_experiment": "A4",
+        "change": "同 A4 正式配置（batch 6、300 轮），数据换成 LoHi-WELD（4 类，640 输入）",
+        "role": "公开集上的 YOLO 对照（规模接近 R18）"
+      },
+      "model": {
+        "family": "yolo",
+        "scale": "l",
+        "title": "LoHi-WELD · YOLO26-l（A4 配方）"
+      },
+      "provenance": {
+        "checkpoint_best_sha256": null,
+        "dataset_fingerprint": {
+          "data.yaml": "01773aef17331233041c767e8e5856af677cac95da5cae5ed1f26426ef0cfaa6",
+          "images/test": "8542b3dc5970c362fdae185c1c18d55f936491336f774b68af850547f3d1aee8",
+          "images/train": "448ce9de2454a925295824e8cfad03e78ad013a0bc7779c1123b7d00d001957f",
+          "images/val": "440ef3d058cab4d59e96cd5390c6fda19385384de631d09995d9c47784187cc3",
+          "instances_test.json": "9555a491dddc6935de7281497bb7b85a955e51ff1d60ee6b16976e88b1c9aa22",
+          "instances_train.json": "a48d50f3577c9b8c5ab36925ec522e4471530f31d2df97aa6d5b617d15c20c02",
+          "instances_val.json": "84807ca634f263ce32f5d877d7b8f0e87b5afcee0ebefc0fe29b4bbdafb682d6",
+          "labels/test": "6523bbbfe6f24ef9fb72372b3336e978dd6b082a09b92d0db3ffd1d1eb623246",
+          "labels/train": "2b575465d03847e6de80af51a563dbc992176f2fe23bdf89ba8387fda1c1525d",
+          "labels/val": "914ae923546817379a955091db86e25d0af8d00f35ae802fdfef665e78d72603"
+        },
+        "environment": {
+          "cuda": "11.8",
+          "gpu": "NVIDIA GeForce RTX 4090",
+          "nvidia_driver": "570.211.01",
+          "python": "3.11.11",
+          "torch": "2.1.0+cu118"
+        },
+        "execution_code_commit": "0f47877fa092de8ba68340fa98a6be2bf52ab748",
+        "initial_weights_sha256": "9fe3c544f2b19bebad7ea41e76d7ad3d88b7c2f10d11d24430c5311f6b32db26"
+      },
+      "run_id": "LW-A4_s44",
+      "schema_version": "detr1-record/v1",
+      "seed": 44,
+      "source_directory": "results/runs/rtdetr_vs_yolo26/LW-A4_s44",
+      "source_files": {
+        "autogit_manifest.json": {
+          "bytes": 1181,
+          "sha256": "bce23797bd7d3e17149a0db6784cbd97d9b43ebdda367685a09ed163fccdac76"
+        },
+        "comparison_run.json": {
+          "bytes": 4087,
+          "sha256": "2a6c1e0a4b7d1aa43aa0cc00c0c3aed077cd600b2c8a3781cb9d480bd9b3ec5f"
+        },
+        "eval/best_metrics.json": {
+          "bytes": 4484,
+          "sha256": "65da5981e7866b525d62595a573eb0b067632b6e8a7009183b7768ef9c78feb1"
+        }
+      },
+      "status": "partial",
+      "training": {
+        "best_epoch": null,
+        "config": {
+          "batch_size": null,
+          "early_stop_patience": null,
+          "effective_batch_size": null,
+          "ema_decay": null,
+          "epochs": null,
+          "initialization": null,
+          "lr": null,
+          "lr_backbone": null,
+          "lr_drop": null,
+          "size": null
+        },
+        "early_stopped": false,
+        "last_epoch_seen": null,
+        "planned_epochs": 300,
+        "training_best_ap50_95": null
+      },
+      "warnings": [
+        "best 未提供 overlap 的 AP50:95",
+        "best 未提供 porosity 的 AP50:95",
+        "best 未提供 slag 的 AP50:95",
+        "best 未提供 spatter 的 AP50:95",
+        "best 未提供 undercut 的 AP50:95",
+        "best 未提供 weld 的 AP50:95",
+        "正式评估或训练证明不完整，不能标记 complete",
+        "缺失 comparison_run.json 或 config.json，训练设置不完整",
+        "缺失逐轮 metrics.jsonl，无法验证训练轮次与最佳轮次"
+      ]
+    },
+    {
+      "archive_layout": "rtdetr_vs_yolo26",
+      "archive_manifest_validation": {
+        "checked": 62,
+        "file_sha256_checked": 0
+      },
+      "errors": [],
+      "evaluation": {
+        "best": {
+          "annotations_sha256": "84807ca634f263ce32f5d877d7b8f0e87b5afcee0ebefc0fe29b4bbdafb682d6",
+          "ap50": 0.6486447919009434,
+          "ap50_95": 0.27074269502535814,
+          "ap75": 0.15551527790414083,
+          "ap_s_1280": 0.17278612436954802,
+          "ar100": 0.4917574193293559,
+          "ar50_100": 0.9537112799507772,
+          "images": 484,
+          "per_class_ap50_95": {
+            "overlap": null,
+            "porosity": null,
+            "slag": null,
+            "spatter": null,
+            "undercut": null,
+            "weld": null
+          },
+          "settings": {
+            "ap50": "101 recall points, IoU 0.50, maxDets=100",
+            "ap50_95": "101 recall points, IoU 0.50:0.05:0.95, maxDets=100",
+            "ar100": "COCO maximum recall averaged over IoU 0.50:0.05:0.95, maxDets=100",
+            "ar50_100": "COCO maximum recall at IoU 0.50, maxDets=100",
+            "area": "all",
+            "coco_summary_max_dets": 100,
+            "coordinates": "original image pixels",
+            "evaluator": "pycocotools 2.x via StableCOCOeval",
+            "max_detections_per_image": 300,
+            "metric_units": "proportions in [0, 1]; unavailable categories are null",
+            "overall_aggregation": "unweighted category mean over valid categories",
+            "recall_at_p90": "separate IoU 0.50 PR-curve working point at precision >= 0.9",
+            "recall_note": "COCO AR is not recall at a fixed confidence or precision threshold",
+            "score_threshold": 0.001
+          },
+          "size_definition": "GT and detections rescaled per image to a 1280-pixel long side, then COCO area thresholds 32^2 / 96^2",
+          "source": "best_metrics.json",
+          "split_fingerprint": {
+            "data.yaml": "01773aef17331233041c767e8e5856af677cac95da5cae5ed1f26426ef0cfaa6",
+            "images/test": "8542b3dc5970c362fdae185c1c18d55f936491336f774b68af850547f3d1aee8",
+            "images/train": "448ce9de2454a925295824e8cfad03e78ad013a0bc7779c1123b7d00d001957f",
+            "images/val": "440ef3d058cab4d59e96cd5390c6fda19385384de631d09995d9c47784187cc3",
+            "instances_test.json": "9555a491dddc6935de7281497bb7b85a955e51ff1d60ee6b16976e88b1c9aa22",
+            "instances_train.json": "a48d50f3577c9b8c5ab36925ec522e4471530f31d2df97aa6d5b617d15c20c02",
+            "instances_val.json": "84807ca634f263ce32f5d877d7b8f0e87b5afcee0ebefc0fe29b4bbdafb682d6",
+            "labels/test": "6523bbbfe6f24ef9fb72372b3336e978dd6b082a09b92d0db3ffd1d1eb623246",
+            "labels/train": "2b575465d03847e6de80af51a563dbc992176f2fe23bdf89ba8387fda1c1525d",
+            "labels/val": "914ae923546817379a955091db86e25d0af8d00f35ae802fdfef665e78d72603"
+          }
+        },
+        "last": null
+      },
+      "experiment_id": "LW-A6",
+      "hypothesis_context": {
+        "base_experiment": "A6",
+        "change": "同 A6，数据换成 LoHi-WELD（4 类，640 输入）；20 轮早停",
+        "role": "公开集复现的 R50 老师（seed 42）"
+      },
+      "model": {
+        "family": "rtdetr",
+        "scale": "r50",
+        "title": "LoHi-WELD · RT-DETR-R50 + 官方增强（老师，A6 配方）"
+      },
+      "provenance": {
+        "checkpoint_best_sha256": "6528354e9ed62d71c93a0cd6fe9902d5d1bffb748db23fda6c0daf00f86c5ce1",
+        "dataset_fingerprint": {
+          "data.yaml": "01773aef17331233041c767e8e5856af677cac95da5cae5ed1f26426ef0cfaa6",
+          "images/test": "8542b3dc5970c362fdae185c1c18d55f936491336f774b68af850547f3d1aee8",
+          "images/train": "448ce9de2454a925295824e8cfad03e78ad013a0bc7779c1123b7d00d001957f",
+          "images/val": "440ef3d058cab4d59e96cd5390c6fda19385384de631d09995d9c47784187cc3",
+          "instances_test.json": "9555a491dddc6935de7281497bb7b85a955e51ff1d60ee6b16976e88b1c9aa22",
+          "instances_train.json": "a48d50f3577c9b8c5ab36925ec522e4471530f31d2df97aa6d5b617d15c20c02",
+          "instances_val.json": "84807ca634f263ce32f5d877d7b8f0e87b5afcee0ebefc0fe29b4bbdafb682d6",
+          "labels/test": "6523bbbfe6f24ef9fb72372b3336e978dd6b082a09b92d0db3ffd1d1eb623246",
+          "labels/train": "2b575465d03847e6de80af51a563dbc992176f2fe23bdf89ba8387fda1c1525d",
+          "labels/val": "914ae923546817379a955091db86e25d0af8d00f35ae802fdfef665e78d72603"
+        },
+        "environment": {
+          "cuda": "11.8",
+          "gpu": "NVIDIA GeForce RTX 4090",
+          "nvidia_driver": "570.211.01",
+          "python": "3.11.11",
+          "torch": "2.0.1+cu118"
+        },
+        "execution_code_commit": "180730f9419798f0b7c754ad86afbf8ff3487829",
+        "initial_weights_sha256": "dfaafa5a3d29958a360c35f1fad553a6f287bfae9967e8ee007e65cff21ddf45"
+      },
+      "run_id": "LW-A6_s42",
+      "schema_version": "detr1-record/v1",
+      "seed": 42,
+      "source_directory": "results/runs/rtdetr_vs_yolo26/LW-A6_s42",
+      "source_files": {
+        "autogit_manifest.json": {
+          "bytes": 3541,
+          "sha256": "0be7870a18cf743bbf64eb8ba08e9c64a800e57f8918997fe61dfead76375d9d"
+        },
+        "best_validation_provenance.json": {
+          "bytes": 491,
+          "sha256": "46441202f7db070d73a11aed4d2ca2a9ebb70901c2e199228ed5ab228c258903"
+        },
+        "comparison_run.json": {
+          "bytes": 3807,
+          "sha256": "12128233f3a390eb71e7850c0f2b22c51c01b1e969aa6075cefb2559244daaeb"
+        },
+        "config.json": {
+          "bytes": 3545,
+          "sha256": "97aefb637cc445e30366b1ebe125c71fdd2fd2878ab676d2813e2a5e4a4f5f0d"
+        },
+        "eval/best_metrics.json": {
+          "bytes": 4544,
+          "sha256": "991512baa7fee555aa3caac34664e17ec766921e205ccd64fd4992590d36be56"
+        },
+        "metrics.jsonl": {
+          "bytes": 35425,
+          "sha256": "fed222d8160f2edfefc81a1816d4d787901854b7263c77901fba13528bde023d"
+        }
+      },
+      "status": "partial",
+      "training": {
+        "best_epoch": 26,
+        "config": {
+          "batch_size": 6,
+          "early_stop_patience": 20,
+          "effective_batch_size": 6,
+          "ema_decay": 0.9999,
+          "epochs": 120,
+          "initialization": "coco",
+          "lr": 0.0001,
+          "lr_backbone": 1e-05,
+          "lr_drop": 100,
+          "size": 640
+        },
+        "early_stopped": true,
+        "last_epoch_seen": 46,
+        "planned_epochs": 120,
+        "training_best_ap50_95": 0.27073760183464934
+      },
+      "warnings": [
+        "best 未提供 overlap 的 AP50:95",
+        "best 未提供 porosity 的 AP50:95",
+        "best 未提供 slag 的 AP50:95",
+        "best 未提供 spatter 的 AP50:95",
+        "best 未提供 undercut 的 AP50:95",
+        "best 未提供 weld 的 AP50:95",
+        "正式评估或训练证明不完整，不能标记 complete"
+      ]
+    },
+    {
+      "archive_layout": "rtdetr_vs_yolo26",
+      "archive_manifest_validation": {
+        "checked": 83,
+        "file_sha256_checked": 0
+      },
+      "errors": [],
+      "evaluation": {
+        "best": {
+          "annotations_sha256": "84807ca634f263ce32f5d877d7b8f0e87b5afcee0ebefc0fe29b4bbdafb682d6",
+          "ap50": 0.6469696569975234,
+          "ap50_95": 0.27171011871214124,
+          "ap75": 0.16253664333901516,
+          "ap_s_1280": 0.15408318216688185,
+          "ar100": 0.4911116432416807,
+          "ar50_100": 0.9555107565146908,
+          "images": 484,
+          "per_class_ap50_95": {
+            "overlap": null,
+            "porosity": null,
+            "slag": null,
+            "spatter": null,
+            "undercut": null,
+            "weld": null
+          },
+          "settings": {
+            "ap50": "101 recall points, IoU 0.50, maxDets=100",
+            "ap50_95": "101 recall points, IoU 0.50:0.05:0.95, maxDets=100",
+            "ar100": "COCO maximum recall averaged over IoU 0.50:0.05:0.95, maxDets=100",
+            "ar50_100": "COCO maximum recall at IoU 0.50, maxDets=100",
+            "area": "all",
+            "coco_summary_max_dets": 100,
+            "coordinates": "original image pixels",
+            "evaluator": "pycocotools 2.x via StableCOCOeval",
+            "max_detections_per_image": 300,
+            "metric_units": "proportions in [0, 1]; unavailable categories are null",
+            "overall_aggregation": "unweighted category mean over valid categories",
+            "recall_at_p90": "separate IoU 0.50 PR-curve working point at precision >= 0.9",
+            "recall_note": "COCO AR is not recall at a fixed confidence or precision threshold",
+            "score_threshold": 0.001
+          },
+          "size_definition": "GT and detections rescaled per image to a 1280-pixel long side, then COCO area thresholds 32^2 / 96^2",
+          "source": "best_metrics.json",
+          "split_fingerprint": {
+            "data.yaml": "01773aef17331233041c767e8e5856af677cac95da5cae5ed1f26426ef0cfaa6",
+            "images/test": "8542b3dc5970c362fdae185c1c18d55f936491336f774b68af850547f3d1aee8",
+            "images/train": "448ce9de2454a925295824e8cfad03e78ad013a0bc7779c1123b7d00d001957f",
+            "images/val": "440ef3d058cab4d59e96cd5390c6fda19385384de631d09995d9c47784187cc3",
+            "instances_test.json": "9555a491dddc6935de7281497bb7b85a955e51ff1d60ee6b16976e88b1c9aa22",
+            "instances_train.json": "a48d50f3577c9b8c5ab36925ec522e4471530f31d2df97aa6d5b617d15c20c02",
+            "instances_val.json": "84807ca634f263ce32f5d877d7b8f0e87b5afcee0ebefc0fe29b4bbdafb682d6",
+            "labels/test": "6523bbbfe6f24ef9fb72372b3336e978dd6b082a09b92d0db3ffd1d1eb623246",
+            "labels/train": "2b575465d03847e6de80af51a563dbc992176f2fe23bdf89ba8387fda1c1525d",
+            "labels/val": "914ae923546817379a955091db86e25d0af8d00f35ae802fdfef665e78d72603"
+          }
+        },
+        "last": null
+      },
+      "experiment_id": "LW-KDG18",
+      "hypothesis_context": {
+        "base_experiment": "KDG18",
+        "change": "同 KDG18，数据换成 LoHi-WELD（4 类，640 输入），老师换成同数据的 LW-A6 seed 42 best",
+        "role": "公开集复现的主结论：与 LW-R18A 同种子配对"
+      },
+      "model": {
+        "family": "rtdetr",
+        "scale": "r18",
+        "title": "LoHi-WELD · RT-DETR-R18 + LW-A6 查询蒸馏（KDG18 配方）"
+      },
+      "provenance": {
+        "checkpoint_best_sha256": "b1d000af9635acc5d0191af893d64520942953af6933884791727fca97794d6d",
+        "dataset_fingerprint": {
+          "data.yaml": "01773aef17331233041c767e8e5856af677cac95da5cae5ed1f26426ef0cfaa6",
+          "images/test": "8542b3dc5970c362fdae185c1c18d55f936491336f774b68af850547f3d1aee8",
+          "images/train": "448ce9de2454a925295824e8cfad03e78ad013a0bc7779c1123b7d00d001957f",
+          "images/val": "440ef3d058cab4d59e96cd5390c6fda19385384de631d09995d9c47784187cc3",
+          "instances_test.json": "9555a491dddc6935de7281497bb7b85a955e51ff1d60ee6b16976e88b1c9aa22",
+          "instances_train.json": "a48d50f3577c9b8c5ab36925ec522e4471530f31d2df97aa6d5b617d15c20c02",
+          "instances_val.json": "84807ca634f263ce32f5d877d7b8f0e87b5afcee0ebefc0fe29b4bbdafb682d6",
+          "labels/test": "6523bbbfe6f24ef9fb72372b3336e978dd6b082a09b92d0db3ffd1d1eb623246",
+          "labels/train": "2b575465d03847e6de80af51a563dbc992176f2fe23bdf89ba8387fda1c1525d",
+          "labels/val": "914ae923546817379a955091db86e25d0af8d00f35ae802fdfef665e78d72603"
+        },
+        "environment": {
+          "cuda": "11.8",
+          "gpu": "NVIDIA GeForce RTX 4090",
+          "nvidia_driver": "570.211.01",
+          "python": "3.11.11",
+          "torch": "2.0.1+cu118"
+        },
+        "execution_code_commit": "90893b6068f74000599661b8831caa42f7e93d84",
+        "initial_weights_sha256": "3ba8b5c909c9a1c4f21e96d0a7251ab1a485093955ca327d0061fef8d33c66f0"
+      },
+      "run_id": "LW-KDG18_s42",
+      "schema_version": "detr1-record/v1",
+      "seed": 42,
+      "source_directory": "results/runs/rtdetr_vs_yolo26/LW-KDG18_s42",
+      "source_files": {
+        "autogit_manifest.json": {
+          "bytes": 4660,
+          "sha256": "c4c3fb549cb18b34915de45c3026e97696d2a9632d7a82a8106c3cdf2ed62a2e"
+        },
+        "best_validation_provenance.json": {
+          "bytes": 491,
+          "sha256": "62e6c979f274043b31c0d25045059d5b3e84b62b53ab93d7b0ad962cd04e5237"
+        },
+        "comparison_run.json": {
+          "bytes": 4299,
+          "sha256": "4a72fc8c021841505168128107b090bd3c2bbcb2056d4ad628f7a27ea603dbcc"
+        },
+        "config.json": {
+          "bytes": 3545,
+          "sha256": "974a9aa17f81d773f1f55bdd91034385c56710be827a7811fcda7eb3af8d1da6"
+        },
+        "eval/best_metrics.json": {
+          "bytes": 4546,
+          "sha256": "735ac36a0e8e714367e18985d27a9bef4c364e5139a0bbc16498fdfcec962a9c"
+        },
+        "metrics.jsonl": {
+          "bytes": 51545,
+          "sha256": "378a98ad8c68d89fe26551f01e95a0f546dd628662ec785b9a3d8e1b824e26b1"
+        }
+      },
+      "status": "partial",
+      "training": {
+        "best_epoch": 47,
+        "config": {
+          "batch_size": 6,
+          "early_stop_patience": 20,
+          "effective_batch_size": 6,
+          "ema_decay": 0.9999,
+          "epochs": 120,
+          "initialization": "coco",
+          "lr": 0.0001,
+          "lr_backbone": 1e-05,
+          "lr_drop": 100,
+          "size": 640
+        },
+        "early_stopped": true,
+        "last_epoch_seen": 67,
+        "planned_epochs": 120,
+        "training_best_ap50_95": 0.2718383437043229
+      },
+      "warnings": [
+        "best 未提供 overlap 的 AP50:95",
+        "best 未提供 porosity 的 AP50:95",
+        "best 未提供 slag 的 AP50:95",
+        "best 未提供 spatter 的 AP50:95",
+        "best 未提供 undercut 的 AP50:95",
+        "best 未提供 weld 的 AP50:95",
+        "正式评估或训练证明不完整，不能标记 complete"
+      ]
+    },
+    {
+      "archive_layout": "rtdetr_vs_yolo26",
+      "archive_manifest_validation": {
+        "checked": 83,
+        "file_sha256_checked": 0
+      },
+      "errors": [],
+      "evaluation": {
+        "best": {
+          "annotations_sha256": "84807ca634f263ce32f5d877d7b8f0e87b5afcee0ebefc0fe29b4bbdafb682d6",
+          "ap50": 0.6532802354852282,
+          "ap50_95": 0.2722956506234843,
+          "ap75": 0.16067803216506457,
+          "ap_s_1280": 0.1526193755614882,
+          "ar100": 0.48961517704473956,
+          "ar50_100": 0.9579568128395022,
+          "images": 484,
+          "per_class_ap50_95": {
+            "overlap": null,
+            "porosity": null,
+            "slag": null,
+            "spatter": null,
+            "undercut": null,
+            "weld": null
+          },
+          "settings": {
+            "ap50": "101 recall points, IoU 0.50, maxDets=100",
+            "ap50_95": "101 recall points, IoU 0.50:0.05:0.95, maxDets=100",
+            "ar100": "COCO maximum recall averaged over IoU 0.50:0.05:0.95, maxDets=100",
+            "ar50_100": "COCO maximum recall at IoU 0.50, maxDets=100",
+            "area": "all",
+            "coco_summary_max_dets": 100,
+            "coordinates": "original image pixels",
+            "evaluator": "pycocotools 2.x via StableCOCOeval",
+            "max_detections_per_image": 300,
+            "metric_units": "proportions in [0, 1]; unavailable categories are null",
+            "overall_aggregation": "unweighted category mean over valid categories",
+            "recall_at_p90": "separate IoU 0.50 PR-curve working point at precision >= 0.9",
+            "recall_note": "COCO AR is not recall at a fixed confidence or precision threshold",
+            "score_threshold": 0.001
+          },
+          "size_definition": "GT and detections rescaled per image to a 1280-pixel long side, then COCO area thresholds 32^2 / 96^2",
+          "source": "best_metrics.json",
+          "split_fingerprint": {
+            "data.yaml": "01773aef17331233041c767e8e5856af677cac95da5cae5ed1f26426ef0cfaa6",
+            "images/test": "8542b3dc5970c362fdae185c1c18d55f936491336f774b68af850547f3d1aee8",
+            "images/train": "448ce9de2454a925295824e8cfad03e78ad013a0bc7779c1123b7d00d001957f",
+            "images/val": "440ef3d058cab4d59e96cd5390c6fda19385384de631d09995d9c47784187cc3",
+            "instances_test.json": "9555a491dddc6935de7281497bb7b85a955e51ff1d60ee6b16976e88b1c9aa22",
+            "instances_train.json": "a48d50f3577c9b8c5ab36925ec522e4471530f31d2df97aa6d5b617d15c20c02",
+            "instances_val.json": "84807ca634f263ce32f5d877d7b8f0e87b5afcee0ebefc0fe29b4bbdafb682d6",
+            "labels/test": "6523bbbfe6f24ef9fb72372b3336e978dd6b082a09b92d0db3ffd1d1eb623246",
+            "labels/train": "2b575465d03847e6de80af51a563dbc992176f2fe23bdf89ba8387fda1c1525d",
+            "labels/val": "914ae923546817379a955091db86e25d0af8d00f35ae802fdfef665e78d72603"
+          }
+        },
+        "last": null
+      },
+      "experiment_id": "LW-KDG18",
+      "hypothesis_context": {
+        "base_experiment": "KDG18",
+        "change": "同 KDG18，数据换成 LoHi-WELD（4 类，640 输入），老师换成同数据的 LW-A6 seed 42 best",
+        "role": "公开集复现的主结论：与 LW-R18A 同种子配对"
+      },
+      "model": {
+        "family": "rtdetr",
+        "scale": "r18",
+        "title": "LoHi-WELD · RT-DETR-R18 + LW-A6 查询蒸馏（KDG18 配方）"
+      },
+      "provenance": {
+        "checkpoint_best_sha256": "c8df881d8078f6aa4cac184fbf452d1aa61a5ae5d096bc8d398659d827fa1d0e",
+        "dataset_fingerprint": {
+          "data.yaml": "01773aef17331233041c767e8e5856af677cac95da5cae5ed1f26426ef0cfaa6",
+          "images/test": "8542b3dc5970c362fdae185c1c18d55f936491336f774b68af850547f3d1aee8",
+          "images/train": "448ce9de2454a925295824e8cfad03e78ad013a0bc7779c1123b7d00d001957f",
+          "images/val": "440ef3d058cab4d59e96cd5390c6fda19385384de631d09995d9c47784187cc3",
+          "instances_test.json": "9555a491dddc6935de7281497bb7b85a955e51ff1d60ee6b16976e88b1c9aa22",
+          "instances_train.json": "a48d50f3577c9b8c5ab36925ec522e4471530f31d2df97aa6d5b617d15c20c02",
+          "instances_val.json": "84807ca634f263ce32f5d877d7b8f0e87b5afcee0ebefc0fe29b4bbdafb682d6",
+          "labels/test": "6523bbbfe6f24ef9fb72372b3336e978dd6b082a09b92d0db3ffd1d1eb623246",
+          "labels/train": "2b575465d03847e6de80af51a563dbc992176f2fe23bdf89ba8387fda1c1525d",
+          "labels/val": "914ae923546817379a955091db86e25d0af8d00f35ae802fdfef665e78d72603"
+        },
+        "environment": {
+          "cuda": "11.8",
+          "gpu": "NVIDIA GeForce RTX 4090",
+          "nvidia_driver": "570.211.01",
+          "python": "3.11.11",
+          "torch": "2.0.1+cu118"
+        },
+        "execution_code_commit": "90893b6068f74000599661b8831caa42f7e93d84",
+        "initial_weights_sha256": "3ba8b5c909c9a1c4f21e96d0a7251ab1a485093955ca327d0061fef8d33c66f0"
+      },
+      "run_id": "LW-KDG18_s43",
+      "schema_version": "detr1-record/v1",
+      "seed": 43,
+      "source_directory": "results/runs/rtdetr_vs_yolo26/LW-KDG18_s43",
+      "source_files": {
+        "autogit_manifest.json": {
+          "bytes": 4660,
+          "sha256": "a195d607074b4953b1e0ebbb8d1e12fd129bf69d65ed658fdd0a65a31365815a"
+        },
+        "best_validation_provenance.json": {
+          "bytes": 491,
+          "sha256": "5046e0418c280644964195a3645d6a2d8b4c23a8d90bd7804329986ab08ec7c3"
+        },
+        "comparison_run.json": {
+          "bytes": 4299,
+          "sha256": "df837a185ed5aa9b1e2d176568e7f9b5f8efe959e0bd3bab8bc42cf0b627460c"
+        },
+        "config.json": {
+          "bytes": 3545,
+          "sha256": "a3348a3837e99b1b407f249919b27ec6fc5a7edb2741d7599010d4b66246b869"
+        },
+        "eval/best_metrics.json": {
+          "bytes": 4549,
+          "sha256": "8e669e3407b40d647400884406147464c1cbcbf203c1f2977c0ad3517712cf26"
+        },
+        "metrics.jsonl": {
+          "bytes": 51577,
+          "sha256": "9c7bbd781bcfe5fc4a3a21d000c03e6f7040542596aa8d071a65cc4fd3794593"
+        }
+      },
+      "status": "partial",
+      "training": {
+        "best_epoch": 47,
+        "config": {
+          "batch_size": 6,
+          "early_stop_patience": 20,
+          "effective_batch_size": 6,
+          "ema_decay": 0.9999,
+          "epochs": 120,
+          "initialization": "coco",
+          "lr": 0.0001,
+          "lr_backbone": 1e-05,
+          "lr_drop": 100,
+          "size": 640
+        },
+        "early_stopped": true,
+        "last_epoch_seen": 67,
+        "planned_epochs": 120,
+        "training_best_ap50_95": 0.2723156240717406
+      },
+      "warnings": [
+        "best 未提供 overlap 的 AP50:95",
+        "best 未提供 porosity 的 AP50:95",
+        "best 未提供 slag 的 AP50:95",
+        "best 未提供 spatter 的 AP50:95",
+        "best 未提供 undercut 的 AP50:95",
+        "best 未提供 weld 的 AP50:95",
+        "正式评估或训练证明不完整，不能标记 complete"
+      ]
+    },
+    {
+      "archive_layout": "rtdetr_vs_yolo26",
+      "archive_manifest_validation": {
+        "checked": 70,
+        "file_sha256_checked": 0
+      },
+      "errors": [],
+      "evaluation": {
+        "best": {
+          "annotations_sha256": "84807ca634f263ce32f5d877d7b8f0e87b5afcee0ebefc0fe29b4bbdafb682d6",
+          "ap50": 0.6539677112937451,
+          "ap50_95": 0.27401918348801335,
+          "ap75": 0.16463079290129334,
+          "ap_s_1280": 0.1650414146619531,
+          "ar100": 0.4901207251190435,
+          "ar50_100": 0.9535117151679874,
+          "images": 484,
+          "per_class_ap50_95": {
+            "overlap": null,
+            "porosity": null,
+            "slag": null,
+            "spatter": null,
+            "undercut": null,
+            "weld": null
+          },
+          "settings": {
+            "ap50": "101 recall points, IoU 0.50, maxDets=100",
+            "ap50_95": "101 recall points, IoU 0.50:0.05:0.95, maxDets=100",
+            "ar100": "COCO maximum recall averaged over IoU 0.50:0.05:0.95, maxDets=100",
+            "ar50_100": "COCO maximum recall at IoU 0.50, maxDets=100",
+            "area": "all",
+            "coco_summary_max_dets": 100,
+            "coordinates": "original image pixels",
+            "evaluator": "pycocotools 2.x via StableCOCOeval",
+            "max_detections_per_image": 300,
+            "metric_units": "proportions in [0, 1]; unavailable categories are null",
+            "overall_aggregation": "unweighted category mean over valid categories",
+            "recall_at_p90": "separate IoU 0.50 PR-curve working point at precision >= 0.9",
+            "recall_note": "COCO AR is not recall at a fixed confidence or precision threshold",
+            "score_threshold": 0.001
+          },
+          "size_definition": "GT and detections rescaled per image to a 1280-pixel long side, then COCO area thresholds 32^2 / 96^2",
+          "source": "best_metrics.json",
+          "split_fingerprint": {
+            "data.yaml": "01773aef17331233041c767e8e5856af677cac95da5cae5ed1f26426ef0cfaa6",
+            "images/test": "8542b3dc5970c362fdae185c1c18d55f936491336f774b68af850547f3d1aee8",
+            "images/train": "448ce9de2454a925295824e8cfad03e78ad013a0bc7779c1123b7d00d001957f",
+            "images/val": "440ef3d058cab4d59e96cd5390c6fda19385384de631d09995d9c47784187cc3",
+            "instances_test.json": "9555a491dddc6935de7281497bb7b85a955e51ff1d60ee6b16976e88b1c9aa22",
+            "instances_train.json": "a48d50f3577c9b8c5ab36925ec522e4471530f31d2df97aa6d5b617d15c20c02",
+            "instances_val.json": "84807ca634f263ce32f5d877d7b8f0e87b5afcee0ebefc0fe29b4bbdafb682d6",
+            "labels/test": "6523bbbfe6f24ef9fb72372b3336e978dd6b082a09b92d0db3ffd1d1eb623246",
+            "labels/train": "2b575465d03847e6de80af51a563dbc992176f2fe23bdf89ba8387fda1c1525d",
+            "labels/val": "914ae923546817379a955091db86e25d0af8d00f35ae802fdfef665e78d72603"
+          }
+        },
+        "last": null
+      },
+      "experiment_id": "LW-KDG18",
+      "hypothesis_context": {
+        "base_experiment": "KDG18",
+        "change": "同 KDG18，数据换成 LoHi-WELD（4 类，640 输入），老师换成同数据的 LW-A6 seed 42 best",
+        "role": "公开集复现的主结论：与 LW-R18A 同种子配对"
+      },
+      "model": {
+        "family": "rtdetr",
+        "scale": "r18",
+        "title": "LoHi-WELD · RT-DETR-R18 + LW-A6 查询蒸馏（KDG18 配方）"
+      },
+      "provenance": {
+        "checkpoint_best_sha256": "b679993a526a5e00b46778d6cd7aed6b89da9b6b20fd2a62185ae785957276ef",
+        "dataset_fingerprint": {
+          "data.yaml": "01773aef17331233041c767e8e5856af677cac95da5cae5ed1f26426ef0cfaa6",
+          "images/test": "8542b3dc5970c362fdae185c1c18d55f936491336f774b68af850547f3d1aee8",
+          "images/train": "448ce9de2454a925295824e8cfad03e78ad013a0bc7779c1123b7d00d001957f",
+          "images/val": "440ef3d058cab4d59e96cd5390c6fda19385384de631d09995d9c47784187cc3",
+          "instances_test.json": "9555a491dddc6935de7281497bb7b85a955e51ff1d60ee6b16976e88b1c9aa22",
+          "instances_train.json": "a48d50f3577c9b8c5ab36925ec522e4471530f31d2df97aa6d5b617d15c20c02",
+          "instances_val.json": "84807ca634f263ce32f5d877d7b8f0e87b5afcee0ebefc0fe29b4bbdafb682d6",
+          "labels/test": "6523bbbfe6f24ef9fb72372b3336e978dd6b082a09b92d0db3ffd1d1eb623246",
+          "labels/train": "2b575465d03847e6de80af51a563dbc992176f2fe23bdf89ba8387fda1c1525d",
+          "labels/val": "914ae923546817379a955091db86e25d0af8d00f35ae802fdfef665e78d72603"
+        },
+        "environment": {
+          "cuda": "11.8",
+          "gpu": "NVIDIA GeForce RTX 4090",
+          "nvidia_driver": "570.211.01",
+          "python": "3.11.11",
+          "torch": "2.0.1+cu118"
+        },
+        "execution_code_commit": "90893b6068f74000599661b8831caa42f7e93d84",
+        "initial_weights_sha256": "3ba8b5c909c9a1c4f21e96d0a7251ab1a485093955ca327d0061fef8d33c66f0"
+      },
+      "run_id": "LW-KDG18_s44",
+      "schema_version": "detr1-record/v1",
+      "seed": 44,
+      "source_directory": "results/runs/rtdetr_vs_yolo26/LW-KDG18_s44",
+      "source_files": {
+        "autogit_manifest.json": {
+          "bytes": 3971,
+          "sha256": "9dbedff7c15f02ee129114bf2564c7f454f4f0404eca7d9257958c79d15410f4"
+        },
+        "best_validation_provenance.json": {
+          "bytes": 491,
+          "sha256": "f799ab3fd015d0db60227835cc058451bad38fcebd4580ba78ff0760a0c506d2"
+        },
+        "comparison_run.json": {
+          "bytes": 4299,
+          "sha256": "e88aef27f3c1218b9b289aab1e1a656edd2eb0ab84fa25ac2613bdd707b28ef4"
+        },
+        "config.json": {
+          "bytes": 3545,
+          "sha256": "a43c41897182b2c6a720a15d5f71dedb207ff868b1fb967d54aab30ef599f06e"
+        },
+        "eval/best_metrics.json": {
+          "bytes": 4542,
+          "sha256": "0a3da8fbc91fb71311950df324c3cef23518059a7b3be8be21f7b02022b2b51d"
+        },
+        "metrics.jsonl": {
+          "bytes": 41529,
+          "sha256": "df74e496b8ef082d5b43dbe31b609d158330977d896f71e709bfff9ce394283a"
+        }
+      },
+      "status": "partial",
+      "training": {
+        "best_epoch": 34,
+        "config": {
+          "batch_size": 6,
+          "early_stop_patience": 20,
+          "effective_batch_size": 6,
+          "ema_decay": 0.9999,
+          "epochs": 120,
+          "initialization": "coco",
+          "lr": 0.0001,
+          "lr_backbone": 1e-05,
+          "lr_drop": 100,
+          "size": 640
+        },
+        "early_stopped": true,
+        "last_epoch_seen": 54,
+        "planned_epochs": 120,
+        "training_best_ap50_95": 0.2740229211306814
+      },
+      "warnings": [
+        "best 未提供 overlap 的 AP50:95",
+        "best 未提供 porosity 的 AP50:95",
+        "best 未提供 slag 的 AP50:95",
+        "best 未提供 spatter 的 AP50:95",
+        "best 未提供 undercut 的 AP50:95",
+        "best 未提供 weld 的 AP50:95",
+        "正式评估或训练证明不完整，不能标记 complete"
+      ]
+    },
+    {
+      "archive_layout": "rtdetr_vs_yolo26",
+      "archive_manifest_validation": {
+        "checked": 90,
+        "file_sha256_checked": 0
+      },
+      "errors": [],
+      "evaluation": {
+        "best": {
+          "annotations_sha256": "84807ca634f263ce32f5d877d7b8f0e87b5afcee0ebefc0fe29b4bbdafb682d6",
+          "ap50": 0.6361006623373201,
+          "ap50_95": 0.26487080391998097,
+          "ap75": 0.15634555466185912,
+          "ap_s_1280": 0.17420585432686111,
+          "ar100": 0.48623281740154456,
+          "ar50_100": 0.9488981351002084,
+          "images": 484,
+          "per_class_ap50_95": {
+            "overlap": null,
+            "porosity": null,
+            "slag": null,
+            "spatter": null,
+            "undercut": null,
+            "weld": null
+          },
+          "settings": {
+            "ap50": "101 recall points, IoU 0.50, maxDets=100",
+            "ap50_95": "101 recall points, IoU 0.50:0.05:0.95, maxDets=100",
+            "ar100": "COCO maximum recall averaged over IoU 0.50:0.05:0.95, maxDets=100",
+            "ar50_100": "COCO maximum recall at IoU 0.50, maxDets=100",
+            "area": "all",
+            "coco_summary_max_dets": 100,
+            "coordinates": "original image pixels",
+            "evaluator": "pycocotools 2.x via StableCOCOeval",
+            "max_detections_per_image": 300,
+            "metric_units": "proportions in [0, 1]; unavailable categories are null",
+            "overall_aggregation": "unweighted category mean over valid categories",
+            "recall_at_p90": "separate IoU 0.50 PR-curve working point at precision >= 0.9",
+            "recall_note": "COCO AR is not recall at a fixed confidence or precision threshold",
+            "score_threshold": 0.001
+          },
+          "size_definition": "GT and detections rescaled per image to a 1280-pixel long side, then COCO area thresholds 32^2 / 96^2",
+          "source": "best_metrics.json",
+          "split_fingerprint": {
+            "data.yaml": "01773aef17331233041c767e8e5856af677cac95da5cae5ed1f26426ef0cfaa6",
+            "images/test": "8542b3dc5970c362fdae185c1c18d55f936491336f774b68af850547f3d1aee8",
+            "images/train": "448ce9de2454a925295824e8cfad03e78ad013a0bc7779c1123b7d00d001957f",
+            "images/val": "440ef3d058cab4d59e96cd5390c6fda19385384de631d09995d9c47784187cc3",
+            "instances_test.json": "9555a491dddc6935de7281497bb7b85a955e51ff1d60ee6b16976e88b1c9aa22",
+            "instances_train.json": "a48d50f3577c9b8c5ab36925ec522e4471530f31d2df97aa6d5b617d15c20c02",
+            "instances_val.json": "84807ca634f263ce32f5d877d7b8f0e87b5afcee0ebefc0fe29b4bbdafb682d6",
+            "labels/test": "6523bbbfe6f24ef9fb72372b3336e978dd6b082a09b92d0db3ffd1d1eb623246",
+            "labels/train": "2b575465d03847e6de80af51a563dbc992176f2fe23bdf89ba8387fda1c1525d",
+            "labels/val": "914ae923546817379a955091db86e25d0af8d00f35ae802fdfef665e78d72603"
+          }
+        },
+        "last": null
+      },
+      "experiment_id": "LW-R18A",
+      "hypothesis_context": {
+        "base_experiment": "R18A",
+        "change": "同 R18A，数据换成 LoHi-WELD（4 类，640 输入）",
+        "role": "公开集复现的学生基线（seed 42/43/44）"
+      },
+      "model": {
+        "family": "rtdetr",
+        "scale": "r18",
+        "title": "LoHi-WELD · RT-DETR-R18 + 官方增强（学生基线，R18A 配方）"
+      },
+      "provenance": {
+        "checkpoint_best_sha256": "83357f629cb20a2d9a6c0ea2d959ea3310194147a556e9c2b19debf6396be860",
+        "dataset_fingerprint": {
+          "data.yaml": "01773aef17331233041c767e8e5856af677cac95da5cae5ed1f26426ef0cfaa6",
+          "images/test": "8542b3dc5970c362fdae185c1c18d55f936491336f774b68af850547f3d1aee8",
+          "images/train": "448ce9de2454a925295824e8cfad03e78ad013a0bc7779c1123b7d00d001957f",
+          "images/val": "440ef3d058cab4d59e96cd5390c6fda19385384de631d09995d9c47784187cc3",
+          "instances_test.json": "9555a491dddc6935de7281497bb7b85a955e51ff1d60ee6b16976e88b1c9aa22",
+          "instances_train.json": "a48d50f3577c9b8c5ab36925ec522e4471530f31d2df97aa6d5b617d15c20c02",
+          "instances_val.json": "84807ca634f263ce32f5d877d7b8f0e87b5afcee0ebefc0fe29b4bbdafb682d6",
+          "labels/test": "6523bbbfe6f24ef9fb72372b3336e978dd6b082a09b92d0db3ffd1d1eb623246",
+          "labels/train": "2b575465d03847e6de80af51a563dbc992176f2fe23bdf89ba8387fda1c1525d",
+          "labels/val": "914ae923546817379a955091db86e25d0af8d00f35ae802fdfef665e78d72603"
+        },
+        "environment": {
+          "cuda": "11.8",
+          "gpu": "NVIDIA GeForce RTX 4090",
+          "nvidia_driver": "570.211.01",
+          "python": "3.11.11",
+          "torch": "2.0.1+cu118"
+        },
+        "execution_code_commit": "73d571353cb6053deb34788ade9f91df8876f056",
+        "initial_weights_sha256": "3ba8b5c909c9a1c4f21e96d0a7251ab1a485093955ca327d0061fef8d33c66f0"
+      },
+      "run_id": "LW-R18A_s42",
+      "schema_version": "detr1-record/v1",
+      "seed": 42,
+      "source_directory": "results/runs/rtdetr_vs_yolo26/LW-R18A_s42",
+      "source_files": {
+        "autogit_manifest.json": {
+          "bytes": 4838,
+          "sha256": "690b7d29c451c1cc0b62ac5c95bae59a74da2224c8d92a6115ffb82bb8606b30"
+        },
+        "best_validation_provenance.json": {
+          "bytes": 491,
+          "sha256": "e21a0d4c958208c26c6b0883720b3aaa4d3d8f95da5040d08c64e08d9f254716"
+        },
+        "comparison_run.json": {
+          "bytes": 3823,
+          "sha256": "80f82c849db1c987eb0b7b10a322edda068b1addda10c876c06abe42ec527c55"
+        },
+        "config.json": {
+          "bytes": 3565,
+          "sha256": "63c4c11dc8200888a9015bdba74ec6e74c13ac841aabc56283087f93fdb9b705"
+        },
+        "eval/best_metrics.json": {
+          "bytes": 4545,
+          "sha256": "9427e839bd8fbe6fd9c6130e4715c80a72a62f79fcd15003e3d5db9d582f362b"
+        },
+        "metrics.jsonl": {
+          "bytes": 47725,
+          "sha256": "a1859e765e0ed4398cb2a37c05185d7adb598e853577ed832622ee729d3e9370"
+        }
+      },
+      "status": "partial",
+      "training": {
+        "best_epoch": 42,
+        "config": {
+          "batch_size": 6,
+          "early_stop_patience": 20,
+          "effective_batch_size": 6,
+          "ema_decay": 0.9999,
+          "epochs": 120,
+          "initialization": "coco",
+          "lr": 0.0001,
+          "lr_backbone": 1e-05,
+          "lr_drop": 100,
+          "size": 640
+        },
+        "early_stopped": true,
+        "last_epoch_seen": 62,
+        "planned_epochs": 120,
+        "training_best_ap50_95": 0.2648756078615418
+      },
+      "warnings": [
+        "best 未提供 overlap 的 AP50:95",
+        "best 未提供 porosity 的 AP50:95",
+        "best 未提供 slag 的 AP50:95",
+        "best 未提供 spatter 的 AP50:95",
+        "best 未提供 undercut 的 AP50:95",
+        "best 未提供 weld 的 AP50:95",
+        "正式评估或训练证明不完整，不能标记 complete"
+      ]
+    },
+    {
+      "archive_layout": "rtdetr_vs_yolo26",
+      "archive_manifest_validation": {
+        "checked": 76,
+        "file_sha256_checked": 0
+      },
+      "errors": [],
+      "evaluation": {
+        "best": {
+          "annotations_sha256": "84807ca634f263ce32f5d877d7b8f0e87b5afcee0ebefc0fe29b4bbdafb682d6",
+          "ap50": 0.6448070248397085,
+          "ap50_95": 0.26680535387250515,
+          "ap75": 0.15561489717949023,
+          "ap_s_1280": 0.17175438269745272,
+          "ar100": 0.48246650209367453,
+          "ar50_100": 0.9547068010828534,
+          "images": 484,
+          "per_class_ap50_95": {
+            "overlap": null,
+            "porosity": null,
+            "slag": null,
+            "spatter": null,
+            "undercut": null,
+            "weld": null
+          },
+          "settings": {
+            "ap50": "101 recall points, IoU 0.50, maxDets=100",
+            "ap50_95": "101 recall points, IoU 0.50:0.05:0.95, maxDets=100",
+            "ar100": "COCO maximum recall averaged over IoU 0.50:0.05:0.95, maxDets=100",
+            "ar50_100": "COCO maximum recall at IoU 0.50, maxDets=100",
+            "area": "all",
+            "coco_summary_max_dets": 100,
+            "coordinates": "original image pixels",
+            "evaluator": "pycocotools 2.x via StableCOCOeval",
+            "max_detections_per_image": 300,
+            "metric_units": "proportions in [0, 1]; unavailable categories are null",
+            "overall_aggregation": "unweighted category mean over valid categories",
+            "recall_at_p90": "separate IoU 0.50 PR-curve working point at precision >= 0.9",
+            "recall_note": "COCO AR is not recall at a fixed confidence or precision threshold",
+            "score_threshold": 0.001
+          },
+          "size_definition": "GT and detections rescaled per image to a 1280-pixel long side, then COCO area thresholds 32^2 / 96^2",
+          "source": "best_metrics.json",
+          "split_fingerprint": {
+            "data.yaml": "01773aef17331233041c767e8e5856af677cac95da5cae5ed1f26426ef0cfaa6",
+            "images/test": "8542b3dc5970c362fdae185c1c18d55f936491336f774b68af850547f3d1aee8",
+            "images/train": "448ce9de2454a925295824e8cfad03e78ad013a0bc7779c1123b7d00d001957f",
+            "images/val": "440ef3d058cab4d59e96cd5390c6fda19385384de631d09995d9c47784187cc3",
+            "instances_test.json": "9555a491dddc6935de7281497bb7b85a955e51ff1d60ee6b16976e88b1c9aa22",
+            "instances_train.json": "a48d50f3577c9b8c5ab36925ec522e4471530f31d2df97aa6d5b617d15c20c02",
+            "instances_val.json": "84807ca634f263ce32f5d877d7b8f0e87b5afcee0ebefc0fe29b4bbdafb682d6",
+            "labels/test": "6523bbbfe6f24ef9fb72372b3336e978dd6b082a09b92d0db3ffd1d1eb623246",
+            "labels/train": "2b575465d03847e6de80af51a563dbc992176f2fe23bdf89ba8387fda1c1525d",
+            "labels/val": "914ae923546817379a955091db86e25d0af8d00f35ae802fdfef665e78d72603"
+          }
+        },
+        "last": null
+      },
+      "experiment_id": "LW-R18A",
+      "hypothesis_context": {
+        "base_experiment": "R18A",
+        "change": "同 R18A，数据换成 LoHi-WELD（4 类，640 输入）",
+        "role": "公开集复现的学生基线（seed 42/43/44）"
+      },
+      "model": {
+        "family": "rtdetr",
+        "scale": "r18",
+        "title": "LoHi-WELD · RT-DETR-R18 + 官方增强（学生基线，R18A 配方）"
+      },
+      "provenance": {
+        "checkpoint_best_sha256": "79f25f1fd538452b9b1a4aaaaa4554d535d4c1396da852a481d0ef195dd8c350",
+        "dataset_fingerprint": {
+          "data.yaml": "01773aef17331233041c767e8e5856af677cac95da5cae5ed1f26426ef0cfaa6",
+          "images/test": "8542b3dc5970c362fdae185c1c18d55f936491336f774b68af850547f3d1aee8",
+          "images/train": "448ce9de2454a925295824e8cfad03e78ad013a0bc7779c1123b7d00d001957f",
+          "images/val": "440ef3d058cab4d59e96cd5390c6fda19385384de631d09995d9c47784187cc3",
+          "instances_test.json": "9555a491dddc6935de7281497bb7b85a955e51ff1d60ee6b16976e88b1c9aa22",
+          "instances_train.json": "a48d50f3577c9b8c5ab36925ec522e4471530f31d2df97aa6d5b617d15c20c02",
+          "instances_val.json": "84807ca634f263ce32f5d877d7b8f0e87b5afcee0ebefc0fe29b4bbdafb682d6",
+          "labels/test": "6523bbbfe6f24ef9fb72372b3336e978dd6b082a09b92d0db3ffd1d1eb623246",
+          "labels/train": "2b575465d03847e6de80af51a563dbc992176f2fe23bdf89ba8387fda1c1525d",
+          "labels/val": "914ae923546817379a955091db86e25d0af8d00f35ae802fdfef665e78d72603"
+        },
+        "environment": {
+          "cuda": "11.8",
+          "gpu": "NVIDIA GeForce RTX 4090",
+          "nvidia_driver": "570.211.01",
+          "python": "3.11.11",
+          "torch": "2.0.1+cu118"
+        },
+        "execution_code_commit": "90893b6068f74000599661b8831caa42f7e93d84",
+        "initial_weights_sha256": "3ba8b5c909c9a1c4f21e96d0a7251ab1a485093955ca327d0061fef8d33c66f0"
+      },
+      "run_id": "LW-R18A_s43",
+      "schema_version": "detr1-record/v1",
+      "seed": 43,
+      "source_directory": "results/runs/rtdetr_vs_yolo26/LW-R18A_s43",
+      "source_files": {
+        "autogit_manifest.json": {
+          "bytes": 4287,
+          "sha256": "e43741a83a456322a51767969b749e42a7c467a323c6584f4c94ea93a0a179dc"
+        },
+        "best_validation_provenance.json": {
+          "bytes": 491,
+          "sha256": "0fdaf583cc136c5200d0fc04576405fca6dd912f701f6717665cbf2f6ce4684e"
+        },
+        "comparison_run.json": {
+          "bytes": 3823,
+          "sha256": "b7ad032c420ddcaa9252fbc38846632f4a77cdc92ac11b2a73cfe65556e01030"
+        },
+        "config.json": {
+          "bytes": 3565,
+          "sha256": "d64aa4b7f5cda1da19cbadd458766307cc5b3c4474844cf6cdb324cf25fa3117"
+        },
+        "eval/best_metrics.json": {
+          "bytes": 4553,
+          "sha256": "1095b52dfec3b3ee1afeeb5fbded549edcd8c34c91e0b93cf1aeec5b99045320"
+        },
+        "metrics.jsonl": {
+          "bytes": 46224,
+          "sha256": "80e80e8a6d5b10418ecd28a56b5609936dacd873e197fab7fe29473721afaa43"
+        }
+      },
+      "status": "partial",
+      "training": {
+        "best_epoch": 40,
+        "config": {
+          "batch_size": 6,
+          "early_stop_patience": 20,
+          "effective_batch_size": 6,
+          "ema_decay": 0.9999,
+          "epochs": 120,
+          "initialization": "coco",
+          "lr": 0.0001,
+          "lr_backbone": 1e-05,
+          "lr_drop": 100,
+          "size": 640
+        },
+        "early_stopped": true,
+        "last_epoch_seen": 60,
+        "planned_epochs": 120,
+        "training_best_ap50_95": 0.26684043438137506
+      },
+      "warnings": [
+        "best 未提供 overlap 的 AP50:95",
+        "best 未提供 porosity 的 AP50:95",
+        "best 未提供 slag 的 AP50:95",
+        "best 未提供 spatter 的 AP50:95",
+        "best 未提供 undercut 的 AP50:95",
+        "best 未提供 weld 的 AP50:95",
+        "正式评估或训练证明不完整，不能标记 complete"
+      ]
+    },
+    {
+      "archive_layout": "rtdetr_vs_yolo26",
+      "archive_manifest_validation": {
+        "checked": 93,
+        "file_sha256_checked": 0
+      },
+      "errors": [],
+      "evaluation": {
+        "best": {
+          "annotations_sha256": "84807ca634f263ce32f5d877d7b8f0e87b5afcee0ebefc0fe29b4bbdafb682d6",
+          "ap50": 0.6374755863034581,
+          "ap50_95": 0.26729132234857184,
+          "ap75": 0.16324981972002658,
+          "ap_s_1280": 0.16252643365983824,
+          "ar100": 0.48307920837874274,
+          "ar50_100": 0.9514322126699669,
+          "images": 484,
+          "per_class_ap50_95": {
+            "overlap": null,
+            "porosity": null,
+            "slag": null,
+            "spatter": null,
+            "undercut": null,
+            "weld": null
+          },
+          "settings": {
+            "ap50": "101 recall points, IoU 0.50, maxDets=100",
+            "ap50_95": "101 recall points, IoU 0.50:0.05:0.95, maxDets=100",
+            "ar100": "COCO maximum recall averaged over IoU 0.50:0.05:0.95, maxDets=100",
+            "ar50_100": "COCO maximum recall at IoU 0.50, maxDets=100",
+            "area": "all",
+            "coco_summary_max_dets": 100,
+            "coordinates": "original image pixels",
+            "evaluator": "pycocotools 2.x via StableCOCOeval",
+            "max_detections_per_image": 300,
+            "metric_units": "proportions in [0, 1]; unavailable categories are null",
+            "overall_aggregation": "unweighted category mean over valid categories",
+            "recall_at_p90": "separate IoU 0.50 PR-curve working point at precision >= 0.9",
+            "recall_note": "COCO AR is not recall at a fixed confidence or precision threshold",
+            "score_threshold": 0.001
+          },
+          "size_definition": "GT and detections rescaled per image to a 1280-pixel long side, then COCO area thresholds 32^2 / 96^2",
+          "source": "best_metrics.json",
+          "split_fingerprint": {
+            "data.yaml": "01773aef17331233041c767e8e5856af677cac95da5cae5ed1f26426ef0cfaa6",
+            "images/test": "8542b3dc5970c362fdae185c1c18d55f936491336f774b68af850547f3d1aee8",
+            "images/train": "448ce9de2454a925295824e8cfad03e78ad013a0bc7779c1123b7d00d001957f",
+            "images/val": "440ef3d058cab4d59e96cd5390c6fda19385384de631d09995d9c47784187cc3",
+            "instances_test.json": "9555a491dddc6935de7281497bb7b85a955e51ff1d60ee6b16976e88b1c9aa22",
+            "instances_train.json": "a48d50f3577c9b8c5ab36925ec522e4471530f31d2df97aa6d5b617d15c20c02",
+            "instances_val.json": "84807ca634f263ce32f5d877d7b8f0e87b5afcee0ebefc0fe29b4bbdafb682d6",
+            "labels/test": "6523bbbfe6f24ef9fb72372b3336e978dd6b082a09b92d0db3ffd1d1eb623246",
+            "labels/train": "2b575465d03847e6de80af51a563dbc992176f2fe23bdf89ba8387fda1c1525d",
+            "labels/val": "914ae923546817379a955091db86e25d0af8d00f35ae802fdfef665e78d72603"
+          }
+        },
+        "last": null
+      },
+      "experiment_id": "LW-R18A",
+      "hypothesis_context": {
+        "base_experiment": "R18A",
+        "change": "同 R18A，数据换成 LoHi-WELD（4 类，640 输入）",
+        "role": "公开集复现的学生基线（seed 42/43/44）"
+      },
+      "model": {
+        "family": "rtdetr",
+        "scale": "r18",
+        "title": "LoHi-WELD · RT-DETR-R18 + 官方增强（学生基线，R18A 配方）"
+      },
+      "provenance": {
+        "checkpoint_best_sha256": "c9aa09a0c285df400fd6128ef6c535e37d5ba5f5a4cc1b983bff8e470074073e",
+        "dataset_fingerprint": {
+          "data.yaml": "01773aef17331233041c767e8e5856af677cac95da5cae5ed1f26426ef0cfaa6",
+          "images/test": "8542b3dc5970c362fdae185c1c18d55f936491336f774b68af850547f3d1aee8",
+          "images/train": "448ce9de2454a925295824e8cfad03e78ad013a0bc7779c1123b7d00d001957f",
+          "images/val": "440ef3d058cab4d59e96cd5390c6fda19385384de631d09995d9c47784187cc3",
+          "instances_test.json": "9555a491dddc6935de7281497bb7b85a955e51ff1d60ee6b16976e88b1c9aa22",
+          "instances_train.json": "a48d50f3577c9b8c5ab36925ec522e4471530f31d2df97aa6d5b617d15c20c02",
+          "instances_val.json": "84807ca634f263ce32f5d877d7b8f0e87b5afcee0ebefc0fe29b4bbdafb682d6",
+          "labels/test": "6523bbbfe6f24ef9fb72372b3336e978dd6b082a09b92d0db3ffd1d1eb623246",
+          "labels/train": "2b575465d03847e6de80af51a563dbc992176f2fe23bdf89ba8387fda1c1525d",
+          "labels/val": "914ae923546817379a955091db86e25d0af8d00f35ae802fdfef665e78d72603"
+        },
+        "environment": {
+          "cuda": "11.8",
+          "gpu": "NVIDIA GeForce RTX 4090",
+          "nvidia_driver": "570.211.01",
+          "python": "3.11.11",
+          "torch": "2.0.1+cu118"
+        },
+        "execution_code_commit": "90893b6068f74000599661b8831caa42f7e93d84",
+        "initial_weights_sha256": "3ba8b5c909c9a1c4f21e96d0a7251ab1a485093955ca327d0061fef8d33c66f0"
+      },
+      "run_id": "LW-R18A_s44",
+      "schema_version": "detr1-record/v1",
+      "seed": 44,
+      "source_directory": "results/runs/rtdetr_vs_yolo26/LW-R18A_s44",
+      "source_files": {
+        "autogit_manifest.json": {
+          "bytes": 5188,
+          "sha256": "3efedfedaf3f9a8ace529535ae91e015525dc54275b2ce48fb767c55290d4e7e"
+        },
+        "best_validation_provenance.json": {
+          "bytes": 491,
+          "sha256": "481de9a14678c698b0dd098f411ab6d293ed80a96eab49f5b979d4ddb6efb57f"
+        },
+        "comparison_run.json": {
+          "bytes": 3823,
+          "sha256": "779e28399629a95557593033fdcef7fd95ac68e5f40ec8b1d9313d77e789ee6a"
+        },
+        "config.json": {
+          "bytes": 3565,
+          "sha256": "861fef4e8d94ac5113deea248291e8328815fbef46c749f1f8d2a75552f4ac30"
+        },
+        "eval/best_metrics.json": {
+          "bytes": 4548,
+          "sha256": "692800be481b11c2ef7f823fe33db9ee5961fe81a28e23c488101bbfa8169803"
+        },
+        "metrics.jsonl": {
+          "bytes": 59158,
+          "sha256": "73feca0f5ede5ccd08d5671b9874bb09f9167645cd5d783009dc1770cc288cac"
+        }
+      },
+      "status": "partial",
+      "training": {
+        "best_epoch": 57,
+        "config": {
+          "batch_size": 6,
+          "early_stop_patience": 20,
+          "effective_batch_size": 6,
+          "ema_decay": 0.9999,
+          "epochs": 120,
+          "initialization": "coco",
+          "lr": 0.0001,
+          "lr_backbone": 1e-05,
+          "lr_drop": 100,
+          "size": 640
+        },
+        "early_stopped": true,
+        "last_epoch_seen": 77,
+        "planned_epochs": 120,
+        "training_best_ap50_95": 0.26744456341874084
+      },
+      "warnings": [
+        "best 未提供 overlap 的 AP50:95",
+        "best 未提供 porosity 的 AP50:95",
+        "best 未提供 slag 的 AP50:95",
+        "best 未提供 spatter 的 AP50:95",
+        "best 未提供 undercut 的 AP50:95",
+        "best 未提供 weld 的 AP50:95",
+        "正式评估或训练证明不完整，不能标记 complete"
+      ]
+    },
+    {
+      "archive_layout": "rtdetr_vs_yolo26",
+      "archive_manifest_validation": {
         "checked": 157,
         "file_sha256_checked": 0
       },
@@ -15515,6 +17445,1948 @@
         "training_best_ap50_95": 0.4945041191188677
       },
       "warnings": []
+    },
+    {
+      "archive_layout": "rtdetr_vs_yolo26",
+      "archive_manifest_validation": {
+        "checked": 0,
+        "file_sha256_checked": 0
+      },
+      "errors": [
+        "指标超出 0–1 范围 best.ap_s_1280: -1.0"
+      ],
+      "evaluation": {
+        "best": {
+          "annotations_sha256": "33e32f0b83e96b9f04ad576737433754fc37fd231e7544d2b855b64049ebd2b7",
+          "ap50": 0.6225591810179539,
+          "ap50_95": 0.24593537575820856,
+          "ap75": 0.15746919906579737,
+          "ap_s_1280": null,
+          "ar100": 0.4683960083278564,
+          "ar50_100": 0.9037770199430045,
+          "images": 180,
+          "per_class_ap50_95": {
+            "overlap": null,
+            "porosity": null,
+            "slag": null,
+            "spatter": null,
+            "undercut": null,
+            "weld": null
+          },
+          "settings": {
+            "ap50": "101 recall points, IoU 0.50, maxDets=100",
+            "ap50_95": "101 recall points, IoU 0.50:0.05:0.95, maxDets=100",
+            "ar100": "COCO maximum recall averaged over IoU 0.50:0.05:0.95, maxDets=100",
+            "ar50_100": "COCO maximum recall at IoU 0.50, maxDets=100",
+            "area": "all",
+            "coco_summary_max_dets": 100,
+            "coordinates": "original image pixels",
+            "evaluator": "pycocotools 2.x via StableCOCOeval",
+            "max_detections_per_image": 300,
+            "metric_units": "proportions in [0, 1]; unavailable categories are null",
+            "overall_aggregation": "unweighted category mean over valid categories",
+            "recall_at_p90": "separate IoU 0.50 PR-curve working point at precision >= 0.9",
+            "recall_note": "COCO AR is not recall at a fixed confidence or precision threshold",
+            "score_threshold": 0.001
+          },
+          "size_definition": "GT and detections rescaled per image to a 1280-pixel long side, then COCO area thresholds 32^2 / 96^2",
+          "source": "best_metrics.json",
+          "split_fingerprint": {
+            "data.yaml": "947ea4fa9016eb3f62c01b8053d1e900a92dcbb6c310542f43ce218575576706",
+            "images/test": "685ece232ebbbea31f9c823d09fc7c1e83bc37022064f029e15db3edae4550c0",
+            "images/train": "d8ae1f113e5a4497547371c07c35c43706808bb2425c5f22616ff5caff3e65f2",
+            "images/val": "14e412a2ef23c378827b8f2e6782c52f0a5ee3478fc137c66883cc26e62dd234",
+            "instances_test.json": "467fbfdbbac3a75b691b6cd97380d3aae836409c11e16fd66ce604b039d88624",
+            "instances_train.json": "7e6287526442b35516e4d3b7c63a6facd6e36d9404dbbdf8e848a10fa4df1c52",
+            "instances_val.json": "33e32f0b83e96b9f04ad576737433754fc37fd231e7544d2b855b64049ebd2b7",
+            "labels/test": "f5340374abb3142afe1e1648e485b4b82914f4ffb6953eaaeb89c78c0cfbd2dc",
+            "labels/train": "0b793c568c0926c1ac38ef6e69120daa5e604b297ad25d89715bdc2dcb053586",
+            "labels/val": "a4fac0753a73ec5a38d83cc62fbcf800ec22fe6e6b36c543fb1375f0cc06c9bc"
+          }
+        },
+        "last": null
+      },
+      "experiment_id": "NEU-A3",
+      "hypothesis_context": {
+        "base_experiment": "A3",
+        "change": "同 A3 正式配置（batch 6、300 轮），数据换成 NEU-DET（6 类，640 输入）",
+        "role": "公开集上的 YOLO 对照（最小规模）"
+      },
+      "model": {
+        "family": "yolo",
+        "scale": "n",
+        "title": "NEU-DET · YOLO26-n（A3 配方）"
+      },
+      "provenance": {
+        "checkpoint_best_sha256": null,
+        "dataset_fingerprint": {
+          "data.yaml": "947ea4fa9016eb3f62c01b8053d1e900a92dcbb6c310542f43ce218575576706",
+          "images/test": "685ece232ebbbea31f9c823d09fc7c1e83bc37022064f029e15db3edae4550c0",
+          "images/train": "d8ae1f113e5a4497547371c07c35c43706808bb2425c5f22616ff5caff3e65f2",
+          "images/val": "14e412a2ef23c378827b8f2e6782c52f0a5ee3478fc137c66883cc26e62dd234",
+          "instances_test.json": "467fbfdbbac3a75b691b6cd97380d3aae836409c11e16fd66ce604b039d88624",
+          "instances_train.json": "7e6287526442b35516e4d3b7c63a6facd6e36d9404dbbdf8e848a10fa4df1c52",
+          "instances_val.json": "33e32f0b83e96b9f04ad576737433754fc37fd231e7544d2b855b64049ebd2b7",
+          "labels/test": "f5340374abb3142afe1e1648e485b4b82914f4ffb6953eaaeb89c78c0cfbd2dc",
+          "labels/train": "0b793c568c0926c1ac38ef6e69120daa5e604b297ad25d89715bdc2dcb053586",
+          "labels/val": "a4fac0753a73ec5a38d83cc62fbcf800ec22fe6e6b36c543fb1375f0cc06c9bc"
+        },
+        "environment": {
+          "cuda": "11.8",
+          "gpu": "NVIDIA GeForce RTX 4090",
+          "nvidia_driver": "570.211.01",
+          "python": "3.11.11",
+          "torch": "2.1.0+cu118"
+        },
+        "execution_code_commit": "0f47877fa092de8ba68340fa98a6be2bf52ab748",
+        "initial_weights_sha256": "9b09cc8bf347f0fc8a5f7657480587f25db09b34bf33b0652110fb03a8ad4fef"
+      },
+      "run_id": "NEU-A3_s42",
+      "schema_version": "detr1-record/v1",
+      "seed": 42,
+      "source_directory": "results/runs/rtdetr_vs_yolo26/NEU-A3_s42",
+      "source_files": {
+        "autogit_manifest.json": {
+          "bytes": 1181,
+          "sha256": "97e8ac36a2178ec4c9e27a83f91a8119faf020df77e5046fe0fc557ea3cd3bd5"
+        },
+        "comparison_run.json": {
+          "bytes": 4125,
+          "sha256": "a3badea32de2ed3f9b9b4ac22d2b63f091710899ae0067ce984e1299c7c415e7"
+        },
+        "eval/best_metrics.json": {
+          "bytes": 5147,
+          "sha256": "2192ab8b1d889e9d110628c67d76b02448bf7c0b6dd44b444cd4f46fdea4f7cd"
+        }
+      },
+      "status": "invalid",
+      "training": {
+        "best_epoch": null,
+        "config": {
+          "batch_size": null,
+          "early_stop_patience": null,
+          "effective_batch_size": null,
+          "ema_decay": null,
+          "epochs": null,
+          "initialization": null,
+          "lr": null,
+          "lr_backbone": null,
+          "lr_drop": null,
+          "size": null
+        },
+        "early_stopped": false,
+        "last_epoch_seen": null,
+        "planned_epochs": 300,
+        "training_best_ap50_95": null
+      },
+      "warnings": [
+        "best 未提供 overlap 的 AP50:95",
+        "best 未提供 porosity 的 AP50:95",
+        "best 未提供 slag 的 AP50:95",
+        "best 未提供 spatter 的 AP50:95",
+        "best 未提供 undercut 的 AP50:95",
+        "best 未提供 weld 的 AP50:95",
+        "缺失 comparison_run.json 或 config.json，训练设置不完整",
+        "缺失逐轮 metrics.jsonl，无法验证训练轮次与最佳轮次"
+      ]
+    },
+    {
+      "archive_layout": "rtdetr_vs_yolo26",
+      "archive_manifest_validation": {
+        "checked": 0,
+        "file_sha256_checked": 0
+      },
+      "errors": [
+        "指标超出 0–1 范围 best.ap_s_1280: -1.0"
+      ],
+      "evaluation": {
+        "best": {
+          "annotations_sha256": "33e32f0b83e96b9f04ad576737433754fc37fd231e7544d2b855b64049ebd2b7",
+          "ap50": 0.6400829573867238,
+          "ap50_95": 0.24832815781355388,
+          "ap75": 0.1427417069195316,
+          "ap_s_1280": null,
+          "ar100": 0.44849883349891034,
+          "ar50_100": 0.9038178809373649,
+          "images": 180,
+          "per_class_ap50_95": {
+            "overlap": null,
+            "porosity": null,
+            "slag": null,
+            "spatter": null,
+            "undercut": null,
+            "weld": null
+          },
+          "settings": {
+            "ap50": "101 recall points, IoU 0.50, maxDets=100",
+            "ap50_95": "101 recall points, IoU 0.50:0.05:0.95, maxDets=100",
+            "ar100": "COCO maximum recall averaged over IoU 0.50:0.05:0.95, maxDets=100",
+            "ar50_100": "COCO maximum recall at IoU 0.50, maxDets=100",
+            "area": "all",
+            "coco_summary_max_dets": 100,
+            "coordinates": "original image pixels",
+            "evaluator": "pycocotools 2.x via StableCOCOeval",
+            "max_detections_per_image": 300,
+            "metric_units": "proportions in [0, 1]; unavailable categories are null",
+            "overall_aggregation": "unweighted category mean over valid categories",
+            "recall_at_p90": "separate IoU 0.50 PR-curve working point at precision >= 0.9",
+            "recall_note": "COCO AR is not recall at a fixed confidence or precision threshold",
+            "score_threshold": 0.001
+          },
+          "size_definition": "GT and detections rescaled per image to a 1280-pixel long side, then COCO area thresholds 32^2 / 96^2",
+          "source": "best_metrics.json",
+          "split_fingerprint": {
+            "data.yaml": "947ea4fa9016eb3f62c01b8053d1e900a92dcbb6c310542f43ce218575576706",
+            "images/test": "685ece232ebbbea31f9c823d09fc7c1e83bc37022064f029e15db3edae4550c0",
+            "images/train": "d8ae1f113e5a4497547371c07c35c43706808bb2425c5f22616ff5caff3e65f2",
+            "images/val": "14e412a2ef23c378827b8f2e6782c52f0a5ee3478fc137c66883cc26e62dd234",
+            "instances_test.json": "467fbfdbbac3a75b691b6cd97380d3aae836409c11e16fd66ce604b039d88624",
+            "instances_train.json": "7e6287526442b35516e4d3b7c63a6facd6e36d9404dbbdf8e848a10fa4df1c52",
+            "instances_val.json": "33e32f0b83e96b9f04ad576737433754fc37fd231e7544d2b855b64049ebd2b7",
+            "labels/test": "f5340374abb3142afe1e1648e485b4b82914f4ffb6953eaaeb89c78c0cfbd2dc",
+            "labels/train": "0b793c568c0926c1ac38ef6e69120daa5e604b297ad25d89715bdc2dcb053586",
+            "labels/val": "a4fac0753a73ec5a38d83cc62fbcf800ec22fe6e6b36c543fb1375f0cc06c9bc"
+          }
+        },
+        "last": null
+      },
+      "experiment_id": "NEU-A3",
+      "hypothesis_context": {
+        "base_experiment": "A3",
+        "change": "同 A3 正式配置（batch 6、300 轮），数据换成 NEU-DET（6 类，640 输入）",
+        "role": "公开集上的 YOLO 对照（最小规模）"
+      },
+      "model": {
+        "family": "yolo",
+        "scale": "n",
+        "title": "NEU-DET · YOLO26-n（A3 配方）"
+      },
+      "provenance": {
+        "checkpoint_best_sha256": null,
+        "dataset_fingerprint": {
+          "data.yaml": "947ea4fa9016eb3f62c01b8053d1e900a92dcbb6c310542f43ce218575576706",
+          "images/test": "685ece232ebbbea31f9c823d09fc7c1e83bc37022064f029e15db3edae4550c0",
+          "images/train": "d8ae1f113e5a4497547371c07c35c43706808bb2425c5f22616ff5caff3e65f2",
+          "images/val": "14e412a2ef23c378827b8f2e6782c52f0a5ee3478fc137c66883cc26e62dd234",
+          "instances_test.json": "467fbfdbbac3a75b691b6cd97380d3aae836409c11e16fd66ce604b039d88624",
+          "instances_train.json": "7e6287526442b35516e4d3b7c63a6facd6e36d9404dbbdf8e848a10fa4df1c52",
+          "instances_val.json": "33e32f0b83e96b9f04ad576737433754fc37fd231e7544d2b855b64049ebd2b7",
+          "labels/test": "f5340374abb3142afe1e1648e485b4b82914f4ffb6953eaaeb89c78c0cfbd2dc",
+          "labels/train": "0b793c568c0926c1ac38ef6e69120daa5e604b297ad25d89715bdc2dcb053586",
+          "labels/val": "a4fac0753a73ec5a38d83cc62fbcf800ec22fe6e6b36c543fb1375f0cc06c9bc"
+        },
+        "environment": {
+          "cuda": "11.8",
+          "gpu": "NVIDIA GeForce RTX 4090",
+          "nvidia_driver": "570.211.01",
+          "python": "3.11.11",
+          "torch": "2.1.0+cu118"
+        },
+        "execution_code_commit": "0f47877fa092de8ba68340fa98a6be2bf52ab748",
+        "initial_weights_sha256": "9b09cc8bf347f0fc8a5f7657480587f25db09b34bf33b0652110fb03a8ad4fef"
+      },
+      "run_id": "NEU-A3_s43",
+      "schema_version": "detr1-record/v1",
+      "seed": 43,
+      "source_directory": "results/runs/rtdetr_vs_yolo26/NEU-A3_s43",
+      "source_files": {
+        "autogit_manifest.json": {
+          "bytes": 1181,
+          "sha256": "c1855ab8bbd09b736501ddd7250887921abd9e937475c78def766232503cb6d4"
+        },
+        "comparison_run.json": {
+          "bytes": 4125,
+          "sha256": "90c6f46e99b6001688d57b968652dfe41c54cd16246565e4284d6e2c61a86c0d"
+        },
+        "eval/best_metrics.json": {
+          "bytes": 5131,
+          "sha256": "739ddfffc913a491832a57de7ecdb6ec8943bb38ad83efb7376fd653e7b252f7"
+        }
+      },
+      "status": "invalid",
+      "training": {
+        "best_epoch": null,
+        "config": {
+          "batch_size": null,
+          "early_stop_patience": null,
+          "effective_batch_size": null,
+          "ema_decay": null,
+          "epochs": null,
+          "initialization": null,
+          "lr": null,
+          "lr_backbone": null,
+          "lr_drop": null,
+          "size": null
+        },
+        "early_stopped": false,
+        "last_epoch_seen": null,
+        "planned_epochs": 300,
+        "training_best_ap50_95": null
+      },
+      "warnings": [
+        "best 未提供 overlap 的 AP50:95",
+        "best 未提供 porosity 的 AP50:95",
+        "best 未提供 slag 的 AP50:95",
+        "best 未提供 spatter 的 AP50:95",
+        "best 未提供 undercut 的 AP50:95",
+        "best 未提供 weld 的 AP50:95",
+        "缺失 comparison_run.json 或 config.json，训练设置不完整",
+        "缺失逐轮 metrics.jsonl，无法验证训练轮次与最佳轮次"
+      ]
+    },
+    {
+      "archive_layout": "rtdetr_vs_yolo26",
+      "archive_manifest_validation": {
+        "checked": 0,
+        "file_sha256_checked": 0
+      },
+      "errors": [
+        "指标超出 0–1 范围 best.ap_s_1280: -1.0"
+      ],
+      "evaluation": {
+        "best": {
+          "annotations_sha256": "33e32f0b83e96b9f04ad576737433754fc37fd231e7544d2b855b64049ebd2b7",
+          "ap50": 0.6537055622697452,
+          "ap50_95": 0.2778809925476525,
+          "ap75": 0.1940682184671801,
+          "ap_s_1280": null,
+          "ar100": 0.49400129040747576,
+          "ar50_100": 0.9266715024904494,
+          "images": 180,
+          "per_class_ap50_95": {
+            "overlap": null,
+            "porosity": null,
+            "slag": null,
+            "spatter": null,
+            "undercut": null,
+            "weld": null
+          },
+          "settings": {
+            "ap50": "101 recall points, IoU 0.50, maxDets=100",
+            "ap50_95": "101 recall points, IoU 0.50:0.05:0.95, maxDets=100",
+            "ar100": "COCO maximum recall averaged over IoU 0.50:0.05:0.95, maxDets=100",
+            "ar50_100": "COCO maximum recall at IoU 0.50, maxDets=100",
+            "area": "all",
+            "coco_summary_max_dets": 100,
+            "coordinates": "original image pixels",
+            "evaluator": "pycocotools 2.x via StableCOCOeval",
+            "max_detections_per_image": 300,
+            "metric_units": "proportions in [0, 1]; unavailable categories are null",
+            "overall_aggregation": "unweighted category mean over valid categories",
+            "recall_at_p90": "separate IoU 0.50 PR-curve working point at precision >= 0.9",
+            "recall_note": "COCO AR is not recall at a fixed confidence or precision threshold",
+            "score_threshold": 0.001
+          },
+          "size_definition": "GT and detections rescaled per image to a 1280-pixel long side, then COCO area thresholds 32^2 / 96^2",
+          "source": "best_metrics.json",
+          "split_fingerprint": {
+            "data.yaml": "947ea4fa9016eb3f62c01b8053d1e900a92dcbb6c310542f43ce218575576706",
+            "images/test": "685ece232ebbbea31f9c823d09fc7c1e83bc37022064f029e15db3edae4550c0",
+            "images/train": "d8ae1f113e5a4497547371c07c35c43706808bb2425c5f22616ff5caff3e65f2",
+            "images/val": "14e412a2ef23c378827b8f2e6782c52f0a5ee3478fc137c66883cc26e62dd234",
+            "instances_test.json": "467fbfdbbac3a75b691b6cd97380d3aae836409c11e16fd66ce604b039d88624",
+            "instances_train.json": "7e6287526442b35516e4d3b7c63a6facd6e36d9404dbbdf8e848a10fa4df1c52",
+            "instances_val.json": "33e32f0b83e96b9f04ad576737433754fc37fd231e7544d2b855b64049ebd2b7",
+            "labels/test": "f5340374abb3142afe1e1648e485b4b82914f4ffb6953eaaeb89c78c0cfbd2dc",
+            "labels/train": "0b793c568c0926c1ac38ef6e69120daa5e604b297ad25d89715bdc2dcb053586",
+            "labels/val": "a4fac0753a73ec5a38d83cc62fbcf800ec22fe6e6b36c543fb1375f0cc06c9bc"
+          }
+        },
+        "last": null
+      },
+      "experiment_id": "NEU-A3",
+      "hypothesis_context": {
+        "base_experiment": "A3",
+        "change": "同 A3 正式配置（batch 6、300 轮），数据换成 NEU-DET（6 类，640 输入）",
+        "role": "公开集上的 YOLO 对照（最小规模）"
+      },
+      "model": {
+        "family": "yolo",
+        "scale": "n",
+        "title": "NEU-DET · YOLO26-n（A3 配方）"
+      },
+      "provenance": {
+        "checkpoint_best_sha256": null,
+        "dataset_fingerprint": {
+          "data.yaml": "947ea4fa9016eb3f62c01b8053d1e900a92dcbb6c310542f43ce218575576706",
+          "images/test": "685ece232ebbbea31f9c823d09fc7c1e83bc37022064f029e15db3edae4550c0",
+          "images/train": "d8ae1f113e5a4497547371c07c35c43706808bb2425c5f22616ff5caff3e65f2",
+          "images/val": "14e412a2ef23c378827b8f2e6782c52f0a5ee3478fc137c66883cc26e62dd234",
+          "instances_test.json": "467fbfdbbac3a75b691b6cd97380d3aae836409c11e16fd66ce604b039d88624",
+          "instances_train.json": "7e6287526442b35516e4d3b7c63a6facd6e36d9404dbbdf8e848a10fa4df1c52",
+          "instances_val.json": "33e32f0b83e96b9f04ad576737433754fc37fd231e7544d2b855b64049ebd2b7",
+          "labels/test": "f5340374abb3142afe1e1648e485b4b82914f4ffb6953eaaeb89c78c0cfbd2dc",
+          "labels/train": "0b793c568c0926c1ac38ef6e69120daa5e604b297ad25d89715bdc2dcb053586",
+          "labels/val": "a4fac0753a73ec5a38d83cc62fbcf800ec22fe6e6b36c543fb1375f0cc06c9bc"
+        },
+        "environment": {
+          "cuda": "11.8",
+          "gpu": "NVIDIA GeForce RTX 4090",
+          "nvidia_driver": "570.211.01",
+          "python": "3.11.11",
+          "torch": "2.1.0+cu118"
+        },
+        "execution_code_commit": "0f47877fa092de8ba68340fa98a6be2bf52ab748",
+        "initial_weights_sha256": "9b09cc8bf347f0fc8a5f7657480587f25db09b34bf33b0652110fb03a8ad4fef"
+      },
+      "run_id": "NEU-A3_s44",
+      "schema_version": "detr1-record/v1",
+      "seed": 44,
+      "source_directory": "results/runs/rtdetr_vs_yolo26/NEU-A3_s44",
+      "source_files": {
+        "autogit_manifest.json": {
+          "bytes": 1181,
+          "sha256": "d6f734e3cc68cb16b6ec8a63167dde5c68aff0dc6c24d817bfd0395810aa4edb"
+        },
+        "comparison_run.json": {
+          "bytes": 4125,
+          "sha256": "20cfbd9beecacff503862d22dc86bea7ba5e67d90e5c5eb4adba6b2bfd5e3456"
+        },
+        "eval/best_metrics.json": {
+          "bytes": 5084,
+          "sha256": "854b0c0a782b6ff62ea0a7db61f475f2c69ef2ca15b657a20395c88e1e498161"
+        }
+      },
+      "status": "invalid",
+      "training": {
+        "best_epoch": null,
+        "config": {
+          "batch_size": null,
+          "early_stop_patience": null,
+          "effective_batch_size": null,
+          "ema_decay": null,
+          "epochs": null,
+          "initialization": null,
+          "lr": null,
+          "lr_backbone": null,
+          "lr_drop": null,
+          "size": null
+        },
+        "early_stopped": false,
+        "last_epoch_seen": null,
+        "planned_epochs": 300,
+        "training_best_ap50_95": null
+      },
+      "warnings": [
+        "best 未提供 overlap 的 AP50:95",
+        "best 未提供 porosity 的 AP50:95",
+        "best 未提供 slag 的 AP50:95",
+        "best 未提供 spatter 的 AP50:95",
+        "best 未提供 undercut 的 AP50:95",
+        "best 未提供 weld 的 AP50:95",
+        "缺失 comparison_run.json 或 config.json，训练设置不完整",
+        "缺失逐轮 metrics.jsonl，无法验证训练轮次与最佳轮次"
+      ]
+    },
+    {
+      "archive_layout": "rtdetr_vs_yolo26",
+      "archive_manifest_validation": {
+        "checked": 0,
+        "file_sha256_checked": 0
+      },
+      "errors": [
+        "指标超出 0–1 范围 best.ap_s_1280: -1.0"
+      ],
+      "evaluation": {
+        "best": {
+          "annotations_sha256": "33e32f0b83e96b9f04ad576737433754fc37fd231e7544d2b855b64049ebd2b7",
+          "ap50": 0.714731610731075,
+          "ap50_95": 0.34366847055778194,
+          "ap75": 0.28906364264756435,
+          "ap_s_1280": null,
+          "ar100": 0.5609677776197692,
+          "ar50_100": 0.9615131975641655,
+          "images": 180,
+          "per_class_ap50_95": {
+            "overlap": null,
+            "porosity": null,
+            "slag": null,
+            "spatter": null,
+            "undercut": null,
+            "weld": null
+          },
+          "settings": {
+            "ap50": "101 recall points, IoU 0.50, maxDets=100",
+            "ap50_95": "101 recall points, IoU 0.50:0.05:0.95, maxDets=100",
+            "ar100": "COCO maximum recall averaged over IoU 0.50:0.05:0.95, maxDets=100",
+            "ar50_100": "COCO maximum recall at IoU 0.50, maxDets=100",
+            "area": "all",
+            "coco_summary_max_dets": 100,
+            "coordinates": "original image pixels",
+            "evaluator": "pycocotools 2.x via StableCOCOeval",
+            "max_detections_per_image": 300,
+            "metric_units": "proportions in [0, 1]; unavailable categories are null",
+            "overall_aggregation": "unweighted category mean over valid categories",
+            "recall_at_p90": "separate IoU 0.50 PR-curve working point at precision >= 0.9",
+            "recall_note": "COCO AR is not recall at a fixed confidence or precision threshold",
+            "score_threshold": 0.001
+          },
+          "size_definition": "GT and detections rescaled per image to a 1280-pixel long side, then COCO area thresholds 32^2 / 96^2",
+          "source": "best_metrics.json",
+          "split_fingerprint": {
+            "data.yaml": "947ea4fa9016eb3f62c01b8053d1e900a92dcbb6c310542f43ce218575576706",
+            "images/test": "685ece232ebbbea31f9c823d09fc7c1e83bc37022064f029e15db3edae4550c0",
+            "images/train": "d8ae1f113e5a4497547371c07c35c43706808bb2425c5f22616ff5caff3e65f2",
+            "images/val": "14e412a2ef23c378827b8f2e6782c52f0a5ee3478fc137c66883cc26e62dd234",
+            "instances_test.json": "467fbfdbbac3a75b691b6cd97380d3aae836409c11e16fd66ce604b039d88624",
+            "instances_train.json": "7e6287526442b35516e4d3b7c63a6facd6e36d9404dbbdf8e848a10fa4df1c52",
+            "instances_val.json": "33e32f0b83e96b9f04ad576737433754fc37fd231e7544d2b855b64049ebd2b7",
+            "labels/test": "f5340374abb3142afe1e1648e485b4b82914f4ffb6953eaaeb89c78c0cfbd2dc",
+            "labels/train": "0b793c568c0926c1ac38ef6e69120daa5e604b297ad25d89715bdc2dcb053586",
+            "labels/val": "a4fac0753a73ec5a38d83cc62fbcf800ec22fe6e6b36c543fb1375f0cc06c9bc"
+          }
+        },
+        "last": null
+      },
+      "experiment_id": "NEU-A4",
+      "hypothesis_context": {
+        "base_experiment": "A4",
+        "change": "同 A4 正式配置（batch 6、300 轮），数据换成 NEU-DET（6 类，640 输入）",
+        "role": "公开集上的 YOLO 对照（规模接近 R18）"
+      },
+      "model": {
+        "family": "yolo",
+        "scale": "l",
+        "title": "NEU-DET · YOLO26-l（A4 配方）"
+      },
+      "provenance": {
+        "checkpoint_best_sha256": null,
+        "dataset_fingerprint": {
+          "data.yaml": "947ea4fa9016eb3f62c01b8053d1e900a92dcbb6c310542f43ce218575576706",
+          "images/test": "685ece232ebbbea31f9c823d09fc7c1e83bc37022064f029e15db3edae4550c0",
+          "images/train": "d8ae1f113e5a4497547371c07c35c43706808bb2425c5f22616ff5caff3e65f2",
+          "images/val": "14e412a2ef23c378827b8f2e6782c52f0a5ee3478fc137c66883cc26e62dd234",
+          "instances_test.json": "467fbfdbbac3a75b691b6cd97380d3aae836409c11e16fd66ce604b039d88624",
+          "instances_train.json": "7e6287526442b35516e4d3b7c63a6facd6e36d9404dbbdf8e848a10fa4df1c52",
+          "instances_val.json": "33e32f0b83e96b9f04ad576737433754fc37fd231e7544d2b855b64049ebd2b7",
+          "labels/test": "f5340374abb3142afe1e1648e485b4b82914f4ffb6953eaaeb89c78c0cfbd2dc",
+          "labels/train": "0b793c568c0926c1ac38ef6e69120daa5e604b297ad25d89715bdc2dcb053586",
+          "labels/val": "a4fac0753a73ec5a38d83cc62fbcf800ec22fe6e6b36c543fb1375f0cc06c9bc"
+        },
+        "environment": {
+          "cuda": "11.8",
+          "gpu": "NVIDIA GeForce RTX 4090",
+          "nvidia_driver": "570.211.01",
+          "python": "3.11.11",
+          "torch": "2.1.0+cu118"
+        },
+        "execution_code_commit": "0f47877fa092de8ba68340fa98a6be2bf52ab748",
+        "initial_weights_sha256": "9fe3c544f2b19bebad7ea41e76d7ad3d88b7c2f10d11d24430c5311f6b32db26"
+      },
+      "run_id": "NEU-A4_s42",
+      "schema_version": "detr1-record/v1",
+      "seed": 42,
+      "source_directory": "results/runs/rtdetr_vs_yolo26/NEU-A4_s42",
+      "source_files": {
+        "autogit_manifest.json": {
+          "bytes": 1181,
+          "sha256": "4154cd12ae90da4e540ac8331f3ceba85ee0636a275a436a3d9ca712b91977c1"
+        },
+        "comparison_run.json": {
+          "bytes": 4129,
+          "sha256": "11a21fc682f849030e3a9de07d38453aeb8bb0d9f2a87e2b5b3dd40e9c8fd782"
+        },
+        "eval/best_metrics.json": {
+          "bytes": 5124,
+          "sha256": "c97e70e56f91059d54469c4b836af47d68c158b1817c5e79e7e210ad9264fd58"
+        }
+      },
+      "status": "invalid",
+      "training": {
+        "best_epoch": null,
+        "config": {
+          "batch_size": null,
+          "early_stop_patience": null,
+          "effective_batch_size": null,
+          "ema_decay": null,
+          "epochs": null,
+          "initialization": null,
+          "lr": null,
+          "lr_backbone": null,
+          "lr_drop": null,
+          "size": null
+        },
+        "early_stopped": false,
+        "last_epoch_seen": null,
+        "planned_epochs": 300,
+        "training_best_ap50_95": null
+      },
+      "warnings": [
+        "best 未提供 overlap 的 AP50:95",
+        "best 未提供 porosity 的 AP50:95",
+        "best 未提供 slag 的 AP50:95",
+        "best 未提供 spatter 的 AP50:95",
+        "best 未提供 undercut 的 AP50:95",
+        "best 未提供 weld 的 AP50:95",
+        "缺失 comparison_run.json 或 config.json，训练设置不完整",
+        "缺失逐轮 metrics.jsonl，无法验证训练轮次与最佳轮次"
+      ]
+    },
+    {
+      "archive_layout": "rtdetr_vs_yolo26",
+      "archive_manifest_validation": {
+        "checked": 0,
+        "file_sha256_checked": 0
+      },
+      "errors": [
+        "指标超出 0–1 范围 best.ap_s_1280: -1.0"
+      ],
+      "evaluation": {
+        "best": {
+          "annotations_sha256": "33e32f0b83e96b9f04ad576737433754fc37fd231e7544d2b855b64049ebd2b7",
+          "ap50": 0.7220322058955663,
+          "ap50_95": 0.3409509712350198,
+          "ap75": 0.28479242394403165,
+          "ap_s_1280": null,
+          "ar100": 0.558285533886986,
+          "ar50_100": 0.9652116476651704,
+          "images": 180,
+          "per_class_ap50_95": {
+            "overlap": null,
+            "porosity": null,
+            "slag": null,
+            "spatter": null,
+            "undercut": null,
+            "weld": null
+          },
+          "settings": {
+            "ap50": "101 recall points, IoU 0.50, maxDets=100",
+            "ap50_95": "101 recall points, IoU 0.50:0.05:0.95, maxDets=100",
+            "ar100": "COCO maximum recall averaged over IoU 0.50:0.05:0.95, maxDets=100",
+            "ar50_100": "COCO maximum recall at IoU 0.50, maxDets=100",
+            "area": "all",
+            "coco_summary_max_dets": 100,
+            "coordinates": "original image pixels",
+            "evaluator": "pycocotools 2.x via StableCOCOeval",
+            "max_detections_per_image": 300,
+            "metric_units": "proportions in [0, 1]; unavailable categories are null",
+            "overall_aggregation": "unweighted category mean over valid categories",
+            "recall_at_p90": "separate IoU 0.50 PR-curve working point at precision >= 0.9",
+            "recall_note": "COCO AR is not recall at a fixed confidence or precision threshold",
+            "score_threshold": 0.001
+          },
+          "size_definition": "GT and detections rescaled per image to a 1280-pixel long side, then COCO area thresholds 32^2 / 96^2",
+          "source": "best_metrics.json",
+          "split_fingerprint": {
+            "data.yaml": "947ea4fa9016eb3f62c01b8053d1e900a92dcbb6c310542f43ce218575576706",
+            "images/test": "685ece232ebbbea31f9c823d09fc7c1e83bc37022064f029e15db3edae4550c0",
+            "images/train": "d8ae1f113e5a4497547371c07c35c43706808bb2425c5f22616ff5caff3e65f2",
+            "images/val": "14e412a2ef23c378827b8f2e6782c52f0a5ee3478fc137c66883cc26e62dd234",
+            "instances_test.json": "467fbfdbbac3a75b691b6cd97380d3aae836409c11e16fd66ce604b039d88624",
+            "instances_train.json": "7e6287526442b35516e4d3b7c63a6facd6e36d9404dbbdf8e848a10fa4df1c52",
+            "instances_val.json": "33e32f0b83e96b9f04ad576737433754fc37fd231e7544d2b855b64049ebd2b7",
+            "labels/test": "f5340374abb3142afe1e1648e485b4b82914f4ffb6953eaaeb89c78c0cfbd2dc",
+            "labels/train": "0b793c568c0926c1ac38ef6e69120daa5e604b297ad25d89715bdc2dcb053586",
+            "labels/val": "a4fac0753a73ec5a38d83cc62fbcf800ec22fe6e6b36c543fb1375f0cc06c9bc"
+          }
+        },
+        "last": null
+      },
+      "experiment_id": "NEU-A4",
+      "hypothesis_context": {
+        "base_experiment": "A4",
+        "change": "同 A4 正式配置（batch 6、300 轮），数据换成 NEU-DET（6 类，640 输入）",
+        "role": "公开集上的 YOLO 对照（规模接近 R18）"
+      },
+      "model": {
+        "family": "yolo",
+        "scale": "l",
+        "title": "NEU-DET · YOLO26-l（A4 配方）"
+      },
+      "provenance": {
+        "checkpoint_best_sha256": null,
+        "dataset_fingerprint": {
+          "data.yaml": "947ea4fa9016eb3f62c01b8053d1e900a92dcbb6c310542f43ce218575576706",
+          "images/test": "685ece232ebbbea31f9c823d09fc7c1e83bc37022064f029e15db3edae4550c0",
+          "images/train": "d8ae1f113e5a4497547371c07c35c43706808bb2425c5f22616ff5caff3e65f2",
+          "images/val": "14e412a2ef23c378827b8f2e6782c52f0a5ee3478fc137c66883cc26e62dd234",
+          "instances_test.json": "467fbfdbbac3a75b691b6cd97380d3aae836409c11e16fd66ce604b039d88624",
+          "instances_train.json": "7e6287526442b35516e4d3b7c63a6facd6e36d9404dbbdf8e848a10fa4df1c52",
+          "instances_val.json": "33e32f0b83e96b9f04ad576737433754fc37fd231e7544d2b855b64049ebd2b7",
+          "labels/test": "f5340374abb3142afe1e1648e485b4b82914f4ffb6953eaaeb89c78c0cfbd2dc",
+          "labels/train": "0b793c568c0926c1ac38ef6e69120daa5e604b297ad25d89715bdc2dcb053586",
+          "labels/val": "a4fac0753a73ec5a38d83cc62fbcf800ec22fe6e6b36c543fb1375f0cc06c9bc"
+        },
+        "environment": {
+          "cuda": "11.8",
+          "gpu": "NVIDIA GeForce RTX 4090",
+          "nvidia_driver": "570.211.01",
+          "python": "3.11.11",
+          "torch": "2.1.0+cu118"
+        },
+        "execution_code_commit": "0f47877fa092de8ba68340fa98a6be2bf52ab748",
+        "initial_weights_sha256": "9fe3c544f2b19bebad7ea41e76d7ad3d88b7c2f10d11d24430c5311f6b32db26"
+      },
+      "run_id": "NEU-A4_s43",
+      "schema_version": "detr1-record/v1",
+      "seed": 43,
+      "source_directory": "results/runs/rtdetr_vs_yolo26/NEU-A4_s43",
+      "source_files": {
+        "autogit_manifest.json": {
+          "bytes": 1181,
+          "sha256": "58d49d8dcd9250579316ffab1eebf20bd6258997286cfe259e7d3862e6321d88"
+        },
+        "comparison_run.json": {
+          "bytes": 4129,
+          "sha256": "69b94f7cca1dd96d8d4ef585ccf63ce1859679da5354314f07e58a83d3bccfa5"
+        },
+        "eval/best_metrics.json": {
+          "bytes": 5147,
+          "sha256": "b769e64bfa5234ffb5bd110cca1f19b619c6ec225daa31ebfb891a3ce616d069"
+        }
+      },
+      "status": "invalid",
+      "training": {
+        "best_epoch": null,
+        "config": {
+          "batch_size": null,
+          "early_stop_patience": null,
+          "effective_batch_size": null,
+          "ema_decay": null,
+          "epochs": null,
+          "initialization": null,
+          "lr": null,
+          "lr_backbone": null,
+          "lr_drop": null,
+          "size": null
+        },
+        "early_stopped": false,
+        "last_epoch_seen": null,
+        "planned_epochs": 300,
+        "training_best_ap50_95": null
+      },
+      "warnings": [
+        "best 未提供 overlap 的 AP50:95",
+        "best 未提供 porosity 的 AP50:95",
+        "best 未提供 slag 的 AP50:95",
+        "best 未提供 spatter 的 AP50:95",
+        "best 未提供 undercut 的 AP50:95",
+        "best 未提供 weld 的 AP50:95",
+        "缺失 comparison_run.json 或 config.json，训练设置不完整",
+        "缺失逐轮 metrics.jsonl，无法验证训练轮次与最佳轮次"
+      ]
+    },
+    {
+      "archive_layout": "rtdetr_vs_yolo26",
+      "archive_manifest_validation": {
+        "checked": 0,
+        "file_sha256_checked": 0
+      },
+      "errors": [
+        "指标超出 0–1 范围 best.ap_s_1280: -1.0"
+      ],
+      "evaluation": {
+        "best": {
+          "annotations_sha256": "33e32f0b83e96b9f04ad576737433754fc37fd231e7544d2b855b64049ebd2b7",
+          "ap50": 0.7207881626862672,
+          "ap50_95": 0.32614275599241255,
+          "ap75": 0.2428301045906778,
+          "ap_s_1280": null,
+          "ar100": 0.5424240477749602,
+          "ar50_100": 0.9667545079501254,
+          "images": 180,
+          "per_class_ap50_95": {
+            "overlap": null,
+            "porosity": null,
+            "slag": null,
+            "spatter": null,
+            "undercut": null,
+            "weld": null
+          },
+          "settings": {
+            "ap50": "101 recall points, IoU 0.50, maxDets=100",
+            "ap50_95": "101 recall points, IoU 0.50:0.05:0.95, maxDets=100",
+            "ar100": "COCO maximum recall averaged over IoU 0.50:0.05:0.95, maxDets=100",
+            "ar50_100": "COCO maximum recall at IoU 0.50, maxDets=100",
+            "area": "all",
+            "coco_summary_max_dets": 100,
+            "coordinates": "original image pixels",
+            "evaluator": "pycocotools 2.x via StableCOCOeval",
+            "max_detections_per_image": 300,
+            "metric_units": "proportions in [0, 1]; unavailable categories are null",
+            "overall_aggregation": "unweighted category mean over valid categories",
+            "recall_at_p90": "separate IoU 0.50 PR-curve working point at precision >= 0.9",
+            "recall_note": "COCO AR is not recall at a fixed confidence or precision threshold",
+            "score_threshold": 0.001
+          },
+          "size_definition": "GT and detections rescaled per image to a 1280-pixel long side, then COCO area thresholds 32^2 / 96^2",
+          "source": "best_metrics.json",
+          "split_fingerprint": {
+            "data.yaml": "947ea4fa9016eb3f62c01b8053d1e900a92dcbb6c310542f43ce218575576706",
+            "images/test": "685ece232ebbbea31f9c823d09fc7c1e83bc37022064f029e15db3edae4550c0",
+            "images/train": "d8ae1f113e5a4497547371c07c35c43706808bb2425c5f22616ff5caff3e65f2",
+            "images/val": "14e412a2ef23c378827b8f2e6782c52f0a5ee3478fc137c66883cc26e62dd234",
+            "instances_test.json": "467fbfdbbac3a75b691b6cd97380d3aae836409c11e16fd66ce604b039d88624",
+            "instances_train.json": "7e6287526442b35516e4d3b7c63a6facd6e36d9404dbbdf8e848a10fa4df1c52",
+            "instances_val.json": "33e32f0b83e96b9f04ad576737433754fc37fd231e7544d2b855b64049ebd2b7",
+            "labels/test": "f5340374abb3142afe1e1648e485b4b82914f4ffb6953eaaeb89c78c0cfbd2dc",
+            "labels/train": "0b793c568c0926c1ac38ef6e69120daa5e604b297ad25d89715bdc2dcb053586",
+            "labels/val": "a4fac0753a73ec5a38d83cc62fbcf800ec22fe6e6b36c543fb1375f0cc06c9bc"
+          }
+        },
+        "last": null
+      },
+      "experiment_id": "NEU-A4",
+      "hypothesis_context": {
+        "base_experiment": "A4",
+        "change": "同 A4 正式配置（batch 6、300 轮），数据换成 NEU-DET（6 类，640 输入）",
+        "role": "公开集上的 YOLO 对照（规模接近 R18）"
+      },
+      "model": {
+        "family": "yolo",
+        "scale": "l",
+        "title": "NEU-DET · YOLO26-l（A4 配方）"
+      },
+      "provenance": {
+        "checkpoint_best_sha256": null,
+        "dataset_fingerprint": {
+          "data.yaml": "947ea4fa9016eb3f62c01b8053d1e900a92dcbb6c310542f43ce218575576706",
+          "images/test": "685ece232ebbbea31f9c823d09fc7c1e83bc37022064f029e15db3edae4550c0",
+          "images/train": "d8ae1f113e5a4497547371c07c35c43706808bb2425c5f22616ff5caff3e65f2",
+          "images/val": "14e412a2ef23c378827b8f2e6782c52f0a5ee3478fc137c66883cc26e62dd234",
+          "instances_test.json": "467fbfdbbac3a75b691b6cd97380d3aae836409c11e16fd66ce604b039d88624",
+          "instances_train.json": "7e6287526442b35516e4d3b7c63a6facd6e36d9404dbbdf8e848a10fa4df1c52",
+          "instances_val.json": "33e32f0b83e96b9f04ad576737433754fc37fd231e7544d2b855b64049ebd2b7",
+          "labels/test": "f5340374abb3142afe1e1648e485b4b82914f4ffb6953eaaeb89c78c0cfbd2dc",
+          "labels/train": "0b793c568c0926c1ac38ef6e69120daa5e604b297ad25d89715bdc2dcb053586",
+          "labels/val": "a4fac0753a73ec5a38d83cc62fbcf800ec22fe6e6b36c543fb1375f0cc06c9bc"
+        },
+        "environment": {
+          "cuda": "11.8",
+          "gpu": "NVIDIA GeForce RTX 4090",
+          "nvidia_driver": "570.211.01",
+          "python": "3.11.11",
+          "torch": "2.1.0+cu118"
+        },
+        "execution_code_commit": "0f47877fa092de8ba68340fa98a6be2bf52ab748",
+        "initial_weights_sha256": "9fe3c544f2b19bebad7ea41e76d7ad3d88b7c2f10d11d24430c5311f6b32db26"
+      },
+      "run_id": "NEU-A4_s44",
+      "schema_version": "detr1-record/v1",
+      "seed": 44,
+      "source_directory": "results/runs/rtdetr_vs_yolo26/NEU-A4_s44",
+      "source_files": {
+        "autogit_manifest.json": {
+          "bytes": 1181,
+          "sha256": "9f9b45f687cdbe2061d0de8c099827049e1fde3957f412a3f8fb844f709f3554"
+        },
+        "comparison_run.json": {
+          "bytes": 4129,
+          "sha256": "ab2934530b4bab687a9c520d7d9a91eb79ecf43ed7334b39b9362b20809d3c73"
+        },
+        "eval/best_metrics.json": {
+          "bytes": 5124,
+          "sha256": "904a30edcfc8f5adf52d4a23b1471ce7bc7e3e9ffdf255ca70fb033b5ee05366"
+        }
+      },
+      "status": "invalid",
+      "training": {
+        "best_epoch": null,
+        "config": {
+          "batch_size": null,
+          "early_stop_patience": null,
+          "effective_batch_size": null,
+          "ema_decay": null,
+          "epochs": null,
+          "initialization": null,
+          "lr": null,
+          "lr_backbone": null,
+          "lr_drop": null,
+          "size": null
+        },
+        "early_stopped": false,
+        "last_epoch_seen": null,
+        "planned_epochs": 300,
+        "training_best_ap50_95": null
+      },
+      "warnings": [
+        "best 未提供 overlap 的 AP50:95",
+        "best 未提供 porosity 的 AP50:95",
+        "best 未提供 slag 的 AP50:95",
+        "best 未提供 spatter 的 AP50:95",
+        "best 未提供 undercut 的 AP50:95",
+        "best 未提供 weld 的 AP50:95",
+        "缺失 comparison_run.json 或 config.json，训练设置不完整",
+        "缺失逐轮 metrics.jsonl，无法验证训练轮次与最佳轮次"
+      ]
+    },
+    {
+      "archive_layout": "rtdetr_vs_yolo26",
+      "archive_manifest_validation": {
+        "checked": 79,
+        "file_sha256_checked": 0
+      },
+      "errors": [
+        "指标超出 0–1 范围 best.ap_s_1280: -1.0"
+      ],
+      "evaluation": {
+        "best": {
+          "annotations_sha256": "33e32f0b83e96b9f04ad576737433754fc37fd231e7544d2b855b64049ebd2b7",
+          "ap50": 0.8178908131229009,
+          "ap50_95": 0.5048126638991749,
+          "ap75": 0.5207669807948286,
+          "ap_s_1280": null,
+          "ar100": 0.7243983033520399,
+          "ar50_100": 0.9927306967984935,
+          "images": 180,
+          "per_class_ap50_95": {
+            "overlap": null,
+            "porosity": null,
+            "slag": null,
+            "spatter": null,
+            "undercut": null,
+            "weld": null
+          },
+          "settings": {
+            "ap50": "101 recall points, IoU 0.50, maxDets=100",
+            "ap50_95": "101 recall points, IoU 0.50:0.05:0.95, maxDets=100",
+            "ar100": "COCO maximum recall averaged over IoU 0.50:0.05:0.95, maxDets=100",
+            "ar50_100": "COCO maximum recall at IoU 0.50, maxDets=100",
+            "area": "all",
+            "coco_summary_max_dets": 100,
+            "coordinates": "original image pixels",
+            "evaluator": "pycocotools 2.x via StableCOCOeval",
+            "max_detections_per_image": 300,
+            "metric_units": "proportions in [0, 1]; unavailable categories are null",
+            "overall_aggregation": "unweighted category mean over valid categories",
+            "recall_at_p90": "separate IoU 0.50 PR-curve working point at precision >= 0.9",
+            "recall_note": "COCO AR is not recall at a fixed confidence or precision threshold",
+            "score_threshold": 0.001
+          },
+          "size_definition": "GT and detections rescaled per image to a 1280-pixel long side, then COCO area thresholds 32^2 / 96^2",
+          "source": "best_metrics.json",
+          "split_fingerprint": {
+            "data.yaml": "947ea4fa9016eb3f62c01b8053d1e900a92dcbb6c310542f43ce218575576706",
+            "images/test": "685ece232ebbbea31f9c823d09fc7c1e83bc37022064f029e15db3edae4550c0",
+            "images/train": "d8ae1f113e5a4497547371c07c35c43706808bb2425c5f22616ff5caff3e65f2",
+            "images/val": "14e412a2ef23c378827b8f2e6782c52f0a5ee3478fc137c66883cc26e62dd234",
+            "instances_test.json": "467fbfdbbac3a75b691b6cd97380d3aae836409c11e16fd66ce604b039d88624",
+            "instances_train.json": "7e6287526442b35516e4d3b7c63a6facd6e36d9404dbbdf8e848a10fa4df1c52",
+            "instances_val.json": "33e32f0b83e96b9f04ad576737433754fc37fd231e7544d2b855b64049ebd2b7",
+            "labels/test": "f5340374abb3142afe1e1648e485b4b82914f4ffb6953eaaeb89c78c0cfbd2dc",
+            "labels/train": "0b793c568c0926c1ac38ef6e69120daa5e604b297ad25d89715bdc2dcb053586",
+            "labels/val": "a4fac0753a73ec5a38d83cc62fbcf800ec22fe6e6b36c543fb1375f0cc06c9bc"
+          }
+        },
+        "last": null
+      },
+      "experiment_id": "NEU-A6",
+      "hypothesis_context": {
+        "base_experiment": "A6",
+        "change": "同 A6，数据换成 NEU-DET（6 类，640 输入）；20 轮早停",
+        "role": "公开集复现的 R50 老师（seed 42）"
+      },
+      "model": {
+        "family": "rtdetr",
+        "scale": "r50",
+        "title": "NEU-DET · RT-DETR-R50 + 官方增强（老师，A6 配方）"
+      },
+      "provenance": {
+        "checkpoint_best_sha256": "f56059bf28def079c6c0f52a78a8111dbd2b4ce75ef4250e9f57f6d9ea04de45",
+        "dataset_fingerprint": {
+          "data.yaml": "947ea4fa9016eb3f62c01b8053d1e900a92dcbb6c310542f43ce218575576706",
+          "images/test": "685ece232ebbbea31f9c823d09fc7c1e83bc37022064f029e15db3edae4550c0",
+          "images/train": "d8ae1f113e5a4497547371c07c35c43706808bb2425c5f22616ff5caff3e65f2",
+          "images/val": "14e412a2ef23c378827b8f2e6782c52f0a5ee3478fc137c66883cc26e62dd234",
+          "instances_test.json": "467fbfdbbac3a75b691b6cd97380d3aae836409c11e16fd66ce604b039d88624",
+          "instances_train.json": "7e6287526442b35516e4d3b7c63a6facd6e36d9404dbbdf8e848a10fa4df1c52",
+          "instances_val.json": "33e32f0b83e96b9f04ad576737433754fc37fd231e7544d2b855b64049ebd2b7",
+          "labels/test": "f5340374abb3142afe1e1648e485b4b82914f4ffb6953eaaeb89c78c0cfbd2dc",
+          "labels/train": "0b793c568c0926c1ac38ef6e69120daa5e604b297ad25d89715bdc2dcb053586",
+          "labels/val": "a4fac0753a73ec5a38d83cc62fbcf800ec22fe6e6b36c543fb1375f0cc06c9bc"
+        },
+        "environment": {
+          "cuda": "11.8",
+          "gpu": "NVIDIA GeForce RTX 4090",
+          "nvidia_driver": "570.211.01",
+          "python": "3.11.11",
+          "torch": "2.0.1+cu118"
+        },
+        "execution_code_commit": "180730f9419798f0b7c754ad86afbf8ff3487829",
+        "initial_weights_sha256": "dfaafa5a3d29958a360c35f1fad553a6f287bfae9967e8ee007e65cff21ddf45"
+      },
+      "run_id": "NEU-A6_s42",
+      "schema_version": "detr1-record/v1",
+      "seed": 42,
+      "source_directory": "results/runs/rtdetr_vs_yolo26/NEU-A6_s42",
+      "source_files": {
+        "autogit_manifest.json": {
+          "bytes": 4444,
+          "sha256": "fd779ce1ba87b9ade0d3971e5bac7d806a876f9a770adc5462db8ce6d7b457fb"
+        },
+        "best_validation_provenance.json": {
+          "bytes": 491,
+          "sha256": "6218fbd4d5053043ad3d3fa5a10fd3a3db18a629c88957b12079af546b2b7176"
+        },
+        "comparison_run.json": {
+          "bytes": 3801,
+          "sha256": "d4972e3188df1f5aea74c631cc91bee472920d096d31a0cda941c15cf5bcbd1d"
+        },
+        "config.json": {
+          "bytes": 3590,
+          "sha256": "1d9e1ff5dee2f3d10e741b19bc15c3b947535f154969d5782401a6caccf551f6"
+        },
+        "eval/best_metrics.json": {
+          "bytes": 5116,
+          "sha256": "75b4c2f3b7b58b1557685a00b9dfede86957acabb31c567b517ebe59fe334353"
+        },
+        "metrics.jsonl": {
+          "bytes": 48247,
+          "sha256": "7fdcb6fa546be0311fca9c4da13648d7f12401d0c0582a375eb9b6b766fad640"
+        }
+      },
+      "status": "invalid",
+      "training": {
+        "best_epoch": 43,
+        "config": {
+          "batch_size": 6,
+          "early_stop_patience": 20,
+          "effective_batch_size": 6,
+          "ema_decay": 0.9999,
+          "epochs": 120,
+          "initialization": "coco",
+          "lr": 0.0001,
+          "lr_backbone": 1e-05,
+          "lr_drop": 100,
+          "size": 640
+        },
+        "early_stopped": true,
+        "last_epoch_seen": 63,
+        "planned_epochs": 120,
+        "training_best_ap50_95": 0.5044621359082859
+      },
+      "warnings": [
+        "best 未提供 overlap 的 AP50:95",
+        "best 未提供 porosity 的 AP50:95",
+        "best 未提供 slag 的 AP50:95",
+        "best 未提供 spatter 的 AP50:95",
+        "best 未提供 undercut 的 AP50:95",
+        "best 未提供 weld 的 AP50:95"
+      ]
+    },
+    {
+      "archive_layout": "rtdetr_vs_yolo26",
+      "archive_manifest_validation": {
+        "checked": 111,
+        "file_sha256_checked": 0
+      },
+      "errors": [
+        "指标超出 0–1 范围 best.ap_s_1280: -1.0"
+      ],
+      "evaluation": {
+        "best": {
+          "annotations_sha256": "33e32f0b83e96b9f04ad576737433754fc37fd231e7544d2b855b64049ebd2b7",
+          "ap50": 0.8124630236195849,
+          "ap50_95": 0.4914597173823027,
+          "ap75": 0.49453863592350367,
+          "ap_s_1280": null,
+          "ar100": 0.7313405871351736,
+          "ar50_100": 0.9933333333333333,
+          "images": 180,
+          "per_class_ap50_95": {
+            "overlap": null,
+            "porosity": null,
+            "slag": null,
+            "spatter": null,
+            "undercut": null,
+            "weld": null
+          },
+          "settings": {
+            "ap50": "101 recall points, IoU 0.50, maxDets=100",
+            "ap50_95": "101 recall points, IoU 0.50:0.05:0.95, maxDets=100",
+            "ar100": "COCO maximum recall averaged over IoU 0.50:0.05:0.95, maxDets=100",
+            "ar50_100": "COCO maximum recall at IoU 0.50, maxDets=100",
+            "area": "all",
+            "coco_summary_max_dets": 100,
+            "coordinates": "original image pixels",
+            "evaluator": "pycocotools 2.x via StableCOCOeval",
+            "max_detections_per_image": 300,
+            "metric_units": "proportions in [0, 1]; unavailable categories are null",
+            "overall_aggregation": "unweighted category mean over valid categories",
+            "recall_at_p90": "separate IoU 0.50 PR-curve working point at precision >= 0.9",
+            "recall_note": "COCO AR is not recall at a fixed confidence or precision threshold",
+            "score_threshold": 0.001
+          },
+          "size_definition": "GT and detections rescaled per image to a 1280-pixel long side, then COCO area thresholds 32^2 / 96^2",
+          "source": "best_metrics.json",
+          "split_fingerprint": {
+            "data.yaml": "947ea4fa9016eb3f62c01b8053d1e900a92dcbb6c310542f43ce218575576706",
+            "images/test": "685ece232ebbbea31f9c823d09fc7c1e83bc37022064f029e15db3edae4550c0",
+            "images/train": "d8ae1f113e5a4497547371c07c35c43706808bb2425c5f22616ff5caff3e65f2",
+            "images/val": "14e412a2ef23c378827b8f2e6782c52f0a5ee3478fc137c66883cc26e62dd234",
+            "instances_test.json": "467fbfdbbac3a75b691b6cd97380d3aae836409c11e16fd66ce604b039d88624",
+            "instances_train.json": "7e6287526442b35516e4d3b7c63a6facd6e36d9404dbbdf8e848a10fa4df1c52",
+            "instances_val.json": "33e32f0b83e96b9f04ad576737433754fc37fd231e7544d2b855b64049ebd2b7",
+            "labels/test": "f5340374abb3142afe1e1648e485b4b82914f4ffb6953eaaeb89c78c0cfbd2dc",
+            "labels/train": "0b793c568c0926c1ac38ef6e69120daa5e604b297ad25d89715bdc2dcb053586",
+            "labels/val": "a4fac0753a73ec5a38d83cc62fbcf800ec22fe6e6b36c543fb1375f0cc06c9bc"
+          }
+        },
+        "last": null
+      },
+      "experiment_id": "NEU-KDG18",
+      "hypothesis_context": {
+        "base_experiment": "KDG18",
+        "change": "同 KDG18，数据换成 NEU-DET（6 类，640 输入），老师换成同数据的 NEU-A6 seed 42 best",
+        "role": "公开集复现的主结论：与 NEU-R18A 同种子配对"
+      },
+      "model": {
+        "family": "rtdetr",
+        "scale": "r18",
+        "title": "NEU-DET · RT-DETR-R18 + NEU-A6 查询蒸馏（KDG18 配方）"
+      },
+      "provenance": {
+        "checkpoint_best_sha256": "b2a71ca000a5d453c603d11f55c5b24f6f52349c796986c0d0ab7b76af350466",
+        "dataset_fingerprint": {
+          "data.yaml": "947ea4fa9016eb3f62c01b8053d1e900a92dcbb6c310542f43ce218575576706",
+          "images/test": "685ece232ebbbea31f9c823d09fc7c1e83bc37022064f029e15db3edae4550c0",
+          "images/train": "d8ae1f113e5a4497547371c07c35c43706808bb2425c5f22616ff5caff3e65f2",
+          "images/val": "14e412a2ef23c378827b8f2e6782c52f0a5ee3478fc137c66883cc26e62dd234",
+          "instances_test.json": "467fbfdbbac3a75b691b6cd97380d3aae836409c11e16fd66ce604b039d88624",
+          "instances_train.json": "7e6287526442b35516e4d3b7c63a6facd6e36d9404dbbdf8e848a10fa4df1c52",
+          "instances_val.json": "33e32f0b83e96b9f04ad576737433754fc37fd231e7544d2b855b64049ebd2b7",
+          "labels/test": "f5340374abb3142afe1e1648e485b4b82914f4ffb6953eaaeb89c78c0cfbd2dc",
+          "labels/train": "0b793c568c0926c1ac38ef6e69120daa5e604b297ad25d89715bdc2dcb053586",
+          "labels/val": "a4fac0753a73ec5a38d83cc62fbcf800ec22fe6e6b36c543fb1375f0cc06c9bc"
+        },
+        "environment": {
+          "cuda": "11.8",
+          "gpu": "NVIDIA GeForce RTX 4090",
+          "nvidia_driver": "570.211.01",
+          "python": "3.11.11",
+          "torch": "2.0.1+cu118"
+        },
+        "execution_code_commit": "90893b6068f74000599661b8831caa42f7e93d84",
+        "initial_weights_sha256": "3ba8b5c909c9a1c4f21e96d0a7251ab1a485093955ca327d0061fef8d33c66f0"
+      },
+      "run_id": "NEU-KDG18_s42",
+      "schema_version": "detr1-record/v1",
+      "seed": 42,
+      "source_directory": "results/runs/rtdetr_vs_yolo26/NEU-KDG18_s42",
+      "source_files": {
+        "autogit_manifest.json": {
+          "bytes": 6146,
+          "sha256": "8059002ed906167dc334a69db269953a6d00dd8d2be946026227a52a00bca37c"
+        },
+        "best_validation_provenance.json": {
+          "bytes": 491,
+          "sha256": "552affe6037a3d1f064c48aa9710ab754658d48e947c2599107f73f499cd7d9a"
+        },
+        "comparison_run.json": {
+          "bytes": 4296,
+          "sha256": "bb39cae9695e548657e53bad47c1dea3754f613a56167d49d66b3d171957a1be"
+        },
+        "config.json": {
+          "bytes": 3591,
+          "sha256": "7d69d08f3209ef1c3c38eb8299e892c0527b0a9359ffe5f694f73a5be2ae9ec0"
+        },
+        "eval/best_metrics.json": {
+          "bytes": 5111,
+          "sha256": "202d06bf8b4f000aedb35f91e955424afac7e4ddf8c4ad3bd3579f02011b1a25"
+        },
+        "metrics.jsonl": {
+          "bytes": 72918,
+          "sha256": "758ce1df69349a68e0af7f2d16884e26c376387734018ed3813e58856cd21a38"
+        }
+      },
+      "status": "invalid",
+      "training": {
+        "best_epoch": 75,
+        "config": {
+          "batch_size": 6,
+          "early_stop_patience": 20,
+          "effective_batch_size": 6,
+          "ema_decay": 0.9999,
+          "epochs": 120,
+          "initialization": "coco",
+          "lr": 0.0001,
+          "lr_backbone": 1e-05,
+          "lr_drop": 100,
+          "size": 640
+        },
+        "early_stopped": true,
+        "last_epoch_seen": 95,
+        "planned_epochs": 120,
+        "training_best_ap50_95": 0.49151341665042375
+      },
+      "warnings": [
+        "best 未提供 overlap 的 AP50:95",
+        "best 未提供 porosity 的 AP50:95",
+        "best 未提供 slag 的 AP50:95",
+        "best 未提供 spatter 的 AP50:95",
+        "best 未提供 undercut 的 AP50:95",
+        "best 未提供 weld 的 AP50:95"
+      ]
+    },
+    {
+      "archive_layout": "rtdetr_vs_yolo26",
+      "archive_manifest_validation": {
+        "checked": 107,
+        "file_sha256_checked": 0
+      },
+      "errors": [
+        "指标超出 0–1 范围 best.ap_s_1280: -1.0"
+      ],
+      "evaluation": {
+        "best": {
+          "annotations_sha256": "33e32f0b83e96b9f04ad576737433754fc37fd231e7544d2b855b64049ebd2b7",
+          "ap50": 0.8019666253310866,
+          "ap50_95": 0.4949368003449387,
+          "ap75": 0.5061521220722497,
+          "ap_s_1280": null,
+          "ar100": 0.7308485815997369,
+          "ar50_100": 0.9955555555555556,
+          "images": 180,
+          "per_class_ap50_95": {
+            "overlap": null,
+            "porosity": null,
+            "slag": null,
+            "spatter": null,
+            "undercut": null,
+            "weld": null
+          },
+          "settings": {
+            "ap50": "101 recall points, IoU 0.50, maxDets=100",
+            "ap50_95": "101 recall points, IoU 0.50:0.05:0.95, maxDets=100",
+            "ar100": "COCO maximum recall averaged over IoU 0.50:0.05:0.95, maxDets=100",
+            "ar50_100": "COCO maximum recall at IoU 0.50, maxDets=100",
+            "area": "all",
+            "coco_summary_max_dets": 100,
+            "coordinates": "original image pixels",
+            "evaluator": "pycocotools 2.x via StableCOCOeval",
+            "max_detections_per_image": 300,
+            "metric_units": "proportions in [0, 1]; unavailable categories are null",
+            "overall_aggregation": "unweighted category mean over valid categories",
+            "recall_at_p90": "separate IoU 0.50 PR-curve working point at precision >= 0.9",
+            "recall_note": "COCO AR is not recall at a fixed confidence or precision threshold",
+            "score_threshold": 0.001
+          },
+          "size_definition": "GT and detections rescaled per image to a 1280-pixel long side, then COCO area thresholds 32^2 / 96^2",
+          "source": "best_metrics.json",
+          "split_fingerprint": {
+            "data.yaml": "947ea4fa9016eb3f62c01b8053d1e900a92dcbb6c310542f43ce218575576706",
+            "images/test": "685ece232ebbbea31f9c823d09fc7c1e83bc37022064f029e15db3edae4550c0",
+            "images/train": "d8ae1f113e5a4497547371c07c35c43706808bb2425c5f22616ff5caff3e65f2",
+            "images/val": "14e412a2ef23c378827b8f2e6782c52f0a5ee3478fc137c66883cc26e62dd234",
+            "instances_test.json": "467fbfdbbac3a75b691b6cd97380d3aae836409c11e16fd66ce604b039d88624",
+            "instances_train.json": "7e6287526442b35516e4d3b7c63a6facd6e36d9404dbbdf8e848a10fa4df1c52",
+            "instances_val.json": "33e32f0b83e96b9f04ad576737433754fc37fd231e7544d2b855b64049ebd2b7",
+            "labels/test": "f5340374abb3142afe1e1648e485b4b82914f4ffb6953eaaeb89c78c0cfbd2dc",
+            "labels/train": "0b793c568c0926c1ac38ef6e69120daa5e604b297ad25d89715bdc2dcb053586",
+            "labels/val": "a4fac0753a73ec5a38d83cc62fbcf800ec22fe6e6b36c543fb1375f0cc06c9bc"
+          }
+        },
+        "last": null
+      },
+      "experiment_id": "NEU-KDG18",
+      "hypothesis_context": {
+        "base_experiment": "KDG18",
+        "change": "同 KDG18，数据换成 NEU-DET（6 类，640 输入），老师换成同数据的 NEU-A6 seed 42 best",
+        "role": "公开集复现的主结论：与 NEU-R18A 同种子配对"
+      },
+      "model": {
+        "family": "rtdetr",
+        "scale": "r18",
+        "title": "NEU-DET · RT-DETR-R18 + NEU-A6 查询蒸馏（KDG18 配方）"
+      },
+      "provenance": {
+        "checkpoint_best_sha256": "b9f4a7e70379bb4ea1b9f9aaafd7049015317ce856e1a7c01618862d4b9c7e44",
+        "dataset_fingerprint": {
+          "data.yaml": "947ea4fa9016eb3f62c01b8053d1e900a92dcbb6c310542f43ce218575576706",
+          "images/test": "685ece232ebbbea31f9c823d09fc7c1e83bc37022064f029e15db3edae4550c0",
+          "images/train": "d8ae1f113e5a4497547371c07c35c43706808bb2425c5f22616ff5caff3e65f2",
+          "images/val": "14e412a2ef23c378827b8f2e6782c52f0a5ee3478fc137c66883cc26e62dd234",
+          "instances_test.json": "467fbfdbbac3a75b691b6cd97380d3aae836409c11e16fd66ce604b039d88624",
+          "instances_train.json": "7e6287526442b35516e4d3b7c63a6facd6e36d9404dbbdf8e848a10fa4df1c52",
+          "instances_val.json": "33e32f0b83e96b9f04ad576737433754fc37fd231e7544d2b855b64049ebd2b7",
+          "labels/test": "f5340374abb3142afe1e1648e485b4b82914f4ffb6953eaaeb89c78c0cfbd2dc",
+          "labels/train": "0b793c568c0926c1ac38ef6e69120daa5e604b297ad25d89715bdc2dcb053586",
+          "labels/val": "a4fac0753a73ec5a38d83cc62fbcf800ec22fe6e6b36c543fb1375f0cc06c9bc"
+        },
+        "environment": {
+          "cuda": "11.8",
+          "gpu": "NVIDIA GeForce RTX 4090",
+          "nvidia_driver": "570.211.01",
+          "python": "3.11.11",
+          "torch": "2.0.1+cu118"
+        },
+        "execution_code_commit": "90893b6068f74000599661b8831caa42f7e93d84",
+        "initial_weights_sha256": "3ba8b5c909c9a1c4f21e96d0a7251ab1a485093955ca327d0061fef8d33c66f0"
+      },
+      "run_id": "NEU-KDG18_s43",
+      "schema_version": "detr1-record/v1",
+      "seed": 43,
+      "source_directory": "results/runs/rtdetr_vs_yolo26/NEU-KDG18_s43",
+      "source_files": {
+        "autogit_manifest.json": {
+          "bytes": 5934,
+          "sha256": "57b662d473ebbac28e0cece960549935f4b46db9f0777b8dddd66852c65fe143"
+        },
+        "best_validation_provenance.json": {
+          "bytes": 491,
+          "sha256": "9144c684bd9c4ff312b1440dbe32c99d5dac6992b2607273dac5cbc875381b0b"
+        },
+        "comparison_run.json": {
+          "bytes": 4296,
+          "sha256": "e498112c72d80db00eeab73457a8a0180e39399f39783ec24b23a6abef78b971"
+        },
+        "config.json": {
+          "bytes": 3591,
+          "sha256": "fde490b9fea4b06fee2d35bded2a6215ffea92078d1642c8470288b2a1458b6f"
+        },
+        "eval/best_metrics.json": {
+          "bytes": 5077,
+          "sha256": "911053b89bb31038342204fed3c2f53f4448052440d8c26f1ce0f2772413782f"
+        },
+        "metrics.jsonl": {
+          "bytes": 69805,
+          "sha256": "2a699374da773611e90e015508bf9cafde336ab6c5e5a8a54f368b375c3b593f"
+        }
+      },
+      "status": "invalid",
+      "training": {
+        "best_epoch": 71,
+        "config": {
+          "batch_size": 6,
+          "early_stop_patience": 20,
+          "effective_batch_size": 6,
+          "ema_decay": 0.9999,
+          "epochs": 120,
+          "initialization": "coco",
+          "lr": 0.0001,
+          "lr_backbone": 1e-05,
+          "lr_drop": 100,
+          "size": 640
+        },
+        "early_stopped": true,
+        "last_epoch_seen": 91,
+        "planned_epochs": 120,
+        "training_best_ap50_95": 0.4947248218630417
+      },
+      "warnings": [
+        "best 未提供 overlap 的 AP50:95",
+        "best 未提供 porosity 的 AP50:95",
+        "best 未提供 slag 的 AP50:95",
+        "best 未提供 spatter 的 AP50:95",
+        "best 未提供 undercut 的 AP50:95",
+        "best 未提供 weld 的 AP50:95"
+      ]
+    },
+    {
+      "archive_layout": "rtdetr_vs_yolo26",
+      "archive_manifest_validation": {
+        "checked": 105,
+        "file_sha256_checked": 0
+      },
+      "errors": [
+        "指标超出 0–1 范围 best.ap_s_1280: -1.0"
+      ],
+      "evaluation": {
+        "best": {
+          "annotations_sha256": "33e32f0b83e96b9f04ad576737433754fc37fd231e7544d2b855b64049ebd2b7",
+          "ap50": 0.8176983458852309,
+          "ap50_95": 0.5014022359022087,
+          "ap75": 0.5244603522973426,
+          "ap_s_1280": null,
+          "ar100": 0.7388026099262518,
+          "ar50_100": 0.9955555555555556,
+          "images": 180,
+          "per_class_ap50_95": {
+            "overlap": null,
+            "porosity": null,
+            "slag": null,
+            "spatter": null,
+            "undercut": null,
+            "weld": null
+          },
+          "settings": {
+            "ap50": "101 recall points, IoU 0.50, maxDets=100",
+            "ap50_95": "101 recall points, IoU 0.50:0.05:0.95, maxDets=100",
+            "ar100": "COCO maximum recall averaged over IoU 0.50:0.05:0.95, maxDets=100",
+            "ar50_100": "COCO maximum recall at IoU 0.50, maxDets=100",
+            "area": "all",
+            "coco_summary_max_dets": 100,
+            "coordinates": "original image pixels",
+            "evaluator": "pycocotools 2.x via StableCOCOeval",
+            "max_detections_per_image": 300,
+            "metric_units": "proportions in [0, 1]; unavailable categories are null",
+            "overall_aggregation": "unweighted category mean over valid categories",
+            "recall_at_p90": "separate IoU 0.50 PR-curve working point at precision >= 0.9",
+            "recall_note": "COCO AR is not recall at a fixed confidence or precision threshold",
+            "score_threshold": 0.001
+          },
+          "size_definition": "GT and detections rescaled per image to a 1280-pixel long side, then COCO area thresholds 32^2 / 96^2",
+          "source": "best_metrics.json",
+          "split_fingerprint": {
+            "data.yaml": "947ea4fa9016eb3f62c01b8053d1e900a92dcbb6c310542f43ce218575576706",
+            "images/test": "685ece232ebbbea31f9c823d09fc7c1e83bc37022064f029e15db3edae4550c0",
+            "images/train": "d8ae1f113e5a4497547371c07c35c43706808bb2425c5f22616ff5caff3e65f2",
+            "images/val": "14e412a2ef23c378827b8f2e6782c52f0a5ee3478fc137c66883cc26e62dd234",
+            "instances_test.json": "467fbfdbbac3a75b691b6cd97380d3aae836409c11e16fd66ce604b039d88624",
+            "instances_train.json": "7e6287526442b35516e4d3b7c63a6facd6e36d9404dbbdf8e848a10fa4df1c52",
+            "instances_val.json": "33e32f0b83e96b9f04ad576737433754fc37fd231e7544d2b855b64049ebd2b7",
+            "labels/test": "f5340374abb3142afe1e1648e485b4b82914f4ffb6953eaaeb89c78c0cfbd2dc",
+            "labels/train": "0b793c568c0926c1ac38ef6e69120daa5e604b297ad25d89715bdc2dcb053586",
+            "labels/val": "a4fac0753a73ec5a38d83cc62fbcf800ec22fe6e6b36c543fb1375f0cc06c9bc"
+          }
+        },
+        "last": null
+      },
+      "experiment_id": "NEU-KDG18",
+      "hypothesis_context": {
+        "base_experiment": "KDG18",
+        "change": "同 KDG18，数据换成 NEU-DET（6 类，640 输入），老师换成同数据的 NEU-A6 seed 42 best",
+        "role": "公开集复现的主结论：与 NEU-R18A 同种子配对"
+      },
+      "model": {
+        "family": "rtdetr",
+        "scale": "r18",
+        "title": "NEU-DET · RT-DETR-R18 + NEU-A6 查询蒸馏（KDG18 配方）"
+      },
+      "provenance": {
+        "checkpoint_best_sha256": "4eab5d83ab212c84fe3f915ac454fe44430f7788aef4508bc3255db6d9236bf1",
+        "dataset_fingerprint": {
+          "data.yaml": "947ea4fa9016eb3f62c01b8053d1e900a92dcbb6c310542f43ce218575576706",
+          "images/test": "685ece232ebbbea31f9c823d09fc7c1e83bc37022064f029e15db3edae4550c0",
+          "images/train": "d8ae1f113e5a4497547371c07c35c43706808bb2425c5f22616ff5caff3e65f2",
+          "images/val": "14e412a2ef23c378827b8f2e6782c52f0a5ee3478fc137c66883cc26e62dd234",
+          "instances_test.json": "467fbfdbbac3a75b691b6cd97380d3aae836409c11e16fd66ce604b039d88624",
+          "instances_train.json": "7e6287526442b35516e4d3b7c63a6facd6e36d9404dbbdf8e848a10fa4df1c52",
+          "instances_val.json": "33e32f0b83e96b9f04ad576737433754fc37fd231e7544d2b855b64049ebd2b7",
+          "labels/test": "f5340374abb3142afe1e1648e485b4b82914f4ffb6953eaaeb89c78c0cfbd2dc",
+          "labels/train": "0b793c568c0926c1ac38ef6e69120daa5e604b297ad25d89715bdc2dcb053586",
+          "labels/val": "a4fac0753a73ec5a38d83cc62fbcf800ec22fe6e6b36c543fb1375f0cc06c9bc"
+        },
+        "environment": {
+          "cuda": "11.8",
+          "gpu": "NVIDIA GeForce RTX 4090",
+          "nvidia_driver": "570.211.01",
+          "python": "3.11.11",
+          "torch": "2.0.1+cu118"
+        },
+        "execution_code_commit": "90893b6068f74000599661b8831caa42f7e93d84",
+        "initial_weights_sha256": "3ba8b5c909c9a1c4f21e96d0a7251ab1a485093955ca327d0061fef8d33c66f0"
+      },
+      "run_id": "NEU-KDG18_s44",
+      "schema_version": "detr1-record/v1",
+      "seed": 44,
+      "source_directory": "results/runs/rtdetr_vs_yolo26/NEU-KDG18_s44",
+      "source_files": {
+        "autogit_manifest.json": {
+          "bytes": 5828,
+          "sha256": "e24b06a97f80a317d34431b34b1b817fc5eb381e9082faf696ccaf6cabd6b03b"
+        },
+        "best_validation_provenance.json": {
+          "bytes": 491,
+          "sha256": "5a643c7259040a1fcb58bb6089924b618cfb32673f668823089b33e75384509a"
+        },
+        "comparison_run.json": {
+          "bytes": 4296,
+          "sha256": "12093564bfe866c625fc9a52dfc66714506d2fec27f6ba6d4c380a7a7ed8addc"
+        },
+        "config.json": {
+          "bytes": 3591,
+          "sha256": "bada6f732b7039976dd75a55482e19e6811ccdd1a994df909f0b958f3eda3af1"
+        },
+        "eval/best_metrics.json": {
+          "bytes": 5133,
+          "sha256": "1d466c7b55b5a29aaaf49dc4b1a32969a7b0dc7474bcb10cb78b75ae1d8969f6"
+        },
+        "metrics.jsonl": {
+          "bytes": 68230,
+          "sha256": "dce8b20745f047b035d6e234a533e644b104cab55d60127688d5bed370491646"
+        }
+      },
+      "status": "invalid",
+      "training": {
+        "best_epoch": 69,
+        "config": {
+          "batch_size": 6,
+          "early_stop_patience": 20,
+          "effective_batch_size": 6,
+          "ema_decay": 0.9999,
+          "epochs": 120,
+          "initialization": "coco",
+          "lr": 0.0001,
+          "lr_backbone": 1e-05,
+          "lr_drop": 100,
+          "size": 640
+        },
+        "early_stopped": true,
+        "last_epoch_seen": 89,
+        "planned_epochs": 120,
+        "training_best_ap50_95": 0.5015001608425949
+      },
+      "warnings": [
+        "best 未提供 overlap 的 AP50:95",
+        "best 未提供 porosity 的 AP50:95",
+        "best 未提供 slag 的 AP50:95",
+        "best 未提供 spatter 的 AP50:95",
+        "best 未提供 undercut 的 AP50:95",
+        "best 未提供 weld 的 AP50:95"
+      ]
+    },
+    {
+      "archive_layout": "rtdetr_vs_yolo26",
+      "archive_manifest_validation": {
+        "checked": 72,
+        "file_sha256_checked": 0
+      },
+      "errors": [
+        "指标超出 0–1 范围 best.ap_s_1280: -1.0"
+      ],
+      "evaluation": {
+        "best": {
+          "annotations_sha256": "33e32f0b83e96b9f04ad576737433754fc37fd231e7544d2b855b64049ebd2b7",
+          "ap50": 0.7704697927277384,
+          "ap50_95": 0.468497919645368,
+          "ap75": 0.490544963180624,
+          "ap_s_1280": null,
+          "ar100": 0.716778960064271,
+          "ar50_100": 0.9862086895655217,
+          "images": 180,
+          "per_class_ap50_95": {
+            "overlap": null,
+            "porosity": null,
+            "slag": null,
+            "spatter": null,
+            "undercut": null,
+            "weld": null
+          },
+          "settings": {
+            "ap50": "101 recall points, IoU 0.50, maxDets=100",
+            "ap50_95": "101 recall points, IoU 0.50:0.05:0.95, maxDets=100",
+            "ar100": "COCO maximum recall averaged over IoU 0.50:0.05:0.95, maxDets=100",
+            "ar50_100": "COCO maximum recall at IoU 0.50, maxDets=100",
+            "area": "all",
+            "coco_summary_max_dets": 100,
+            "coordinates": "original image pixels",
+            "evaluator": "pycocotools 2.x via StableCOCOeval",
+            "max_detections_per_image": 300,
+            "metric_units": "proportions in [0, 1]; unavailable categories are null",
+            "overall_aggregation": "unweighted category mean over valid categories",
+            "recall_at_p90": "separate IoU 0.50 PR-curve working point at precision >= 0.9",
+            "recall_note": "COCO AR is not recall at a fixed confidence or precision threshold",
+            "score_threshold": 0.001
+          },
+          "size_definition": "GT and detections rescaled per image to a 1280-pixel long side, then COCO area thresholds 32^2 / 96^2",
+          "source": "best_metrics.json",
+          "split_fingerprint": {
+            "data.yaml": "947ea4fa9016eb3f62c01b8053d1e900a92dcbb6c310542f43ce218575576706",
+            "images/test": "685ece232ebbbea31f9c823d09fc7c1e83bc37022064f029e15db3edae4550c0",
+            "images/train": "d8ae1f113e5a4497547371c07c35c43706808bb2425c5f22616ff5caff3e65f2",
+            "images/val": "14e412a2ef23c378827b8f2e6782c52f0a5ee3478fc137c66883cc26e62dd234",
+            "instances_test.json": "467fbfdbbac3a75b691b6cd97380d3aae836409c11e16fd66ce604b039d88624",
+            "instances_train.json": "7e6287526442b35516e4d3b7c63a6facd6e36d9404dbbdf8e848a10fa4df1c52",
+            "instances_val.json": "33e32f0b83e96b9f04ad576737433754fc37fd231e7544d2b855b64049ebd2b7",
+            "labels/test": "f5340374abb3142afe1e1648e485b4b82914f4ffb6953eaaeb89c78c0cfbd2dc",
+            "labels/train": "0b793c568c0926c1ac38ef6e69120daa5e604b297ad25d89715bdc2dcb053586",
+            "labels/val": "a4fac0753a73ec5a38d83cc62fbcf800ec22fe6e6b36c543fb1375f0cc06c9bc"
+          }
+        },
+        "last": null
+      },
+      "experiment_id": "NEU-R18A",
+      "hypothesis_context": {
+        "base_experiment": "R18A",
+        "change": "同 R18A，数据换成 NEU-DET（6 类，640 输入）",
+        "role": "公开集复现的学生基线（seed 42/43/44）"
+      },
+      "model": {
+        "family": "rtdetr",
+        "scale": "r18",
+        "title": "NEU-DET · RT-DETR-R18 + 官方增强（学生基线，R18A 配方）"
+      },
+      "provenance": {
+        "checkpoint_best_sha256": "c5f756fe837ed25d2f2ab58c21a5f0acc90f65d50afe51f950cdb46a046b1c55",
+        "dataset_fingerprint": {
+          "data.yaml": "947ea4fa9016eb3f62c01b8053d1e900a92dcbb6c310542f43ce218575576706",
+          "images/test": "685ece232ebbbea31f9c823d09fc7c1e83bc37022064f029e15db3edae4550c0",
+          "images/train": "d8ae1f113e5a4497547371c07c35c43706808bb2425c5f22616ff5caff3e65f2",
+          "images/val": "14e412a2ef23c378827b8f2e6782c52f0a5ee3478fc137c66883cc26e62dd234",
+          "instances_test.json": "467fbfdbbac3a75b691b6cd97380d3aae836409c11e16fd66ce604b039d88624",
+          "instances_train.json": "7e6287526442b35516e4d3b7c63a6facd6e36d9404dbbdf8e848a10fa4df1c52",
+          "instances_val.json": "33e32f0b83e96b9f04ad576737433754fc37fd231e7544d2b855b64049ebd2b7",
+          "labels/test": "f5340374abb3142afe1e1648e485b4b82914f4ffb6953eaaeb89c78c0cfbd2dc",
+          "labels/train": "0b793c568c0926c1ac38ef6e69120daa5e604b297ad25d89715bdc2dcb053586",
+          "labels/val": "a4fac0753a73ec5a38d83cc62fbcf800ec22fe6e6b36c543fb1375f0cc06c9bc"
+        },
+        "environment": {
+          "cuda": "11.8",
+          "gpu": "NVIDIA GeForce RTX 4090",
+          "nvidia_driver": "570.211.01",
+          "python": "3.11.11",
+          "torch": "2.0.1+cu118"
+        },
+        "execution_code_commit": "90893b6068f74000599661b8831caa42f7e93d84",
+        "initial_weights_sha256": "3ba8b5c909c9a1c4f21e96d0a7251ab1a485093955ca327d0061fef8d33c66f0"
+      },
+      "run_id": "NEU-R18A_s42",
+      "schema_version": "detr1-record/v1",
+      "seed": 42,
+      "source_directory": "results/runs/rtdetr_vs_yolo26/NEU-R18A_s42",
+      "source_files": {
+        "autogit_manifest.json": {
+          "bytes": 4077,
+          "sha256": "6adb9a30380f0ac8238d18fcb92fa2651984e94e32e29678a8b7d85ca5563e9e"
+        },
+        "best_validation_provenance.json": {
+          "bytes": 491,
+          "sha256": "00d358d715265d17e19ff6a4dfbc3450d823f61ffc14dc130f6495f7ca803095"
+        },
+        "comparison_run.json": {
+          "bytes": 3817,
+          "sha256": "0b86753e3053bf772e296eb59b0246e7568e2951a4ad17c70f44f9d74bebaea2"
+        },
+        "config.json": {
+          "bytes": 3610,
+          "sha256": "cb02fc332d5eaae7bd68c2bf39693ae6615c3eaa01b39d522777f7eaca697c7e"
+        },
+        "eval/best_metrics.json": {
+          "bytes": 5162,
+          "sha256": "4a9ac885e6f83952b5fd8312cf9f6fb8ddf633e748cd190ff8789205277e64f0"
+        },
+        "metrics.jsonl": {
+          "bytes": 42974,
+          "sha256": "afc45e57a26b04deeb0428c3a220805263d4a3aa63f7ee0e92f3b2c29f86a3fc"
+        }
+      },
+      "status": "invalid",
+      "training": {
+        "best_epoch": 36,
+        "config": {
+          "batch_size": 6,
+          "early_stop_patience": 20,
+          "effective_batch_size": 6,
+          "ema_decay": 0.9999,
+          "epochs": 120,
+          "initialization": "coco",
+          "lr": 0.0001,
+          "lr_backbone": 1e-05,
+          "lr_drop": 100,
+          "size": 640
+        },
+        "early_stopped": true,
+        "last_epoch_seen": 56,
+        "planned_epochs": 120,
+        "training_best_ap50_95": 0.46858700271419435
+      },
+      "warnings": [
+        "best 未提供 overlap 的 AP50:95",
+        "best 未提供 porosity 的 AP50:95",
+        "best 未提供 slag 的 AP50:95",
+        "best 未提供 spatter 的 AP50:95",
+        "best 未提供 undercut 的 AP50:95",
+        "best 未提供 weld 的 AP50:95"
+      ]
+    },
+    {
+      "archive_layout": "rtdetr_vs_yolo26",
+      "archive_manifest_validation": {
+        "checked": 116,
+        "file_sha256_checked": 0
+      },
+      "errors": [
+        "指标超出 0–1 范围 best.ap_s_1280: -1.0"
+      ],
+      "evaluation": {
+        "best": {
+          "annotations_sha256": "33e32f0b83e96b9f04ad576737433754fc37fd231e7544d2b855b64049ebd2b7",
+          "ap50": 0.8025352569261823,
+          "ap50_95": 0.48301282456577865,
+          "ap75": 0.49119633741229646,
+          "ap_s_1280": null,
+          "ar100": 0.7254594516565819,
+          "ar50_100": 0.9905084745762712,
+          "images": 180,
+          "per_class_ap50_95": {
+            "overlap": null,
+            "porosity": null,
+            "slag": null,
+            "spatter": null,
+            "undercut": null,
+            "weld": null
+          },
+          "settings": {
+            "ap50": "101 recall points, IoU 0.50, maxDets=100",
+            "ap50_95": "101 recall points, IoU 0.50:0.05:0.95, maxDets=100",
+            "ar100": "COCO maximum recall averaged over IoU 0.50:0.05:0.95, maxDets=100",
+            "ar50_100": "COCO maximum recall at IoU 0.50, maxDets=100",
+            "area": "all",
+            "coco_summary_max_dets": 100,
+            "coordinates": "original image pixels",
+            "evaluator": "pycocotools 2.x via StableCOCOeval",
+            "max_detections_per_image": 300,
+            "metric_units": "proportions in [0, 1]; unavailable categories are null",
+            "overall_aggregation": "unweighted category mean over valid categories",
+            "recall_at_p90": "separate IoU 0.50 PR-curve working point at precision >= 0.9",
+            "recall_note": "COCO AR is not recall at a fixed confidence or precision threshold",
+            "score_threshold": 0.001
+          },
+          "size_definition": "GT and detections rescaled per image to a 1280-pixel long side, then COCO area thresholds 32^2 / 96^2",
+          "source": "best_metrics.json",
+          "split_fingerprint": {
+            "data.yaml": "947ea4fa9016eb3f62c01b8053d1e900a92dcbb6c310542f43ce218575576706",
+            "images/test": "685ece232ebbbea31f9c823d09fc7c1e83bc37022064f029e15db3edae4550c0",
+            "images/train": "d8ae1f113e5a4497547371c07c35c43706808bb2425c5f22616ff5caff3e65f2",
+            "images/val": "14e412a2ef23c378827b8f2e6782c52f0a5ee3478fc137c66883cc26e62dd234",
+            "instances_test.json": "467fbfdbbac3a75b691b6cd97380d3aae836409c11e16fd66ce604b039d88624",
+            "instances_train.json": "7e6287526442b35516e4d3b7c63a6facd6e36d9404dbbdf8e848a10fa4df1c52",
+            "instances_val.json": "33e32f0b83e96b9f04ad576737433754fc37fd231e7544d2b855b64049ebd2b7",
+            "labels/test": "f5340374abb3142afe1e1648e485b4b82914f4ffb6953eaaeb89c78c0cfbd2dc",
+            "labels/train": "0b793c568c0926c1ac38ef6e69120daa5e604b297ad25d89715bdc2dcb053586",
+            "labels/val": "a4fac0753a73ec5a38d83cc62fbcf800ec22fe6e6b36c543fb1375f0cc06c9bc"
+          }
+        },
+        "last": null
+      },
+      "experiment_id": "NEU-R18A",
+      "hypothesis_context": {
+        "base_experiment": "R18A",
+        "change": "同 R18A，数据换成 NEU-DET（6 类，640 输入）",
+        "role": "公开集复现的学生基线（seed 42/43/44）"
+      },
+      "model": {
+        "family": "rtdetr",
+        "scale": "r18",
+        "title": "NEU-DET · RT-DETR-R18 + 官方增强（学生基线，R18A 配方）"
+      },
+      "provenance": {
+        "checkpoint_best_sha256": "73b878a7fb5fe3d13e384b99a9d046028faab4dc3f04304905ff5df9ff641c8d",
+        "dataset_fingerprint": {
+          "data.yaml": "947ea4fa9016eb3f62c01b8053d1e900a92dcbb6c310542f43ce218575576706",
+          "images/test": "685ece232ebbbea31f9c823d09fc7c1e83bc37022064f029e15db3edae4550c0",
+          "images/train": "d8ae1f113e5a4497547371c07c35c43706808bb2425c5f22616ff5caff3e65f2",
+          "images/val": "14e412a2ef23c378827b8f2e6782c52f0a5ee3478fc137c66883cc26e62dd234",
+          "instances_test.json": "467fbfdbbac3a75b691b6cd97380d3aae836409c11e16fd66ce604b039d88624",
+          "instances_train.json": "7e6287526442b35516e4d3b7c63a6facd6e36d9404dbbdf8e848a10fa4df1c52",
+          "instances_val.json": "33e32f0b83e96b9f04ad576737433754fc37fd231e7544d2b855b64049ebd2b7",
+          "labels/test": "f5340374abb3142afe1e1648e485b4b82914f4ffb6953eaaeb89c78c0cfbd2dc",
+          "labels/train": "0b793c568c0926c1ac38ef6e69120daa5e604b297ad25d89715bdc2dcb053586",
+          "labels/val": "a4fac0753a73ec5a38d83cc62fbcf800ec22fe6e6b36c543fb1375f0cc06c9bc"
+        },
+        "environment": {
+          "cuda": "11.8",
+          "gpu": "NVIDIA GeForce RTX 4090",
+          "nvidia_driver": "570.211.01",
+          "python": "3.11.11",
+          "torch": "2.0.1+cu118"
+        },
+        "execution_code_commit": "90893b6068f74000599661b8831caa42f7e93d84",
+        "initial_weights_sha256": "3ba8b5c909c9a1c4f21e96d0a7251ab1a485093955ca327d0061fef8d33c66f0"
+      },
+      "run_id": "NEU-R18A_s43",
+      "schema_version": "detr1-record/v1",
+      "seed": 43,
+      "source_directory": "results/runs/rtdetr_vs_yolo26/NEU-R18A_s43",
+      "source_files": {
+        "autogit_manifest.json": {
+          "bytes": 6409,
+          "sha256": "e53711867e98da3893b9c6c7180cd7dde3e7832fd3fe1c77a75a784da5b3be8f"
+        },
+        "best_validation_provenance.json": {
+          "bytes": 491,
+          "sha256": "4c56e0076044c5b2d0d321712e5dc7811159e67c4b557a475d05f0562497eaf4"
+        },
+        "comparison_run.json": {
+          "bytes": 3817,
+          "sha256": "048466d058671ac852020b3877c9d8070268384d495cdd6eef33a73e97fdfa41"
+        },
+        "config.json": {
+          "bytes": 3610,
+          "sha256": "c6eb5d2a8f86b9687c8b6531378108fd83c05a681d74ffd8218b9b81d96545ef"
+        },
+        "eval/best_metrics.json": {
+          "bytes": 5136,
+          "sha256": "1c8e2aeab4b24427949bb787e293f76de9933e0b66683138b02a90359179d842"
+        },
+        "metrics.jsonl": {
+          "bytes": 76651,
+          "sha256": "a723bf22fcfa6b0d575ace774b7dc3b8e631fefb140b240f6f2f63a2fdf1d1b1"
+        }
+      },
+      "status": "invalid",
+      "training": {
+        "best_epoch": 80,
+        "config": {
+          "batch_size": 6,
+          "early_stop_patience": 20,
+          "effective_batch_size": 6,
+          "ema_decay": 0.9999,
+          "epochs": 120,
+          "initialization": "coco",
+          "lr": 0.0001,
+          "lr_backbone": 1e-05,
+          "lr_drop": 100,
+          "size": 640
+        },
+        "early_stopped": true,
+        "last_epoch_seen": 100,
+        "planned_epochs": 120,
+        "training_best_ap50_95": 0.48298807773450136
+      },
+      "warnings": [
+        "best 未提供 overlap 的 AP50:95",
+        "best 未提供 porosity 的 AP50:95",
+        "best 未提供 slag 的 AP50:95",
+        "best 未提供 spatter 的 AP50:95",
+        "best 未提供 undercut 的 AP50:95",
+        "best 未提供 weld 的 AP50:95"
+      ]
+    },
+    {
+      "archive_layout": "rtdetr_vs_yolo26",
+      "archive_manifest_validation": {
+        "checked": 112,
+        "file_sha256_checked": 0
+      },
+      "errors": [
+        "指标超出 0–1 范围 best.ap_s_1280: -1.0"
+      ],
+      "evaluation": {
+        "best": {
+          "annotations_sha256": "33e32f0b83e96b9f04ad576737433754fc37fd231e7544d2b855b64049ebd2b7",
+          "ap50": 0.7928011942823313,
+          "ap50_95": 0.4823160762163303,
+          "ap75": 0.5015649245316817,
+          "ap_s_1280": null,
+          "ar100": 0.7256608737071614,
+          "ar50_100": 0.9977777777777778,
+          "images": 180,
+          "per_class_ap50_95": {
+            "overlap": null,
+            "porosity": null,
+            "slag": null,
+            "spatter": null,
+            "undercut": null,
+            "weld": null
+          },
+          "settings": {
+            "ap50": "101 recall points, IoU 0.50, maxDets=100",
+            "ap50_95": "101 recall points, IoU 0.50:0.05:0.95, maxDets=100",
+            "ar100": "COCO maximum recall averaged over IoU 0.50:0.05:0.95, maxDets=100",
+            "ar50_100": "COCO maximum recall at IoU 0.50, maxDets=100",
+            "area": "all",
+            "coco_summary_max_dets": 100,
+            "coordinates": "original image pixels",
+            "evaluator": "pycocotools 2.x via StableCOCOeval",
+            "max_detections_per_image": 300,
+            "metric_units": "proportions in [0, 1]; unavailable categories are null",
+            "overall_aggregation": "unweighted category mean over valid categories",
+            "recall_at_p90": "separate IoU 0.50 PR-curve working point at precision >= 0.9",
+            "recall_note": "COCO AR is not recall at a fixed confidence or precision threshold",
+            "score_threshold": 0.001
+          },
+          "size_definition": "GT and detections rescaled per image to a 1280-pixel long side, then COCO area thresholds 32^2 / 96^2",
+          "source": "best_metrics.json",
+          "split_fingerprint": {
+            "data.yaml": "947ea4fa9016eb3f62c01b8053d1e900a92dcbb6c310542f43ce218575576706",
+            "images/test": "685ece232ebbbea31f9c823d09fc7c1e83bc37022064f029e15db3edae4550c0",
+            "images/train": "d8ae1f113e5a4497547371c07c35c43706808bb2425c5f22616ff5caff3e65f2",
+            "images/val": "14e412a2ef23c378827b8f2e6782c52f0a5ee3478fc137c66883cc26e62dd234",
+            "instances_test.json": "467fbfdbbac3a75b691b6cd97380d3aae836409c11e16fd66ce604b039d88624",
+            "instances_train.json": "7e6287526442b35516e4d3b7c63a6facd6e36d9404dbbdf8e848a10fa4df1c52",
+            "instances_val.json": "33e32f0b83e96b9f04ad576737433754fc37fd231e7544d2b855b64049ebd2b7",
+            "labels/test": "f5340374abb3142afe1e1648e485b4b82914f4ffb6953eaaeb89c78c0cfbd2dc",
+            "labels/train": "0b793c568c0926c1ac38ef6e69120daa5e604b297ad25d89715bdc2dcb053586",
+            "labels/val": "a4fac0753a73ec5a38d83cc62fbcf800ec22fe6e6b36c543fb1375f0cc06c9bc"
+          }
+        },
+        "last": null
+      },
+      "experiment_id": "NEU-R18A",
+      "hypothesis_context": {
+        "base_experiment": "R18A",
+        "change": "同 R18A，数据换成 NEU-DET（6 类，640 输入）",
+        "role": "公开集复现的学生基线（seed 42/43/44）"
+      },
+      "model": {
+        "family": "rtdetr",
+        "scale": "r18",
+        "title": "NEU-DET · RT-DETR-R18 + 官方增强（学生基线，R18A 配方）"
+      },
+      "provenance": {
+        "checkpoint_best_sha256": "f5336e8d4304cf4ade3248ab4a7d677e23d7fd6078c45ef68eae7a4a88af89a5",
+        "dataset_fingerprint": {
+          "data.yaml": "947ea4fa9016eb3f62c01b8053d1e900a92dcbb6c310542f43ce218575576706",
+          "images/test": "685ece232ebbbea31f9c823d09fc7c1e83bc37022064f029e15db3edae4550c0",
+          "images/train": "d8ae1f113e5a4497547371c07c35c43706808bb2425c5f22616ff5caff3e65f2",
+          "images/val": "14e412a2ef23c378827b8f2e6782c52f0a5ee3478fc137c66883cc26e62dd234",
+          "instances_test.json": "467fbfdbbac3a75b691b6cd97380d3aae836409c11e16fd66ce604b039d88624",
+          "instances_train.json": "7e6287526442b35516e4d3b7c63a6facd6e36d9404dbbdf8e848a10fa4df1c52",
+          "instances_val.json": "33e32f0b83e96b9f04ad576737433754fc37fd231e7544d2b855b64049ebd2b7",
+          "labels/test": "f5340374abb3142afe1e1648e485b4b82914f4ffb6953eaaeb89c78c0cfbd2dc",
+          "labels/train": "0b793c568c0926c1ac38ef6e69120daa5e604b297ad25d89715bdc2dcb053586",
+          "labels/val": "a4fac0753a73ec5a38d83cc62fbcf800ec22fe6e6b36c543fb1375f0cc06c9bc"
+        },
+        "environment": {
+          "cuda": "11.8",
+          "gpu": "NVIDIA GeForce RTX 4090",
+          "nvidia_driver": "570.211.01",
+          "python": "3.11.11",
+          "torch": "2.0.1+cu118"
+        },
+        "execution_code_commit": "90893b6068f74000599661b8831caa42f7e93d84",
+        "initial_weights_sha256": "3ba8b5c909c9a1c4f21e96d0a7251ab1a485093955ca327d0061fef8d33c66f0"
+      },
+      "run_id": "NEU-R18A_s44",
+      "schema_version": "detr1-record/v1",
+      "seed": 44,
+      "source_directory": "results/runs/rtdetr_vs_yolo26/NEU-R18A_s44",
+      "source_files": {
+        "autogit_manifest.json": {
+          "bytes": 6197,
+          "sha256": "eb6415849e00005a071424d7922ea2e99dc58c3dfd48933e7d32b3398a7af86d"
+        },
+        "best_validation_provenance.json": {
+          "bytes": 491,
+          "sha256": "853b2ba1e9c40e2c2c5c9fd59f997669fb8a8a0fd492920197d37e9c40b15794"
+        },
+        "comparison_run.json": {
+          "bytes": 3817,
+          "sha256": "98a61f6bc1891e59e764d977014d35266933e71a47ccde0ab6c39b54aea47971"
+        },
+        "config.json": {
+          "bytes": 3610,
+          "sha256": "eda7eb0487241da5616ec391a713b95c15ddddd23f529754ccd49cfff9807d6b"
+        },
+        "eval/best_metrics.json": {
+          "bytes": 5108,
+          "sha256": "c9f94beb6e411e277cbda8c67043c6e24b67fd60a7e9a320e1391b2cf1400c13"
+        },
+        "metrics.jsonl": {
+          "bytes": 73544,
+          "sha256": "e2c1db1fdd58682d66798503dba27e47c345f4720f9d0e25ed261e2240539bd5"
+        }
+      },
+      "status": "invalid",
+      "training": {
+        "best_epoch": 76,
+        "config": {
+          "batch_size": 6,
+          "early_stop_patience": 20,
+          "effective_batch_size": 6,
+          "ema_decay": 0.9999,
+          "epochs": 120,
+          "initialization": "coco",
+          "lr": 0.0001,
+          "lr_backbone": 1e-05,
+          "lr_drop": 100,
+          "size": 640
+        },
+        "early_stopped": true,
+        "last_epoch_seen": 96,
+        "planned_epochs": 120,
+        "training_best_ap50_95": 0.4824456742692572
+      },
+      "warnings": [
+        "best 未提供 overlap 的 AP50:95",
+        "best 未提供 porosity 的 AP50:95",
+        "best 未提供 slag 的 AP50:95",
+        "best 未提供 spatter 的 AP50:95",
+        "best 未提供 undercut 的 AP50:95",
+        "best 未提供 weld 的 AP50:95"
+      ]
     },
     {
       "archive_layout": "rtdetr_vs_yolo26",
