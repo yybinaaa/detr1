@@ -1,0 +1,240 @@
+{
+  "source_commit": "0f47877fa092de8ba68340fa98a6be2bf52ab748",
+  "result": {
+    "returncode": 0,
+    "originals_verified": true,
+    "source_commit": "0f47877fa092de8ba68340fa98a6be2bf52ab748",
+    "checkpoint_sha256": "62533ab498f4bbe74943750bed3b40bdc4a7b6a3057de25ec181a60ac9afbb4b",
+    "seconds": 17.796746492385864
+  },
+  "metrics": {
+    "default": {
+      "native": {
+        "version": "8.4.34",
+        "ap50_95": 0.43285068957261147,
+        "ap50": 0.7707339793647837,
+        "per_class": {
+          "0": 0.14401921087205857,
+          "1": 0.45461730533948996,
+          "2": 0.6607953791935592,
+          "3": 0.4504622626519722,
+          "4": 0.336422989649052,
+          "5": 0.5507869897295364
+        },
+        "class_map": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "rect": true,
+        "half": false,
+        "end2end_requested": null,
+        "end2end_effective": true
+      },
+      "native_unified": {
+        "ap50_95": 0.429393413305841,
+        "ap50": 0.7689838205382699,
+        "ap50_95_maxdet300": 0.429393413305841,
+        "images": 180,
+        "detections_in_file": 5375
+      },
+      "predict_unified": {
+        "ap50_95": 0.24593537575820856,
+        "ap50": 0.6225591810179539,
+        "ap50_95_maxdet300": 0.24599031005633015,
+        "images": 180,
+        "detections_in_file": 13491
+      }
+    },
+    "many": {
+      "native": {
+        "version": "8.4.34",
+        "ap50_95": 0.4448527626644761,
+        "ap50": 0.7955239721019415,
+        "per_class": {
+          "0": 0.16076605102100078,
+          "1": 0.4676807089790054,
+          "2": 0.6759196832018175,
+          "3": 0.47322196344075146,
+          "4": 0.3466189290947012,
+          "5": 0.5449092402495802
+        },
+        "class_map": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "rect": true,
+        "half": false,
+        "end2end_requested": false,
+        "end2end_effective": false
+      },
+      "native_unified": {
+        "ap50_95": 0.4425794769369506,
+        "ap50": 0.7942736058147049,
+        "ap50_95_maxdet300": 0.4425794769369506,
+        "images": 180,
+        "detections_in_file": 4987
+      },
+      "predict_unified": {
+        "ap50_95": 0.25217447843651497,
+        "ap50": 0.6465965261034503,
+        "ap50_95_maxdet300": 0.25227636093042866,
+        "images": 180,
+        "detections_in_file": 14473
+      }
+    }
+  },
+  "receipts": {
+    "predict_many_receipt.json": {
+      "argv": [
+        "[server-root]/benchmarks/weld_only/.venv_yolo/bin/python",
+        "-u",
+        "-B",
+        "[issue181-diagnostic]/runner.py",
+        "predict",
+        "many"
+      ],
+      "returncode": 0,
+      "seconds": 2.0406365394592285,
+      "log_sha256": "e3cb7213b2269f319411606201150554ceeb4e13ca20b73f56f7dfb91f3f56d4"
+    },
+    "score_native_default_receipt.json": {
+      "argv": [
+        "[server-root]/benchmarks/.venv/bin/python",
+        "-u",
+        "-B",
+        "[source]/rtdetr_vs_yolo26/unified_eval.py",
+        "--predictions",
+        "[issue181-diagnostic]/native_default_mapped_predictions.json",
+        "--output",
+        "[issue181-diagnostic]/native_default_unified_metrics.json",
+        "--split",
+        "val"
+      ],
+      "returncode": 0,
+      "seconds": 0.492687463760376,
+      "log_sha256": "1ad7e4989705572991655d9b2afe8bae97fb3623f4e3461da2d9ee15699723f4"
+    },
+    "native_many_receipt.json": {
+      "argv": [
+        "[server-root]/benchmarks/weld_only/.venv_yolo/bin/python",
+        "-u",
+        "-B",
+        "[issue181-diagnostic]/runner.py",
+        "native",
+        "many"
+      ],
+      "returncode": 0,
+      "seconds": 2.2008981704711914,
+      "log_sha256": "6f855cf0deb9d60eb7b37be1e64d78d47ce6bb7d03f57d4ed24865613fc1b5e3"
+    },
+    "score_predict_many_receipt.json": {
+      "argv": [
+        "[server-root]/benchmarks/.venv/bin/python",
+        "-u",
+        "-B",
+        "[source]/rtdetr_vs_yolo26/unified_eval.py",
+        "--predictions",
+        "[issue181-diagnostic]/predict_many_predictions.json",
+        "--output",
+        "[issue181-diagnostic]/predict_many_unified_metrics.json",
+        "--split",
+        "val"
+      ],
+      "returncode": 0,
+      "seconds": 0.9423704147338867,
+      "log_sha256": "bb91e2442f6807b9ad4329629a5b05f912cfefc4b94e662e30aa319dde887ab7"
+    },
+    "score_native_many_receipt.json": {
+      "argv": [
+        "[server-root]/benchmarks/.venv/bin/python",
+        "-u",
+        "-B",
+        "[source]/rtdetr_vs_yolo26/unified_eval.py",
+        "--predictions",
+        "[issue181-diagnostic]/native_many_mapped_predictions.json",
+        "--output",
+        "[issue181-diagnostic]/native_many_unified_metrics.json",
+        "--split",
+        "val"
+      ],
+      "returncode": 0,
+      "seconds": 0.4715604782104492,
+      "log_sha256": "4cf08c275fa8a42344d97efba0fbcb94b0aa70da5cb9777d8d7c71a761ddd657"
+    },
+    "score_predict_default_receipt.json": {
+      "argv": [
+        "[server-root]/benchmarks/.venv/bin/python",
+        "-u",
+        "-B",
+        "[source]/rtdetr_vs_yolo26/unified_eval.py",
+        "--predictions",
+        "[issue181-diagnostic]/predict_default_predictions.json",
+        "--output",
+        "[issue181-diagnostic]/predict_default_unified_metrics.json",
+        "--split",
+        "val"
+      ],
+      "returncode": 0,
+      "seconds": 0.906015157699585,
+      "log_sha256": "ec1b1dfa34f2f5fecf52427d5fc43a41b1f063e444a5a7c88ad00d738bf3afd6"
+    },
+    "predict_default_receipt.json": {
+      "argv": [
+        "[server-root]/benchmarks/weld_only/.venv_yolo/bin/python",
+        "-u",
+        "-B",
+        "[issue181-diagnostic]/runner.py",
+        "predict",
+        "default"
+      ],
+      "returncode": 0,
+      "seconds": 2.042984962463379,
+      "log_sha256": "11b81f775492bfa3651d437454968d89bb59d010187c429c6fdb74f02f9a3873"
+    },
+    "native_default_receipt.json": {
+      "argv": [
+        "[server-root]/benchmarks/weld_only/.venv_yolo/bin/python",
+        "-u",
+        "-B",
+        "[issue181-diagnostic]/runner.py",
+        "native",
+        "default"
+      ],
+      "returncode": 0,
+      "seconds": 6.677873611450195,
+      "log_sha256": "ca0e88f5f31f31d60b89aedddea283fe2f263ff6d1365ab261b957816b1cdf0a"
+    },
+    "audit_receipt.json": {
+      "argv": [
+        "[server-root]/benchmarks/weld_only/.venv_yolo/bin/python",
+        "-u",
+        "-B",
+        "[issue181-diagnostic]/runner.py",
+        "audit",
+        "none"
+      ],
+      "returncode": 0,
+      "seconds": 0.8098917007446289,
+      "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  },
+  "native_sha256": {
+    "label_audit.json": "25c8c6f676d261b6a6625fda3f9621d7cc161a7cb56a2bf99d5e6ac7abbde760",
+    "decode_audit.json": "61b9012c0afe04a0873b6125cdc20ce0d3ef81d2678a49d343048a66e9f711e1",
+    "preprocess_geometry.json": "ff4e4c586190ce7a3bbb5dc5796685c03bfc2c0c43f392b862cb6ad79d11b168",
+    "scratches_boxes.json": "4920cbb5c38228337f2dca70635109e2ed6ae78b0995c0274ae53117527ef306",
+    "result.json": "e915dcc3bec35713ce1910956053ba86a9935fb2c25139e58ca7c39420e52db9",
+    "native_default_unified_metrics.json": "636741609e0daa730919109931060fb49cfa331b62c3956c317d33bef50b82da",
+    "predict_default_unified_metrics.json": "9a3a0a02169d81751dfd17f1eb7a2479bf6ed540c83fa5f2372dbfbaa90169ba",
+    "native_many_unified_metrics.json": "82a65df9ad9da6ce7947863dfc5698b1a79bc2461bb39a1fa673e8eb84ce3676",
+    "predict_many_unified_metrics.json": "da9abec4ccb38a8e8f44204ceb1801051e080253d4fb1fc06cced4f1819dbf27"
+  }
+}
