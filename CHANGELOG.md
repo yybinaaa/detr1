@@ -6,6 +6,7 @@
 
 ## [Unreleased]
 
+- 2026-12-01：#185 的结论：只改 stem 校准范围补偿不了 NEU 的 INT8 损失，放宽范围反而单调变差。#186 的工具：`evaluate_backend.py --input-fake-quant` 在 ONNX Runtime FP32 下只把输入图取整到 INT8 级别，用来检验“输入量化成 7 位”这个假设；`--fp16-segments input` 构建只有输入不量化的 INT8 引擎。
 - 2026-12-01：归档 #184 的 stem FP16 跨模型与数据集复测。12 组尝试中评估 12 组，核对原始权重、ONNX、校准缓存、基线和 KDG18 的 recorder。
 
 - 2026-12-01：归档 #185 stem 激活统计与校准覆盖。5 组统计及 9 组量化变体完成，核对范围图、未替换缓存、val 选型和 test 复验。

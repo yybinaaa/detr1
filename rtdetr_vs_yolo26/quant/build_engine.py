@@ -28,7 +28,8 @@ identical INT8 scales. The plain INT8 engine must be built first; a build that r
 the filtered cache stops. Files are named by precision_segments.artifact_tag, e.g.
 <run>/quant/int8_fp16-backbone.engine; the build record counts INT8 layers per segment (engine inspector).
 Backbone stages (`stem res2 res3 res4 res5`) can be listed instead of `backbone`; the record then also counts INT8
-layers per stage (engine_layers_by_stage).
+layers per stage (engine_layers_by_stage). `input` (#186) drops only the network input's scale, so the first
+convolution reads an unquantized image.
 
 Scale override (diagnostic, #185): `--scale-override FILE.json` (written by quant/stem_activations.py:
 {"tag": "stemcal-p9999", "amax": {tensor: amax}}) builds a pure INT8 engine from the plain INT8 engine's cache with
@@ -226,6 +227,8 @@ def main():
             if owner in segments:
                 for j in range(layer.num_outputs):
                     fp16_tensors[layer.get_output(j).name] = owner
+        if precision_segments.INPUT in segments:
+            fp16_tensors[network.get_input(0).name] = precision_segments.INPUT
         missing = [s for s in segments if s not in set(fp16_tensors.values())]
         if missing:
             raise SystemExit(f'no network layer matched FP16 segment(s) {missing}')

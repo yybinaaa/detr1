@@ -68,6 +68,11 @@ class SegmentTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             ps.check(['backbone', 'res2'])
 
+    def test_input_segment(self):
+        self.assertEqual(ps.check(['stem', 'input']), ['input', 'stem'])
+        self.assertEqual(ps.artifact_tag('int8', ['input']), 'int8_fp16-input')
+        self.assertIsNone(ps.segment_of('images'))
+
     def test_scale_round_trip_and_override(self):
         scale = 0.0123
         self.assertAlmostEqual(ps.decode_scale(ps.encode_scale(scale)), scale, places=7)

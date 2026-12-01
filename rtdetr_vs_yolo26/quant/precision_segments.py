@@ -28,7 +28,8 @@ import re
 
 SEGMENTS = ('backbone', 'encoder', 'decoder', 'heads')
 STAGES = ('stem', 'res2', 'res3', 'res4', 'res5')  # parts of 'backbone'
-CHOICES = SEGMENTS + STAGES
+INPUT = 'input'  # the network input tensor alone (#186): its consumer, the first convolution, then runs non-INT8
+CHOICES = (INPUT,) + SEGMENTS + STAGES
 HEADS = ('enc_score_head', 'enc_bbox_head', 'dec_score_head', 'dec_bbox_head', 'query_pos_head')
 # a scope path ends at whitespace, brackets, braces, commas, '+' or the '...' that engine names use as an ellipsis
 _END = re.compile(r'\.\.\.|[\s\[\]{},+]')

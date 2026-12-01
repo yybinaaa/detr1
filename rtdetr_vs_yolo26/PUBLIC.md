@@ -196,6 +196,26 @@ test 的文件带 `test_` 前缀：`eval/test_best_metrics.json`、`quant/test_t
     - 该变体 test 的 R 均值 ≥ 70%，且引擎比 INT8 大不超过 0.2 MiB，记为“只改 stem 校准即可补偿”，作为方法贡献，之后另开单检查焊缝和 LoHi-WELD 上的副作用；
     - 否则记为不成立，补偿方案仍是 stem FP16（#182、#184）。
 
+**#185 结果（2026-12-01）**：不成立。按 val 选出的 p99.99 变体，test 平均 R −13.1%。放宽 stem 范围后单调变差：p99.99、p99.999、最大值的 test R 依次为 −13%、−45%、−80%。LoHi-WELD 的 stem 截断比例（0.29%）高于 NEU（0.11%–0.12%），INT8 却不掉点。所以截断不是原因，补偿方案仍是 stem FP16（#184：NEU-R18A 恢复 113.5%，焊缝和 LoHi-WELD 无副作用）。
+
+### 输入量化假设（#186，免训练）
+
+- **假设**：TensorRT 对 [0, 1] 的输入图做对称 INT8 量化（输入的熵范围约为 1），只剩 128 级，相当于把 8 位图降到 7 位。NEU 是低对比度灰度图，这一位的损失足以掉点；焊缝和 LoHi-WELD 不受影响。
+- **检验**：
+  1. **ONNX Runtime FP32 模拟**（`evaluate_backend.py --input-fake-quant`）：只把输入取整到 INT8 级别，网络其余部分保持 FP32。
+     - `int8-unsigned`：同 TensorRT，128 级；
+     - `int8-signed`：先映射到 [−1, 1] 再量化，255 级；
+     - `none`：FP32 参照。
+     - 模型：NEU-KDG18、LW-KDG18（test）和焊缝 KDG18（val），各三个种子。
+  2. **TensorRT**：NEU-KDG18 三个种子，`--fp16-segments input`，只删去输入的尺度，第一个卷积读未量化的图。
+- **预注册判读**（三种子均值）：
+  - **假设成立**，三条同时满足：
+    - NEU 上 `int8-unsigned` 比 `none` 掉 ≥ 0.5 × L（L 为 #179 的 INT8 损失）；
+    - NEU 上 `int8-signed` 掉 ≤ 0.3 × L；
+    - LoHi-WELD 和焊缝上 `int8-unsigned` 掉 ≤ 0.3 点。
+  - **TensorRT**：`input` 变体 R ≥ 70%，记为“损失来自输入量化和第一个卷积”。
+  - 都成立：下一步把输入映射到 [−1, 1] 并折进第一个卷积，做成纯 INT8 的输入重映射，作为方法候选。否则 stem FP16 仍是补偿方案。
+
 ## YOLO26 对照（#181）
 
 LoHi-WELD 作者的 YOLOv7-tiny 换了划分和协议，不能直接拿来比。所以在同一冻结划分、同一评估口径下补两档 YOLO 作为外部对照：

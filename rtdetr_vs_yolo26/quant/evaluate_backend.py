@@ -7,6 +7,11 @@ postprocessing. All GPU operations finish before wall-clock timing ends.
 Loading memory is distinct from inference peaks. NVML polls only this PID;
 PyTorch allocator counters exclude ORT/TRT's own allocations.
 
+--input-fake-quant (ONNX Runtime FP32 only, #186) rounds the preprocessed image to INT8 levels before inference:
+int8-unsigned as TensorRT does for a [0, 1] input (symmetric, amax from the plain INT8 cache: 128 levels on [0, 1]),
+int8-signed after mapping it to [-1, 1] (255 levels on [0, 1]), none for the plain FP32 reference on any split.
+These runs skip the FP32 verification; files carry an _inq-<mode> suffix.
+
 --preprocess (RT-DETR, TensorRT only) swaps the training transform for a deployment variant of
 quant/pipeline.py; its files carry a _pre-<variant> suffix, so the default results are never replaced.
 """
@@ -151,6 +156,17 @@ class TensorRTBackend:
         return result
 
 
+def backend_input_name(export):
+    """Name of the ONNX graph input (the image), as it appears in the TensorRT calibration cache."""
+    import onnx
+    model = onnx.load(export['onnx'], load_external_data=False)
+    initializers = {t.name for t in model.graph.initializer}
+    names = [i.name for i in model.graph.input if i.name not in initializers]
+    if len(names) != 1:
+        raise SystemExit(f'expected one ONNX input, found {names}')
+    return names[0]
+
+
 def percentile(values, q):
     # Compatibility helper; latency_summary supplies the documented linear P95.
     return float(np.quantile(values, q))
@@ -180,6 +196,8 @@ def main():
                    help='RT-DETR deployment preprocessing (TensorRT only); default: the training transform')
     p.add_argument('--engine-variant', help='TensorRT INT8 only: evaluate <run>/quant/int8_<variant>.engine, '
                    'e.g. stemcal-p9999 from build_engine.py --scale-override (#185)')
+    p.add_argument('--input-fake-quant', choices=['none', 'int8-unsigned', 'int8-signed'],
+                   help='ONNX Runtime FP32 only: quantize the input image to INT8 levels first (#186); allows --split test')
     p.add_argument('--fp16-segments', nargs='+', default=[], choices=precision_segments.CHOICES,
                    help='TensorRT INT8 only: evaluate the engine built with the same --fp16-segments')
     a = p.parse_args()
@@ -190,7 +208,9 @@ def main():
         a.device = 'cuda:0'
     if a.split not in common.SPLITS or a.split == 'train':
         p.error(f'--split must be one of {[s for s in common.SPLITS if s != "train"]} for {common.DATASET}')
-    if a.split != 'val' and a.backend != 'tensorrt':
+    if a.input_fake_quant and (a.backend != 'onnxruntime' or a.precision != 'fp32' or a.limit):
+        p.error('--input-fake-quant applies to --backend onnxruntime --precision fp32 on the full split')
+    if a.split != 'val' and a.backend != 'tensorrt' and not a.input_fake_quant:
         p.error('ONNX Runtime runs the FP32 verification, which is defined on val; --split test is TensorRT only')
     if a.fp16_segments and (a.backend != 'tensorrt' or a.precision != 'int8'):
         p.error('--fp16-segments selects a mixed-precision TensorRT INT8 engine')
@@ -218,6 +238,24 @@ def main():
         if a.preprocess != pipeline.DEFAULT_VARIANT:
             p.error('ONNX Runtime FP32 verification uses the training preprocessing; --preprocess is TensorRT only')
         engine_path = Path(export['onnx'])
+    input_amax = None
+    if a.input_fake_quant == 'int8-unsigned':
+        from quant.build_engine import calibration_cache_key
+        key = calibration_cache_key(export, str(common.calibration_list()), common.verify_split(), 'entropy2')
+        cache = qdir / f'int8_calibration_{key}.cache'
+        if not cache.exists():
+            raise SystemExit(f'{cache} is missing: the input amax comes from the plain INT8 calibration cache')
+        scales = precision_segments.read_calibration_scales(cache.read_text())
+        input_amax = 127.0 * scales[backend_input_name(export)]
+
+    def fake_quant(x):
+        if a.input_fake_quant == 'int8-unsigned':
+            step = input_amax / 127.0
+            return (np.clip(np.round(x / step), -127, 127) * step).astype(np.float32)
+        if a.input_fake_quant == 'int8-signed':
+            step = 1.0 / 127.0
+            return ((np.clip(np.round((2.0 * x - 1.0) / step), -127, 127) * step + 1.0) / 2.0).astype(np.float32)
+        return x
     # Separate loading measurements; no inference result uses a loading delta as a peak.
     with GpuMemoryMonitor(a.device) as loading:
         backend = TensorRTBackend(engine_path, a.device) if a.backend == 'tensorrt' else OnnxRuntimeBackend(engine_path, a.device)
@@ -247,6 +285,7 @@ def main():
             x, meta, (w, h) = preprocess(image_root / info['file_name'])
             if (w, h) != (info['width'], info['height']):
                 raise ValueError(f"{info['file_name']} decodes to {(w, h)}, COCO says {(info['width'], info['height'])}")
+            x = fake_quant(x)
             probe = x.copy() if capture and info['id'] in PROBE_IDS else None
             outputs = backend(x)
             detections = pipeline.postprocess(family, outputs, meta, w, h, info['id'])
@@ -259,13 +298,15 @@ def main():
                 print('BACKEND_EVAL', n, len(images), flush=True)
     if capture:
         capture.finish()
-    tag = f'{a.backend}_{engine_tag}' + pipeline.variant_tag(a.preprocess) + (f'_first{a.limit}' if a.limit else '')
+    tag = (f'{a.backend}_{engine_tag}' + pipeline.variant_tag(a.preprocess) + (f'_first{a.limit}' if a.limit else '')
+           + (f'_inq-{a.input_fake_quant}' if a.input_fake_quant else ''))
     if a.split != 'val':
         tag = f'{a.split}_{tag}'
     pred_path = qdir / f'{tag}_predictions.json'
     common.save_json(pred_path, {'ids': ids, 'results': results, 'backend': a.backend,
                                'precision': a.precision, 'engine_tag': engine_tag, 'fp16_segments': a.fp16_segments,
                                'preprocess': a.preprocess, 'split': a.split,
+                               'input_fake_quant': a.input_fake_quant, 'input_amax': input_amax,
                                'engine': str(engine_path),
                                'engine_sha256': common.sha256(engine_path)})
     metric_path = qdir / f'{tag}_metrics.json'
@@ -274,7 +315,7 @@ def main():
     if a.limit:
         cmd.append('--fast')
     subprocess.run(cmd, check=True)
-    if a.backend == 'onnxruntime':
+    if a.backend == 'onnxruntime' and not a.input_fake_quant:
         verification = verify_fp32(run, metric_path, engine_path,
                                    full_validation=not bool(a.limit), tolerance=a.fp32_tolerance,
                                    recall_tolerance=a.fp32_recall_tolerance,
