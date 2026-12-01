@@ -178,3 +178,4 @@ LoHi-WELD 作者的 YOLOv7-tiny 换了划分和协议，不能直接拿来比。
 - **类别数**：焊缝训练器的检测头写死 6 类，由 `yolo_training_adapter.install_classes` 换成数据集的类别数。
 - **判读**：只作描述，不设判据。表里与 R18A、KDG18 三种子均值并列，标出每个种子。
 
+- **推理口径（2026-12-01 修订，#183）**：YOLO 的预测框改由 Ultralytics 自带验证器产出（`predict_yolo.py` 默认 `--inference ultralytics-val`），再交给统一评估器。#181 诊断：NEU 上旧的逐图 640 方形 letterbox 推理比 Ultralytics 验证低 10–19 点，验证器的框在统一评估里只差 0.35（`results/public_yolo_neu_gap_181_2026-12-01/`）。#181 原先的 test 数字作废，以 #183 重评为准；旧指标文件保留。
