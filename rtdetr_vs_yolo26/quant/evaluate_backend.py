@@ -178,7 +178,7 @@ def main():
     p.add_argument('--eval-python', default=str(common.ROOT / 'benchmarks/.venv/bin/python'))
     p.add_argument('--preprocess', choices=pipeline.VARIANTS, default=pipeline.DEFAULT_VARIANT,
                    help='RT-DETR deployment preprocessing (TensorRT only); default: the training transform')
-    p.add_argument('--fp16-segments', nargs='+', default=[], choices=precision_segments.SEGMENTS,
+    p.add_argument('--fp16-segments', nargs='+', default=[], choices=precision_segments.CHOICES,
                    help='TensorRT INT8 only: evaluate the engine built with the same --fp16-segments')
     a = p.parse_args()
     if a.limit < 0 or a.latency_runs < 1 or a.warmup < 0:

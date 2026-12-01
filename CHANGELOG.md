@@ -6,6 +6,7 @@
 
 ## [Unreleased]
 
+- 2026-12-01：分段混合精度（#180）可以按骨干的级别指定 FP16：`--fp16-segments` 新增 `stem`、`res2`–`res5`，不能与 `backbone` 同时使用。构建记录新增按级别统计的 INT8 层数 `engine_layers_by_stage`。用于 #182 在骨干内部定位 NEU-DET 的 INT8 损失。
 - 2026-12-01：归档 #181 的 NEU 验证路径诊断。标注和解码一致；同一批原生预测框经统一评估仍约 43% AP50:95，逐图预测约 25%。确认原生验证与逐图预测的实际画布为 672 和 640，记录五张样例与两种检测头的交叉评分。（marker: issue181-neu-yolo-val-path-diagnostic）
 
 - 2026-12-01：归档 #181 的 YOLO26-l 六组公开集对照。验证同源冻结划分、300 轮、best 权重与 val/test 评估绑定，保留逐类 AP、耗时和显存，方便与 #179 的 R18A、KDG18 比较。（marker: issue181-A4-published-20261130）

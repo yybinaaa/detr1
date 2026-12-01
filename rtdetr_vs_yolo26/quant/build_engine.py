@@ -27,6 +27,8 @@ of every tensor produced in those segments removed, so TensorRT runs those layer
 identical INT8 scales. The plain INT8 engine must be built first; a build that recalibrates instead of reading
 the filtered cache stops. Files are named by precision_segments.artifact_tag, e.g.
 <run>/quant/int8_fp16-backbone.engine; the build record counts INT8 layers per segment (engine inspector).
+Backbone stages (`stem res2 res3 res4 res5`) can be listed instead of `backbone`; the record then also counts INT8
+layers per stage (engine_layers_by_stage).
 """
 import argparse
 import hashlib
@@ -152,7 +154,7 @@ def main():
     p.add_argument('--calibrator', choices=sorted(CALIBRATORS), default='entropy2')
     p.add_argument('--profiling', choices=['detailed', 'default'], default='detailed')
     p.add_argument('--no-tf32', action='store_true', help='clear TensorRT\'s default TF32 flag (strict FP32 math, diagnostic)')
-    p.add_argument('--fp16-segments', nargs='+', default=[], choices=precision_segments.SEGMENTS,
+    p.add_argument('--fp16-segments', nargs='+', default=[], choices=precision_segments.CHOICES,
                    help='INT8 only: keep these parts of the model in FP16 (diagnostic mixed precision)')
     p.add_argument('--fp16-decoder-boundary', action='store_true',
                    help='keep encoder scales and cast encoder-to-decoder inputs to FP16 (requires decoder in --fp16-segments)')
@@ -198,9 +200,11 @@ def main():
         for i in range(network.num_layers):
             layer = network.get_layer(i)
             segment = precision_segments.segment_of(layer.name)
-            if segment in segments:
+            stage = precision_segments.stage_of(layer.name)
+            owner = stage if stage in segments else segment
+            if owner in segments:
                 for j in range(layer.num_outputs):
-                    fp16_tensors[layer.get_output(j).name] = segment
+                    fp16_tensors[layer.get_output(j).name] = owner
         missing = [s for s in segments if s not in set(fp16_tensors.values())]
         if missing:
             raise SystemExit(f'no network layer matched FP16 segment(s) {missing}')
@@ -246,12 +250,17 @@ def main():
     engine = trt.Runtime(logger).deserialize_cuda_engine(engine_path.read_bytes())
     layers, raw = layer_precisions(engine)
     common.save_json(qdir / f'{tag}_layers.json', raw)
-    by_segment = {}
+    by_segment, by_stage = {}, {}
     for layer in layers:
         seg = precision_segments.engine_layer_segment(layer['name']) or 'none'
         row = by_segment.setdefault(seg, {'layers': 0, 'int8': 0})
         row['layers'] += 1
         row['int8'] += int(bool(layer['int8']))
+        stage = precision_segments.engine_layer_stage(layer['name'])
+        if stage is not None:
+            row = by_stage.setdefault(stage, {'layers': 0, 'int8': 0})
+            row['layers'] += 1
+            row['int8'] += int(bool(layer['int8']))
     not_int8 = [l for l in layers if l['int8'] is False]
     counted = a.precision == 'int8' and a.profiling == 'detailed'  # default verbosity gives names only
     report = {'family': family, 'experiment': export['experiment'], 'precision': a.precision, 'artifact_tag': tag,
@@ -260,6 +269,7 @@ def main():
               'fp16_decoder_boundary_tensors': decoder_boundary,
               'calibration_scales': scales,
               'engine_layers_by_segment': by_segment if counted else None,
+              'engine_layers_by_stage': by_stage if counted else None,
               'engine': str(engine_path), 'engine_mb': engine_path.stat().st_size / 2 ** 20,
               'engine_sha256': common.sha256(engine_path),
               'build_seconds': time.time() - started, 'onnx_sha256': export['onnx_sha256'],

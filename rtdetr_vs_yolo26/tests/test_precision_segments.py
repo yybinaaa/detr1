@@ -41,6 +41,33 @@ class SegmentTests(unittest.TestCase):
             'encoder')
         self.assertEqual(ps.engine_layer_segment('/postprocessor/TopK + Constant_1'), None)
 
+    def test_backbone_stages(self):
+        cases = {
+            '/model/backbone/conv1/conv1_1/conv/Conv': 'stem',
+            '/model/backbone/MaxPool': 'stem',
+            'Reformatting CopyNode for Input Tensor 0 to /model/backbone/conv1/conv1_1/conv/Conv': 'stem',
+            '/model/backbone/res_layers.0/blocks.0/branch2a/conv/Conv': 'res2',
+            '/model/backbone/res_layers.1/blocks.0/short/pool/AveragePool': 'res3',
+            '/model/backbone/res_layers.2/blocks.1/Add': 'res4',
+            '/model/backbone/res_layers.3/blocks.0/short/conv/conv/Conv': 'res5',
+            '/model/encoder/input_proj.0/input_proj.0.0/Conv': None,
+            '/postprocessor/TopK': None,
+        }
+        for name, stage in cases.items():
+            with self.subTest(name=name):
+                self.assertEqual(ps.stage_of(name), stage)
+        self.assertEqual(ps.engine_layer_stage(
+            '/model/backbone/res_layers.1/blocks.1/branch2b/conv/Conv + /model/backbone/res_layers.1/blocks.1/Add'), 'res3')
+        self.assertEqual(ps.engine_layer_stage(
+            '/model/backbone/res_layers.3/blocks.1/Add + /model/encoder/input_proj.2/input_proj.2.0/Conv'), 'res5')
+        self.assertEqual(ps.engine_layer_stage(
+            '/model/backbone/res_layers.0/blocks.1/Add + /model/backbone/res_layers.1/blocks.0/branch2a/conv/Conv'), 'mixed')
+        self.assertEqual(ps.engine_layer_stage('/model/encoder/x/Add'), None)
+        self.assertEqual(ps.check(['res3', 'stem', 'heads']), ['heads', 'stem', 'res3'])
+        self.assertEqual(ps.artifact_tag('int8', ['res2', 'stem']), 'int8_fp16-stem-res2')
+        with self.assertRaises(ValueError):
+            ps.check(['backbone', 'res2'])
+
     def test_filter_calibration_cache(self):
         text = 'TRT-100300-EntropyCalibration2\nimages: 3c010a14\n/model/backbone/a/Conv_output_0: 3d8f0000\n' \
                '(Unnamed Layer* 12) [ElementWise]_output: 3e000000\n\n'

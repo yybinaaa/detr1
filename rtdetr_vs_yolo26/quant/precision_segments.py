@@ -11,6 +11,13 @@ parser keeps that name for the network layers, and the built engine joins fused 
 
 Everything else (the postprocessor, unscoped glue) belongs to no segment and keeps the builder's choice.
 
+Backbone stages (#180 follow-up) split the backbone segment and can be requested in place of it:
+
+    stem      backbone.conv1 (conv1_1..conv1_3) and the max pool
+    res2-res5 backbone.res_layers.0-3
+
+A stage and 'backbone' cannot be requested together.
+
 An implicit-INT8 engine runs a layer in INT8 only if its tensors have calibration scales; a tensor without one makes
 every layer that produces or consumes it fall back to FP16. A segment is kept in FP16 by dropping, from the plain
 INT8 engine's calibration cache, the scales of every tensor its layers produce (filter_calibration_cache). Per-layer
@@ -20,6 +27,8 @@ Pure Python, so the mapping is testable without TensorRT (tests/test_precision_s
 import re
 
 SEGMENTS = ('backbone', 'encoder', 'decoder', 'heads')
+STAGES = ('stem', 'res2', 'res3', 'res4', 'res5')  # parts of 'backbone'
+CHOICES = SEGMENTS + STAGES
 HEADS = ('enc_score_head', 'enc_bbox_head', 'dec_score_head', 'dec_bbox_head', 'query_pos_head')
 # a scope path ends at whitespace, brackets, braces, commas, '+' or the '...' that engine names use as an ellipsis
 _END = re.compile(r'\.\.\.|[\s\[\]{},+]')
@@ -39,6 +48,31 @@ def _classify(parts):
     return parts[0]
 
 
+def _stage(parts):
+    if not parts or parts[0] != 'backbone' or len(parts) < 2:
+        return None
+    if parts[1] == 'conv1' or parts[1].startswith('MaxPool'):
+        return 'stem'
+    head, _, index = parts[1].partition('.')
+    if head == 'res_layers' and index.isdigit() and int(index) < 4:
+        return f'res{int(index) + 2}'
+    return None
+
+
+def stage_of(name):
+    """Backbone stage of one network layer name (its first module path), or None outside the backbone."""
+    for parts in _paths(name):
+        return _stage(parts)
+    return None
+
+
+def engine_layer_stage(name):
+    """Backbone stage of a built engine layer: the stage if every named backbone path agrees, 'mixed' if not,
+    None if no backbone path is named."""
+    found = {_stage(parts) for parts in _paths(name)} - {None}
+    return found.pop() if len(found) == 1 else ('mixed' if found else None)
+
+
 def segment_of(name):
     """Segment of one network layer name (its first module path), or None."""
     for parts in _paths(name):
@@ -56,12 +90,14 @@ def engine_layer_segment(name):
 
 def check(segments):
     segments = list(segments or [])
-    unknown = sorted(set(segments) - set(SEGMENTS))
+    unknown = sorted(set(segments) - set(CHOICES))
     if unknown:
-        raise ValueError(f'unknown FP16 segments {unknown}; choose from {list(SEGMENTS)}')
+        raise ValueError(f'unknown FP16 segments {unknown}; choose from {list(CHOICES)}')
     if len(set(segments)) != len(segments):
         raise ValueError('an FP16 segment is listed twice')
-    return [s for s in SEGMENTS if s in segments]  # canonical order
+    if 'backbone' in segments and set(segments) & set(STAGES):
+        raise ValueError("list either 'backbone' or backbone stages, not both")
+    return [s for s in CHOICES if s in segments]  # canonical order
 
 
 def artifact_tag(precision, segments):
