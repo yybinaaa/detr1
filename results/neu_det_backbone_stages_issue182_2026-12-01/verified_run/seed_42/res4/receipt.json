@@ -1,0 +1,71 @@
+{
+  "number": 5,
+  "seed": 42,
+  "stages": [
+    "res4"
+  ],
+  "tag": "int8_fp16-res4",
+  "logs": [
+    "05_s42_int8_fp16-res4_build.log",
+    "05_s42_int8_fp16-res4_test.log"
+  ],
+  "build_seconds": 147.77076244354248,
+  "cache_reused": true,
+  "requested_stages_int8_zero": false,
+  "engine_layers_by_stage": {
+    "stem": {
+      "layers": 5,
+      "int8": 5
+    },
+    "res2": {
+      "layers": 5,
+      "int8": 5
+    },
+    "res3": {
+      "layers": 8,
+      "int8": 7
+    },
+    "res4": {
+      "layers": 7,
+      "int8": 1
+    },
+    "res5": {
+      "layers": 8,
+      "int8": 6
+    }
+  },
+  "engine_mib": 32.8988151550293,
+  "engine_sha256": "44b48fb478baf9a4b3ae204874472233784a67f71ffcf698afe3b070f4b67241",
+  "dropped_per_stage": {
+    "res4": 12
+  },
+  "following_stage_first_convolutions": {
+    "res5": {
+      "name": "/model/backbone/res_layers.3/blocks.0/branch2a/conv/Conv + /model/backbone/res_layers.3/blocks.0/branch2a/act/Relu",
+      "input_formats": [
+        "Half"
+      ],
+      "output_formats": [
+        "Half"
+      ],
+      "int8": false,
+      "has_half": true
+    }
+  },
+  "filtered_cache_sha256": "b6242b96f5b33eb1db35c20f39c6508a5d391bbda1065fc55ad88899aa2e3ab5",
+  "records": {
+    "int8_fp16-res4_build.json": "2e7b07bd5694def43568beeef7ed30782cf3b67152f9cd63938de35217cb2b91",
+    "int8_fp16-res4_layers.json": "ff115f20863855435cf7a137dedf978350998311c39599dc2fa09e5e300e26b1",
+    "test_tensorrt_int8_fp16-res4_metrics.json": "d13e948db7288f397fa9d57801d5d53e736a255e14806996d72a4d9c376960e0",
+    "test_tensorrt_int8_fp16-res4_latency.json": "c41f27be619df9eddf3b90d5aeedf9878f988b17464062012d04cb41619bdff3"
+  },
+  "outcome": "evaluated",
+  "ap50_95": 0.4265438020600193,
+  "ap50": 0.7547604848148065,
+  "change_from_int8_pp": -0.24479047493055628,
+  "recovery_ratio": -0.20367203276237902,
+  "execute_mean_ms": 0.8329283973822991,
+  "execute_p95_ms": 0.9067467064596713,
+  "inference_nvml_peak_mib": 556.0,
+  "test_seconds": 8.577142715454102
+}

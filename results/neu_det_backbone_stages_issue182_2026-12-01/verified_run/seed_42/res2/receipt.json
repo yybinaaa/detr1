@@ -1,0 +1,71 @@
+{
+  "number": 3,
+  "seed": 42,
+  "stages": [
+    "res2"
+  ],
+  "tag": "int8_fp16-res2",
+  "logs": [
+    "03_s42_int8_fp16-res2_build.log",
+    "03_s42_int8_fp16-res2_test.log"
+  ],
+  "build_seconds": 150.9431734085083,
+  "cache_reused": true,
+  "requested_stages_int8_zero": true,
+  "engine_layers_by_stage": {
+    "stem": {
+      "layers": 6,
+      "int8": 6
+    },
+    "res2": {
+      "layers": 5,
+      "int8": 0
+    },
+    "res3": {
+      "layers": 8,
+      "int8": 6
+    },
+    "res4": {
+      "layers": 8,
+      "int8": 7
+    },
+    "res5": {
+      "layers": 8,
+      "int8": 7
+    }
+  },
+  "engine_mib": 30.402080535888672,
+  "engine_sha256": "6622529f11525303e6fb93bfbde869ad559b334ff2bd74574a85abb1fc08f7ff",
+  "dropped_per_stage": {
+    "res2": 11
+  },
+  "following_stage_first_convolutions": {
+    "res3": {
+      "name": "/model/backbone/res_layers.1/blocks.0/branch2a/conv/Conv + /model/backbone/res_layers.1/blocks.0/branch2a/act/Relu",
+      "input_formats": [
+        "Half"
+      ],
+      "output_formats": [
+        "Half"
+      ],
+      "int8": false,
+      "has_half": true
+    }
+  },
+  "filtered_cache_sha256": "9b4922de28527342bdfc2bba237de7580c5f9a35e45b4c5dad38cafc5611ae04",
+  "records": {
+    "int8_fp16-res2_build.json": "2f8105ae90022380ffdf1cc2efda1d154cccf50281334866a5c5de49c2618e56",
+    "int8_fp16-res2_layers.json": "c3de6f870f083e107432c0f04c189b4d0ae6dbd598f541e056689570e83b5419",
+    "test_tensorrt_int8_fp16-res2_metrics.json": "02e5771b5db2f3f4eca18424bc345fd12c219c9388fe7e9daadcd19695486ede",
+    "test_tensorrt_int8_fp16-res2_latency.json": "657f4e092dbb0e120788ff0e21944e0a3990cb97f8313329f01933467f6e2b8a"
+  },
+  "outcome": "evaluated",
+  "ap50_95": 0.4257730299838677,
+  "ap50": 0.7535781317759667,
+  "change_from_int8_pp": -0.32186768254571785,
+  "recovery_ratio": -0.2678022713228513,
+  "execute_mean_ms": 0.884034097349892,
+  "execute_p95_ms": 0.9201268665492535,
+  "inference_nvml_peak_mib": 554.0,
+  "test_seconds": 8.390546560287476
+}
