@@ -6,8 +6,9 @@
 
 Inference (default `--inference ultralytics-val`, 2026-12-01): Ultralytics' own validator on the same split
 (data.yaml of common.DATA_ROOT), imgsz common.INPUT_SIZE (1280 weld, 640 public), FP32, batch 1, conf 0.001, max_det
-300, default end-to-end (NMS-free) YOLO26 head (doc 3.4). Its rectangular batches pad every image by half a stride
-(640 -> 672 canvas for the square public images). Its boxes (already in original-image coordinates) go to the
+300, default end-to-end (NMS-free) YOLO26 head (doc 3.4). rect=True is passed explicitly (a bare
+DetectionValidator defaults to rect=False, #183); its rectangular batches pad every image by half a stride (640 ->
+672 canvas for the square public images). Its boxes (already in original-image coordinates) go to the
 unified evaluator unchanged. This is YOLO's standard evaluation; #181 found that on NEU-DET (200x200 images whose
 defects touch the border) the previous path below scored 10-19 AP50:95 points lower than Ultralytics' validator
 for the same weights, while the validator's own boxes score within 0.4 points of it in the unified evaluator.
@@ -79,7 +80,8 @@ def main():
         'checkpoint_sha256': common.sha256(weights), 'split_fingerprint': fingerprint, 'split': a.split,
         'split_manifest_sha256': common.split_manifest_sha256(),
         'end2end_head': end2end,
-        'inference': {'path': a.inference, 'imgsz': common.INPUT_SIZE, 'rect': a.inference == 'ultralytics-val',
+        'inference': {'path': a.inference, 'imgsz': common.INPUT_SIZE,
+                      'rect': bool(validator_info['rect']) if validator_info else False,
                       'precision': 'fp32', 'conf': 0.001, 'max_det': 300, 'batch': 1, 'validator': validator_info},
         'elapsed_seconds': time.time() - started}))
     print('PREDICTIONS', out, len(results), 'end2end' if end2end else 'nms', flush=True)
@@ -118,7 +120,8 @@ def ultralytics_val_predictions(weights, a, images, cat_by_name, names):
     with tempfile.TemporaryDirectory() as tmp:  # its predictions.json is not kept; the boxes come from jdict
         args = dict(model=str(weights), data=str(common.DATA_ROOT / 'data.yaml'), split=a.split,
                     imgsz=common.INPUT_SIZE, batch=1, conf=0.001, max_det=300, half=False, device=a.device,
-                    save_json=True, plots=False, verbose=False, project=tmp, name='val', exist_ok=True)
+                    save_json=True, plots=False, verbose=False, project=tmp, name='val', exist_ok=True,
+                    rect=True)  # as YOLO.val(); a bare DetectionValidator defaults to rect=False (#183)
         validator = DetectionValidator(args=args)
         validator()
     by_key = {}
@@ -143,11 +146,13 @@ def ultralytics_val_predictions(weights, a, images, cat_by_name, names):
         x, y, w, h = (float(v) for v in rec['bbox'])
         results.append({'image_id': image_id, 'category_id': cat_by_name[names[cls_of[rec['category_id']]]],
                         'bbox': [x, y, max(0.0, w), max(0.0, h)], 'score': float(rec['score'])})
+    if not validator.args.rect:
+        raise SystemExit('the Ultralytics validator ran with rect=False; the standard validation uses rect=True')
     if unknown:
         raise SystemExit(f'{len(unknown)} Ultralytics image keys are not in the {a.split} annotations, '
                          f'e.g. {sorted(unknown)[:3]}')
     seen = {r['image_id'] for r in results}
-    info = {'class_map': class_map, 'images_in_annotations': len(images),
+    info = {'rect': bool(validator.args.rect), 'class_map': class_map, 'images_in_annotations': len(images),
             'images_with_boxes': len(seen), 'native_map50_95': float(validator.metrics.box.map),
             'native_map50': float(validator.metrics.box.map50)}
     print('ULTRALYTICS_VAL', json.dumps(info), flush=True)
