@@ -6,6 +6,8 @@
 
 ## [Unreleased]
 
+- 2026-12-01：归档 #184 的 stem FP16 跨模型与数据集复测。12 组尝试中评估 12 组，核对原始权重、ONNX、校准缓存、基线和 KDG18 的 recorder。
+
 - 2026-12-01：归档 #185 stem 激活统计与校准覆盖。5 组统计及 9 组量化变体完成，核对范围图、未替换缓存、val 选型和 test 复验。
 
 - 2026-12-01：新增 stem 激活统计和只改 stem 校准的工具（#185）。`run.sh stem-stats` 在 500 张校准图上，把输入和骨干前几级的激活分布与 INT8 熵校准的范围对比，并写出 stem 校准覆盖文件。`build_engine.py --scale-override` 用它构建纯 INT8 引擎，只替换这些张量的尺度。`evaluate_backend.py --engine-variant` 评估这类引擎。

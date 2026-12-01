@@ -1,0 +1,1055 @@
+{
+  "issue": 184,
+  "plan": {
+    "matrix": [
+      [
+        "NEU-R18A",
+        42
+      ],
+      [
+        "NEU-R18A",
+        43
+      ],
+      [
+        "NEU-R18A",
+        44
+      ],
+      [
+        "KDG18",
+        42
+      ],
+      [
+        "KDG18",
+        43
+      ],
+      [
+        "KDG18",
+        44
+      ],
+      [
+        "LW-R18A",
+        42
+      ],
+      [
+        "LW-R18A",
+        43
+      ],
+      [
+        "LW-R18A",
+        44
+      ],
+      [
+        "LW-KDG18",
+        42
+      ],
+      [
+        "LW-KDG18",
+        43
+      ],
+      [
+        "LW-KDG18",
+        44
+      ]
+    ],
+    "source_commit": "d24ca465de8f7c476ae57838bf93e7b62fbd041b",
+    "method_commit": "fd53db98780a1da829605b5c4e334c7cbaaedd3e",
+    "criteria": {
+      "generalization_mean_recovery": 0.7,
+      "max_ap_drop_pp": 0.1,
+      "max_mean_engine_increase_mib": 1,
+      "min_loss_for_recovery_pp": 0.3
+    }
+  },
+  "receipt": {
+    "returncode": 0,
+    "planned": 12,
+    "attempted": 12,
+    "evaluated": 12,
+    "verified_precision_variants": 12,
+    "protected_originals": true,
+    "phase": "matrix_complete_awaiting_archive",
+    "source_commit": "d24ca465de8f7c476ae57838bf93e7b62fbd041b",
+    "resumed_verified_variants": 3,
+    "seconds": 1908.3261270523071
+  },
+  "rows": [
+    {
+      "index": 1,
+      "exp": "NEU-R18A",
+      "seed": 42,
+      "split": "test",
+      "dataset": "neu_det",
+      "input_size": 640,
+      "logs": [
+        "01_NEU-R18A_s42_build.log",
+        "01_NEU-R18A_s42_eval.log"
+      ],
+      "baselines": {
+        "fp16": {
+          "ap": 0.42586627971247054,
+          "ap50": 0.733599823943685,
+          "engine_mib": 43.7120246887207,
+          "metrics_sha256": "09b6501bad1910661ab731785c8dc1261b337c49e095a467e6b49211e6ea8455",
+          "engine_sha256": "e00a70145ec3ec3ded55bee1ba87bfa89059cfa4d4bba4e72559d43512ecc409"
+        },
+        "int8": {
+          "ap": 0.41380324386693484,
+          "ap50": 0.7180303237042466,
+          "engine_mib": 30.029987335205078,
+          "metrics_sha256": "a0ed1ca1168b07646b02afcd97813d80160771b99021197eab77fa66b9565184",
+          "engine_sha256": "159d0683d5dae199d20a603e89a8868cd5ab90479967db30d6c5edc93e3ec699"
+        }
+      },
+      "build_seconds": 153.479389667511,
+      "cache_reused": true,
+      "precision_stem_int8_zero": true,
+      "engine_layers_by_stage": {
+        "stem": {
+          "layers": 5,
+          "int8": 0
+        },
+        "res2": {
+          "layers": 6,
+          "int8": 3
+        },
+        "res3": {
+          "layers": 7,
+          "int8": 6
+        },
+        "res4": {
+          "layers": 7,
+          "int8": 6
+        },
+        "res5": {
+          "layers": 8,
+          "int8": 7
+        }
+      },
+      "engine_mib": 30.083438873291016,
+      "engine_sha256": "8315d91df4c9b2fb91d14f2cdb7d6b7dfc642a76f50d818f4830308a8300042f",
+      "records": {
+        "int8_fp16-stem_build.json": "08f05e7a3e75d89bba373290209a4ff4fb1a6ad59077a0b1ec05c6a48dc022cc",
+        "int8_fp16-stem_layers.json": "5ab2a0f336a70159a0bd43d5f65bf6c4bb552ce97eb99709e530757f9ebb0aa2",
+        "test_tensorrt_int8_fp16-stem_metrics.json": "792a9910d8572704d83dc3142b3b449b7cb8215ee56edcb12f2036b156888991",
+        "test_tensorrt_int8_fp16-stem_latency.json": "b11454a97103e4ae62382ea3b7d4b0010d01c1b750419787a14350305cc0da4b"
+      },
+      "evaluation_seconds": 8.437023878097534,
+      "outcome": "evaluated",
+      "ap": 0.42801545064556856,
+      "ap50": 0.7348019749968482,
+      "images": 360,
+      "change_pp": 1.4212206778633718,
+      "loss_pp": 1.2063035845535697,
+      "recovery": 1.178161696658921,
+      "engine_increase_mib": 0.0534515380859375,
+      "execute_mean_ms": 0.8896844298578799,
+      "execute_p95_ms": 0.9266817127354443,
+      "inference_nvml_peak_mib": 558.0
+    },
+    {
+      "index": 2,
+      "exp": "NEU-R18A",
+      "seed": 43,
+      "split": "test",
+      "dataset": "neu_det",
+      "input_size": 640,
+      "logs": [
+        "02_NEU-R18A_s43_build.log",
+        "02_NEU-R18A_s43_eval.log"
+      ],
+      "baselines": {
+        "fp16": {
+          "ap": 0.43722932648569307,
+          "ap50": 0.7553452656813356,
+          "engine_mib": 43.75759506225586,
+          "metrics_sha256": "cec92d5a9c14d1ce494950a1c1cef17fbd14826f45a9d2e4ab3872a3d5789a3f",
+          "engine_sha256": "c317d9d5688d78805dc0c8148985c3e453cac3f657fa3cd7431b9b0e613f6ccd"
+        },
+        "int8": {
+          "ap": 0.4264932712763397,
+          "ap50": 0.7423831485081078,
+          "engine_mib": 30.088748931884766,
+          "metrics_sha256": "2c460917950c0759fe99c9cf1c462b8280638d9ce6bfcb2990d6cabf4a33ed41",
+          "engine_sha256": "80fb9f0436a87175874c1345278d4aca469eaeadd0b399369e3cbfe9184f6afa"
+        }
+      },
+      "build_seconds": 151.37709641456604,
+      "cache_reused": true,
+      "precision_stem_int8_zero": true,
+      "engine_layers_by_stage": {
+        "stem": {
+          "layers": 5,
+          "int8": 0
+        },
+        "res2": {
+          "layers": 6,
+          "int8": 3
+        },
+        "res3": {
+          "layers": 7,
+          "int8": 6
+        },
+        "res4": {
+          "layers": 8,
+          "int8": 7
+        },
+        "res5": {
+          "layers": 8,
+          "int8": 7
+        }
+      },
+      "engine_mib": 30.316425323486328,
+      "engine_sha256": "9b5bd4e3167825761573eb0efa5ec367c8e2f602bc253835900189ca89ee3911",
+      "records": {
+        "int8_fp16-stem_build.json": "183b5fffb5c5f9de28a4f23666d1f3ba2da84693d376739babd91cea8f2cf2ef",
+        "int8_fp16-stem_layers.json": "d0782db5f15506b60b8a1896897febc8d324623051b5a74ffa460e257b86e325",
+        "test_tensorrt_int8_fp16-stem_metrics.json": "334d85d12fbfbee30dc7c9705f9b0e56f9f40d1438b054bca059406b20d33bb7",
+        "test_tensorrt_int8_fp16-stem_latency.json": "4c31b6446c2628972a7cf0ad49470c5579d4fe184dcc423bffc58f61cc34fe4d"
+      },
+      "evaluation_seconds": 8.409815549850464,
+      "outcome": "evaluated",
+      "ap": 0.43823950128203065,
+      "ap50": 0.7573903160532397,
+      "images": 360,
+      "change_pp": 1.1746230005690972,
+      "loss_pp": 1.073605520935339,
+      "recovery": 1.0940918034267841,
+      "engine_increase_mib": 0.2276763916015625,
+      "execute_mean_ms": 0.8866467187181115,
+      "execute_p95_ms": 0.9183561312966049,
+      "inference_nvml_peak_mib": 558.0
+    },
+    {
+      "index": 3,
+      "exp": "NEU-R18A",
+      "seed": 44,
+      "split": "test",
+      "dataset": "neu_det",
+      "input_size": 640,
+      "logs": [
+        "03_NEU-R18A_s44_build.log",
+        "03_NEU-R18A_s44_eval.log"
+      ],
+      "baselines": {
+        "fp16": {
+          "ap": 0.43651264376493015,
+          "ap50": 0.7462014979801523,
+          "engine_mib": 43.73788833618164,
+          "metrics_sha256": "42a23042eca044f3e187c24514409e4340e9ce6e5637f5bc80759d5b9e1ec76c",
+          "engine_sha256": "95842f1a7c435acd5270a47c70b52d6cc4e827b8f06ac255a11d872ed2270600"
+        },
+        "int8": {
+          "ap": 0.41323441588947457,
+          "ap50": 0.7313839879659124,
+          "engine_mib": 30.026561737060547,
+          "metrics_sha256": "c69f2f3b94aa1f04b057a350e9f3f384fc1153c297dd77d008c199c8a6ddb3b6",
+          "engine_sha256": "b0a3e5f882c837c0535d553a0e901b310cc52306b5e1c9c09d6db78868fabf09"
+        }
+      },
+      "build_seconds": 151.0340223312378,
+      "cache_reused": true,
+      "precision_stem_int8_zero": true,
+      "engine_layers_by_stage": {
+        "stem": {
+          "layers": 5,
+          "int8": 0
+        },
+        "res2": {
+          "layers": 6,
+          "int8": 3
+        },
+        "res3": {
+          "layers": 7,
+          "int8": 6
+        },
+        "res4": {
+          "layers": 7,
+          "int8": 6
+        },
+        "res5": {
+          "layers": 8,
+          "int8": 7
+        }
+      },
+      "engine_mib": 30.284175872802734,
+      "engine_sha256": "211c25d84bf2c5f3e333d1bb552a85ff9591d87f697c9c35a42b04f1d064cf56",
+      "records": {
+        "int8_fp16-stem_build.json": "512c88a10e00d7cf330392e499a5de1737931747d656577363e61d816fc423d0",
+        "int8_fp16-stem_layers.json": "c29c60ac93c289e193de5acb9023742ef448833d8526e3a6e0b8f7f0bf3717b6",
+        "test_tensorrt_int8_fp16-stem_metrics.json": "410f8cf9fbab16e4755aa97d492656df77cdcfc3dee8e2d6ccadbcffe3521a0a",
+        "test_tensorrt_int8_fp16-stem_latency.json": "60d45380b7d5f895cd97a346f318d833ce328d2c9a81727ad42b6211ebbcd67e"
+      },
+      "evaluation_seconds": 8.453466176986694,
+      "outcome": "evaluated",
+      "ap": 0.4396091378527973,
+      "ap50": 0.7446585185463873,
+      "images": 360,
+      "change_pp": 2.6374721963322747,
+      "loss_pp": 2.327822787545558,
+      "recovery": 1.1330210402799645,
+      "engine_increase_mib": 0.2576141357421875,
+      "execute_mean_ms": 0.8982218569144607,
+      "execute_p95_ms": 0.9077769471332431,
+      "inference_nvml_peak_mib": 558.0
+    },
+    {
+      "index": 4,
+      "exp": "KDG18",
+      "seed": 42,
+      "split": "val",
+      "dataset": "weld",
+      "input_size": 1280,
+      "logs": [
+        "04_KDG18_s42_build.log",
+        "04_KDG18_s42_eval.log"
+      ],
+      "baselines": {
+        "fp16": {
+          "ap": 0.5082328935236832,
+          "ap50": 0.7156550872597345,
+          "engine_mib": 45.78010940551758,
+          "metrics_sha256": "d181bd5232a0605aeab55fffb23b47f70a2fe3f40ccfcac4c4463da5432941ed",
+          "engine_sha256": "1d029023ce169bd3672e23dbd573f6dca058bf3b32fed43aec37ccd3ba6515dc"
+        },
+        "int8": {
+          "ap": 0.5066153192596924,
+          "ap50": 0.7138743022460955,
+          "engine_mib": 33.46074295043945,
+          "metrics_sha256": "b9c5a2442f9c0a51f8fbf25d910768273da8336a6d84410814fa75ac7d2fd650",
+          "engine_sha256": "1954528c229b208619b4ee26659f489d8c0647396d6d3dd8b5b85ed52386a578"
+        }
+      },
+      "build_seconds": 163.8606722354889,
+      "cache_reused": true,
+      "precision_stem_int8_zero": true,
+      "engine_layers_by_stage": {
+        "stem": {
+          "layers": 5,
+          "int8": 0
+        },
+        "res2": {
+          "layers": 6,
+          "int8": 3
+        },
+        "res3": {
+          "layers": 8,
+          "int8": 7
+        },
+        "res4": {
+          "layers": 8,
+          "int8": 7
+        },
+        "res5": {
+          "layers": 7,
+          "int8": 6
+        }
+      },
+      "engine_mib": 33.3727912902832,
+      "engine_sha256": "4de9c13070056616c76f5b856c8004bd533db8fbf095cd18512d0775dd083d64",
+      "records": {
+        "int8_fp16-stem_build.json": "2394755fbd558dd30184c075241bee9e09d6189f3d2eed8ee70d90245272d1ce",
+        "int8_fp16-stem_layers.json": "dc7c600b6024b1770777177fc3d29a6c2cd6f823ac03e2e2e15399fc43cda978",
+        "tensorrt_int8_fp16-stem_metrics.json": "e51aacf26fa1d9710cbfe4c95a94d04fa91b58d02c0d4133da6861eb20e99b11",
+        "tensorrt_int8_fp16-stem_latency.json": "79dc730209153803bf678b924f88324f0a1b9f212b3a1fae64af7ba98a03a51a"
+      },
+      "evaluation_seconds": 68.30900406837463,
+      "outcome": "evaluated",
+      "ap": 0.5075736632898574,
+      "ap50": 0.7140877101038089,
+      "images": 349,
+      "change_pp": 0.0958344030165037,
+      "loss_pp": 0.16175742639907842,
+      "recovery": null,
+      "engine_increase_mib": -0.08795166015625,
+      "execute_mean_ms": 1.6208859245913725,
+      "execute_p95_ms": 1.6596828936599195,
+      "inference_nvml_peak_mib": 676.0
+    },
+    {
+      "index": 5,
+      "exp": "KDG18",
+      "seed": 43,
+      "split": "val",
+      "dataset": "weld",
+      "input_size": 1280,
+      "logs": [
+        "05_KDG18_s43_build.log",
+        "05_KDG18_s43_eval.log"
+      ],
+      "baselines": {
+        "fp16": {
+          "ap": 0.5010007496265466,
+          "ap50": 0.7041790154389108,
+          "engine_mib": 45.55912399291992,
+          "metrics_sha256": "cf92780a17eb2a55144dfcd76d0e6db3aa4a41a1683b49345151bf791c25ff86",
+          "engine_sha256": "a9e3bc2401977c34e6d26d82bb7b7326268942d0447b4524ed58613af6f227ad"
+        },
+        "int8": {
+          "ap": 0.4977026294414018,
+          "ap50": 0.7037738221597287,
+          "engine_mib": 32.77547073364258,
+          "metrics_sha256": "6460eaad88d35a3a43e32fd3030334f1bf2b4d998cdda8889bf76bf3cd416863",
+          "engine_sha256": "382de443f1bcba1da9d2cf80c1798cb794abe5e62d878704d497e5ebec105363"
+        }
+      },
+      "build_seconds": 162.96053981781006,
+      "cache_reused": true,
+      "precision_stem_int8_zero": true,
+      "engine_layers_by_stage": {
+        "stem": {
+          "layers": 5,
+          "int8": 0
+        },
+        "res2": {
+          "layers": 8,
+          "int8": 6
+        },
+        "res3": {
+          "layers": 8,
+          "int8": 7
+        },
+        "res4": {
+          "layers": 8,
+          "int8": 7
+        },
+        "res5": {
+          "layers": 7,
+          "int8": 6
+        }
+      },
+      "engine_mib": 33.4045295715332,
+      "engine_sha256": "b0bafd5ff42bb929f462fe5e8fd1bee046f3a36d678b584e83d194367801e834",
+      "records": {
+        "int8_fp16-stem_build.json": "c12053a72382c630cb5b2cd628694ef7b0761dd1397682dc124345665f6408a7",
+        "int8_fp16-stem_layers.json": "4b9b3b2ccaf1ffb90e7f481832c1b6dd197015b5ed9f1891aa7addaff64aec8c",
+        "tensorrt_int8_fp16-stem_metrics.json": "68688308c1522b729ad17153883e2b59bee27824d58a0d8fdf7d1edc040127fb",
+        "tensorrt_int8_fp16-stem_latency.json": "d29cc7f5d91bf80766fe375a5c2da6631e59510d5129633e1a05e565ef2fc9c1"
+      },
+      "evaluation_seconds": 67.54508829116821,
+      "outcome": "evaluated",
+      "ap": 0.4999821496120806,
+      "ap50": 0.7037603741172095,
+      "images": 349,
+      "change_pp": 0.22795201706787838,
+      "loss_pp": 0.3298120185144804,
+      "recovery": 0.6911573995835757,
+      "engine_increase_mib": 0.629058837890625,
+      "execute_mean_ms": 1.5956479955154161,
+      "execute_p95_ms": 1.6731399693526328,
+      "inference_nvml_peak_mib": 676.0
+    },
+    {
+      "index": 6,
+      "exp": "KDG18",
+      "seed": 44,
+      "split": "val",
+      "dataset": "weld",
+      "input_size": 1280,
+      "logs": [
+        "06_KDG18_s44_build.log",
+        "06_KDG18_s44_eval.log"
+      ],
+      "baselines": {
+        "fp16": {
+          "ap": 0.5046031797966466,
+          "ap50": 0.7047280230012438,
+          "engine_mib": 45.6839714050293,
+          "metrics_sha256": "fc27173516f99af71315e137eb0d994e72dc61cabc160904144b39467e4bfae3",
+          "engine_sha256": "db486a5ce9127836bb44e937d2d08a2b51f57fd649e2edf398edde90549eb705"
+        },
+        "int8": {
+          "ap": 0.5040344381903438,
+          "ap50": 0.7065280432028345,
+          "engine_mib": 32.8867301940918,
+          "metrics_sha256": "a5e9e2b08fa62c6c1dc2a6023e4ec34338b5e21a0a96268230e1835f35c1a8bd",
+          "engine_sha256": "d6b11f524b658d28d2d3d37cbae7b5344a4b4e8b9e4afc7356366a98fefc24b9"
+        }
+      },
+      "build_seconds": 162.90915274620056,
+      "cache_reused": true,
+      "precision_stem_int8_zero": true,
+      "engine_layers_by_stage": {
+        "stem": {
+          "layers": 5,
+          "int8": 0
+        },
+        "res2": {
+          "layers": 8,
+          "int8": 6
+        },
+        "res3": {
+          "layers": 8,
+          "int8": 7
+        },
+        "res4": {
+          "layers": 8,
+          "int8": 7
+        },
+        "res5": {
+          "layers": 7,
+          "int8": 6
+        }
+      },
+      "engine_mib": 33.385189056396484,
+      "engine_sha256": "65b499cd0453370f2c7492e99a94470f00ebdad6f2123eab3bb6fc0fbdcacb6d",
+      "records": {
+        "int8_fp16-stem_build.json": "ebdcd87543fbc492fbb9f1a94b033cded1e1f67bf3246b5b26de3a95e842c61e",
+        "int8_fp16-stem_layers.json": "0847330b6f74c69ae067a5cc57d8b3222ada0fc094a118b2ac7e608187861827",
+        "tensorrt_int8_fp16-stem_metrics.json": "c919e4e9ebd9ff7e55de7603fb4bf336e79945e85e3dd4c3b77a9441eb49a661",
+        "tensorrt_int8_fp16-stem_latency.json": "d1e8963284abaa0c9ebb500edc46a1d2b4ec3e389f38d9e5b31261d5793b1d73"
+      },
+      "evaluation_seconds": 68.94992232322693,
+      "outcome": "evaluated",
+      "ap": 0.5025890244781873,
+      "ap50": 0.7053097347391615,
+      "images": 349,
+      "change_pp": -0.14454137121564514,
+      "loss_pp": 0.0568741606302825,
+      "recovery": null,
+      "engine_increase_mib": 0.4984588623046875,
+      "execute_mean_ms": 1.6136258328333497,
+      "execute_p95_ms": 1.6759423189796507,
+      "inference_nvml_peak_mib": 676.0
+    },
+    {
+      "index": 7,
+      "exp": "LW-R18A",
+      "seed": 42,
+      "split": "test",
+      "dataset": "lohi_weld",
+      "input_size": 640,
+      "logs": [
+        "07_LW-R18A_s42_build.log",
+        "07_LW-R18A_s42_eval.log"
+      ],
+      "baselines": {
+        "fp16": {
+          "ap": 0.27728041096761225,
+          "ap50": 0.6521787228124745,
+          "engine_mib": 43.77800369262695,
+          "metrics_sha256": "25a37015db436090cdd24d41f566af256b78e16e1ba93d3bb570cfec9ad46118",
+          "engine_sha256": "f1f63b77ace7c4f75c3d2989ebe44cada63cf3cfd779da87573fbb2a2f5f3a56"
+        },
+        "int8": {
+          "ap": 0.27632064817251323,
+          "ap50": 0.6538071966764718,
+          "engine_mib": 29.704975128173828,
+          "metrics_sha256": "95066ecd4d7195de4f21f3ecac21c9bc3746143db19b1aff7e80a670ea039261",
+          "engine_sha256": "0aae991722b749bed4bb8fbfb6523019b31299999245f1cf880abee854476fe4"
+        }
+      },
+      "build_seconds": 150.70069980621338,
+      "cache_reused": true,
+      "precision_stem_int8_zero": true,
+      "engine_layers_by_stage": {
+        "stem": {
+          "layers": 5,
+          "int8": 0
+        },
+        "res2": {
+          "layers": 6,
+          "int8": 3
+        },
+        "res3": {
+          "layers": 7,
+          "int8": 6
+        },
+        "res4": {
+          "layers": 7,
+          "int8": 6
+        },
+        "res5": {
+          "layers": 7,
+          "int8": 6
+        }
+      },
+      "engine_mib": 30.150333404541016,
+      "engine_sha256": "1c1758f9f10c035706598c8554da5782a7a9b3e6a1a2d6f11aba54c8e7f69ee6",
+      "records": {
+        "int8_fp16-stem_build.json": "6d44e7f4226fea1146365a552d04355caaaa2095e636804f75458d21444840a9",
+        "int8_fp16-stem_layers.json": "972080d1d50630d96f962e1bff4d390dc19e4c882c138c8aa553269079207ca9",
+        "test_tensorrt_int8_fp16-stem_metrics.json": "b8ae195eace5bbbbc860b72d768ac6b36a002a9b31e52121f211a3f65a8c8e79",
+        "test_tensorrt_int8_fp16-stem_latency.json": "43e924b96eb54e9562c25395e1c8691518878d39342384cd1a931e131af27b5c"
+      },
+      "evaluation_seconds": 16.436381340026855,
+      "outcome": "evaluated",
+      "ap": 0.2773247934065506,
+      "ap50": 0.6511927515424123,
+      "images": 605,
+      "change_pp": 0.10041452340373569,
+      "loss_pp": 0.09597627950990173,
+      "recovery": null,
+      "engine_increase_mib": 0.4453582763671875,
+      "execute_mean_ms": 0.8800503906483451,
+      "execute_p95_ms": 0.9175389772281051,
+      "inference_nvml_peak_mib": 558.0
+    },
+    {
+      "index": 8,
+      "exp": "LW-R18A",
+      "seed": 43,
+      "split": "test",
+      "dataset": "lohi_weld",
+      "input_size": 640,
+      "logs": [
+        "08_LW-R18A_s43_build.log",
+        "08_LW-R18A_s43_eval.log"
+      ],
+      "baselines": {
+        "fp16": {
+          "ap": 0.2767923142807211,
+          "ap50": 0.6499656346209021,
+          "engine_mib": 43.5855598449707,
+          "metrics_sha256": "ff5a6515e2b9dd07bf84f1e10c905eab4b7d0ac3368dfa01c46326cc5557879e",
+          "engine_sha256": "318b0571c1e9693fd5017e6a18ada6993bb6882917494b3aa6654e2fe90b85b3"
+        },
+        "int8": {
+          "ap": 0.27340891139223117,
+          "ap50": 0.6509484377871054,
+          "engine_mib": 29.862743377685547,
+          "metrics_sha256": "4043dde4bc41058484d7da72d4d67ff0fd62f77af3af96c28920c4a554ae66e0",
+          "engine_sha256": "1d1c68180751bd6ff112983cb1a7a52de1173e1b9f84f1041ff2752716e8cfe2"
+        }
+      },
+      "build_seconds": 150.78905868530273,
+      "cache_reused": true,
+      "precision_stem_int8_zero": true,
+      "engine_layers_by_stage": {
+        "stem": {
+          "layers": 5,
+          "int8": 0
+        },
+        "res2": {
+          "layers": 6,
+          "int8": 3
+        },
+        "res3": {
+          "layers": 8,
+          "int8": 7
+        },
+        "res4": {
+          "layers": 8,
+          "int8": 7
+        },
+        "res5": {
+          "layers": 8,
+          "int8": 7
+        }
+      },
+      "engine_mib": 29.945606231689453,
+      "engine_sha256": "5ba41aec85282ddf43c2e9710cecaf601cc3cfdffd9405c808e8d8c50159da2c",
+      "records": {
+        "int8_fp16-stem_build.json": "d9d57e6a9074d0c2e2943777da5b14aa104c3db8797428b4ee99100691426cf6",
+        "int8_fp16-stem_layers.json": "6784ba124e786b821733fd4272e4d1cf96dc4c5b52e693111413f191e83a83fc",
+        "test_tensorrt_int8_fp16-stem_metrics.json": "e2fe5597a0c4b3d8a054ac4a80663441f667979071ac8f867bd4636133d27220",
+        "test_tensorrt_int8_fp16-stem_latency.json": "f99f72ec0a5089801330f691940325cccffde68ee996b65597a7c7dcca04b2f2"
+      },
+      "evaluation_seconds": 16.22567915916443,
+      "outcome": "evaluated",
+      "ap": 0.27768416994389006,
+      "ap50": 0.649134660461307,
+      "images": 605,
+      "change_pp": 0.4275258551658889,
+      "loss_pp": 0.3383402888489928,
+      "recovery": 1.2635972399866964,
+      "engine_increase_mib": 0.08286285400390625,
+      "execute_mean_ms": 0.8980224615273377,
+      "execute_p95_ms": 0.923346821218729,
+      "inference_nvml_peak_mib": 558.0
+    },
+    {
+      "index": 9,
+      "exp": "LW-R18A",
+      "seed": 44,
+      "split": "test",
+      "dataset": "lohi_weld",
+      "input_size": 640,
+      "logs": [
+        "09_LW-R18A_s44_build.log",
+        "09_LW-R18A_s44_eval.log"
+      ],
+      "baselines": {
+        "fp16": {
+          "ap": 0.27493329870216543,
+          "ap50": 0.647824139366929,
+          "engine_mib": 43.760562896728516,
+          "metrics_sha256": "8568a2e0b26621adff353ff6f280101db411c56301f0e297726c465af57ffed1",
+          "engine_sha256": "b3ed29831ab630531d80f67c4dc8a10aaade07a51085cd882bd4d7bd73d36069"
+        },
+        "int8": {
+          "ap": 0.2703985828231241,
+          "ap50": 0.6415945637958945,
+          "engine_mib": 29.985576629638672,
+          "metrics_sha256": "70b519cc239077c872341982a62bcf4e97088810bb6481a5d870afd067d3ff00",
+          "engine_sha256": "97ca242a7ea9e926a85382cc609d21adad97d0f4501d803d6d451b9557c137ef"
+        }
+      },
+      "build_seconds": 149.66759252548218,
+      "cache_reused": true,
+      "precision_stem_int8_zero": true,
+      "engine_layers_by_stage": {
+        "stem": {
+          "layers": 5,
+          "int8": 0
+        },
+        "res2": {
+          "layers": 6,
+          "int8": 3
+        },
+        "res3": {
+          "layers": 7,
+          "int8": 6
+        },
+        "res4": {
+          "layers": 8,
+          "int8": 7
+        },
+        "res5": {
+          "layers": 8,
+          "int8": 7
+        }
+      },
+      "engine_mib": 29.858745574951172,
+      "engine_sha256": "e38a30d928840ddafd5a9cb2daa379f6c4a6bfc7847c2adb9d8e5325deb1cb66",
+      "records": {
+        "int8_fp16-stem_build.json": "182ab146f3161454150e32c2dc61a047614e86554a983b4a759c48f8cdbd59a7",
+        "int8_fp16-stem_layers.json": "57d2bf726f1fb7d6b04918c5eee8332140689d49e53788cfbc3f6c6aa1f77ab9",
+        "test_tensorrt_int8_fp16-stem_metrics.json": "31a4c88e1efc1d8c7a0ee42b6092987e47bb1c1108c97b314f718c6063ec3a11",
+        "test_tensorrt_int8_fp16-stem_latency.json": "29114a195819be9b5fd263467d8d0dfa6f21be364cfd187baf2c8515d7ea5223"
+      },
+      "evaluation_seconds": 16.324768781661987,
+      "outcome": "evaluated",
+      "ap": 0.27446075324668,
+      "ap50": 0.6472173921956952,
+      "images": 605,
+      "change_pp": 0.40621704235558886,
+      "loss_pp": 0.45347158790413067,
+      "recovery": 0.8957938119851249,
+      "engine_increase_mib": -0.1268310546875,
+      "execute_mean_ms": 0.8866908152898153,
+      "execute_p95_ms": 0.9195843595080078,
+      "inference_nvml_peak_mib": 558.0
+    },
+    {
+      "index": 10,
+      "exp": "LW-KDG18",
+      "seed": 42,
+      "split": "test",
+      "dataset": "lohi_weld",
+      "input_size": 640,
+      "logs": [
+        "10_LW-KDG18_s42_build.log",
+        "10_LW-KDG18_s42_eval.log"
+      ],
+      "baselines": {
+        "fp16": {
+          "ap": 0.2824913235405798,
+          "ap50": 0.6567439324659099,
+          "engine_mib": 43.924434661865234,
+          "metrics_sha256": "a80021e4471bb8077b166fb8daf5746440f813787d8bc7c9a81600ea12ab7fc8",
+          "engine_sha256": "44d24dbc507229ffdd4e30ada24ba774f7a73405b54c0e9fa4c9afa261775594"
+        },
+        "int8": {
+          "ap": 0.28187009616584635,
+          "ap50": 0.6561406248315802,
+          "engine_mib": 29.914676666259766,
+          "metrics_sha256": "59ea1d0ef6b034338522edf664fcc6b907d165dca9eaa7e3b8a83e63a0f1544f",
+          "engine_sha256": "8b49f2ae4a2e8800f4adbffd2826071acfe8cef9d58fe8db5795903051998fa0"
+        }
+      },
+      "build_seconds": 150.78808665275574,
+      "cache_reused": true,
+      "precision_stem_int8_zero": true,
+      "engine_layers_by_stage": {
+        "stem": {
+          "layers": 5,
+          "int8": 0
+        },
+        "res2": {
+          "layers": 6,
+          "int8": 3
+        },
+        "res3": {
+          "layers": 8,
+          "int8": 7
+        },
+        "res4": {
+          "layers": 8,
+          "int8": 7
+        },
+        "res5": {
+          "layers": 7,
+          "int8": 6
+        }
+      },
+      "engine_mib": 30.12789535522461,
+      "engine_sha256": "d31cb9fd2417f7d5cf0bb977fd72534c810351bacf26ed285cb080a9287f1481",
+      "records": {
+        "int8_fp16-stem_build.json": "35ddaba6ef588ea1a3b79bee95bbf78a1985c1dfc3c51b96e81336848ead8b9c",
+        "int8_fp16-stem_layers.json": "0624de56d346e19aa1420cd5d0461958a29af269072a5275be0c6a71caf89328",
+        "test_tensorrt_int8_fp16-stem_metrics.json": "0a48167b667feaa4573c47cfc32a5b97500e7462973f8203c4567a69defa3bb3",
+        "test_tensorrt_int8_fp16-stem_latency.json": "bbf2789e438cd6a8db6372c30e41ac5c1255025a4c0071e6000938309b0ff1f4"
+      },
+      "evaluation_seconds": 16.48119878768921,
+      "outcome": "evaluated",
+      "ap": 0.2824950332538686,
+      "ap50": 0.655250128318813,
+      "images": 605,
+      "change_pp": 0.06249370880222482,
+      "loss_pp": 0.062122737473346845,
+      "recovery": null,
+      "engine_increase_mib": 0.21321868896484375,
+      "execute_mean_ms": 0.8907947518552343,
+      "execute_p95_ms": 0.9145268821157515,
+      "inference_nvml_peak_mib": 558.0
+    },
+    {
+      "index": 11,
+      "exp": "LW-KDG18",
+      "seed": 43,
+      "split": "test",
+      "dataset": "lohi_weld",
+      "input_size": 640,
+      "logs": [
+        "11_LW-KDG18_s43_build.log",
+        "11_LW-KDG18_s43_eval.log"
+      ],
+      "baselines": {
+        "fp16": {
+          "ap": 0.28491121965757477,
+          "ap50": 0.6601771548978165,
+          "engine_mib": 43.7376594543457,
+          "metrics_sha256": "457d7b206f589a98005a3182111908a641720762c32ac807a3a8d7f9b47e07f1",
+          "engine_sha256": "cbbf2d5904d99eea998dbad3b47528a19b1461730a369e57f1c415f0e84c59ea"
+        },
+        "int8": {
+          "ap": 0.2834653164207856,
+          "ap50": 0.6555083110250755,
+          "engine_mib": 30.158878326416016,
+          "metrics_sha256": "5818adb555d30ad087b185dd07cb815ad4870c893b43859327fc30fe767e83a5",
+          "engine_sha256": "49488014eea9e0bed5367622b3f7afa12504c09be3a5a10a29c869b6fbb80f2a"
+        }
+      },
+      "build_seconds": 150.49623131752014,
+      "cache_reused": true,
+      "precision_stem_int8_zero": true,
+      "engine_layers_by_stage": {
+        "stem": {
+          "layers": 5,
+          "int8": 0
+        },
+        "res2": {
+          "layers": 6,
+          "int8": 3
+        },
+        "res3": {
+          "layers": 7,
+          "int8": 6
+        },
+        "res4": {
+          "layers": 8,
+          "int8": 7
+        },
+        "res5": {
+          "layers": 7,
+          "int8": 6
+        }
+      },
+      "engine_mib": 29.950321197509766,
+      "engine_sha256": "6f617cc39260c703251fa2b2d457a38b63f6512f11459f0ca99726e7d182bc1a",
+      "records": {
+        "int8_fp16-stem_build.json": "f46be72b6322432929b03ecaf671ca1f214a80773cbb1e2abb27e34c0524225d",
+        "int8_fp16-stem_layers.json": "86846db4c0fb60941343eaa798e46630bb4717284da1c3ff08d372a39af8e5e9",
+        "test_tensorrt_int8_fp16-stem_metrics.json": "8267f4d161c9a5eb110dae8b865e1ab4355ea5b8281a59a8c28ca6091ef22dc0",
+        "test_tensorrt_int8_fp16-stem_latency.json": "a9966c76be903b6f6bbd26b605a07e34db00a8ef56faa36ef269a747a27297de"
+      },
+      "evaluation_seconds": 16.31844663619995,
+      "outcome": "evaluated",
+      "ap": 0.28673683559711,
+      "ap50": 0.6607275956901094,
+      "images": 605,
+      "change_pp": 0.32715191763244,
+      "loss_pp": 0.144590323678917,
+      "recovery": null,
+      "engine_increase_mib": -0.20855712890625,
+      "execute_mean_ms": 0.8793125705172619,
+      "execute_p95_ms": 0.9139703470282257,
+      "inference_nvml_peak_mib": 558.0
+    },
+    {
+      "index": 12,
+      "exp": "LW-KDG18",
+      "seed": 44,
+      "split": "test",
+      "dataset": "lohi_weld",
+      "input_size": 640,
+      "logs": [
+        "12_LW-KDG18_s44_build.log",
+        "12_LW-KDG18_s44_eval.log"
+      ],
+      "baselines": {
+        "fp16": {
+          "ap": 0.28555773068761964,
+          "ap50": 0.6633715993401941,
+          "engine_mib": 43.64827346801758,
+          "metrics_sha256": "9d348f172dbf16bc3487ee9a6ea0bf3c4754e19d7daf42684b095e6c8dbf06f0",
+          "engine_sha256": "25bc7a09ee1fc8ef6ab9202c6c772ca0f9b49a8efbe3cb4309f030abd719d010"
+        },
+        "int8": {
+          "ap": 0.28390279033838883,
+          "ap50": 0.6592712427558869,
+          "engine_mib": 29.90731430053711,
+          "metrics_sha256": "2019d2433c4d1c08a16b5270833c2983512da9328029eada06aa2b2702c5eff0",
+          "engine_sha256": "a7ccabe579a0766c65165e2dc3c8e8ba766f6569d3f92c76a926c6356d1c78ea"
+        }
+      },
+      "build_seconds": 150.2551293373108,
+      "cache_reused": true,
+      "precision_stem_int8_zero": true,
+      "engine_layers_by_stage": {
+        "stem": {
+          "layers": 5,
+          "int8": 0
+        },
+        "res2": {
+          "layers": 6,
+          "int8": 3
+        },
+        "res3": {
+          "layers": 7,
+          "int8": 6
+        },
+        "res4": {
+          "layers": 7,
+          "int8": 6
+        },
+        "res5": {
+          "layers": 8,
+          "int8": 7
+        }
+      },
+      "engine_mib": 30.07950210571289,
+      "engine_sha256": "f598c1f89a7373939237e05147f20039d4df15ce97fab7a436f9df37650d72e8",
+      "records": {
+        "int8_fp16-stem_build.json": "f6d0f901cbed26baa83afdbf8d83e07d617c4fd7aee7125142ff2847735ad08b",
+        "int8_fp16-stem_layers.json": "7299f0cfe2d4f403a75022735556ba2f4e8ef52d7ca0678ff182e2109958e0a0",
+        "test_tensorrt_int8_fp16-stem_metrics.json": "b3899f1be8a8787b250effbfbeeadf8a7995985f32cdb2dcefc0661e28f98490",
+        "test_tensorrt_int8_fp16-stem_latency.json": "b284307bb8d5488def7eff464cab423ac6bd042acaedce3543c29f16c7d16e8a"
+      },
+      "evaluation_seconds": 16.550153255462646,
+      "outcome": "evaluated",
+      "ap": 0.285187490697942,
+      "ap50": 0.6611753229783981,
+      "images": 605,
+      "change_pp": 0.12847003595531925,
+      "loss_pp": 0.16549403492308046,
+      "recovery": null,
+      "engine_increase_mib": 0.17218780517578125,
+      "execute_mean_ms": 0.8935692200126747,
+      "execute_p95_ms": 0.9035816299729049,
+      "inference_nvml_peak_mib": 558.0
+    }
+  ],
+  "aggregate": [
+    {
+      "exp": "NEU-R18A",
+      "evaluated": 3,
+      "qualified": true,
+      "all_stem_precision_verified": true,
+      "mean_ap": 0.4352880299267988,
+      "mean_ap50": 0.7456169365321584,
+      "mean_int8_ap": 0.41784364367758303,
+      "mean_fp16_ap": 0.4332027499876979,
+      "mean_change_pp": 1.7444386249215813,
+      "mean_loss_pp": 1.535910631011489,
+      "mean_recovery": 1.1350915134552233,
+      "recovery_seed_count": 3,
+      "mean_engine_mib": 30.22801335652669,
+      "mean_engine_increase_mib": 0.1795806884765625,
+      "mean_execute_ms": 0.8915176684968174
+    },
+    {
+      "exp": "KDG18",
+      "evaluated": 3,
+      "qualified": true,
+      "all_stem_precision_verified": true,
+      "mean_ap": 0.5033816124600418,
+      "mean_ap50": 0.7077192729867267,
+      "mean_int8_ap": 0.5027841289638126,
+      "mean_fp16_ap": 0.5046122743156255,
+      "mean_change_pp": 0.05974834962291231,
+      "mean_loss_pp": 0.18281453518128044,
+      "mean_recovery": 0.6911573995835757,
+      "recovery_seed_count": 1,
+      "mean_engine_mib": 33.38750330607096,
+      "mean_engine_increase_mib": 0.3465220133463542,
+      "mean_execute_ms": 1.610053250980046
+    },
+    {
+      "exp": "LW-R18A",
+      "evaluated": 3,
+      "qualified": true,
+      "all_stem_precision_verified": true,
+      "mean_ap": 0.27648990553237357,
+      "mean_ap50": 0.6491816013998049,
+      "mean_int8_ap": 0.27337604746262284,
+      "mean_fp16_ap": 0.2763353413168329,
+      "mean_change_pp": 0.3113858069750712,
+      "mean_loss_pp": 0.2959293854210084,
+      "mean_recovery": 1.0796955259859107,
+      "recovery_seed_count": 2,
+      "mean_engine_mib": 29.98489507039388,
+      "mean_engine_increase_mib": 0.13379669189453125,
+      "mean_execute_ms": 0.8882545558218327
+    },
+    {
+      "exp": "LW-KDG18",
+      "evaluated": 3,
+      "qualified": true,
+      "all_stem_precision_verified": true,
+      "mean_ap": 0.28480645318297354,
+      "mean_ap50": 0.6590510156624402,
+      "mean_int8_ap": 0.28307940097500695,
+      "mean_fp16_ap": 0.2843200912952581,
+      "mean_change_pp": 0.17270522079666137,
+      "mean_loss_pp": 0.12406903202511477,
+      "mean_recovery": null,
+      "recovery_seed_count": 0,
+      "mean_engine_mib": 30.05257288614909,
+      "mean_engine_increase_mib": 0.058949788411458336,
+      "mean_execute_ms": 0.8878921807950569
+    }
+  ],
+  "recorder": [
+    {
+      "run": "KDG18_s42",
+      "path": "research_index/records/KDG18_s42.json",
+      "status": "complete",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "run": "KDG18_s43",
+      "path": "research_index/records/KDG18_s43.json",
+      "status": "complete",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "run": "KDG18_s44",
+      "path": "research_index/records/KDG18_s44.json",
+      "status": "complete",
+      "errors": [],
+      "warnings": []
+    }
+  ],
+  "catalog_audit": {
+    "returncode": 2,
+    "historical_catalog_identical": true,
+    "old_counts": {
+      "complete": 130,
+      "partial": 45,
+      "invalid": 13
+    }
+  }
+}

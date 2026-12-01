@@ -1,0 +1,73 @@
+{
+  "index": 1,
+  "exp": "NEU-R18A",
+  "seed": 42,
+  "split": "test",
+  "dataset": "neu_det",
+  "input_size": 640,
+  "logs": [
+    "01_NEU-R18A_s42_build.log",
+    "01_NEU-R18A_s42_eval.log"
+  ],
+  "baselines": {
+    "fp16": {
+      "ap": 0.42586627971247054,
+      "ap50": 0.733599823943685,
+      "engine_mib": 43.7120246887207,
+      "metrics_sha256": "09b6501bad1910661ab731785c8dc1261b337c49e095a467e6b49211e6ea8455",
+      "engine_sha256": "e00a70145ec3ec3ded55bee1ba87bfa89059cfa4d4bba4e72559d43512ecc409"
+    },
+    "int8": {
+      "ap": 0.41380324386693484,
+      "ap50": 0.7180303237042466,
+      "engine_mib": 30.029987335205078,
+      "metrics_sha256": "a0ed1ca1168b07646b02afcd97813d80160771b99021197eab77fa66b9565184",
+      "engine_sha256": "159d0683d5dae199d20a603e89a8868cd5ab90479967db30d6c5edc93e3ec699"
+    }
+  },
+  "build_seconds": 153.479389667511,
+  "cache_reused": true,
+  "precision_stem_int8_zero": true,
+  "engine_layers_by_stage": {
+    "stem": {
+      "layers": 5,
+      "int8": 0
+    },
+    "res2": {
+      "layers": 6,
+      "int8": 3
+    },
+    "res3": {
+      "layers": 7,
+      "int8": 6
+    },
+    "res4": {
+      "layers": 7,
+      "int8": 6
+    },
+    "res5": {
+      "layers": 8,
+      "int8": 7
+    }
+  },
+  "engine_mib": 30.083438873291016,
+  "engine_sha256": "8315d91df4c9b2fb91d14f2cdb7d6b7dfc642a76f50d818f4830308a8300042f",
+  "records": {
+    "int8_fp16-stem_build.json": "08f05e7a3e75d89bba373290209a4ff4fb1a6ad59077a0b1ec05c6a48dc022cc",
+    "int8_fp16-stem_layers.json": "5ab2a0f336a70159a0bd43d5f65bf6c4bb552ce97eb99709e530757f9ebb0aa2",
+    "test_tensorrt_int8_fp16-stem_metrics.json": "792a9910d8572704d83dc3142b3b449b7cb8215ee56edcb12f2036b156888991",
+    "test_tensorrt_int8_fp16-stem_latency.json": "b11454a97103e4ae62382ea3b7d4b0010d01c1b750419787a14350305cc0da4b"
+  },
+  "evaluation_seconds": 8.437023878097534,
+  "outcome": "evaluated",
+  "ap": 0.42801545064556856,
+  "ap50": 0.7348019749968482,
+  "images": 360,
+  "change_pp": 1.4212206778633718,
+  "loss_pp": 1.2063035845535697,
+  "recovery": 1.178161696658921,
+  "engine_increase_mib": 0.0534515380859375,
+  "execute_mean_ms": 0.8896844298578799,
+  "execute_p95_ms": 0.9266817127354443,
+  "inference_nvml_peak_mib": 558.0
+}
