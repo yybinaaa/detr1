@@ -1,0 +1,148 @@
+{
+  "verification_passed": true,
+  "source_commit": "0f47877fa092de8ba68340fa98a6be2bf52ab748",
+  "observed_classes": [
+    "pore",
+    "deposit",
+    "discontinuity",
+    "stain"
+  ],
+  "best_weight_sha256": "5430f19ffc24b0467ce09030affca42c63a3b8c38498806d82d691431039f613",
+  "row": {
+    "exp": "LW-A4",
+    "seed": 42,
+    "output": "[run]",
+    "smoke": false,
+    "epochs": 300,
+    "best_native_ap_epoch": 95,
+    "train_seconds": 8209.427659749985,
+    "native_training_seconds": 8207.469078302383,
+    "peak_torch_allocated_mib": 4463.78466796875,
+    "peak_torch_reserved_mib": 4898.0,
+    "outcome": "complete",
+    "metrics": {
+      "val": {
+        "images": 484,
+        "ap50_95": 0.2645652520546052,
+        "ap50": 0.6224372917507291,
+        "per_class": {
+          "pore": 0.17298396269356586,
+          "deposit": 0.2652820127673873,
+          "discontinuity": 0.32660113524190737,
+          "stain": 0.2933938975155603
+        },
+        "sha256": "eb0553a49d1769cf2e297861136b5021b915de29ffd97eed4eac85a88c3428df"
+      },
+      "test": {
+        "images": 605,
+        "ap50_95": 0.2771063621900425,
+        "ap50": 0.639965820172867,
+        "per_class": {
+          "pore": 0.17886344576156668,
+          "deposit": 0.2787300091456243,
+          "discontinuity": 0.34431413800452193,
+          "stain": 0.3065178558484571
+        },
+        "sha256": "e5e87bbdc28cdcda0c97147a5fc87605a6c6f94d54aa6ea22c1c545fb2b78e5e"
+      }
+    },
+    "model": "yolo26l",
+    "native_validation_best_epoch": 95,
+    "native_validation_best_ap50_95": 0.27278,
+    "peak_device_memory_mib": 5970.0,
+    "checkpoint_sha256": "5430f19ffc24b0467ce09030affca42c63a3b8c38498806d82d691431039f613",
+    "archive": "results/runs/rtdetr_vs_yolo26/LW-A4_s42"
+  },
+  "run_receipts": {
+    "train": {
+      "step": "formal_LW-A4_s42_train",
+      "argv": [
+        "bash",
+        "[source]/rtdetr_vs_yolo26/run.sh",
+        "train",
+        "LW-A4",
+        "--seed",
+        "42",
+        "--output",
+        "[run]"
+      ],
+      "phase": "formal_training",
+      "returncode": 0,
+      "started_at": 1796043337.424161,
+      "seconds": 8209.427659749985,
+      "log_sha256": "b6eaf6b39ac9d0e9b84ab6da1f4fbccdcd033c7547bca0775b3d7b13b3fdec7d",
+      "exp": "LW-A4",
+      "seed": 42,
+      "output": "[run]"
+    },
+    "checkpoint": {
+      "step": "formal_LW-A4_s42_checkpoint",
+      "argv": [
+        "[server-root]/benchmarks/weld_only/.venv_yolo/bin/python",
+        "-B",
+        "-c",
+        "import json,sys,yaml; from ultralytics import YOLO;ck=YOLO(sys.argv[1]); head=ck.model.model[-1];classes=json.loads(sys.argv[2]); assert head.nc==len(classes);assert [ck.names[i] for i in sorted(ck.names)]==classes;args=yaml.safe_load(open(sys.argv[3]));assert [int(args[k]) for k in ('imgsz','batch','epochs')]==[640,6,int(sys.argv[4])];print('YOLO_HEAD',head.nc,classes);print('WEIGHT_METADATA',json.dumps({k:ck.ckpt.get(k) for k in ('epoch','train_metrics','best_fitness')},default=str))",
+        "[run]/weights/best.pt",
+        "[\"pore\", \"deposit\", \"discontinuity\", \"stain\"]",
+        "[run]/args.yaml",
+        "300"
+      ],
+      "phase": "formal_checkpoint",
+      "returncode": 0,
+      "started_at": 1796051546.857389,
+      "seconds": 0.9429311752319336,
+      "log_sha256": "3b475cf37d2ec312a87e60974014442c198032e30ddfd6a8298fd281d25f369b",
+      "exp": "LW-A4",
+      "seed": 42,
+      "output": "[run]"
+    },
+    "val": {
+      "step": "formal_LW-A4_s42_val",
+      "argv": [
+        "bash",
+        "[source]/rtdetr_vs_yolo26/run.sh",
+        "evaluate",
+        "LW-A4",
+        "--run",
+        "[run]",
+        "--weights",
+        "best",
+        "--split",
+        "val"
+      ],
+      "phase": "formal_evaluating",
+      "returncode": 0,
+      "started_at": 1796051547.8160992,
+      "seconds": 8.783085107803345,
+      "log_sha256": "9e6b7569f034c384f2b2668acdc39d14c110083a973ddbd06f5d2f5ca570c605",
+      "split": "val",
+      "exp": "LW-A4",
+      "seed": 42,
+      "output": "[run]"
+    },
+    "test": {
+      "step": "formal_LW-A4_s42_test",
+      "argv": [
+        "bash",
+        "[source]/rtdetr_vs_yolo26/run.sh",
+        "evaluate",
+        "LW-A4",
+        "--run",
+        "[run]",
+        "--weights",
+        "best",
+        "--split",
+        "test"
+      ],
+      "phase": "formal_evaluating",
+      "returncode": 0,
+      "started_at": 1796051556.684813,
+      "seconds": 10.116325855255127,
+      "log_sha256": "c90f7e34b6db0c28a61f3191d44826fa465a9a14f6bfdeae61f0718740a923e6",
+      "split": "test",
+      "exp": "LW-A4",
+      "seed": 42,
+      "output": "[run]"
+    }
+  }
+}
