@@ -126,3 +126,52 @@ def filter_calibration_cache(text, drop):
             out.append(line)
     return '\n'.join(out) + '\n', kept, dropped
 
+
+def decode_scale(hex_bits):
+    """A calibration-cache value: the big-endian IEEE float32 bits of the INT8 scale (amax / 127), in hex."""
+    import struct
+    return struct.unpack('!f', bytes.fromhex(hex_bits.strip().rjust(8, '0')))[0]
+
+
+def encode_scale(scale):
+    import struct
+    return struct.pack('!f', float(scale)).hex()
+
+
+def read_calibration_scales(text):
+    """{tensor name: scale} of a TensorRT calibration cache."""
+    lines = [line for line in text.splitlines() if line.strip()]
+    if not lines or not lines[0].startswith('TRT-'):
+        raise ValueError('not a TensorRT calibration cache')
+    scales = {}
+    for line in lines[1:]:
+        name, sep, value = line.rpartition(':')
+        if not sep:
+            raise ValueError(f'malformed calibration cache line {line!r}')
+        scales[name.strip()] = decode_scale(value)
+    return scales
+
+
+def override_calibration_cache(text, amax):
+    """Replace the scales of the named tensors by amax / 127; every other line is kept byte for byte.
+    Returns (text, replaced {name: [old_scale, new_scale]}). Every name must already be in the cache."""
+    lines = [line for line in text.splitlines() if line.strip()]
+    if not lines or not lines[0].startswith('TRT-'):
+        raise ValueError('not a TensorRT calibration cache')
+    out, replaced = [lines[0]], {}
+    for line in lines[1:]:
+        name, sep, value = line.rpartition(':')
+        name = name.strip()
+        if name in amax:
+            if not amax[name] > 0:
+                raise ValueError(f'amax for {name} must be positive, got {amax[name]}')
+            new = float(amax[name]) / 127.0
+            replaced[name] = [decode_scale(value), new]
+            out.append(f'{name}: {encode_scale(new)}')
+        else:
+            out.append(line)
+    missing = sorted(set(amax) - set(replaced))
+    if missing:
+        raise ValueError(f'{len(missing)} tensors are not in the calibration cache, e.g. {missing[:3]}')
+    return '\n'.join(out) + '\n', replaced
+

@@ -27,6 +27,7 @@
 #   exclude-images --exclude FILE_NAME ... --pred GROUP/NAME=PRED.json|EXP:SEED ... [--weights best|last] [--output DIR]   (AP without some val images, sensitivity check)
 #   stage-timing <EXP> --seed N --backend tensorrt|onnxruntime [--precision ...] [--preprocess VARIANT]   (read/decode/pre/infer/post)
 #   fp32-gap <EXP> --seed N [--variants ...]   (ORT FP32 vs PyTorch: TF32, CPU, box-level diff)
+#   stem-stats <EXP> --seed N|--run DIR [--stages ...] [--override-percentiles ...]   (early-backbone activations vs INT8 scales, #185)
 #   public-data lohi-weld|neu-det --source DIR ...   (convert a public dataset; see PUBLIC.md)
 # Commands that take an <EXP> export DETR_DATASET from its `dataset` entry (common.DATASETS); for split,
 # calib and public-data set DETR_DATASET=lohi_weld|neu_det yourself (the weld data is the default).
@@ -299,6 +300,9 @@ case "$cmd" in
     detr exclude_images.py --output "$out" "$@"
     autogit publish --dest "results/rtdetr_vs_yolo26_exclude_$(date +%F)" --source "$out" \
       --message "exp(results): 归档剔除指定验证图后的重算 AP" ;;
+  stem-stats)
+    exp="$1"; shift; use_dataset "$exp"
+    quant quant/stem_activations.py --exp "$exp" "$@" ;;
   stage-timing|fp32-gap)
     exp="$1"; shift; use_dataset "$exp"
     if [ "$cmd" = stage-timing ]; then quant quant/stage_timing.py --exp "$exp" "$@"

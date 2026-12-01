@@ -68,6 +68,25 @@ class SegmentTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             ps.check(['backbone', 'res2'])
 
+    def test_scale_round_trip_and_override(self):
+        scale = 0.0123
+        self.assertAlmostEqual(ps.decode_scale(ps.encode_scale(scale)), scale, places=7)
+        self.assertAlmostEqual(ps.decode_scale('3f800000'), 1.0)
+        text = 'TRT-100300-EntropyCalibration2\nimages: 3c010204\n/model/backbone/conv1/conv1_1/act/Relu_output_0: ' \
+               '3d000000\n/model/encoder/x: 3e000000\n'
+        scales = ps.read_calibration_scales(text)
+        self.assertAlmostEqual(scales['/model/backbone/conv1/conv1_1/act/Relu_output_0'], 0.03125)
+        name = '/model/backbone/conv1/conv1_1/act/Relu_output_0'
+        out, replaced = ps.override_calibration_cache(text, {name: 12.7})
+        self.assertAlmostEqual(ps.read_calibration_scales(out)[name], 0.1, places=6)
+        self.assertEqual(ps.read_calibration_scales(out)['/model/encoder/x'], scales['/model/encoder/x'])
+        self.assertIn('/model/encoder/x: 3e000000', out)
+        self.assertAlmostEqual(replaced[name][0], 0.03125)
+        with self.assertRaises(ValueError):
+            ps.override_calibration_cache(text, {'/model/backbone/missing': 1.0})
+        with self.assertRaises(ValueError):
+            ps.override_calibration_cache(text, {name: 0.0})
+
     def test_filter_calibration_cache(self):
         text = 'TRT-100300-EntropyCalibration2\nimages: 3c010a14\n/model/backbone/a/Conv_output_0: 3d8f0000\n' \
                '(Unnamed Layer* 12) [ElementWise]_output: 3e000000\n\n'

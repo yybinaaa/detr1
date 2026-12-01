@@ -29,6 +29,11 @@ the filtered cache stops. Files are named by precision_segments.artifact_tag, e.
 <run>/quant/int8_fp16-backbone.engine; the build record counts INT8 layers per segment (engine inspector).
 Backbone stages (`stem res2 res3 res4 res5`) can be listed instead of `backbone`; the record then also counts INT8
 layers per stage (engine_layers_by_stage).
+
+Scale override (diagnostic, #185): `--scale-override FILE.json` (written by quant/stem_activations.py:
+{"tag": "stemcal-p9999", "amax": {tensor: amax}}) builds a pure INT8 engine from the plain INT8 engine's cache with
+only those tensors' scales replaced by amax / 127. Files are named int8_<tag>; the same no-recalibration check
+applies. Cannot be combined with --fp16-segments.
 """
 import argparse
 import hashlib
@@ -62,6 +67,14 @@ def calibration_images(path):
 
 
 CALIBRATORS = {'entropy2': 'IInt8EntropyCalibrator2', 'minmax': 'IInt8MinMaxCalibrator'}
+
+
+def calibration_cache_key(export, calib_list, fingerprint, calibrator):
+    """Identity of a plain INT8 calibration cache: <run>/quant/int8_calibration_<key>.cache."""
+    identity = {'onnx': export['onnx_sha256'], 'calibration_list': common.sha256(calib_list),
+                'split': fingerprint, 'family': export['family'], 'input_size': pipeline.SIZE,
+                'calibrator': calibrator}
+    return hashlib.sha256(json.dumps(identity, sort_keys=True).encode()).hexdigest()
 
 
 def make_calibrator(kind, family, images, cache):
@@ -156,6 +169,8 @@ def main():
     p.add_argument('--no-tf32', action='store_true', help='clear TensorRT\'s default TF32 flag (strict FP32 math, diagnostic)')
     p.add_argument('--fp16-segments', nargs='+', default=[], choices=precision_segments.CHOICES,
                    help='INT8 only: keep these parts of the model in FP16 (diagnostic mixed precision)')
+    p.add_argument('--scale-override', help='INT8 only: JSON {"tag", "amax": {tensor: amax}} from '
+                   'quant/stem_activations.py; replaces those scales in the plain INT8 cache (pure INT8, #185)')
     p.add_argument('--fp16-decoder-boundary', action='store_true',
                    help='keep encoder scales and cast encoder-to-decoder inputs to FP16 (requires decoder in --fp16-segments)')
     a = p.parse_args()
@@ -166,7 +181,13 @@ def main():
     segments = precision_segments.check(a.fp16_segments)
     if a.fp16_decoder_boundary and ('decoder' not in segments or 'encoder' in segments):
         p.error('--fp16-decoder-boundary needs decoder in --fp16-segments and the encoder left INT8-eligible')
-    tag = precision_segments.artifact_tag(a.precision, segments)
+    override = json.loads(Path(a.scale_override).read_text()) if a.scale_override else None
+    if override is not None:
+        if a.precision != 'int8' or segments or a.int8_only or a.calibrator != 'entropy2':
+            p.error('--scale-override needs --precision int8, the default calibrator and no --fp16-segments/--int8-only')
+        if not str(override.get('tag', '')).replace('-', '').replace('_', '').isalnum() or not override.get('amax'):
+            p.error('--scale-override file needs a plain "tag" and a non-empty "amax"')
+    tag = f"int8_{override['tag']}" if override else precision_segments.artifact_tag(a.precision, segments)
     fingerprint = common.verify_split()
     run = common.resolve(a.run) if a.run else common.run_dir(a.exp, a.seed)
     qdir = run / 'quant'
@@ -218,12 +239,18 @@ def main():
         if not images:
             raise SystemExit(f'Empty calibration list {a.calib_list}; run quant/make_calib_list.py')
         config.set_flag(trt.BuilderFlag.INT8)
-        cache_identity = {'onnx': export['onnx_sha256'], 'calibration_list': common.sha256(a.calib_list),
-                          'split': fingerprint, 'family': family, 'input_size': pipeline.SIZE,
-                          'calibrator': a.calibrator}
-        cache_key = hashlib.sha256(json.dumps(cache_identity, sort_keys=True).encode()).hexdigest()
+        cache_key = calibration_cache_key(export, a.calib_list, fingerprint, a.calibrator)
         base_cache = qdir / f'int8_calibration_{cache_key}.cache'
         cache_path = base_cache
+        if override is not None:
+            if not base_cache.exists():
+                raise SystemExit(f'{base_cache} is missing: build the plain INT8 engine first')
+            text, replaced = precision_segments.override_calibration_cache(base_cache.read_text(), override['amax'])
+            cache_path = qdir / f'{tag}_calibration_{cache_key}.cache'
+            cache_path.write_text(text)
+            scales = {'base_cache': str(base_cache), 'base_cache_sha256': common.sha256(base_cache),
+                      'override_file': str(Path(a.scale_override).resolve()),
+                      'override_sha256': common.sha256(a.scale_override), 'replaced': replaced}
         if segments:
             if not base_cache.exists():
                 raise SystemExit(f'{base_cache} is missing: build the plain INT8 engine first; '
@@ -243,8 +270,8 @@ def main():
     serialized = builder.build_serialized_network(network, config)
     if serialized is None:
         raise SystemExit('TensorRT build failed')
-    if segments and calib.index:
-        raise SystemExit('TensorRT recalibrated instead of reading the filtered cache; the FP16 segments are not kept')
+    if (segments or override is not None) and calib.index:
+        raise SystemExit('TensorRT recalibrated instead of reading the edited cache; the variant is not what was asked')
     engine_path = qdir / f'{tag}.engine'
     engine_path.write_bytes(bytes(serialized))
     engine = trt.Runtime(logger).deserialize_cuda_engine(engine_path.read_bytes())
@@ -264,7 +291,7 @@ def main():
     not_int8 = [l for l in layers if l['int8'] is False]
     counted = a.precision == 'int8' and a.profiling == 'detailed'  # default verbosity gives names only
     report = {'family': family, 'experiment': export['experiment'], 'precision': a.precision, 'artifact_tag': tag,
-              'fp16_segments': segments,
+              'fp16_segments': segments, 'scale_override_tag': override['tag'] if override else None,
               'fp16_segment_tensors': {s: sum(v == s for v in fp16_tensors.values()) for s in segments},
               'fp16_decoder_boundary_tensors': decoder_boundary,
               'calibration_scales': scales,

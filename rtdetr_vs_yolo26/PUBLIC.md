@@ -177,6 +177,25 @@ test 的文件带 `test_` 前缀：`eval/test_best_metrics.json`、`quant/test_t
   - **焊缝、LoHi-WELD**：stem FP16 的 AP 不低于 INT8 超过 0.1 点，且引擎比 INT8 大不超过 1 MiB，记为无副作用。如果 L 本来就 ≤ 0.3，不计算 R，只描述。
   - 都通过：贡献 2 写为“定位到 stem，并以 stem FP16 作为通用的低成本补偿”；否则按实际范围写。
 
+### stem 的激活统计与只改 stem 校准（#185，免训练）
+
+- **问题**：
+  1. stem 为什么在 NEU 上难量化：熵校准给 stem 的 INT8 范围，和 stem 激活的实际分布差在哪？焊缝和 LoHi-WELD 是否不同？
+  2. 只把 stem（和网络输入）的校准范围换成按百分位或最大值定的范围、其余保持熵校准，整个模型仍是纯 INT8，能不能补回损失？
+- **工具**：
+  - `run.sh stem-stats`（`quant/stem_activations.py`）：在同一份 500 张校准图上，用 ONNX Runtime FP32 统计输入、stem、res2、res3 各张量，与熵缓存的范围比较；
+  - 同时写出 stem 校准覆盖文件；
+  - `build_engine.py --scale-override` 只替换这些张量的尺度，其余尺度和 #179 的缓存逐字节相同。
+- **矩阵**：
+  - 统计：NEU-KDG18 s42/43/44，焊缝 KDG18 s42，LW-KDG18 s42；
+  - 引擎：NEU-KDG18 每个种子 3 个（stem 范围取 p99.99、p99.999、最大值），val 和 test 都评。
+- **预注册判读**：
+  - **机制（描述）**：比较三个数据集上 stem 张量的截断比例（|x| 超过熵范围的比例）和最大值与熵范围之比。只有 NEU 三个种子都明显高于焊缝和 LoHi-WELD，才写“熵校准截断了 NEU 的 stem 激活”，否则只描述数字。
+  - **方法**：
+    - 在 **val** 上按三种子 R 均值选定一个变体，再报告它的 **test** R，R 的定义同 #180；
+    - 该变体 test 的 R 均值 ≥ 70%，且引擎比 INT8 大不超过 0.2 MiB，记为“只改 stem 校准即可补偿”，作为方法贡献，之后另开单检查焊缝和 LoHi-WELD 上的副作用；
+    - 否则记为不成立，补偿方案仍是 stem FP16（#182、#184）。
+
 ## YOLO26 对照（#181）
 
 LoHi-WELD 作者的 YOLOv7-tiny 换了划分和协议，不能直接拿来比。所以在同一冻结划分、同一评估口径下补两档 YOLO 作为外部对照：

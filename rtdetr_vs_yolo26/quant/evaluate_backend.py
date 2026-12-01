@@ -178,6 +178,8 @@ def main():
     p.add_argument('--eval-python', default=str(common.ROOT / 'benchmarks/.venv/bin/python'))
     p.add_argument('--preprocess', choices=pipeline.VARIANTS, default=pipeline.DEFAULT_VARIANT,
                    help='RT-DETR deployment preprocessing (TensorRT only); default: the training transform')
+    p.add_argument('--engine-variant', help='TensorRT INT8 only: evaluate <run>/quant/int8_<variant>.engine, '
+                   'e.g. stemcal-p9999 from build_engine.py --scale-override (#185)')
     p.add_argument('--fp16-segments', nargs='+', default=[], choices=precision_segments.CHOICES,
                    help='TensorRT INT8 only: evaluate the engine built with the same --fp16-segments')
     a = p.parse_args()
@@ -192,7 +194,10 @@ def main():
         p.error('ONNX Runtime runs the FP32 verification, which is defined on val; --split test is TensorRT only')
     if a.fp16_segments and (a.backend != 'tensorrt' or a.precision != 'int8'):
         p.error('--fp16-segments selects a mixed-precision TensorRT INT8 engine')
-    engine_tag = precision_segments.artifact_tag(a.precision, a.fp16_segments)
+    if a.engine_variant and (a.backend != 'tensorrt' or a.precision != 'int8' or a.fp16_segments):
+        p.error('--engine-variant applies to --backend tensorrt --precision int8 without --fp16-segments')
+    engine_tag = (f'int8_{a.engine_variant}' if a.engine_variant
+                  else precision_segments.artifact_tag(a.precision, a.fp16_segments))
     common.verify_split()
     run = common.resolve(a.run) if a.run else common.run_dir(a.exp, a.seed)
     qdir = run / 'quant'
