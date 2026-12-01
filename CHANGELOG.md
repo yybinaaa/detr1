@@ -6,6 +6,8 @@
 
 ## [Unreleased]
 
+- 2026-12-01：归档 #186 输入量化假设检验。NEU 的 ORT 对照门通过，实际完成 27 项 ORT 和 3 个输入尺度变体。按冻结数据、原 ONNX 和原校准缓存的哈希核查并记录真实测量。
+
 - 2026-12-01：#185 的结论：只改 stem 校准范围补偿不了 NEU 的 INT8 损失，放宽范围反而单调变差。#186 的工具：`evaluate_backend.py --input-fake-quant` 在 ONNX Runtime FP32 下只把输入图取整到 INT8 级别，用来检验“输入量化成 7 位”这个假设；`--fp16-segments input` 构建只有输入不量化的 INT8 引擎。
 - 2026-12-01：归档 #184 的 stem FP16 跨模型与数据集复测。12 组尝试中评估 12 组，核对原始权重、ONNX、校准缓存、基线和 KDG18 的 recorder。
 

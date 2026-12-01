@@ -1,0 +1,114 @@
+{
+  "exp": "NEU-KDG18",
+  "seed": 42,
+  "build_seconds": 153.64538717269897,
+  "logs": [
+    "input_NEU-KDG18_s42_build.log",
+    "input_NEU-KDG18_s42_test.log"
+  ],
+  "baselines": {
+    "fp16": {
+      "ap": 0.44101056239840564,
+      "ap50": 0.7651336012187459,
+      "engine_mib": 43.68045425415039,
+      "metrics_sha256": "d921399875a416247f984fa74dea19a6f9a2714243df9b696f41f7378f34705a",
+      "engine_sha256": "f82173adc1a819ff061f7cf84231c123a3c51adaab4b550be64e71cc4df910c0"
+    },
+    "int8": {
+      "ap": 0.42899170680932486,
+      "ap50": 0.7524945148466384,
+      "engine_mib": 29.827510833740234,
+      "metrics_sha256": "bc940d56a7fe3bed0709f7dd6b0ed0a4305059b073d0cbe4d692374719b049a7",
+      "engine_sha256": "1f19a51c17597f34aa3d0350ac52180989c201a530478825b086dd225cd8efdc"
+    }
+  },
+  "cache_reused": true,
+  "removed_only_input": true,
+  "engine_layers_by_stage": {
+    "stem": {
+      "layers": 6,
+      "int8": 4
+    },
+    "res2": {
+      "layers": 5,
+      "int8": 5
+    },
+    "res3": {
+      "layers": 7,
+      "int8": 6
+    },
+    "res4": {
+      "layers": 7,
+      "int8": 6
+    },
+    "res5": {
+      "layers": 7,
+      "int8": 6
+    }
+  },
+  "stem_convolutions": [
+    {
+      "name": "/model/backbone/conv1/conv1_1/conv/Conv + /model/backbone/conv1/conv1_1/act/Relu",
+      "inputs": [
+        "Half"
+      ],
+      "outputs": [
+        "Half"
+      ],
+      "int8": false
+    },
+    {
+      "name": "/model/backbone/conv1/conv1_2/conv/Conv + /model/backbone/conv1/conv1_2/act/Relu",
+      "inputs": [
+        "Int8"
+      ],
+      "outputs": [
+        "Int8"
+      ],
+      "int8": true
+    },
+    {
+      "name": "/model/backbone/conv1/conv1_3/conv/Conv + /model/backbone/conv1/conv1_3/act/Relu",
+      "inputs": [
+        "Int8"
+      ],
+      "outputs": [
+        "Int8"
+      ],
+      "int8": true
+    }
+  ],
+  "first_conv_has_int8_io": false,
+  "engine_mib": 29.580005645751953,
+  "build_records": {
+    "runs/NEU-KDG18_s42/quant/int8_fp16-input_build.json": "2ae652daa5a20ff1bf756f850fd9522a3a98112c2417e11325b410f36236ac99",
+    "runs/NEU-KDG18_s42/quant/int8_fp16-input_layers.json": "91d6f1282d21a34d03e4f1c1ca2718cfe1edbd9709169bdb76819523fac54cba"
+  },
+  "outcome": "evaluated",
+  "ap": 0.43547088165135583,
+  "ap50": 0.7678987856666959,
+  "loss_pp": 1.201885558908078,
+  "recovery": 0.5390841743632694,
+  "evaluation": {
+    "exp": "NEU-KDG18",
+    "seed": 42,
+    "split": "test",
+    "mode": null,
+    "returncode": 0,
+    "log": "input_NEU-KDG18_s42_test.log",
+    "seconds": 8.331616878509521,
+    "input_size": 640,
+    "outcome": "evaluated",
+    "ap": 0.43547088165135583,
+    "ap50": 0.7678987856666959,
+    "input_amax": null,
+    "images": 360,
+    "engine_sha256": "8e5fbf1cbf903e897e51d8c0245ed7662a0b9a57a55229cb0d5761efa1f11082",
+    "engine_mib": 29.580005645751953,
+    "execute_mean_ms": 0.8508312166668475,
+    "records": {
+      "runs/NEU-KDG18_s42/quant/test_tensorrt_int8_fp16-input_metrics.json": "7d67bdff5852d80761a7c02d95a9516389994465ea6ba3d97c2d0f287d77ead8",
+      "runs/NEU-KDG18_s42/quant/test_tensorrt_int8_fp16-input_latency.json": "9fa0c0dc4d44f0252d4628f8818bb9a2cbeb93b8f61e01d7c4404da0b37a3d45"
+    }
+  }
+}
