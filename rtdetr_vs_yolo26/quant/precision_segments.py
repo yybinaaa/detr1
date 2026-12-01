@@ -176,3 +176,13 @@ def override_calibration_cache(text, amax):
         raise ValueError(f'{len(missing)} tensors are not in the calibration cache, e.g. {missing[:3]}')
     return '\n'.join(out) + '\n', replaced
 
+
+def fake_quant_weight(w, axis=0):
+    """Per-output-channel symmetric INT8 rounding of a convolution weight (OIHW), as TensorRT quantizes weights."""
+    import numpy as np
+    flat = np.abs(np.moveaxis(w, axis, 0).reshape(w.shape[axis], -1))
+    amax = flat.max(axis=1)
+    shape = [1] * w.ndim
+    shape[axis] = -1
+    scale = np.where(amax > 0, amax / 127.0, 1.0).reshape(shape)
+    return (np.clip(np.round(w / scale), -127, 127) * scale).astype(w.dtype)

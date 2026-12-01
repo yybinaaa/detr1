@@ -2189,6 +2189,23 @@ public:
     change: 同 A4 正式配置（batch 6、300 轮），数据换成 NEU-DET（6 类，640 输入）
 
 # Section 4.1: each scale enters the main table with its better recipe (mean AP50:95 over seeds).
+contrast:
+  # #188: the R18A recipe of LW-R18A / NEU-R18A on contrast-controlled copies of the same data (PUBLIC.md).
+  # Only the images' contrast differs (public_data.py contrast); labels, splits and the recipe are unchanged.
+  LWC-R18A:
+    <<: *pub_r18a
+    dataset: lohi_weld_c050
+    title: LoHi-WELD 对比度减半 · RT-DETR-R18（R18A 配方）
+    change: 同 LW-R18A，每张图的对比度减半（以图像均值为中心缩放 0.5）
+    native_config: rtdetr_vs_yolo26/configs/public/rtdetr_r18_native_lohi_weld_c050.yml
+    role: 对比度因果实验（#188）：INT8 损失是否随对比度降低而出现
+  NEUS-R18A:
+    <<: *pub_r18a
+    dataset: neu_det_stretch
+    title: NEU-DET 对比度拉伸 · RT-DETR-R18（R18A 配方）
+    change: 同 NEU-R18A，每张图按 1–99 百分位线性拉伸到 0–255
+    native_config: rtdetr_vs_yolo26/configs/public/rtdetr_r18_native_neu_det_stretch.yml
+    role: 对比度因果实验（#188）：INT8 损失是否随对比度提高而减小
 main_table:
   RT-DETR-R18: [A2]
   RT-DETR-R50: [A1, A6]

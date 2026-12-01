@@ -29,6 +29,17 @@ DATASETS = {
                 'input_size': 640, 'splits': ('train', 'val', 'test'),
                 'manifest': 'split/neu_det/split_manifest.json',
                 'calibration_list': 'rtdetr_vs_yolo26/quant/calib_images_neu_det.txt'},
+    # Contrast-controlled copies (#188, public_data.py contrast): same images, labels and splits, every image's
+    # contrast changed. LoHi-WELD halved (scale 0.5 about the image mean); NEU-DET stretched to its 1-99 percentiles.
+    'lohi_weld_c050': {'root': 'data/public/lohi_weld_c050', 'classes': ['pore', 'deposit', 'discontinuity', 'stain'],
+                       'input_size': 640, 'splits': ('train', 'val', 'test'),
+                       'manifest': 'split/lohi_weld_c050/split_manifest.json',
+                       'calibration_list': 'rtdetr_vs_yolo26/quant/calib_images_lohi_weld_c050.txt'},
+    'neu_det_stretch': {'root': 'data/public/neu_det_stretch',
+                        'classes': ['crazing', 'inclusion', 'patches', 'pitted_surface', 'rolled-in_scale', 'scratches'],
+                        'input_size': 640, 'splits': ('train', 'val', 'test'),
+                        'manifest': 'split/neu_det_stretch/split_manifest.json',
+                        'calibration_list': 'rtdetr_vs_yolo26/quant/calib_images_neu_det_stretch.txt'},
 }
 DATASET = os.environ.get('DETR_DATASET') or 'weld'
 if DATASET not in DATASETS:
@@ -53,7 +64,7 @@ def matrix():
 def entries(mx=None):
     """Every runnable entry: the selection matrix, the improvements and the public-dataset reproduction."""
     mx = mx or matrix()
-    return {**mx['experiments'], **mx.get('improvements', {}), **mx.get('public', {})}
+    return {**mx['experiments'], **mx.get('improvements', {}), **mx.get('public', {}), **mx.get('contrast', {})}
 
 
 def dataset_of(exp_id):

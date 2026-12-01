@@ -6,6 +6,7 @@
 
 ## [Unreleased]
 
+- 2026-12-01：#186 的结论：输入量化成 7 位不是 NEU 掉点的主因。新增 #187 的工具 `run.sh stem-fakequant`：只把 stem 的权重或激活模拟成 INT8，并在校准图上计算免标注的 SQNR 指标；`evaluate_backend.py --onnx-variant` 评估这些 ONNX。新增 #188 的对比度对照数据集（`public_data.py contrast`：`lohi_weld_c050`、`neu_det_stretch`）和实验条目 `LWC-R18A`、`NEUS-R18A`，放在 experiments.yaml 新的 `contrast` 一节，配方与 LW-R18A、NEU-R18A 相同。
 - 2026-12-01：归档 #186 输入量化假设检验。NEU 的 ORT 对照门通过，实际完成 27 项 ORT 和 3 个输入尺度变体。按冻结数据、原 ONNX 和原校准缓存的哈希核查并记录真实测量。
 
 - 2026-12-01：#185 的结论：只改 stem 校准范围补偿不了 NEU 的 INT8 损失，放宽范围反而单调变差。#186 的工具：`evaluate_backend.py --input-fake-quant` 在 ONNX Runtime FP32 下只把输入图取整到 INT8 级别，用来检验“输入量化成 7 位”这个假设；`--fp16-segments input` 构建只有输入不量化的 INT8 引擎。

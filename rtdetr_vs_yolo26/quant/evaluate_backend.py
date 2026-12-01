@@ -12,6 +12,10 @@ int8-unsigned as TensorRT does for a [0, 1] input (symmetric, amax from the plai
 int8-signed after mapping it to [-1, 1] (255 levels on [0, 1]), none for the plain FP32 reference on any split.
 These runs skip the FP32 verification; files carry an _inq-<mode> suffix.
 
+--onnx-variant TAG (ONNX Runtime FP32 only, #187) evaluates <run>/quant/TAG.onnx, e.g. stemfq-w from
+quant/stem_fakequant.py, instead of the verified export; allows --split test, skips the FP32 verification, and its
+files carry the tag.
+
 --preprocess (RT-DETR, TensorRT only) swaps the training transform for a deployment variant of
 quant/pipeline.py; its files carry a _pre-<variant> suffix, so the default results are never replaced.
 """
@@ -196,6 +200,7 @@ def main():
                    help='RT-DETR deployment preprocessing (TensorRT only); default: the training transform')
     p.add_argument('--engine-variant', help='TensorRT INT8 only: evaluate <run>/quant/int8_<variant>.engine, '
                    'e.g. stemcal-p9999 from build_engine.py --scale-override (#185)')
+    p.add_argument('--onnx-variant', help='ONNX Runtime FP32 only: evaluate <run>/quant/<TAG>.onnx (#187)')
     p.add_argument('--input-fake-quant', choices=['none', 'int8-unsigned', 'int8-signed'],
                    help='ONNX Runtime FP32 only: quantize the input image to INT8 levels first (#186); allows --split test')
     p.add_argument('--fp16-segments', nargs='+', default=[], choices=precision_segments.CHOICES,
@@ -210,7 +215,12 @@ def main():
         p.error(f'--split must be one of {[s for s in common.SPLITS if s != "train"]} for {common.DATASET}')
     if a.input_fake_quant and (a.backend != 'onnxruntime' or a.precision != 'fp32' or a.limit):
         p.error('--input-fake-quant applies to --backend onnxruntime --precision fp32 on the full split')
-    if a.split != 'val' and a.backend != 'tensorrt' and not a.input_fake_quant:
+    if a.onnx_variant and (a.backend != 'onnxruntime' or a.precision != 'fp32' or a.limit or a.input_fake_quant):
+        p.error('--onnx-variant applies to --backend onnxruntime --precision fp32 on the full split, '
+                'without --input-fake-quant')
+    if a.onnx_variant and not a.onnx_variant.replace('-', '').replace('_', '').isalnum():
+        p.error('--onnx-variant is a plain tag')
+    if a.split != 'val' and a.backend != 'tensorrt' and not (a.input_fake_quant or a.onnx_variant):
         p.error('ONNX Runtime runs the FP32 verification, which is defined on val; --split test is TensorRT only')
     if a.fp16_segments and (a.backend != 'tensorrt' or a.precision != 'int8'):
         p.error('--fp16-segments selects a mixed-precision TensorRT INT8 engine')
@@ -237,7 +247,11 @@ def main():
             p.error('ONNX Runtime pipeline verification uses the FP32 export')
         if a.preprocess != pipeline.DEFAULT_VARIANT:
             p.error('ONNX Runtime FP32 verification uses the training preprocessing; --preprocess is TensorRT only')
-        engine_path = Path(export['onnx'])
+        engine_path = qdir / f'{a.onnx_variant}.onnx' if a.onnx_variant else Path(export['onnx'])
+        if not engine_path.exists():
+            raise SystemExit(f'{engine_path} is missing; write it with quant/stem_fakequant.py')
+    if a.onnx_variant:
+        engine_tag = a.onnx_variant
     input_amax = None
     if a.input_fake_quant == 'int8-unsigned':
         from quant.build_engine import calibration_cache_key
@@ -315,7 +329,7 @@ def main():
     if a.limit:
         cmd.append('--fast')
     subprocess.run(cmd, check=True)
-    if a.backend == 'onnxruntime' and not a.input_fake_quant:
+    if a.backend == 'onnxruntime' and not (a.input_fake_quant or a.onnx_variant):
         verification = verify_fp32(run, metric_path, engine_path,
                                    full_validation=not bool(a.limit), tolerance=a.fp32_tolerance,
                                    recall_tolerance=a.fp32_recall_tolerance,

@@ -68,6 +68,16 @@ class SegmentTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             ps.check(['backbone', 'res2'])
 
+    def test_fake_quant_weight(self):
+        import numpy as np
+        w = np.array([[[[1.0, -0.5]]], [[[0.01, 0.0]]], [[[0.0, 0.0]]]], dtype=np.float32)
+        q = ps.fake_quant_weight(w)
+        self.assertEqual(q.shape, w.shape)
+        self.assertAlmostEqual(float(q[0, 0, 0, 0]), 1.0, places=6)
+        self.assertAlmostEqual(float(q[0, 0, 0, 1]), -64 / 127, places=6)
+        self.assertAlmostEqual(float(q[1, 0, 0, 0]), 0.01, places=6)
+        self.assertTrue(np.all(q[2] == 0))
+
     def test_input_segment(self):
         self.assertEqual(ps.check(['stem', 'input']), ['input', 'stem'])
         self.assertEqual(ps.artifact_tag('int8', ['input']), 'int8_fp16-input')

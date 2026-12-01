@@ -305,3 +305,41 @@ class NeuDetTests(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class ContrastVariantTests(unittest.TestCase):
+    """#188: contrast-controlled copies and their R18A entries."""
+
+    def test_contrast_image(self):
+        import numpy as np
+        import public_data
+        img = np.array([[0, 100], [200, 100]], dtype=np.uint8)
+        half = public_data.contrast_image(img, 'scale', 0.5)
+        self.assertEqual(half.tolist(), [[50, 100], [150, 100]])
+        flat = np.full((4, 4), 7, dtype=np.uint8)
+        self.assertEqual(public_data.contrast_image(flat, 'stretch', 1.0).tolist(), flat.tolist())
+        grad = np.arange(256, dtype=np.uint8).reshape(16, 16)[:, :] // 2 + 60
+        out = public_data.contrast_image(grad, 'stretch', 1.0)
+        self.assertLessEqual(int(out.min()), 3)
+        self.assertGreaterEqual(int(out.max()), 252)
+
+    def test_entries_and_registry(self):
+        mx = common.matrix()
+        contrast = mx['contrast']
+        self.assertEqual(set(contrast), {'LWC-R18A', 'NEUS-R18A'})
+        for exp, ref, dataset, source in (('LWC-R18A', 'LW-R18A', 'lohi_weld_c050', 'lohi_weld'),
+                                          ('NEUS-R18A', 'NEU-R18A', 'neu_det_stretch', 'neu_det')):
+            with self.subTest(exp):
+                entry, base = contrast[exp], mx['public'][ref]
+                self.assertEqual(entry['dataset'], dataset)
+                self.assertEqual(common.dataset_of(exp), dataset)
+                fixed = {'dataset', 'native_config'} | DESCRIPTIVE
+                self.assertEqual({k: v for k, v in entry.items() if k not in fixed},
+                                 {k: v for k, v in base.items() if k not in fixed})
+                d, s = common.DATASETS[dataset], common.DATASETS[source]
+                self.assertEqual((d['classes'], d['input_size'], d['splits']),
+                                 (s['classes'], s['input_size'], s['splits']))
+                native = (HERE / '..' / entry['native_config']).resolve().read_text()
+                self.assertIn(f"data/public/{dataset}/", native)
+                self.assertNotIn(f"data/public/{source}/", native)
+

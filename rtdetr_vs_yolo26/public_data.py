@@ -266,6 +266,71 @@ def write_dataset(out, classes, splits, report):
     return report
 
 
+CONTRAST_VARIANTS = {  # DETR_DATASET -> (source dataset, mode, parameter); #188
+    'lohi_weld_c050': ('lohi_weld', 'scale', 0.5),
+    'neu_det_stretch': ('neu_det', 'stretch', 1.0),
+}
+
+
+def contrast_image(arr, mode, param):
+    """Per-image contrast change of a uint8 image (H x W or H x W x C), returned as uint8.
+    scale:   m + param * (x - m), m the image's mean over all pixels and channels (lower contrast for param < 1);
+    stretch: (x - lo) * 255 / (hi - lo) with lo, hi the image's param-th and (100 - param)-th percentiles."""
+    import numpy as np
+    x = arr.astype(np.float64)
+    if mode == 'scale':
+        m = x.mean()
+        y = m + param * (x - m)
+    elif mode == 'stretch':
+        lo, hi = np.percentile(x, [param, 100.0 - param])
+        y = x if hi <= lo else (x - lo) * 255.0 / (hi - lo)
+    else:
+        raise ValueError(f'unknown contrast mode {mode}')
+    return np.clip(np.round(y), 0, 255).astype(np.uint8)
+
+
+def write_contrast_variant(source_root, out, mode, param):
+    """Copy a converted dataset with every image's contrast changed; labels, annotations and names are unchanged.
+    JPEG files are re-encoded at quality 100 without chroma subsampling, other formats losslessly."""
+    import numpy as np
+    source_root, out = Path(source_root), Path(out)
+    if out.exists() and any(out.iterdir()):
+        raise SystemExit(f'{out} is not empty; write the variant into a new data root')
+    if not (source_root / 'data.yaml').exists():
+        raise SystemExit(f'{source_root} is not a converted dataset (no data.yaml)')
+    stats = {}
+    for split in SPLITS:
+        for sub in ('labels',):
+            shutil.copytree(source_root / sub / split, out / sub / split)
+        (out / 'images' / split).mkdir(parents=True)
+        before, after = [], []
+        for src in sorted((source_root / 'images' / split).iterdir()):
+            with Image.open(src) as im:
+                fmt, img_mode = im.format, im.mode
+                arr = np.asarray(im)
+            new = contrast_image(arr, mode, param)
+            before.append(float(arr.astype(np.float64).std()))
+            after.append(float(new.astype(np.float64).std()))
+            dst = out / 'images' / split / src.name
+            img = Image.fromarray(new, mode=img_mode if img_mode in ('L', 'RGB') else None)
+            if fmt == 'JPEG':
+                img.save(dst, format='JPEG', quality=100, subsampling=0)
+            else:
+                img.save(dst, format=fmt)
+        stats[split] = {'images': len(before), 'pixel_std_mean_before': float(np.mean(before)),
+                        'pixel_std_mean_after': float(np.mean(after))}
+    shutil.copytree(source_root / 'annotations', out / 'annotations')
+    import yaml
+    data = yaml.safe_load((source_root / 'data.yaml').read_text())
+    data['path'] = str(out)
+    (out / 'data.yaml').write_text(yaml.safe_dump(data, sort_keys=False))
+    report = {'source': str(source_root), 'source_report_sha256': file_sha256(source_root / 'conversion_report.json'),
+              'mode': mode, 'parameter': param, 'splits': stats, 'converter_sha256': file_sha256(__file__),
+              'output': str(out)}
+    (out / 'conversion_report.json').write_text(json.dumps(report, indent=2, ensure_ascii=False))
+    return report
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = p.add_subparsers(dest='dataset', required=True)
@@ -274,7 +339,17 @@ def main():
     lohi.add_argument('--lists', required=True, help='weld-dataset/ of a SylvioBlock/LoHi-Weld checkout at LOHI_COMMIT')
     neu = sub.add_parser('neu-det')
     neu.add_argument('--source', required=True, help='directory with the NEU-DET XML files and images (any depth)')
+    sub.add_parser('contrast', help='contrast-changed copy of a converted dataset; DETR_DATASET names the variant '
+                   f'({", ".join(CONTRAST_VARIANTS)})')
     a = p.parse_args()
+    if a.dataset == 'contrast':
+        if common.DATASET not in CONTRAST_VARIANTS:
+            raise SystemExit(f'run with DETR_DATASET set to one of {sorted(CONTRAST_VARIANTS)}')
+        source, mode, param = CONTRAST_VARIANTS[common.DATASET]
+        report = write_contrast_variant(common.ROOT / common.DATASETS[source]['root'], common.DATA_ROOT, mode, param)
+        print('CONTRAST_VARIANT', json.dumps(report['splits']))
+        print('PUBLIC_DATA_WRITTEN', common.DATA_ROOT)
+        return
     expected = a.dataset.replace('-', '_')
     if common.DATASET != expected:
         raise SystemExit(f'run with DETR_DATASET={expected} (now {common.DATASET!r}); the output is its data root')
