@@ -146,9 +146,13 @@ class EntryTests(unittest.TestCase):
             source = {'r50': common.REPO / 'benchmarks/weld_only/configs/rtdetr_native.yml',
                       'r18': HERE / 'configs/rtdetr_r18_native.yml'}[scale]
             base = yaml.safe_load(source.read_text())
-            for dataset, spec in common.DATASETS.items():
-                if dataset == 'weld':
-                    continue
+            entries = common.entries()
+            datasets = sorted({e['dataset'] for e in entries.values()
+                               if e.get('dataset', 'weld') != 'weld' and e.get('family') == 'rtdetr'
+                               and e.get('scale') == scale})
+            self.assertTrue(datasets)
+            for dataset in datasets:  # only the datasets that have an entry of this scale (#188: r18 only)
+                spec = common.DATASETS[dataset]
                 with self.subTest(scale=scale, dataset=dataset):
                     native = yaml.safe_load((HERE / f'configs/public/rtdetr_{scale}_native_{dataset}.yml').read_text())
                     self.assertEqual(native['num_classes'], len(spec['classes']))

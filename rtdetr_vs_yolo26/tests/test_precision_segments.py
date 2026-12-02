@@ -68,6 +68,37 @@ class SegmentTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             ps.check(['backbone', 'res2'])
 
+    def test_activation_fake_quant_rewires_every_consumer(self):
+        try:
+            import onnx
+            from onnx import TensorProto, helper
+        except ImportError:
+            self.skipTest('onnx not installed')
+        from quant import onnx_fakequant
+        x = helper.make_tensor_value_info('images', TensorProto.FLOAT, [1, 1, 4, 4])
+        y1 = helper.make_tensor_value_info('y1', TensorProto.FLOAT, None)
+        y2 = helper.make_tensor_value_info('y2', TensorProto.FLOAT, None)
+        nodes = [helper.make_node('Relu', ['images'], ['a'], name='/model/backbone/conv1/conv1_1/act/Relu'),
+                 helper.make_node('Relu', ['a'], ['b'], name='/model/backbone/conv1/conv1_2/act/Relu'),
+                 helper.make_node('MaxPool', ['b'], ['p'], name='/model/backbone/MaxPool', kernel_shape=[2, 2]),
+                 helper.make_node('Relu', ['p'], ['y1'], name='/model/backbone/res_layers.0/x'),
+                 helper.make_node('Neg', ['p'], ['y2'], name='/model/backbone/res_layers.0/short')]
+        model = helper.make_model(helper.make_graph(nodes, 'g', [x], [y1, y2]),
+                                  opset_imports=[helper.make_opsetid('', 13)])
+        renamed = onnx_fakequant.insert_activation_fake_quant(model, {'images': 0.01, 'a': 0.02, 'b': 0.03, 'p': 0.04})
+        onnx.checker.check_model(model)
+        readers = {}
+        for node in model.graph.node:
+            for name in node.input:
+                readers.setdefault(name, []).append(node.name)
+        for name in ('images', 'a', 'b', 'p'):
+            self.assertEqual(readers[name], [f'{name}__fq_Q'])
+        self.assertEqual(sorted(readers[renamed['p']]), ['/model/backbone/res_layers.0/short', '/model/backbone/res_layers.0/x'])
+        self.assertEqual(readers[renamed['a']], ['/model/backbone/conv1/conv1_2/act/Relu'])
+        order = [n.name for n in model.graph.node]
+        self.assertLess(order.index('images__fq_DQ'), order.index('/model/backbone/conv1/conv1_1/act/Relu'))
+        self.assertLess(order.index('p__fq_DQ'), order.index('/model/backbone/res_layers.0/x'))
+
     def test_fake_quant_weight(self):
         import numpy as np
         w = np.array([[[[1.0, -0.5]]], [[[0.01, 0.0]]], [[[0.0, 0.0]]]], dtype=np.float32)

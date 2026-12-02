@@ -28,6 +28,7 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import common  # noqa: E402
 from quant import pipeline  # noqa: E402
+from quant import onnx_fakequant  # noqa: E402
 from quant import precision_segments  # noqa: E402
 from quant.build_engine import calibration_cache_key, calibration_images  # noqa: E402
 from quant.fp32_verification import require_verified_fp32  # noqa: E402
@@ -38,7 +39,7 @@ MODES = {'w': (True, False), 'a': (False, True), 'wa': (True, True)}
 def stem_graph(model, input_name, quant_weights, quant_acts, act_scales):
     """A copy of the model with the stem fake-quantized. Returns (model, name of the stem output tensor in it)."""
     import copy
-    from onnx import helper, numpy_helper
+    from onnx import numpy_helper
     m = copy.deepcopy(model)
     g = m.graph
     inits = {t.name: t for t in g.initializer}
@@ -46,7 +47,6 @@ def stem_graph(model, input_name, quant_weights, quant_acts, act_scales):
     for node in g.node:
         for i, name in enumerate(node.input):
             consumers.setdefault(name, []).append((node, i))
-    producer = {out: node for node in g.node for out in node.output}
     stem_nodes = [n for n in g.node if precision_segments.stage_of(n.name) == 'stem']
     convs = [n for n in stem_nodes if n.op_type == 'Conv']
     pools = [n for n in stem_nodes if n.op_type == 'MaxPool']
@@ -68,24 +68,11 @@ def stem_graph(model, input_name, quant_weights, quant_acts, act_scales):
             inits[conv.input[1]].CopyFrom(numpy_helper.from_array(wq.astype(np.float32), conv.input[1]))
     if quant_acts:
         targets = [conv.input[0] for conv in convs] + [stem_output]
-        for name in targets:
-            if name not in act_scales:
-                raise SystemExit(f'{name} has no scale in the INT8 calibration cache')
-            scale_name, zero_name = f'{name}__fq_scale', f'{name}__fq_zero'
-            g.initializer.append(numpy_helper.from_array(np.array(act_scales[name], dtype=np.float32), scale_name))
-            g.initializer.append(numpy_helper.from_array(np.array(0, dtype=np.int8), zero_name))
-            q, dq = f'{name}__fq_q', f'{name}__fq_dq'
-            new_nodes = [helper.make_node('QuantizeLinear', [name, scale_name, zero_name], [q], name=f'{name}__fq_Q'),
-                         helper.make_node('DequantizeLinear', [q, scale_name, zero_name], [dq], name=f'{name}__fq_DQ')]
-            for node, i in consumers.get(name, []):
-                node.input[i] = dq
-            # keep topological order: right after the producer (or first, for the graph input)
-            nodes = list(g.node)
-            at = nodes.index(producer[name]) + 1 if name in producer else 0
-            del g.node[:]
-            g.node.extend(nodes[:at] + new_nodes + nodes[at:])
-            if name == stem_output:
-                stem_output = dq
+        missing = [name for name in targets if name not in act_scales]
+        if missing:
+            raise SystemExit(f'{missing} have no scale in the INT8 calibration cache')
+        renamed = onnx_fakequant.insert_activation_fake_quant(m, {name: act_scales[name] for name in targets})
+        stem_output = renamed[stem_output]
     if input_name not in {i.name for i in g.input}:
         raise SystemExit('the graph input was renamed')
     return m, stem_output
