@@ -6,6 +6,8 @@
 
 ## [Unreleased]
 
+- 2026-12-02：归档 #187 修订版的 seed 42 冒烟。四处真实图连接、25 项 CPU 测试和原输入哈希核对通过。Stem SQNR 满足顺序，全模型输出的 wa 略高于 w，暂停完整矩阵，记录实测值。
+
 - 2026-12-02：为 #187 的 ONNX 连接回归测试补齐 MaxPool 两个下游输出的形状，使 ONNX checker 可以核对模型。组合 CPU 测试通过。
 
 - 2026-12-01：#186 的结论：输入量化成 7 位不是 NEU 掉点的主因。新增 #187 的工具 `run.sh stem-fakequant`：只把 stem 的权重或激活模拟成 INT8，并在校准图上计算免标注的 SQNR 指标；`evaluate_backend.py --onnx-variant` 评估这些 ONNX。新增 #188 的对比度对照数据集（`public_data.py contrast`：`lohi_weld_c050`、`neu_det_stretch`）和实验条目 `LWC-R18A`、`NEUS-R18A`，放在 experiments.yaml 新的 `contrast` 一节，配方与 LW-R18A、NEU-R18A 相同。
