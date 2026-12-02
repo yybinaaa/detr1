@@ -76,8 +76,8 @@ class SegmentTests(unittest.TestCase):
             self.skipTest('onnx not installed')
         from quant import onnx_fakequant
         x = helper.make_tensor_value_info('images', TensorProto.FLOAT, [1, 1, 4, 4])
-        y1 = helper.make_tensor_value_info('y1', TensorProto.FLOAT, None)
-        y2 = helper.make_tensor_value_info('y2', TensorProto.FLOAT, None)
+        y1 = helper.make_tensor_value_info('y1', TensorProto.FLOAT, [1, 1, 3, 3])
+        y2 = helper.make_tensor_value_info('y2', TensorProto.FLOAT, [1, 1, 3, 3])
         nodes = [helper.make_node('Relu', ['images'], ['a'], name='/model/backbone/conv1/conv1_1/act/Relu'),
                  helper.make_node('Relu', ['a'], ['b'], name='/model/backbone/conv1/conv1_2/act/Relu'),
                  helper.make_node('MaxPool', ['b'], ['p'], name='/model/backbone/MaxPool', kernel_shape=[2, 2]),
