@@ -41,6 +41,12 @@ DATASETS = {
                         'manifest': 'split/neu_det_stretch/split_manifest.json',
                         'calibration_list': 'rtdetr_vs_yolo26/quant/calib_images_neu_det_stretch.txt'},
 }
+# More contrast levels for the dose-response experiment (#189): same layout, own root, manifest and calibration list.
+for _name, _source in (('lohi_weld_c075', 'lohi_weld'), ('lohi_weld_c030', 'lohi_weld'),
+                       ('neu_det_c050', 'neu_det'), ('neu_det_c075', 'neu_det'), ('neu_det_c150', 'neu_det')):
+    DATASETS[_name] = {**DATASETS[_source], 'root': f'data/public/{_name}',
+                       'manifest': f'split/{_name}/split_manifest.json',
+                       'calibration_list': f'rtdetr_vs_yolo26/quant/calib_images_{_name}.txt'}
 DATASET = os.environ.get('DETR_DATASET') or 'weld'
 if DATASET not in DATASETS:
     raise SystemExit(f'DETR_DATASET={DATASET!r} is not one of {sorted(DATASETS)}')

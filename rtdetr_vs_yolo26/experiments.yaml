@@ -2206,6 +2206,66 @@ contrast:
     change: 同 NEU-R18A，每张图按 1–99 百分位线性拉伸到 0–255
     native_config: rtdetr_vs_yolo26/configs/public/rtdetr_r18_native_neu_det_stretch.yml
     role: 对比度因果实验（#188）：INT8 损失是否随对比度提高而减小
+  # #189: dose-response. More contrast levels (R18A recipe), and the KDG18 pipeline on the stretched NEU-DET.
+  LWC075-R18A:
+    <<: *pub_r18a
+    dataset: lohi_weld_c075
+    title: LoHi-WELD 对比度 0.75 · RT-DETR-R18（R18A 配方）
+    change: 同 LW-R18A，每张图的对比度缩放到 0.75（以图像均值为中心）
+    native_config: rtdetr_vs_yolo26/configs/public/rtdetr_r18_native_lohi_weld_c075.yml
+    role: 对比度剂量实验（#189）
+  LWC030-R18A:
+    <<: *pub_r18a
+    dataset: lohi_weld_c030
+    title: LoHi-WELD 对比度 0.3 · RT-DETR-R18（R18A 配方）
+    change: 同 LW-R18A，每张图的对比度缩放到 0.3（以图像均值为中心）
+    native_config: rtdetr_vs_yolo26/configs/public/rtdetr_r18_native_lohi_weld_c030.yml
+    role: 对比度剂量实验（#189）
+  NEUC050-R18A:
+    <<: *pub_r18a
+    dataset: neu_det_c050
+    title: NEU-DET 对比度 0.5 · RT-DETR-R18（R18A 配方）
+    change: 同 NEU-R18A，每张图的对比度缩放到 0.5（以图像均值为中心）
+    native_config: rtdetr_vs_yolo26/configs/public/rtdetr_r18_native_neu_det_c050.yml
+    role: 对比度剂量实验（#189）
+  NEUC075-R18A:
+    <<: *pub_r18a
+    dataset: neu_det_c075
+    title: NEU-DET 对比度 0.75 · RT-DETR-R18（R18A 配方）
+    change: 同 NEU-R18A，每张图的对比度缩放到 0.75（以图像均值为中心）
+    native_config: rtdetr_vs_yolo26/configs/public/rtdetr_r18_native_neu_det_c075.yml
+    role: 对比度剂量实验（#189）
+  NEUC150-R18A:
+    <<: *pub_r18a
+    dataset: neu_det_c150
+    title: NEU-DET 对比度 1.5 · RT-DETR-R18（R18A 配方）
+    change: 同 NEU-R18A，每张图的对比度缩放到 1.5（以图像均值为中心，超出 0–255 截断）
+    native_config: rtdetr_vs_yolo26/configs/public/rtdetr_r18_native_neu_det_c150.yml
+    role: 对比度剂量实验（#189）
+  NEUS-A6:
+    <<: *pub_a6
+    dataset: neu_det_stretch
+    title: NEU-DET 对比度拉伸 · RT-DETR-R50（老师，A6 配方）
+    change: 同 NEU-A6，每张图按 1–99 百分位拉伸到 0–255；20 轮早停
+    native_config: rtdetr_vs_yolo26/configs/public/rtdetr_r50_native_neu_det_stretch.yml
+    role: 对比度剂量实验（#189）：NEUS-KDG18 的老师（seed 42）
+  NEUS-KDG18:
+    <<: *pub_r18a
+    dataset: neu_det_stretch
+    title: NEU-DET 对比度拉伸 · RT-DETR-R18 + NEUS-A6 查询蒸馏（KDG18 配方）
+    base: KDG18
+    change: 同 NEU-KDG18，数据换成对比度拉伸的 NEU-DET，老师换成同数据的 NEUS-A6 seed 42 best
+    native_config: rtdetr_vs_yolo26/configs/public/rtdetr_r18_native_neu_det_stretch.yml
+    distill:
+      teacher: NEUS-A6
+      teacher_native_config: rtdetr_vs_yolo26/configs/public/rtdetr_r50_native_neu_det_stretch.yml
+      teacher_weights: outputs/rtdetr_vs_yolo26/NEUS-A6_s42/best.pth
+      teacher_weights_sha256: null  # pinned after NEUS-A6 seed 42 finishes (PUBLIC.md)
+      feature_weight: 0
+      feature_tau: 1.0
+      logit_weight: 1
+      general_points: 300
+    role: 对比度剂量实验（#189）：本文主模型在拉伸数据上的 INT8 损失
 main_table:
   RT-DETR-R18: [A2]
   RT-DETR-R50: [A1, A6]

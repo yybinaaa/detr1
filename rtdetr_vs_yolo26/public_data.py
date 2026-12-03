@@ -266,9 +266,14 @@ def write_dataset(out, classes, splits, report):
     return report
 
 
-CONTRAST_VARIANTS = {  # DETR_DATASET -> (source dataset, mode, parameter); #188
+CONTRAST_VARIANTS = {  # DETR_DATASET -> (source dataset, mode, parameter); #188, #189
     'lohi_weld_c050': ('lohi_weld', 'scale', 0.5),
     'neu_det_stretch': ('neu_det', 'stretch', 1.0),
+    'lohi_weld_c075': ('lohi_weld', 'scale', 0.75),
+    'lohi_weld_c030': ('lohi_weld', 'scale', 0.3),
+    'neu_det_c050': ('neu_det', 'scale', 0.5),
+    'neu_det_c075': ('neu_det', 'scale', 0.75),
+    'neu_det_c150': ('neu_det', 'scale', 1.5),
 }
 
 

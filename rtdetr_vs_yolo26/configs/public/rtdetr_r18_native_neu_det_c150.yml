@@ -1,0 +1,181 @@
+# NEU-DET (crazing, inclusion, patches, pitted_surface, rolled-in_scale, scratches): 6 classes, 640x640 input (PUBLIC.md).
+# Generated from rtdetr_vs_yolo26/configs/rtdetr_r18_native.yml: only num_classes, the input / eval_spatial_size (1280 -> 640), the data paths
+# and output_dir differ; the model, losses, matcher and optimizer groups are unchanged.
+task: detection
+num_classes: 6
+remap_mscoco_category: false
+train_dataloader:
+  type: DataLoader
+  dataset:
+    type: CocoDetection
+    img_folder: /home/seu/Desktop/detr/data/public/neu_det_c150/images/train
+    ann_file: /home/seu/Desktop/detr/data/public/neu_det_c150/annotations/instances_train.json
+    transforms:
+      type: Compose
+      ops:
+      - type: Resize
+        size:
+        - 640
+        - 640
+      - type: RandomPhotometricDistort
+        p: 0.5
+      - type: RandomHorizontalFlip
+        p: 0.5
+      - type: ToImageTensor
+      - type: ConvertDtype
+      - type: ConvertBox
+        out_fmt: cxcywh
+        normalize: true
+    return_masks: false
+  shuffle: true
+  batch_size: 6
+  num_workers: 8
+  drop_last: true
+  collate_fn: default_collate_fn
+  pin_memory: true
+  persistent_workers: true
+  prefetch_factor: 2
+val_dataloader:
+  type: DataLoader
+  dataset:
+    type: CocoDetection
+    img_folder: /home/seu/Desktop/detr/data/public/neu_det_c150/images/val
+    ann_file: /home/seu/Desktop/detr/data/public/neu_det_c150/annotations/instances_val.json
+    transforms:
+      type: Compose
+      ops:
+      - type: Resize
+        size:
+        - 640
+        - 640
+      - type: ToImageTensor
+      - type: ConvertDtype
+  shuffle: false
+  batch_size: 4
+  num_workers: 4
+  drop_last: false
+  collate_fn: default_collate_fn
+  pin_memory: true
+  persistent_workers: true
+  prefetch_factor: 2
+sync_bn: false
+find_unused_parameters: true
+use_amp: true
+scaler:
+  type: GradScaler
+  enabled: true
+use_ema: true
+ema:
+  type: ModelEMA
+  decay: 0.9999
+  warmups: 2000
+epoches: 120
+clip_max_norm: 0.1
+optimizer:
+  type: AdamW
+  params:
+  - params: ^(?=.*backbone)(?=.*norm).*$
+    lr: 1.0e-05
+    weight_decay: 0.0
+  - params: ^(?=.*backbone)(?!.*norm).*$
+    lr: 1.0e-05
+  - params: ^(?=.*(?:encoder|decoder))(?=.*(?:norm|bias)).*$
+    weight_decay: 0.0
+  lr: 0.0001
+  betas:
+  - 0.9
+  - 0.999
+  weight_decay: 0.0001
+lr_scheduler:
+  type: MultiStepLR
+  milestones:
+  - 100
+  gamma: 0.1
+model: RTDETR
+criterion: SetCriterion
+postprocessor: RTDETRPostProcessor
+RTDETR:
+  backbone: PResNet
+  encoder: HybridEncoder
+  decoder: RTDETRTransformer
+  multi_scale: null
+PResNet:
+  depth: 18
+  variant: d
+  freeze_at: -1
+  return_idx:
+  - 1
+  - 2
+  - 3
+  num_stages: 4
+  freeze_norm: false
+  pretrained: false
+HybridEncoder:
+  in_channels:
+  - 128
+  - 256
+  - 512
+  feat_strides:
+  - 8
+  - 16
+  - 32
+  hidden_dim: 256
+  use_encoder_idx:
+  - 2
+  num_encoder_layers: 1
+  nhead: 8
+  dim_feedforward: 1024
+  dropout: 0.0
+  enc_act: gelu
+  pe_temperature: 10000
+  expansion: 0.5
+  depth_mult: 1
+  act: silu
+  eval_spatial_size:
+  - 640
+  - 640
+RTDETRTransformer:
+  feat_channels:
+  - 256
+  - 256
+  - 256
+  feat_strides:
+  - 8
+  - 16
+  - 32
+  hidden_dim: 256
+  num_levels: 3
+  num_queries: 300
+  num_decoder_layers: 3
+  num_denoising: 100
+  eval_idx: -1
+  eval_spatial_size:
+  - 640
+  - 640
+use_focal_loss: true
+RTDETRPostProcessor:
+  num_top_queries: 300
+SetCriterion:
+  weight_dict:
+    loss_vfl: 1
+    loss_bbox: 5
+    loss_giou: 2
+  losses:
+  - vfl
+  - boxes
+  alpha: 0.75
+  gamma: 2.0
+  matcher:
+    type: HungarianMatcher
+    weight_dict:
+      cost_class: 2
+      cost_bbox: 5
+      cost_giou: 2
+    alpha: 0.25
+    gamma: 2.0
+output_dir: /home/seu/Desktop/detr/outputs/rtdetr_vs_yolo26/public_neu_det_r18
+log_step: 10
+checkpoint_step: 10
+cudnn_benchmark: false
+tuning: /home/seu/Desktop/detr/weights/rtdetr_r18vd_dec3_6x_coco.pth
+resume: ''

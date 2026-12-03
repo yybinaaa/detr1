@@ -330,20 +330,39 @@ class ContrastVariantTests(unittest.TestCase):
     def test_entries_and_registry(self):
         mx = common.matrix()
         contrast = mx['contrast']
-        self.assertEqual(set(contrast), {'LWC-R18A', 'NEUS-R18A'})
-        for exp, ref, dataset, source in (('LWC-R18A', 'LW-R18A', 'lohi_weld_c050', 'lohi_weld'),
-                                          ('NEUS-R18A', 'NEU-R18A', 'neu_det_stretch', 'neu_det')):
+        plan = {  # entry: (reference public entry, dataset, source dataset)
+            'LWC-R18A': ('LW-R18A', 'lohi_weld_c050', 'lohi_weld'),
+            'LWC075-R18A': ('LW-R18A', 'lohi_weld_c075', 'lohi_weld'),
+            'LWC030-R18A': ('LW-R18A', 'lohi_weld_c030', 'lohi_weld'),
+            'NEUS-R18A': ('NEU-R18A', 'neu_det_stretch', 'neu_det'),
+            'NEUC050-R18A': ('NEU-R18A', 'neu_det_c050', 'neu_det'),
+            'NEUC075-R18A': ('NEU-R18A', 'neu_det_c075', 'neu_det'),
+            'NEUC150-R18A': ('NEU-R18A', 'neu_det_c150', 'neu_det'),
+            'NEUS-A6': ('NEU-A6', 'neu_det_stretch', 'neu_det'),
+            'NEUS-KDG18': ('NEU-KDG18', 'neu_det_stretch', 'neu_det'),
+        }
+        self.assertEqual(set(contrast), set(plan))
+        for exp, (ref, dataset, source) in plan.items():
             with self.subTest(exp):
                 entry, base = contrast[exp], mx['public'][ref]
                 self.assertEqual(entry['dataset'], dataset)
                 self.assertEqual(common.dataset_of(exp), dataset)
-                fixed = {'dataset', 'native_config'} | DESCRIPTIVE
+                self.assertIn(dataset, public_data.CONTRAST_VARIANTS)
+                self.assertEqual(public_data.CONTRAST_VARIANTS[dataset][0], source)
+                fixed = {'dataset', 'native_config', 'distill'} | DESCRIPTIVE
                 self.assertEqual({k: v for k, v in entry.items() if k not in fixed},
                                  {k: v for k, v in base.items() if k not in fixed})
                 d, s = common.DATASETS[dataset], common.DATASETS[source]
                 self.assertEqual((d['classes'], d['input_size'], d['splits']),
                                  (s['classes'], s['input_size'], s['splits']))
+                self.assertEqual(d['root'], f'data/public/{dataset}')
                 native = (HERE / '..' / entry['native_config']).resolve().read_text()
                 self.assertIn(f"data/public/{dataset}/", native)
                 self.assertNotIn(f"data/public/{source}/", native)
-
+        student, ref = contrast['NEUS-KDG18']['distill'], mx['public']['NEU-KDG18']['distill']
+        self.assertEqual(student['teacher'], 'NEUS-A6')
+        self.assertEqual(student['teacher_weights'], 'outputs/rtdetr_vs_yolo26/NEUS-A6_s42/best.pth')
+        self.assertTrue(student['teacher_native_config'].endswith('rtdetr_r50_native_neu_det_stretch.yml'))
+        moved = {'teacher', 'teacher_native_config', 'teacher_weights', 'teacher_weights_sha256'}
+        self.assertEqual({k: v for k, v in student.items() if k not in moved},
+                         {k: v for k, v in ref.items() if k not in moved})
