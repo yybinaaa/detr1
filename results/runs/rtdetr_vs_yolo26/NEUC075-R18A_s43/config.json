@@ -1,0 +1,92 @@
+{
+  "version": "rtdetr",
+  "backbone": "PResNet18-vd",
+  "size": 640,
+  "epochs": 120,
+  "lr": 0.0001,
+  "lr_backbone": 1e-05,
+  "lr_drop": 100,
+  "weight_decay": 0.0001,
+  "clip_max_norm": 0.1,
+  "seed": 43,
+  "batch_size": 6,
+  "effective_batch_size": 6,
+  "val_batch_size": 4,
+  "workers": 8,
+  "val_workers": 4,
+  "ema_decay": 0.9999,
+  "initialization": "coco",
+  "betas": [
+    0.9,
+    0.999
+  ],
+  "lr_gamma": 0.1,
+  "ema_warmups": 2000,
+  "zero_decay_patterns": [
+    "^(?=.*backbone)(?=.*norm).*$",
+    "^(?=.*(?:encoder|decoder))(?=.*(?:norm|bias)).*$"
+  ],
+  "validation_precision": "fp32",
+  "reference_config": "rtdetr_vs_yolo26/configs/rtdetr_r18.json",
+  "experiment": "weld_only_six_classes",
+  "early_stop_patience": 20,
+  "early_stopping_metric": "validation_COCO_mAP50_95",
+  "dataset_root": "[server]/data/public/neu_det_c075",
+  "native_config": "[source]/rtdetr_vs_yolo26/configs/public/rtdetr_r18_native_neu_det_c075.yml",
+  "comparison": {
+    "experiment": "NEUC075-R18A",
+    "title": "NEU-DET \u5bf9\u6bd4\u5ea6 0.75 \u00b7 RT-DETR-R18\uff08R18A \u914d\u65b9\uff09",
+    "resize": "stretch",
+    "augment": "official",
+    "weights": "[server]/weights/rtdetr_r18vd_dec3_6x_coco.pth",
+    "weights_rule": "best-validation EMA (best.pth[\"ema\"]) is the reported number; training stops after 20 epochs without a new best, so last is the stopping epoch"
+  },
+  "repository_source": "[server]/rtdetr_pytorch",
+  "native_config_sha256": "b38b85ebc5d1b19e2a8a981cf5d59cd4de7a1ad2d4567fb1b91378258996c018",
+  "model_source_sha256": {
+    "src/zoo/rtdetr/rtdetr_postprocessor.py": "a33a3afbc955866eb08587fdc77da0ae446153af952f42b721abc981f413444c",
+    "src/zoo/rtdetr/box_ops.py": "a670ce02bce95c3b2304a6708c7c609f281237a7bbe8d63bcef56393a80baa4c",
+    "src/zoo/rtdetr/rtdetr_criterion.py": "54e0f25364bf5c52ae60f8f9363dd2df7d9274657d97a881a2757b7805b739df",
+    "src/zoo/rtdetr/denoising.py": "2254d6b781879f54684e5726ada5e9c99414873398cf0a42c2e11d691bece595",
+    "src/zoo/rtdetr/rtdetr_decoder.py": "c2837740cb66f128b72e802463db57ee3653e15d964baa3b9cf58cc27a817588",
+    "src/zoo/rtdetr/utils.py": "dc7f50339c308651b24a236718789e1575e7fc6a4c9f2915b15470bfc393c1ad",
+    "src/zoo/rtdetr/__init__.py": "13207a9e06c5e188b647d39ab2334fe09052edd6b81b89030f6106d1f2d32446",
+    "src/zoo/rtdetr/rtdetr.py": "edc53f05ea571f47c1b7833e9f4af5bb2a5c295deeb83096d026b295baa6eaa1",
+    "src/zoo/rtdetr/hybrid_encoder.py": "3dff40011e125107fd1de2606429f04bc05d52a3d88e742b7ed655c5a07742c5",
+    "src/zoo/rtdetr/matcher.py": "7e364fbba500b0ab23e3e33b7430780cd8dcf4738bd3b961118a3b1f8acd020e"
+  },
+  "annotations_sha256": {
+    "instances_val.json": "33e32f0b83e96b9f04ad576737433754fc37fd231e7544d2b855b64049ebd2b7",
+    "instances_test.json": "467fbfdbbac3a75b691b6cd97380d3aae836409c11e16fd66ce604b039d88624",
+    "instances_train.json": "7e6287526442b35516e4d3b7c63a6facd6e36d9404dbbdf8e848a10fa4df1c52"
+  },
+  "dataset_images": {
+    "train": 1260,
+    "val": 180
+  },
+  "model": "rtdetr",
+  "gradient_accumulation": 1,
+  "max_train_batches": 0,
+  "max_val_images": 0,
+  "output": "[issue189]/runs/NEUC075-R18A_s43",
+  "classes": [
+    "crazing",
+    "inclusion",
+    "patches",
+    "pitted_surface",
+    "rolled-in_scale",
+    "scratches"
+  ],
+  "num_classes": 6,
+  "command": [
+    "train.py",
+    "--model",
+    "rtdetr",
+    "--output",
+    "[issue189]/runs/NEUC075-R18A_s43",
+    "--init",
+    "coco",
+    "--early-stop-patience",
+    "20"
+  ]
+}

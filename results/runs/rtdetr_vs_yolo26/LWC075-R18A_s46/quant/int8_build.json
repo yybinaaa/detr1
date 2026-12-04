@@ -1,0 +1,504 @@
+{
+  "family": "rtdetr",
+  "experiment": "LWC075-R18A",
+  "precision": "int8",
+  "artifact_tag": "int8",
+  "fp16_segments": [],
+  "scale_override_tag": null,
+  "fp16_segment_tensors": {},
+  "fp16_decoder_boundary_tensors": [],
+  "calibration_scales": null,
+  "engine_layers_by_segment": {
+    "backbone": {
+      "layers": 31,
+      "int8": 28
+    },
+    "none": {
+      "layers": 107,
+      "int8": 3
+    },
+    "encoder": {
+      "layers": 45,
+      "int8": 41
+    },
+    "decoder": {
+      "layers": 37,
+      "int8": 3
+    },
+    "heads": {
+      "layers": 10,
+      "int8": 0
+    }
+  },
+  "engine_layers_by_stage": {
+    "stem": {
+      "layers": 5,
+      "int8": 5
+    },
+    "res2": {
+      "layers": 5,
+      "int8": 5
+    },
+    "res3": {
+      "layers": 7,
+      "int8": 6
+    },
+    "res4": {
+      "layers": 7,
+      "int8": 6
+    },
+    "res5": {
+      "layers": 7,
+      "int8": 6
+    }
+  },
+  "engine": "[issue189]/runs/LWC075-R18A_s46/quant/int8.engine",
+  "engine_mb": 29.649852752685547,
+  "engine_sha256": "8e6ba883a0bbacd3ab56ab8e4da20810a641013ac58fad080d00153213f6c14d",
+  "build_seconds": 244.12853598594666,
+  "onnx_sha256": "f640a7b172dd133573891d5f3235cd681856c0c46d003257271ff970b4b66d5f",
+  "quantization": "implicit_calibration",
+  "tensorrt": "10.13.3.9",
+  "builder_flags": [
+    "FP16",
+    "INT8"
+  ],
+  "tf32": true,
+  "profiling_verbosity": "detailed",
+  "calibrator": "IInt8EntropyCalibrator2",
+  "calibration_list": "[source]/rtdetr_vs_yolo26/quant/calib_images_lohi_weld_c075.txt",
+  "calibration_list_sha256": "8579b7b3325a6a5d19d49667794ef2684dbfac7c5a1a0e0bb85d9b47a55eea71",
+  "calibration_images": 500,
+  "calibration_cache": "[issue189]/runs/LWC075-R18A_s46/quant/int8_calibration_0b44d36fb4120699e31913c742c5605efc313bd4657b457978f9f62f5cfc3f65.cache",
+  "calibration_cache_reused": false,
+  "layers_total": 230,
+  "layers_not_int8": 155,
+  "layers_not_int8_names": [
+    "/model/backbone/res_layers.1/blocks.0/short/pool/AveragePool",
+    "/model/backbone/res_layers.2/blocks.0/short/pool/AveragePool",
+    "/model/backbone/res_layers.3/blocks.0/short/pool/AveragePool",
+    "Reformatting CopyNode for Input Tensor 0 to {ForeignNode[/model/encoder/Reshape.../model/encoder/Transpose_1 + /model/encoder/Reshape_1]}",
+    "__myl_Tran_myl38_0",
+    "/model/encoder/encoder_0/layers_0/self_attn/MatMul_2_myl38_1",
+    "__myl_TranReshAdd_myl38_2",
+    "__mye6043_myl38_3",
+    "__mye6045_myl38_4",
+    "/model/encoder/encoder_0/layers_0/self_attn/MatMul_1+/model/encoder/encoder_0/layers_0/self_attn/MatMul_myl38_5",
+    "__mye6047_myl38_6",
+    "__mye6049_myl38_7",
+    "_gemm_mha_v2_myl38_8",
+    "/model/encoder/encoder_0/layers_0/self_attn/Gemm_myl38_9",
+    "__myl_AddReshMeanSubMulMeanAddSqrtDivMulMulAddResh_myl38_10",
+    "__myl_Fc_myl38_11",
+    "__myl_FcAdd_myl38_12",
+    "__myl_ReshMeanSubMulMean_myl38_13",
+    "__myl_AddSqrtDivMulMulAddReshTran_myl38_14",
+    "/model/decoder/input_proj.1/conv/Conv",
+    "Reformatting CopyNode for Input Tensor 0 to {ForeignNode[model.decoder.enc_output.0.bias + ONNXTRT_Broadcast_187.../postprocessor/GatherElements]}",
+    "Reformatting CopyNode for Input Tensor 2 to {ForeignNode[model.decoder.enc_output.0.bias + ONNXTRT_Broadcast_187.../postprocessor/GatherElements]}",
+    "__myl_TranTranTranConcMul_myl83_0",
+    "/model/decoder/enc_output/enc_output_0/MatMul_myl83_1",
+    "__myl_MeanSubMulMeanAddSqrtDivMulMulAdd_myl83_2",
+    "__mye129781_myl83_3",
+    "__mye129783_myl83_4",
+    "/model/decoder/enc_score_head/MatMul_myl83_5",
+    "__myl_SlicSlicMaxSlicMaxSlicMaxResh_myl83_6",
+    "__myl_Topk_myl83_7",
+    "__mye129785_myl83_8",
+    "/model/decoder/enc_bbox_head/layers_0/MatMul_myl83_9",
+    "/model/decoder/enc_bbox_head/layers_1/MatMul_myl83_10",
+    "/model/decoder/enc_bbox_head/layers_2/MatMul_myl83_11",
+    "__mye129787_myl83_12",
+    "__myl_CastReshCastReplAddGathSigm_myl83_13",
+    "/model/decoder/decoder/query_pos_head/layers_0/MatMul_myl83_14",
+    "/model/decoder/decoder/query_pos_head/layers_1/MatMul_myl83_15",
+    "__myl_ReplGathReshAdd_myl83_16",
+    "__mye129789_myl83_17",
+    "__mye129791_myl83_18",
+    "/model/decoder/decoder/layers_0/self_attn/MatMul_2_myl83_19",
+    "__mye129793_myl83_20",
+    "/model/decoder/decoder/layers_0/self_attn/MatMul_1+/model/decoder/decoder/layers_0/self_attn/MatMul_myl83_21",
+    "__mye129795_myl83_22",
+    "_gemm_mha_v2_myl83_23",
+    "/model/decoder/decoder/layers_0/self_attn/Gemm_myl83_24",
+    "__myl_AddReshMeanSubMulMeanAddSqrtDivMulMulAddAdd_myl83_25",
+    "/model/decoder/decoder/layers_0/cross_attn/attention_weights/MatMul+/model/decoder/decoder/layers_0/cross_attn/sampling_offsets/MatMul_myl83_26",
+    "/model/decoder/decoder/layers_0/cross_attn/value_proj/MatMul+/model/decoder/decoder/layers_1/cross_attn/value_proj/MatMul+/model/decoder/decoder/layers_2/cross_attn/value_proj/MatMul_myl83_27",
+    "__mye129797_myl83_28",
+    "__myl_ReshMaxrSubExpSum_myl83_29",
+    "__myl_ReshSlicSlicReshMulMulMulAddMulAddSlicReshTranReshSlicReshTranReshSlicReshTranResh_myl83_30",
+    "__mye129801_myl83_31",
+    "__mye129799_myl83_32",
+    "__myl_SlicReshTranReshGridCastResh_myl83_33",
+    "__mye129803_myl83_34",
+    "__myl_SlicReshTranReshGridCastResh_myl83_35",
+    "__mye129813_myl83_36",
+    "__mye129805_myl83_37",
+    "__mye129807_myl83_38",
+    "__myl_SlicReshTranReshGridCast_myl83_39",
+    "__mye129809_myl83_40",
+    "__mye129811_myl83_41",
+    "__mye129815_myl83_42",
+    "__myl_DivMulReshTranReshReshConcReshMoveMulSum_myl83_43",
+    "/model/decoder/decoder/layers_0/cross_attn/output_proj/MatMul_myl83_44",
+    "__myl_ReshAddReshMeanSubMulMeanAddSqrtDivMulMulAdd_myl83_45",
+    "/model/decoder/decoder/layers_0/linear1/MatMul_myl83_46",
+    "/model/decoder/decoder/layers_0/linear2/MatMul_myl83_47",
+    "__myl_MulAddReshAddMaxMinMeanSubMulMeanAddSqrtDivMulMulAdd_myl83_48",
+    "__mye129817_myl83_49",
+    "__mye129819_myl83_50",
+    "/model/decoder/decoder/layers_1/self_attn/MatMul_2_myl83_51",
+    "__mye129821_myl83_52",
+    "/model/decoder/decoder/dec_bbox_head_0/layers_0/MatMul_myl83_53",
+    "/model/decoder/decoder/dec_bbox_head_0/layers_1/MatMul_myl83_54",
+    "/model/decoder/decoder/dec_bbox_head_0/layers_2/MatMul_myl83_55",
+    "__myl_MaxMinSubMaxMaxMinMinDivLogAddSigm_myl83_56",
+    "/model/decoder/decoder/query_pos_head/layers_0_1/MatMul_myl83_57",
+    "/model/decoder/decoder/query_pos_head/layers_1_1/MatMul_myl83_58",
+    "__myl_Add_myl83_59",
+    "/model/decoder/decoder/layers_1/self_attn/MatMul_1+/model/decoder/decoder/layers_1/self_attn/MatMul_myl83_60",
+    "__mye129823_myl83_61",
+    "_gemm_mha_v2_myl83_62",
+    "/model/decoder/decoder/layers_1/self_attn/Gemm_myl83_63",
+    "__myl_AddReshMeanSubMulMeanAddSqrtDivMulMulAddAdd_myl83_64",
+    "/model/decoder/decoder/layers_1/cross_attn/attention_weights/MatMul+/model/decoder/decoder/layers_1/cross_attn/sampling_offsets/MatMul_myl83_65",
+    "__myl_ReshMaxrSubExpSum_myl83_66",
+    "__myl_ReshSlicSlicReshMulMulMulAddMulAddSlicReshTranReshSlicReshTranReshSlicReshTranResh_myl83_67",
+    "__mye129825_myl83_68",
+    "__myl_SlicReshTranReshGridCastResh_myl83_69",
+    "__mye129827_myl83_70",
+    "__myl_SlicReshTranReshGridCastResh_myl83_71",
+    "__mye129835_myl83_72",
+    "__mye129829_myl83_73",
+    "__myl_SlicReshTranReshGridCast_myl83_74",
+    "__mye129831_myl83_75",
+    "__mye129833_myl83_76",
+    "__mye129837_myl83_77",
+    "__myl_DivMulReshTranReshReshConcReshMoveMulSum_myl83_78",
+    "/model/decoder/decoder/layers_1/cross_attn/output_proj/MatMul_myl83_79",
+    "__myl_ReshAddReshMeanSubMulMeanAddSqrtDivMulMulAdd_myl83_80",
+    "/model/decoder/decoder/layers_1/linear1/MatMul_myl83_81",
+    "/model/decoder/decoder/layers_1/linear2/MatMul_myl83_82",
+    "__myl_ReshAddMaxMinMeanSubMulMeanAddSqrtDivMulMulAdd_myl83_83",
+    "__mye129839_myl83_84",
+    "__mye129841_myl83_85",
+    "/model/decoder/decoder/layers_2/self_attn/MatMul_2_myl83_86",
+    "__mye129843_myl83_87",
+    "/model/decoder/decoder/dec_bbox_head_1/layers_0/MatMul_myl83_88",
+    "/model/decoder/decoder/dec_bbox_head_1/layers_1/MatMul_myl83_89",
+    "/model/decoder/decoder/dec_bbox_head_1/layers_2/MatMul_myl83_90",
+    "__myl_MaxMinSubMaxMaxMinMinDivLogAddSigm_myl83_91",
+    "/model/decoder/decoder/query_pos_head/layers_0_2/MatMul_myl83_92",
+    "/model/decoder/decoder/query_pos_head/layers_1_2/MatMul_myl83_93",
+    "__myl_Add_myl83_94",
+    "/model/decoder/decoder/layers_2/self_attn/MatMul_1+/model/decoder/decoder/layers_2/self_attn/MatMul_myl83_95",
+    "__mye129845_myl83_96",
+    "_gemm_mha_v2_myl83_97",
+    "/model/decoder/decoder/layers_2/self_attn/Gemm_myl83_98",
+    "__myl_AddReshMeanSubMulMeanAddSqrtDivMulMulAddAdd_myl83_99",
+    "/model/decoder/decoder/layers_2/cross_attn/attention_weights/MatMul+/model/decoder/decoder/layers_2/cross_attn/sampling_offsets/MatMul_myl83_100",
+    "__myl_ReshMaxrSubExpSum_myl83_101",
+    "__myl_ReshSlicSlicReshMulMulMulAddMulAddSlicReshTranReshSlicReshTranReshSlicReshTranResh_myl83_102",
+    "__mye129847_myl83_103",
+    "__myl_SlicReshTranReshGridCastResh_myl83_104",
+    "__mye129849_myl83_105",
+    "__myl_SlicReshTranReshGridCastResh_myl83_106",
+    "__mye129857_myl83_107",
+    "__mye129851_myl83_108",
+    "__myl_SlicReshTranReshGridCast_myl83_109",
+    "__mye129853_myl83_110",
+    "__mye129855_myl83_111",
+    "__mye129859_myl83_112",
+    "__myl_DivMulReshTranReshReshConcReshMoveMulSum_myl83_113",
+    "/model/decoder/decoder/layers_2/cross_attn/output_proj/MatMul_myl83_114",
+    "__myl_ReshAddReshMeanSubMulMeanAddSqrtDivMulMulAdd_myl83_115",
+    "/model/decoder/decoder/layers_2/linear1/MatMul_myl83_116",
+    "/model/decoder/decoder/layers_2/linear2/MatMul_myl83_117",
+    "__myl_MulAddReshAddMaxMinMeanSubMulMeanAddSqrtDivMulMulAdd_myl83_118",
+    "__mye129861_myl83_119",
+    "__mye129863_myl83_120",
+    "/model/decoder/decoder/dec_score_head_2/MatMul_myl83_121",
+    "__myl_GathSigmResh_myl83_122",
+    "__myl_Topk_myl83_123",
+    "__mye129865_myl83_124",
+    "/model/decoder/decoder/dec_bbox_head_2/layers_0/MatMul_myl83_125",
+    "/model/decoder/decoder/dec_bbox_head_2/layers_1/MatMul_myl83_126",
+    "/model/decoder/decoder/dec_bbox_head_2/layers_2/MatMul_myl83_127",
+    "__mye129867_myl83_128",
+    "__myl_MaxMinSubMaxMaxMinMinDivLogCastDivReshCastReplCastDivFlooCastMulSubAddSigmReshGathSlicReshEtc_myl83_129",
+    "__myl_Cast_myl83_130",
+    "exit^bb^signal^1_myl83_131",
+    "exit^bb^wait^1_myl83_132"
+  ],
+  "grid_sample_layers": [
+    "__myl_SlicReshTranReshGridCastResh_myl83_33",
+    "__myl_SlicReshTranReshGridCastResh_myl83_35",
+    "__myl_SlicReshTranReshGridCast_myl83_39",
+    "__myl_SlicReshTranReshGridCastResh_myl83_69",
+    "__myl_SlicReshTranReshGridCastResh_myl83_71",
+    "__myl_SlicReshTranReshGridCast_myl83_74",
+    "__myl_SlicReshTranReshGridCastResh_myl83_104",
+    "__myl_SlicReshTranReshGridCastResh_myl83_106",
+    "__myl_SlicReshTranReshGridCast_myl83_109"
+  ],
+  "split_fingerprint": {
+    "instances_train.json": "a48d50f3577c9b8c5ab36925ec522e4471530f31d2df97aa6d5b617d15c20c02",
+    "instances_val.json": "84807ca634f263ce32f5d877d7b8f0e87b5afcee0ebefc0fe29b4bbdafb682d6",
+    "instances_test.json": "9555a491dddc6935de7281497bb7b85a955e51ff1d60ee6b16976e88b1c9aa22",
+    "data.yaml": "8e61a21015b842193774e68b3ca30e43acd5d40994cc3a1fc3e38d4275274234",
+    "images/train": "b819f9cd7021b31c66ecaa869631d06281d3aae548bacc509a5ca72a24852b83",
+    "labels/train": "2b575465d03847e6de80af51a563dbc992176f2fe23bdf89ba8387fda1c1525d",
+    "images/val": "f71b22520780ee85aec95fdbd9086f26d263a9eb3f1e85482f7eeec583d657a9",
+    "labels/val": "914ae923546817379a955091db86e25d0af8d00f35ae802fdfef665e78d72603",
+    "images/test": "673a3bd73ea8810757b1d66afd84e2e53150743a9692c477a28c8e8b941f5548",
+    "labels/test": "6523bbbfe6f24ef9fb72372b3336e978dd6b082a09b92d0db3ffd1d1eb623246"
+  },
+  "fp32_verification": {
+    "status": "passed",
+    "full_validation": true,
+    "tolerance": 0.001,
+    "tolerance_percentage_points": 0.1,
+    "recall_tolerance": 0.002,
+    "recall_tolerance_percentage_points": 0.2,
+    "class_tolerance": 0.01,
+    "class_tolerance_percentage_points": 1.0,
+    "metric_definition": "COCO maxDets=100",
+    "class_boxes": {
+      "pore": 769,
+      "deposit": 470,
+      "discontinuity": 1159,
+      "stain": 1288
+    },
+    "class_recall_tolerance": {
+      "pore": 0.01,
+      "deposit": 0.01,
+      "discontinuity": 0.01,
+      "stain": 0.01
+    },
+    "experiment": "LWC075-R18A",
+    "seed": 46,
+    "weights_selection": "best",
+    "images": 484,
+    "split_fingerprint": {
+      "instances_train.json": "a48d50f3577c9b8c5ab36925ec522e4471530f31d2df97aa6d5b617d15c20c02",
+      "instances_val.json": "84807ca634f263ce32f5d877d7b8f0e87b5afcee0ebefc0fe29b4bbdafb682d6",
+      "instances_test.json": "9555a491dddc6935de7281497bb7b85a955e51ff1d60ee6b16976e88b1c9aa22",
+      "data.yaml": "8e61a21015b842193774e68b3ca30e43acd5d40994cc3a1fc3e38d4275274234",
+      "images/train": "b819f9cd7021b31c66ecaa869631d06281d3aae548bacc509a5ca72a24852b83",
+      "labels/train": "2b575465d03847e6de80af51a563dbc992176f2fe23bdf89ba8387fda1c1525d",
+      "images/val": "f71b22520780ee85aec95fdbd9086f26d263a9eb3f1e85482f7eeec583d657a9",
+      "labels/val": "914ae923546817379a955091db86e25d0af8d00f35ae802fdfef665e78d72603",
+      "images/test": "673a3bd73ea8810757b1d66afd84e2e53150743a9692c477a28c8e8b941f5548",
+      "labels/test": "6523bbbfe6f24ef9fb72372b3336e978dd6b082a09b92d0db3ffd1d1eb623246"
+    },
+    "differences": {
+      "overall.ap50_95": {
+        "pytorch": 0.2638569030905521,
+        "onnx_fp32": 0.26392976715641314,
+        "delta": 7.286406586104466e-05,
+        "delta_percentage_points": 0.007286406586104466
+      },
+      "overall.ap50": {
+        "pytorch": 0.6372442064010975,
+        "onnx_fp32": 0.6379478386480967,
+        "delta": 0.0007036322469992085,
+        "delta_percentage_points": 0.07036322469992085
+      },
+      "overall.ar100": {
+        "pytorch": 0.48488351984035843,
+        "onnx_fp32": 0.48505125626451695,
+        "delta": 0.00016773642415851553,
+        "delta_percentage_points": 0.016773642415851553
+      },
+      "overall.ar50_100": {
+        "pytorch": 0.9510481451643332,
+        "onnx_fp32": 0.9515800600579502,
+        "delta": 0.0005319148936169249,
+        "delta_percentage_points": 0.05319148936169249
+      },
+      "pore.ap50_95": {
+        "pytorch": 0.1873363479215029,
+        "onnx_fp32": 0.1873127830904326,
+        "delta": -2.3564831070299608e-05,
+        "delta_percentage_points": -0.0023564831070299608
+      },
+      "pore.ap50": {
+        "pytorch": 0.534298369485277,
+        "onnx_fp32": 0.534427835006168,
+        "delta": 0.00012946552089099228,
+        "delta_percentage_points": 0.012946552089099228
+      },
+      "pore.ar100": {
+        "pytorch": 0.39869960988296493,
+        "onnx_fp32": 0.3983094928478544,
+        "delta": -0.00039011703511054874,
+        "delta_percentage_points": -0.039011703511054874
+      },
+      "pore.ar50_100": {
+        "pytorch": 0.9037711313394018,
+        "onnx_fp32": 0.9037711313394018,
+        "delta": 0.0,
+        "delta_percentage_points": 0.0
+      },
+      "deposit.ap50_95": {
+        "pytorch": 0.244779490900353,
+        "onnx_fp32": 0.24507381024741917,
+        "delta": 0.0002943193470661687,
+        "delta_percentage_points": 0.02943193470661687
+      },
+      "deposit.ap50": {
+        "pytorch": 0.5607486182725392,
+        "onnx_fp32": 0.5635556101399687,
+        "delta": 0.002806991867429498,
+        "delta_percentage_points": 0.2806991867429498
+      },
+      "deposit.ar100": {
+        "pytorch": 0.49957446808510636,
+        "onnx_fp32": 0.5002127659574468,
+        "delta": 0.000638297872340432,
+        "delta_percentage_points": 0.0638297872340432
+      },
+      "deposit.ar50_100": {
+        "pytorch": 0.9574468085106383,
+        "onnx_fp32": 0.9595744680851064,
+        "delta": 0.0021276595744680327,
+        "delta_percentage_points": 0.21276595744680327
+      },
+      "discontinuity.ap50_95": {
+        "pytorch": 0.33177838458717346,
+        "onnx_fp32": 0.33178572142376195,
+        "delta": 7.336836588489604e-06,
+        "delta_percentage_points": 0.0007336836588489604
+      },
+      "discontinuity.ap50": {
+        "pytorch": 0.7965375909003584,
+        "onnx_fp32": 0.7965180200510074,
+        "delta": -1.9570849351002728e-05,
+        "delta_percentage_points": -0.001957084935100273
+      },
+      "discontinuity.ar100": {
+        "pytorch": 0.5429680759275238,
+        "onnx_fp32": 0.5433132010353753,
+        "delta": 0.0003451251078514517,
+        "delta_percentage_points": 0.03451251078514517
+      },
+      "discontinuity.ar50_100": {
+        "pytorch": 0.9810181190681622,
+        "onnx_fp32": 0.9810181190681622,
+        "delta": 0.0,
+        "delta_percentage_points": 0.0
+      },
+      "stain.ap50_95": {
+        "pytorch": 0.29153338895317904,
+        "onnx_fp32": 0.29154675386403894,
+        "delta": 1.3364910859903212e-05,
+        "delta_percentage_points": 0.0013364910859903212
+      },
+      "stain.ap50": {
+        "pytorch": 0.6573922469462155,
+        "onnx_fp32": 0.657289889395242,
+        "delta": -0.00010235755097343091,
+        "delta_percentage_points": -0.010235755097343091
+      },
+      "stain.ar100": {
+        "pytorch": 0.4982919254658385,
+        "onnx_fp32": 0.4983695652173913,
+        "delta": 7.763975155278269e-05,
+        "delta_percentage_points": 0.007763975155278269
+      },
+      "stain.ar50_100": {
+        "pytorch": 0.9619565217391305,
+        "onnx_fp32": 0.9619565217391305,
+        "delta": 0.0,
+        "delta_percentage_points": 0.0
+      }
+    },
+    "max_abs_delta_overall": 0.0007036322469992085,
+    "max_abs_delta_class": 0.002806991867429498,
+    "bindings": {
+      "onnx": {
+        "path": "[issue189]/runs/LWC075-R18A_s46/quant/model.onnx",
+        "sha256": "f640a7b172dd133573891d5f3235cd681856c0c46d003257271ff970b4b66d5f"
+      },
+      "checkpoint": {
+        "path": "[issue189]/runs/LWC075-R18A_s46/best.pth",
+        "sha256": "1f247635aeaa9cfeec78cd74d0ad9be16b39f015cc6c298fe1d4aabc5da00597"
+      },
+      "export": {
+        "path": "[issue189]/runs/LWC075-R18A_s46/quant/export.json",
+        "sha256": "9ca7531fc5f9aa236d0b53ce067d0ac26d47579001ad1849d31e1da3ec29f866"
+      },
+      "annotations": {
+        "path": "[server]/data/public/lohi_weld_c075/annotations/instances_val.json",
+        "sha256": "84807ca634f263ce32f5d877d7b8f0e87b5afcee0ebefc0fe29b4bbdafb682d6"
+      },
+      "reference_metrics": {
+        "path": "[issue189]/runs/LWC075-R18A_s46/eval/best_metrics.json",
+        "sha256": "afbb646a3e9bb1fb7c55c6674b88f9e2382697e49eeba4001cb0aa94cf65ef8d"
+      },
+      "candidate_metrics": {
+        "path": "[issue189]/runs/LWC075-R18A_s46/quant/onnxruntime_fp32_metrics.json",
+        "sha256": "7ba7d80ebf5b560fa5c7e0fc8755c3dc6c72c46e05bd9f1434707e7434d930a0"
+      },
+      "reference_predictions": {
+        "path": "[issue189]/runs/LWC075-R18A_s46/eval/best_predictions.json",
+        "sha256": "90d69ccec6802797c2fa634428a8096386514975bb094d1f29aa8232b627dbd3"
+      },
+      "candidate_predictions": {
+        "path": "[issue189]/runs/LWC075-R18A_s46/quant/onnxruntime_fp32_predictions.json",
+        "sha256": "8c0170beaf69025d2782d81eb6772e4ffbaa1424bde778cc3db0d902cef27c92"
+      }
+    }
+  },
+  "environment": {
+    "python": "3.11.11",
+    "torch": "2.1.2+cu121",
+    "cuda": "12.1",
+    "cudnn": 8902,
+    "gpu": "NVIDIA GeForce RTX 4090",
+    "tensorrt": "10.13.3.9",
+    "onnx": "1.16.2",
+    "onnxruntime": "1.18.0",
+    "nvidia_driver": "570.211.01",
+    "repo_commit": "e1d8db4079098dadf657e5d1edec1312718c7cea",
+    "repo_dirty": false,
+    "code_sha256": "dacdd4e3e37a52b43774620b7f0a9ae76c880b69a54a00721dea0d29fb835eb6",
+    "code_files": 173,
+    "upstream_repository": "https://github.com/yybinaaa/detr1",
+    "upstream_branch": "claude/yolo-detr-comparison-8ug0tc",
+    "upstream_commit": "023c48f897a8fd533ad52b544aad1766555203e9",
+    "integration": {
+      "integration_version": "seu-integrity-metrics-performance-v1",
+      "upstream_commit": "023c48f897a8fd533ad52b544aad1766555203e9",
+      "files_match_current_code": false,
+      "files_differing_from_record": [
+        ".gitignore",
+        "README.md",
+        "SERVER_SETUP.md",
+        "common.py",
+        "experiments.yaml",
+        "freeze_split.py",
+        "predict_rtdetr.py",
+        "predict_yolo.py",
+        "profile_models.py",
+        "quant/build_engine.py",
+        "quant/evaluate_backend.py",
+        "quant/export_onnx.py",
+        "quant/fp32_verification.py",
+        "quant/make_calib_list.py",
+        "quant/pipeline.py",
+        "quant/summarize_quant.py",
+        "resume_guard.py",
+        "rtdetr_lib.py",
+        "run.sh",
+        "summarize.py",
+        "tests/test_integrity_guards.py",
+        "tests/test_metric_reporting.py",
+        "tests/test_resume_guard.py",
+        "train_rtdetr.py",
+        "train_yolo.py",
+        "unified_eval.py"
+      ]
+    }
+  }
+}

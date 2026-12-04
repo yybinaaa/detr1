@@ -1,0 +1,5206 @@
+{
+  "status": "success",
+  "model": "rtdetr",
+  "config": {
+    "version": "rtdetr",
+    "backbone": "PResNet18-vd",
+    "size": 640,
+    "epochs": 120,
+    "lr": 0.0001,
+    "lr_backbone": 1e-05,
+    "lr_drop": 100,
+    "weight_decay": 0.0001,
+    "clip_max_norm": 0.1,
+    "seed": 43,
+    "batch_size": 6,
+    "effective_batch_size": 6,
+    "val_batch_size": 4,
+    "workers": 8,
+    "val_workers": 4,
+    "ema_decay": 0.9999,
+    "initialization": "coco",
+    "betas": [
+      0.9,
+      0.999
+    ],
+    "lr_gamma": 0.1,
+    "ema_warmups": 2000,
+    "zero_decay_patterns": [
+      "^(?=.*backbone)(?=.*norm).*$",
+      "^(?=.*(?:encoder|decoder))(?=.*(?:norm|bias)).*$"
+    ],
+    "validation_precision": "fp32",
+    "reference_config": "rtdetr_vs_yolo26/configs/rtdetr_r18.json",
+    "experiment": "weld_only_six_classes",
+    "early_stop_patience": 20,
+    "early_stopping_metric": "validation_COCO_mAP50_95",
+    "dataset_root": "[server]/data/public/neu_det_c150",
+    "native_config": "[source]/rtdetr_vs_yolo26/configs/public/rtdetr_r18_native_neu_det_c150.yml",
+    "comparison": {
+      "experiment": "NEUC150-R18A",
+      "title": "NEU-DET \u5bf9\u6bd4\u5ea6 1.5 \u00b7 RT-DETR-R18\uff08R18A \u914d\u65b9\uff09",
+      "resize": "stretch",
+      "augment": "official",
+      "weights": "[server]/weights/rtdetr_r18vd_dec3_6x_coco.pth",
+      "weights_rule": "best-validation EMA (best.pth[\"ema\"]) is the reported number; training stops after 20 epochs without a new best, so last is the stopping epoch"
+    },
+    "repository_source": "[server]/rtdetr_pytorch",
+    "native_config_sha256": "6f38f465f09d35e525947c38c37cac5d6f1ac17fbea987c225d105703883b036",
+    "model_source_sha256": {
+      "src/zoo/rtdetr/rtdetr_postprocessor.py": "a33a3afbc955866eb08587fdc77da0ae446153af952f42b721abc981f413444c",
+      "src/zoo/rtdetr/box_ops.py": "a670ce02bce95c3b2304a6708c7c609f281237a7bbe8d63bcef56393a80baa4c",
+      "src/zoo/rtdetr/rtdetr_criterion.py": "54e0f25364bf5c52ae60f8f9363dd2df7d9274657d97a881a2757b7805b739df",
+      "src/zoo/rtdetr/denoising.py": "2254d6b781879f54684e5726ada5e9c99414873398cf0a42c2e11d691bece595",
+      "src/zoo/rtdetr/rtdetr_decoder.py": "c2837740cb66f128b72e802463db57ee3653e15d964baa3b9cf58cc27a817588",
+      "src/zoo/rtdetr/utils.py": "dc7f50339c308651b24a236718789e1575e7fc6a4c9f2915b15470bfc393c1ad",
+      "src/zoo/rtdetr/__init__.py": "13207a9e06c5e188b647d39ab2334fe09052edd6b81b89030f6106d1f2d32446",
+      "src/zoo/rtdetr/rtdetr.py": "edc53f05ea571f47c1b7833e9f4af5bb2a5c295deeb83096d026b295baa6eaa1",
+      "src/zoo/rtdetr/hybrid_encoder.py": "3dff40011e125107fd1de2606429f04bc05d52a3d88e742b7ed655c5a07742c5",
+      "src/zoo/rtdetr/matcher.py": "7e364fbba500b0ab23e3e33b7430780cd8dcf4738bd3b961118a3b1f8acd020e"
+    },
+    "annotations_sha256": {
+      "instances_val.json": "33e32f0b83e96b9f04ad576737433754fc37fd231e7544d2b855b64049ebd2b7",
+      "instances_test.json": "467fbfdbbac3a75b691b6cd97380d3aae836409c11e16fd66ce604b039d88624",
+      "instances_train.json": "7e6287526442b35516e4d3b7c63a6facd6e36d9404dbbdf8e848a10fa4df1c52"
+    },
+    "dataset_images": {
+      "train": 1260,
+      "val": 180
+    },
+    "model": "rtdetr",
+    "gradient_accumulation": 1,
+    "max_train_batches": 0,
+    "max_val_images": 0,
+    "output": "[issue189]/runs/NEUC150-R18A_s43",
+    "classes": [
+      "crazing",
+      "inclusion",
+      "patches",
+      "pitted_surface",
+      "rolled-in_scale",
+      "scratches"
+    ],
+    "num_classes": 6,
+    "command": [
+      "train.py",
+      "--model",
+      "rtdetr",
+      "--output",
+      "[issue189]/runs/NEUC150-R18A_s43",
+      "--init",
+      "coco",
+      "--early-stop-patience",
+      "20"
+    ]
+  },
+  "gpu": "NVIDIA GeForce RTX 4090",
+  "started_at": "2026-12-03T17:46:45.954562+00:00",
+  "pretrained": {
+    "type": "COCO full detector",
+    "path": "[server]/weights/rtdetr_r18vd_dec3_6x_coco.pth",
+    "init_remap": null,
+    "sha256": "3ba8b5c909c9a1c4f21e96d0a7251ab1a485093955ca327d0061fef8d33c66f0",
+    "matched_keys": 455,
+    "source_keys": 464,
+    "model_keys": 533,
+    "reinitialized_keys": [
+      "decoder.denoising_class_embed.weight",
+      "decoder.enc_score_head.weight",
+      "decoder.enc_score_head.bias",
+      "decoder.dec_score_head.0.weight",
+      "decoder.dec_score_head.0.bias",
+      "decoder.dec_score_head.1.weight",
+      "decoder.dec_score_head.1.bias",
+      "decoder.dec_score_head.2.weight",
+      "decoder.dec_score_head.2.bias"
+    ]
+  },
+  "coco_checkpoint_sha256": "3ba8b5c909c9a1c4f21e96d0a7251ab1a485093955ca327d0061fef8d33c66f0",
+  "optimizer_groups": [
+    {
+      "lr": 1e-05,
+      "weight_decay": 0.0001,
+      "parameters": 11190112
+    },
+    {
+      "lr": 1e-05,
+      "weight_decay": 0.0,
+      "parameters": 9856
+    },
+    {
+      "lr": 0.0001,
+      "weight_decay": 0.0001,
+      "parameters": 8854272
+    },
+    {
+      "lr": 0.0001,
+      "weight_decay": 0.0,
+      "parameters": 35208
+    }
+  ],
+  "last_epoch": 81,
+  "epochs_completed": 81,
+  "requested_epochs": 120,
+  "best_ap": 0.473772733212616,
+  "best_epoch": 61,
+  "checkpoint_strict_reload": true,
+  "optimizer_updates": 16996,
+  "training_completed": true,
+  "early_stopped": true,
+  "early_stopping": {
+    "enabled": true,
+    "metric": "validation_COCO_mAP50_95",
+    "mode": "max",
+    "patience": 20,
+    "min_delta": 0.0,
+    "improvement_rule": "strictly greater; ties do not reset patience",
+    "last_epoch": 81,
+    "best_epoch": 61,
+    "best_value": 0.473772733212616,
+    "epochs_without_improvement": 20,
+    "should_stop": true
+  },
+  "stop_reason": "early_stopping",
+  "elapsed_seconds": 1263.0131153780967,
+  "peak_allocated_mib": 2421.52490234375,
+  "peak_reserved_mib": 2692.0,
+  "finished_at": "2026-12-03T18:07:48.967993+00:00",
+  "resources": {
+    "samples": [
+      {
+        "time": 1796320006.4155977,
+        "rss_mb": 2350.22265625,
+        "data_workers": 4,
+        "gpu_used_mb": 1006.0,
+        "gpu_util_percent": 6.0,
+        "memory_util_percent": 0.0
+      },
+      {
+        "time": 1796320008.4361882,
+        "rss_mb": 6115.734375,
+        "data_workers": 8,
+        "gpu_used_mb": 3648.0,
+        "gpu_util_percent": 72.0,
+        "memory_util_percent": 28.0
+      },
+      {
+        "time": 1796320010.4595447,
+        "rss_mb": 6158.140625,
+        "data_workers": 8,
+        "gpu_used_mb": 3648.0,
+        "gpu_util_percent": 77.0,
+        "memory_util_percent": 34.0
+      },
+      {
+        "time": 1796320012.478672,
+        "rss_mb": 6243.9140625,
+        "data_workers": 8,
+        "gpu_used_mb": 3648.0,
+        "gpu_util_percent": 72.0,
+        "memory_util_percent": 33.0
+      },
+      {
+        "time": 1796320014.501477,
+        "rss_mb": 6243.97265625,
+        "data_workers": 8,
+        "gpu_used_mb": 3648.0,
+        "gpu_util_percent": 68.0,
+        "memory_util_percent": 27.0
+      },
+      {
+        "time": 1796320016.525404,
+        "rss_mb": 6243.98046875,
+        "data_workers": 8,
+        "gpu_used_mb": 3648.0,
+        "gpu_util_percent": 73.0,
+        "memory_util_percent": 32.0
+      },
+      {
+        "time": 1796320018.5467408,
+        "rss_mb": 6275.99609375,
+        "data_workers": 8,
+        "gpu_used_mb": 3648.0,
+        "gpu_util_percent": 78.0,
+        "memory_util_percent": 35.0
+      },
+      {
+        "time": 1796320020.5751617,
+        "rss_mb": 10480.5625,
+        "data_workers": 12,
+        "gpu_used_mb": 3648.0,
+        "gpu_util_percent": 6.0,
+        "memory_util_percent": 0.0
+      },
+      {
+        "time": 1796320022.5950785,
+        "rss_mb": 10604.640625,
+        "data_workers": 12,
+        "gpu_used_mb": 3652.0,
+        "gpu_util_percent": 11.0,
+        "memory_util_percent": 0.0
+      },
+      {
+        "time": 1796320024.621543,
+        "rss_mb": 10576.76171875,
+        "data_workers": 12,
+        "gpu_used_mb": 3652.0,
+        "gpu_util_percent": 74.0,
+        "memory_util_percent": 31.0
+      },
+      {
+        "time": 1796320026.6435747,
+        "rss_mb": 10576.76953125,
+        "data_workers": 12,
+        "gpu_used_mb": 3652.0,
+        "gpu_util_percent": 79.0,
+        "memory_util_percent": 36.0
+      },
+      {
+        "time": 1796320028.6658967,
+        "rss_mb": 10576.78125,
+        "data_workers": 12,
+        "gpu_used_mb": 3652.0,
+        "gpu_util_percent": 81.0,
+        "memory_util_percent": 37.0
+      },
+      {
+        "time": 1796320030.6871479,
+        "rss_mb": 10580.78515625,
+        "data_workers": 12,
+        "gpu_used_mb": 3652.0,
+        "gpu_util_percent": 72.0,
+        "memory_util_percent": 31.0
+      },
+      {
+        "time": 1796320032.7091317,
+        "rss_mb": 10608.8046875,
+        "data_workers": 12,
+        "gpu_used_mb": 3652.0,
+        "gpu_util_percent": 71.0,
+        "memory_util_percent": 30.0
+      },
+      {
+        "time": 1796320034.735105,
+        "rss_mb": 10608.8046875,
+        "data_workers": 12,
+        "gpu_used_mb": 3652.0,
+        "gpu_util_percent": 79.0,
+        "memory_util_percent": 35.0
+      },
+      {
+        "time": 1796320036.759614,
+        "rss_mb": 10592.63671875,
+        "data_workers": 12,
+        "gpu_used_mb": 3652.0,
+        "gpu_util_percent": 62.0,
+        "memory_util_percent": 26.0
+      },
+      {
+        "time": 1796320038.7786317,
+        "rss_mb": 10611.1875,
+        "data_workers": 12,
+        "gpu_used_mb": 3652.0,
+        "gpu_util_percent": 0.0,
+        "memory_util_percent": 0.0
+      },
+      {
+        "time": 1796320040.7986865,
+        "rss_mb": 10598.2109375,
+        "data_workers": 12,
+        "gpu_used_mb": 3652.0,
+        "gpu_util_percent": 76.0,
+        "memory_util_percent": 34.0
+      },
+      {
+        "time": 1796320042.820531,
+        "rss_mb": 10620.2734375,
+        "data_workers": 12,
+        "gpu_used_mb": 3652.0,
+        "gpu_util_percent": 79.0,
+        "memory_util_percent": 35.0
+      },
+      {
+        "time": 1796320044.8418627,
+        "rss_mb": 10598.2109375,
+        "data_workers": 12,
+        "gpu_used_mb": 3652.0,
+        "gpu_util_percent": 74.0,
+        "memory_util_percent": 30.0
+      },
+      {
+        "time": 1796320046.862443,
+        "rss_mb": 10604.3359375,
+        "data_workers": 12,
+        "gpu_used_mb": 3652.0,
+        "gpu_util_percent": 69.0,
+        "memory_util_percent": 29.0
+      },
+      {
+        "time": 1796320048.8824258,
+        "rss_mb": 10598.2109375,
+        "data_workers": 12,
+        "gpu_used_mb": 3652.0,
+        "gpu_util_percent": 79.0,
+        "memory_util_percent": 34.0
+      },
+      {
+        "time": 1796320050.9020927,
+        "rss_mb": 10597.2265625,
+        "data_workers": 12,
+        "gpu_used_mb": 3652.0,
+        "gpu_util_percent": 79.0,
+        "memory_util_percent": 35.0
+      },
+      {
+        "time": 1796320052.923642,
+        "rss_mb": 10626.33984375,
+        "data_workers": 12,
+        "gpu_used_mb": 3652.0,
+        "gpu_util_percent": 42.0,
+        "memory_util_percent": 18.0
+      },
+      {
+        "time": 1796320054.9472852,
+        "rss_mb": 10627.47265625,
+        "data_workers": 12,
+        "gpu_used_mb": 3652.0,
+        "gpu_util_percent": 70.0,
+        "memory_util_percent": 32.0
+      },
+      {
+        "time": 1796320056.9717343,
+        "rss_mb": 10639.1328125,
+        "data_workers": 12,
+        "gpu_used_mb": 3652.0,
+        "gpu_util_percent": 73.0,
+        "memory_util_percent": 30.0
+      },
+      {
+        "time": 1796320058.9949038,
+        "rss_mb": 10633.64453125,
+        "data_workers": 12,
+        "gpu_used_mb": 3652.0,
+        "gpu_util_percent": 69.0,
+        "memory_util_percent": 27.0
+      },
+      {
+        "time": 1796320061.016201,
+        "rss_mb": 10627.4765625,
+        "data_workers": 12,
+        "gpu_used_mb": 3652.0,
+        "gpu_util_percent": 76.0,
+        "memory_util_percent": 31.0
+      },
+      {
+        "time": 1796320063.0428455,
+        "rss_mb": 10627.4765625,
+        "data_workers": 12,
+        "gpu_used_mb": 3652.0,
+        "gpu_util_percent": 70.0,
+        "memory_util_percent": 29.0
+      },
+      {
+        "time": 1796320065.064782,
+        "rss_mb": 10627.4765625,
+        "data_workers": 12,
+        "gpu_used_mb": 3652.0,
+        "gpu_util_percent": 79.0,
+        "memory_util_percent": 35.0
+      },
+      {
+        "time": 1796320067.0919452,
+        "rss_mb": 10627.4765625,
+        "data_workers": 12,
+        "gpu_used_mb": 3652.0,
+        "gpu_util_percent": 82.0,
+        "memory_util_percent": 36.0
+      },
+      {
+        "time": 1796320069.118145,
+        "rss_mb": 10691.265625,
+        "data_workers": 13,
+        "gpu_used_mb": 3652.0,
+        "gpu_util_percent": 0.0,
+        "memory_util_percent": 0.0
+      },
+      {
+        "time": 1796320071.1377506,
+        "rss_mb": 10627.54296875,
+        "data_workers": 12,
+        "gpu_used_mb": 3652.0,
+        "gpu_util_percent": 78.0,
+        "memory_util_percent": 35.0
+      },
+      {
+        "time": 1796320073.160408,
+        "rss_mb": 10627.54296875,
+        "data_workers": 12,
+        "gpu_used_mb": 3652.0,
+        "gpu_util_percent": 81.0,
+        "memory_util_percent": 36.0
+      },
+      {
+        "time": 1796320075.1873107,
+        "rss_mb": 10629.04296875,
+        "data_workers": 12,
+        "gpu_used_mb": 3652.0,
+        "gpu_util_percent": 79.0,
+        "memory_util_percent": 35.0
+      },
+      {
+        "time": 1796320077.2089396,
+        "rss_mb": 10627.54296875,
+        "data_workers": 12,
+        "gpu_used_mb": 3652.0,
+        "gpu_util_percent": 80.0,
+        "memory_util_percent": 36.0
+      },
+      {
+        "time": 1796320079.2346206,
+        "rss_mb": 10627.54296875,
+        "data_workers": 12,
+        "gpu_used_mb": 3652.0,
+        "gpu_util_percent": 67.0,
+        "memory_util_percent": 29.0
+      },
+      {
+        "time": 1796320081.2602737,
+        "rss_mb": 10627.54296875,
+        "data_workers": 12,
+        "gpu_used_mb": 3652.0,
+        "gpu_util_percent": 80.0,
+        "memory_util_percent": 35.0
+      },
+      {
+        "time": 1796320083.2827635,
+        "rss_mb": 10627.54296875,
+        "data_workers": 12,
+        "gpu_used_mb": 3652.0,
+        "gpu_util_percent": 84.0,
+        "memory_util_percent": 38.0
+      },
+      {
+        "time": 1796320085.305608,
+        "rss_mb": 10740.4609375,
+        "data_workers": 13,
+        "gpu_used_mb": 3652.0,
+        "gpu_util_percent": 0.0,
+        "memory_util_percent": 0.0
+      },
+      {
+        "time": 1796320087.3268802,
+        "rss_mb": 10628.55859375,
+        "data_workers": 12,
+        "gpu_used_mb": 3652.0,
+        "gpu_util_percent": 77.0,
+        "memory_util_percent": 31.0
+      },
+      {
+        "time": 1796320089.3459587,
+        "rss_mb": 10628.55859375,
+        "data_workers": 12,
+        "gpu_used_mb": 3652.0,
+        "gpu_util_percent": 76.0,
+        "memory_util_percent": 32.0
+      },
+      {
+        "time": 1796320091.3739023,
+        "rss_mb": 10627.57421875,
+        "data_workers": 12,
+        "gpu_used_mb": 3652.0,
+        "gpu_util_percent": 74.0,
+        "memory_util_percent": 30.0
+      },
+      {
+        "time": 1796320093.3992968,
+        "rss_mb": 10655.73046875,
+        "data_workers": 12,
+        "gpu_used_mb": 3652.0,
+        "gpu_util_percent": 77.0,
+        "memory_util_percent": 34.0
+      },
+      {
+        "time": 1796320095.4233787,
+        "rss_mb": 10627.57421875,
+        "data_workers": 12,
+        "gpu_used_mb": 3652.0,
+        "gpu_util_percent": 79.0,
+        "memory_util_percent": 34.0
+      },
+      {
+        "time": 1796320097.4474807,
+        "rss_mb": 10638.91015625,
+        "data_workers": 12,
+        "gpu_used_mb": 3652.0,
+        "gpu_util_percent": 66.0,
+        "memory_util_percent": 27.0
+      },
+      {
+        "time": 1796320099.4698484,
+        "rss_mb": 10627.578125,
+        "data_workers": 12,
+        "gpu_used_mb": 3652.0,
+        "gpu_util_percent": 70.0,
+        "memory_util_percent": 31.0
+      },
+      {
+        "time": 1796320101.493535,
+        "rss_mb": 10628.55078125,
+        "data_workers": 12,
+        "gpu_used_mb": 3652.0,
+        "gpu_util_percent": 8.0,
+        "memory_util_percent": 0.0
+      },
+      {
+        "time": 1796320103.5156593,
+        "rss_mb": 10628.55078125,
+        "data_workers": 12,
+        "gpu_used_mb": 3652.0,
+        "gpu_util_percent": 74.0,
+        "memory_util_percent": 33.0
+      },
+      {
+        "time": 1796320105.5387135,
+        "rss_mb": 10628.55078125,
+        "data_workers": 12,
+        "gpu_used_mb": 3652.0,
+        "gpu_util_percent": 72.0,
+        "memory_util_percent": 30.0
+      },
+      {
+        "time": 1796320107.5587332,
+        "rss_mb": 10628.55078125,
+        "data_workers": 12,
+        "gpu_used_mb": 3652.0,
+        "gpu_util_percent": 76.0,
+        "memory_util_percent": 31.0
+      },
+      {
+        "time": 1796320109.5830503,
+        "rss_mb": 10639.19140625,
+        "data_workers": 12,
+        "gpu_used_mb": 3652.0,
+        "gpu_util_percent": 80.0,
+        "memory_util_percent": 35.0
+      },
+      {
+        "time": 1796320111.6111557,
+        "rss_mb": 10628.55078125,
+        "data_workers": 12,
+        "gpu_used_mb": 3652.0,
+        "gpu_util_percent": 71.0,
+        "memory_util_percent": 30.0
+      },
+      {
+        "time": 1796320113.639098,
+        "rss_mb": 10628.55078125,
+        "data_workers": 12,
+        "gpu_used_mb": 3652.0,
+        "gpu_util_percent": 75.0,
+        "memory_util_percent": 30.0
+      },
+      {
+        "time": 1796320115.6656203,
+        "rss_mb": 10628.55078125,
+        "data_workers": 12,
+        "gpu_used_mb": 3652.0,
+        "gpu_util_percent": 31.0,
+        "memory_util_percent": 13.0
+      },
+      {
+        "time": 1796320117.6860077,
+        "rss_mb": 10656.109375,
+        "data_workers": 12,
+        "gpu_used_mb": 3652.0,
+        "gpu_util_percent": 44.0,
+        "memory_util_percent": 18.0
+      },
+      {
+        "time": 1796320119.7058985,
+        "rss_mb": 10654.59765625,
+        "data_workers": 12,
+        "gpu_used_mb": 3652.0,
+        "gpu_util_percent": 80.0,
+        "memory_util_percent": 36.0
+      },
+      {
+        "time": 1796320121.7280605,
+        "rss_mb": 10628.59765625,
+        "data_workers": 12,
+        "gpu_used_mb": 3652.0,
+        "gpu_util_percent": 71.0,
+        "memory_util_percent": 29.0
+      },
+      {
+        "time": 1796320123.7508724,
+        "rss_mb": 10628.59765625,
+        "data_workers": 12,
+        "gpu_used_mb": 3652.0,
+        "gpu_util_percent": 76.0,
+        "memory_util_percent": 31.0
+      },
+      {
+        "time": 1796320125.7786825,
+        "rss_mb": 10642.97265625,
+        "data_workers": 12,
+        "gpu_used_mb": 3652.0,
+        "gpu_util_percent": 78.0,
+        "memory_util_percent": 32.0
+      },
+      {
+        "time": 1796320127.8046083,
+        "rss_mb": 10654.33203125,
+        "data_workers": 12,
+        "gpu_used_mb": 3652.0,
+        "gpu_util_percent": 77.0,
+        "memory_util_percent": 32.0
+      },
+      {
+        "time": 1796320129.8249195,
+        "rss_mb": 10628.59765625,
+        "data_workers": 12,
+        "gpu_used_mb": 3652.0,
+        "gpu_util_percent": 81.0,
+        "memory_util_percent": 36.0
+      },
+      {
+        "time": 1796320131.846918,
+        "rss_mb": 10628.5859375,
+        "data_workers": 12,
+        "gpu_used_mb": 3652.0,
+        "gpu_util_percent": 21.0,
+        "memory_util_percent": 9.0
+      },
+      {
+        "time": 1796320133.8680534,
+        "rss_mb": 10637.48828125,
+        "data_workers": 12,
+        "gpu_used_mb": 3652.0,
+        "gpu_util_percent": 82.0,
+        "memory_util_percent": 37.0
+      },
+      {
+        "time": 1796320135.8891354,
+        "rss_mb": 10628.5859375,
+        "data_workers": 12,
+        "gpu_used_mb": 3652.0,
+        "gpu_util_percent": 71.0,
+        "memory_util_percent": 28.0
+      },
+      {
+        "time": 1796320137.9100647,
+        "rss_mb": 10660.5859375,
+        "data_workers": 12,
+        "gpu_used_mb": 3652.0,
+        "gpu_util_percent": 79.0,
+        "memory_util_percent": 35.0
+      },
+      {
+        "time": 1796320139.9367244,
+        "rss_mb": 10660.58984375,
+        "data_workers": 12,
+        "gpu_used_mb": 3652.0,
+        "gpu_util_percent": 78.0,
+        "memory_util_percent": 35.0
+      },
+      {
+        "time": 1796320141.9628947,
+        "rss_mb": 10660.59375,
+        "data_workers": 12,
+        "gpu_used_mb": 3652.0,
+        "gpu_util_percent": 78.0,
+        "memory_util_percent": 31.0
+      },
+      {
+        "time": 1796320143.9849308,
+        "rss_mb": 10660.59765625,
+        "data_workers": 12,
+        "gpu_used_mb": 3652.0,
+        "gpu_util_percent": 78.0,
+        "memory_util_percent": 32.0
+      },
+      {
+        "time": 1796320146.0080178,
+        "rss_mb": 10660.59765625,
+        "data_workers": 12,
+        "gpu_used_mb": 3652.0,
+        "gpu_util_percent": 81.0,
+        "memory_util_percent": 33.0
+      },
+      {
+        "time": 1796320148.0288346,
+        "rss_mb": 10750.7421875,
+        "data_workers": 13,
+        "gpu_used_mb": 3652.0,
+        "gpu_util_percent": 0.0,
+        "memory_util_percent": 0.0
+      },
+      {
+        "time": 1796320150.0477138,
+        "rss_mb": 10642.36328125,
+        "data_workers": 12,
+        "gpu_used_mb": 3652.0,
+        "gpu_util_percent": 74.0,
+        "memory_util_percent": 30.0
+      },
+      {
+        "time": 1796320152.0688798,
+        "rss_mb": 10669.69140625,
+        "data_workers": 12,
+        "gpu_used_mb": 3652.0,
+        "gpu_util_percent": 72.0,
+        "memory_util_percent": 29.0
+      },
+      {
+        "time": 1796320154.08919,
+        "rss_mb": 10642.36328125,
+        "data_workers": 12,
+        "gpu_used_mb": 3652.0,
+        "gpu_util_percent": 77.0,
+        "memory_util_percent": 31.0
+      },
+      {
+        "time": 1796320156.1116228,
+        "rss_mb": 10642.36328125,
+        "data_workers": 12,
+        "gpu_used_mb": 3652.0,
+        "gpu_util_percent": 76.0,
+        "memory_util_percent": 30.0
+      },
+      {
+        "time": 1796320158.1344674,
+        "rss_mb": 10642.36328125,
+        "data_workers": 12,
+        "gpu_used_mb": 3652.0,
+        "gpu_util_percent": 68.0,
+        "memory_util_percent": 28.0
+      },
+      {
+        "time": 1796320160.1577814,
+        "rss_mb": 10642.36328125,
+        "data_workers": 12,
+        "gpu_used_mb": 3652.0,
+        "gpu_util_percent": 75.0,
+        "memory_util_percent": 33.0
+      },
+      {
+        "time": 1796320162.179333,
+        "rss_mb": 10642.36328125,
+        "data_workers": 12,
+        "gpu_used_mb": 3652.0,
+        "gpu_util_percent": 78.0,
+        "memory_util_percent": 34.0
+      },
+      {
+        "time": 1796320164.2028189,
+        "rss_mb": 10756.8828125,
+        "data_workers": 13,
+        "gpu_used_mb": 3652.0,
+        "gpu_util_percent": 0.0,
+        "memory_util_percent": 0.0
+      },
+      {
+        "time": 1796320166.2281551,
+        "rss_mb": 10675.19921875,
+        "data_workers": 12,
+        "gpu_used_mb": 3652.0,
+        "gpu_util_percent": 73.0,
+        "memory_util_percent": 28.0
+      },
+      {
+        "time": 1796320168.2491865,
+        "rss_mb": 10647.07421875,
+        "data_workers": 12,
+        "gpu_used_mb": 3652.0,
+        "gpu_util_percent": 65.0,
+        "memory_util_percent": 27.0
+      },
+      {
+        "time": 1796320170.2724352,
+        "rss_mb": 10647.07421875,
+        "data_workers": 12,
+        "gpu_used_mb": 3652.0,
+        "gpu_util_percent": 76.0,
+        "memory_util_percent": 31.0
+      },
+      {
+        "time": 1796320172.2936764,
+        "rss_mb": 10647.07421875,
+        "data_workers": 12,
+        "gpu_used_mb": 3652.0,
+        "gpu_util_percent": 79.0,
+        "memory_util_percent": 34.0
+      },
+      {
+        "time": 1796320174.3146794,
+        "rss_mb": 10647.07421875,
+        "data_workers": 12,
+        "gpu_used_mb": 3652.0,
+        "gpu_util_percent": 75.0,
+        "memory_util_percent": 34.0
+      },
+      {
+        "time": 1796320176.340587,
+        "rss_mb": 10647.07421875,
+        "data_workers": 12,
+        "gpu_used_mb": 3652.0,
+        "gpu_util_percent": 77.0,
+        "memory_util_percent": 34.0
+      },
+      {
+        "time": 1796320178.3619456,
+        "rss_mb": 10647.07421875,
+        "data_workers": 12,
+        "gpu_used_mb": 3652.0,
+        "gpu_util_percent": 75.0,
+        "memory_util_percent": 33.0
+      },
+      {
+        "time": 1796320180.3845067,
+        "rss_mb": 10778.87890625,
+        "data_workers": 13,
+        "gpu_used_mb": 3652.0,
+        "gpu_util_percent": 0.0,
+        "memory_util_percent": 0.0
+      },
+      {
+        "time": 1796320182.404357,
+        "rss_mb": 10686.6171875,
+        "data_workers": 12,
+        "gpu_used_mb": 3652.0,
+        "gpu_util_percent": 79.0,
+        "memory_util_percent": 35.0
+      },
+      {
+        "time": 1796320184.4276214,
+        "rss_mb": 10688.97265625,
+        "data_workers": 12,
+        "gpu_used_mb": 3652.0,
+        "gpu_util_percent": 71.0,
+        "memory_util_percent": 29.0
+      },
+      {
+        "time": 1796320186.4487329,
+        "rss_mb": 10661.1171875,
+        "data_workers": 12,
+        "gpu_used_mb": 3652.0,
+        "gpu_util_percent": 78.0,
+        "memory_util_percent": 32.0
+      },
+      {
+        "time": 1796320188.4730954,
+        "rss_mb": 10661.1171875,
+        "data_workers": 12,
+        "gpu_used_mb": 3652.0,
+        "gpu_util_percent": 78.0,
+        "memory_util_percent": 32.0
+      },
+      {
+        "time": 1796320190.4936697,
+        "rss_mb": 10661.26171875,
+        "data_workers": 12,
+        "gpu_used_mb": 3652.0,
+        "gpu_util_percent": 80.0,
+        "memory_util_percent": 35.0
+      },
+      {
+        "time": 1796320192.5195735,
+        "rss_mb": 10661.1171875,
+        "data_workers": 12,
+        "gpu_used_mb": 3652.0,
+        "gpu_util_percent": 80.0,
+        "memory_util_percent": 35.0
+      },
+      {
+        "time": 1796320194.5448356,
+        "rss_mb": 10661.1171875,
+        "data_workers": 12,
+        "gpu_used_mb": 3652.0,
+        "gpu_util_percent": 52.0,
+        "memory_util_percent": 22.0
+      },
+      {
+        "time": 1796320196.5696642,
+        "rss_mb": 10692.90234375,
+        "data_workers": 12,
+        "gpu_used_mb": 3652.0,
+        "gpu_util_percent": 0.0,
+        "memory_util_percent": 0.0
+      },
+      {
+        "time": 1796320198.5931005,
+        "rss_mb": 10661.15234375,
+        "data_workers": 12,
+        "gpu_used_mb": 3652.0,
+        "gpu_util_percent": 65.0,
+        "memory_util_percent": 29.0
+      },
+      {
+        "time": 1796320200.6162214,
+        "rss_mb": 10661.15234375,
+        "data_workers": 12,
+        "gpu_used_mb": 3652.0,
+        "gpu_util_percent": 78.0,
+        "memory_util_percent": 34.0
+      },
+      {
+        "time": 1796320202.6399498,
+        "rss_mb": 10661.15234375,
+        "data_workers": 12,
+        "gpu_used_mb": 3652.0,
+        "gpu_util_percent": 76.0,
+        "memory_util_percent": 30.0
+      },
+      {
+        "time": 1796320204.6600597,
+        "rss_mb": 10661.15234375,
+        "data_workers": 12,
+        "gpu_used_mb": 3652.0,
+        "gpu_util_percent": 75.0,
+        "memory_util_percent": 33.0
+      },
+      {
+        "time": 1796320206.6856415,
+        "rss_mb": 10661.15234375,
+        "data_workers": 12,
+        "gpu_used_mb": 3652.0,
+        "gpu_util_percent": 76.0,
+        "memory_util_percent": 34.0
+      },
+      {
+        "time": 1796320208.7057846,
+        "rss_mb": 10661.15625,
+        "data_workers": 12,
+        "gpu_used_mb": 3652.0,
+        "gpu_util_percent": 83.0,
+        "memory_util_percent": 37.0
+      },
+      {
+        "time": 1796320210.7303452,
+        "rss_mb": 10674.1484375,
+        "data_workers": 12,
+        "gpu_used_mb": 3652.0,
+        "gpu_util_percent": 60.0,
+        "memory_util_percent": 25.0
+      },
+      {
+        "time": 1796320212.75051,
+        "rss_mb": 10665.86328125,
+        "data_workers": 12,
+        "gpu_used_mb": 3652.0,
+        "gpu_util_percent": 48.0,
+        "memory_util_percent": 20.0
+      },
+      {
+        "time": 1796320214.7701602,
+        "rss_mb": 10672.55078125,
+        "data_workers": 12,
+        "gpu_used_mb": 3652.0,
+        "gpu_util_percent": 71.0,
+        "memory_util_percent": 33.0
+      },
+      {
+        "time": 1796320216.791111,
+        "rss_mb": 10661.11328125,
+        "data_workers": 12,
+        "gpu_used_mb": 3652.0,
+        "gpu_util_percent": 76.0,
+        "memory_util_percent": 34.0
+      },
+      {
+        "time": 1796320218.819805,
+        "rss_mb": 10661.11328125,
+        "data_workers": 12,
+        "gpu_used_mb": 3652.0,
+        "gpu_util_percent": 80.0,
+        "memory_util_percent": 36.0
+      },
+      {
+        "time": 1796320220.8393712,
+        "rss_mb": 10661.11328125,
+        "data_workers": 12,
+        "gpu_used_mb": 3652.0,
+        "gpu_util_percent": 73.0,
+        "memory_util_percent": 31.0
+      },
+      {
+        "time": 1796320222.8607144,
+        "rss_mb": 10661.11328125,
+        "data_workers": 12,
+        "gpu_used_mb": 3652.0,
+        "gpu_util_percent": 80.0,
+        "memory_util_percent": 36.0
+      },
+      {
+        "time": 1796320224.8853412,
+        "rss_mb": 10661.11328125,
+        "data_workers": 12,
+        "gpu_used_mb": 3652.0,
+        "gpu_util_percent": 72.0,
+        "memory_util_percent": 30.0
+      },
+      {
+        "time": 1796320226.9069805,
+        "rss_mb": 10661.1171875,
+        "data_workers": 12,
+        "gpu_used_mb": 3652.0,
+        "gpu_util_percent": 41.0,
+        "memory_util_percent": 18.0
+      },
+      {
+        "time": 1796320228.9332078,
+        "rss_mb": 10661.60546875,
+        "data_workers": 12,
+        "gpu_used_mb": 3652.0,
+        "gpu_util_percent": 78.0,
+        "memory_util_percent": 31.0
+      },
+      {
+        "time": 1796320230.9542267,
+        "rss_mb": 10661.140625,
+        "data_workers": 12,
+        "gpu_used_mb": 3652.0,
+        "gpu_util_percent": 73.0,
+        "memory_util_percent": 33.0
+      },
+      {
+        "time": 1796320232.974394,
+        "rss_mb": 10667.3203125,
+        "data_workers": 12,
+        "gpu_used_mb": 3652.0,
+        "gpu_util_percent": 74.0,
+        "memory_util_percent": 29.0
+      },
+      {
+        "time": 1796320234.997624,
+        "rss_mb": 10661.140625,
+        "data_workers": 12,
+        "gpu_used_mb": 3652.0,
+        "gpu_util_percent": 77.0,
+        "memory_util_percent": 34.0
+      },
+      {
+        "time": 1796320237.022005,
+        "rss_mb": 10661.140625,
+        "data_workers": 12,
+        "gpu_used_mb": 3652.0,
+        "gpu_util_percent": 70.0,
+        "memory_util_percent": 27.0
+      },
+      {
+        "time": 1796320239.0417614,
+        "rss_mb": 10661.140625,
+        "data_workers": 12,
+        "gpu_used_mb": 3652.0,
+        "gpu_util_percent": 76.0,
+        "memory_util_percent": 31.0
+      },
+      {
+        "time": 1796320241.0624118,
+        "rss_mb": 10661.140625,
+        "data_workers": 12,
+        "gpu_used_mb": 3652.0,
+        "gpu_util_percent": 76.0,
+        "memory_util_percent": 32.0
+      },
+      {
+        "time": 1796320243.082992,
+        "rss_mb": 10661.125,
+        "data_workers": 12,
+        "gpu_used_mb": 3652.0,
+        "gpu_util_percent": 8.0,
+        "memory_util_percent": 0.0
+      },
+      {
+        "time": 1796320245.106032,
+        "rss_mb": 10661.125,
+        "data_workers": 12,
+        "gpu_used_mb": 3652.0,
+        "gpu_util_percent": 78.0,
+        "memory_util_percent": 32.0
+      },
+      {
+        "time": 1796320247.1269567,
+        "rss_mb": 10661.125,
+        "data_workers": 12,
+        "gpu_used_mb": 3652.0,
+        "gpu_util_percent": 77.0,
+        "memory_util_percent": 30.0
+      },
+      {
+        "time": 1796320249.1544235,
+        "rss_mb": 10661.125,
+        "data_workers": 12,
+        "gpu_used_mb": 3652.0,
+        "gpu_util_percent": 79.0,
+        "memory_util_percent": 33.0
+      },
+      {
+        "time": 1796320251.1782136,
+        "rss_mb": 10661.125,
+        "data_workers": 12,
+        "gpu_used_mb": 3652.0,
+        "gpu_util_percent": 69.0,
+        "memory_util_percent": 29.0
+      },
+      {
+        "time": 1796320253.2025623,
+        "rss_mb": 10661.125,
+        "data_workers": 12,
+        "gpu_used_mb": 3652.0,
+        "gpu_util_percent": 76.0,
+        "memory_util_percent": 34.0
+      },
+      {
+        "time": 1796320255.2272384,
+        "rss_mb": 10661.125,
+        "data_workers": 12,
+        "gpu_used_mb": 3652.0,
+        "gpu_util_percent": 72.0,
+        "memory_util_percent": 31.0
+      },
+      {
+        "time": 1796320257.2509725,
+        "rss_mb": 10661.125,
+        "data_workers": 12,
+        "gpu_used_mb": 3652.0,
+        "gpu_util_percent": 62.0,
+        "memory_util_percent": 26.0
+      },
+      {
+        "time": 1796320259.2795117,
+        "rss_mb": 10714.05859375,
+        "data_workers": 12,
+        "gpu_used_mb": 3652.0,
+        "gpu_util_percent": 0.0,
+        "memory_util_percent": 0.0
+      },
+      {
+        "time": 1796320261.3067,
+        "rss_mb": 10661.20703125,
+        "data_workers": 12,
+        "gpu_used_mb": 3652.0,
+        "gpu_util_percent": 75.0,
+        "memory_util_percent": 30.0
+      },
+      {
+        "time": 1796320263.331177,
+        "rss_mb": 10661.20703125,
+        "data_workers": 12,
+        "gpu_used_mb": 3652.0,
+        "gpu_util_percent": 80.0,
+        "memory_util_percent": 36.0
+      },
+      {
+        "time": 1796320265.3566163,
+        "rss_mb": 10671.765625,
+        "data_workers": 12,
+        "gpu_used_mb": 3652.0,
+        "gpu_util_percent": 76.0,
+        "memory_util_percent": 34.0
+      },
+      {
+        "time": 1796320267.3803594,
+        "rss_mb": 10687.7890625,
+        "data_workers": 12,
+        "gpu_used_mb": 3652.0,
+        "gpu_util_percent": 72.0,
+        "memory_util_percent": 29.0
+      },
+      {
+        "time": 1796320269.4010606,
+        "rss_mb": 10661.20703125,
+        "data_workers": 12,
+        "gpu_used_mb": 3652.0,
+        "gpu_util_percent": 79.0,
+        "memory_util_percent": 35.0
+      },
+      {
+        "time": 1796320271.420908,
+        "rss_mb": 10661.20703125,
+        "data_workers": 12,
+        "gpu_used_mb": 3652.0,
+        "gpu_util_percent": 78.0,
+        "memory_util_percent": 32.0
+      },
+      {
+        "time": 1796320273.441982,
+        "rss_mb": 10670.375,
+        "data_workers": 12,
+        "gpu_used_mb": 3652.0,
+        "gpu_util_percent": 62.0,
+        "memory_util_percent": 26.0
+      },
+      {
+        "time": 1796320275.4690888,
+        "rss_mb": 10661.171875,
+        "data_workers": 12,
+        "gpu_used_mb": 3652.0,
+        "gpu_util_percent": 80.0,
+        "memory_util_percent": 36.0
+      },
+      {
+        "time": 1796320277.4944768,
+        "rss_mb": 10661.171875,
+        "data_workers": 12,
+        "gpu_used_mb": 3652.0,
+        "gpu_util_percent": 79.0,
+        "memory_util_percent": 33.0
+      },
+      {
+        "time": 1796320279.5188088,
+        "rss_mb": 10661.171875,
+        "data_workers": 12,
+        "gpu_used_mb": 3652.0,
+        "gpu_util_percent": 77.0,
+        "memory_util_percent": 32.0
+      },
+      {
+        "time": 1796320281.5461643,
+        "rss_mb": 10661.171875,
+        "data_workers": 12,
+        "gpu_used_mb": 3652.0,
+        "gpu_util_percent": 74.0,
+        "memory_util_percent": 32.0
+      },
+      {
+        "time": 1796320283.567622,
+        "rss_mb": 10661.171875,
+        "data_workers": 12,
+        "gpu_used_mb": 3652.0,
+        "gpu_util_percent": 73.0,
+        "memory_util_percent": 28.0
+      },
+      {
+        "time": 1796320285.5884626,
+        "rss_mb": 10661.171875,
+        "data_workers": 12,
+        "gpu_used_mb": 3652.0,
+        "gpu_util_percent": 77.0,
+        "memory_util_percent": 32.0
+      },
+      {
+        "time": 1796320287.608483,
+        "rss_mb": 10661.171875,
+        "data_workers": 12,
+        "gpu_used_mb": 3652.0,
+        "gpu_util_percent": 77.0,
+        "memory_util_percent": 33.0
+      },
+      {
+        "time": 1796320289.6289895,
+        "rss_mb": 10770.50390625,
+        "data_workers": 13,
+        "gpu_used_mb": 3652.0,
+        "gpu_util_percent": 0.0,
+        "memory_util_percent": 0.0
+      },
+      {
+        "time": 1796320291.6538596,
+        "rss_mb": 10661.171875,
+        "data_workers": 12,
+        "gpu_used_mb": 3652.0,
+        "gpu_util_percent": 76.0,
+        "memory_util_percent": 34.0
+      },
+      {
+        "time": 1796320293.6756525,
+        "rss_mb": 10661.171875,
+        "data_workers": 12,
+        "gpu_used_mb": 3652.0,
+        "gpu_util_percent": 80.0,
+        "memory_util_percent": 35.0
+      },
+      {
+        "time": 1796320295.70391,
+        "rss_mb": 10675.4296875,
+        "data_workers": 12,
+        "gpu_used_mb": 3652.0,
+        "gpu_util_percent": 68.0,
+        "memory_util_percent": 27.0
+      },
+      {
+        "time": 1796320297.7271438,
+        "rss_mb": 10688.1640625,
+        "data_workers": 12,
+        "gpu_used_mb": 3652.0,
+        "gpu_util_percent": 77.0,
+        "memory_util_percent": 34.0
+      },
+      {
+        "time": 1796320299.7528625,
+        "rss_mb": 10661.171875,
+        "data_workers": 12,
+        "gpu_used_mb": 3652.0,
+        "gpu_util_percent": 75.0,
+        "memory_util_percent": 34.0
+      },
+      {
+        "time": 1796320301.7781003,
+        "rss_mb": 10666.93359375,
+        "data_workers": 12,
+        "gpu_used_mb": 3652.0,
+        "gpu_util_percent": 69.0,
+        "memory_util_percent": 28.0
+      },
+      {
+        "time": 1796320303.8040776,
+        "rss_mb": 10661.171875,
+        "data_workers": 12,
+        "gpu_used_mb": 3652.0,
+        "gpu_util_percent": 77.0,
+        "memory_util_percent": 35.0
+      },
+      {
+        "time": 1796320305.8294995,
+        "rss_mb": 10661.17578125,
+        "data_workers": 12,
+        "gpu_used_mb": 3652.0,
+        "gpu_util_percent": 9.0,
+        "memory_util_percent": 0.0
+      },
+      {
+        "time": 1796320307.852156,
+        "rss_mb": 10661.17578125,
+        "data_workers": 12,
+        "gpu_used_mb": 3652.0,
+        "gpu_util_percent": 73.0,
+        "memory_util_percent": 29.0
+      },
+      {
+        "time": 1796320309.8722568,
+        "rss_mb": 10661.17578125,
+        "data_workers": 12,
+        "gpu_used_mb": 3652.0,
+        "gpu_util_percent": 76.0,
+        "memory_util_percent": 31.0
+      },
+      {
+        "time": 1796320311.8927906,
+        "rss_mb": 10661.17578125,
+        "data_workers": 12,
+        "gpu_used_mb": 3652.0,
+        "gpu_util_percent": 77.0,
+        "memory_util_percent": 34.0
+      },
+      {
+        "time": 1796320313.9153345,
+        "rss_mb": 10661.17578125,
+        "data_workers": 12,
+        "gpu_used_mb": 3652.0,
+        "gpu_util_percent": 76.0,
+        "memory_util_percent": 32.0
+      },
+      {
+        "time": 1796320315.9368727,
+        "rss_mb": 10661.17578125,
+        "data_workers": 12,
+        "gpu_used_mb": 3652.0,
+        "gpu_util_percent": 78.0,
+        "memory_util_percent": 34.0
+      },
+      {
+        "time": 1796320317.9645512,
+        "rss_mb": 10661.17578125,
+        "data_workers": 12,
+        "gpu_used_mb": 3652.0,
+        "gpu_util_percent": 82.0,
+        "memory_util_percent": 37.0
+      },
+      {
+        "time": 1796320319.9864643,
+        "rss_mb": 10661.17578125,
+        "data_workers": 12,
+        "gpu_used_mb": 3652.0,
+        "gpu_util_percent": 62.0,
+        "memory_util_percent": 26.0
+      },
+      {
+        "time": 1796320322.0142646,
+        "rss_mb": 10661.18359375,
+        "data_workers": 12,
+        "gpu_used_mb": 3652.0,
+        "gpu_util_percent": 79.0,
+        "memory_util_percent": 35.0
+      },
+      {
+        "time": 1796320324.0402772,
+        "rss_mb": 10661.18359375,
+        "data_workers": 12,
+        "gpu_used_mb": 3652.0,
+        "gpu_util_percent": 67.0,
+        "memory_util_percent": 26.0
+      },
+      {
+        "time": 1796320326.0673666,
+        "rss_mb": 10661.18359375,
+        "data_workers": 12,
+        "gpu_used_mb": 3652.0,
+        "gpu_util_percent": 80.0,
+        "memory_util_percent": 35.0
+      },
+      {
+        "time": 1796320328.0908074,
+        "rss_mb": 10661.18359375,
+        "data_workers": 12,
+        "gpu_used_mb": 3652.0,
+        "gpu_util_percent": 73.0,
+        "memory_util_percent": 29.0
+      },
+      {
+        "time": 1796320330.1158228,
+        "rss_mb": 10671.9453125,
+        "data_workers": 12,
+        "gpu_used_mb": 3652.0,
+        "gpu_util_percent": 78.0,
+        "memory_util_percent": 34.0
+      },
+      {
+        "time": 1796320332.1400511,
+        "rss_mb": 10689.19140625,
+        "data_workers": 12,
+        "gpu_used_mb": 3652.0,
+        "gpu_util_percent": 81.0,
+        "memory_util_percent": 37.0
+      },
+      {
+        "time": 1796320334.1595123,
+        "rss_mb": 10661.18359375,
+        "data_workers": 12,
+        "gpu_used_mb": 3652.0,
+        "gpu_util_percent": 80.0,
+        "memory_util_percent": 34.0
+      },
+      {
+        "time": 1796320336.1857116,
+        "rss_mb": 10770.9921875,
+        "data_workers": 13,
+        "gpu_used_mb": 3652.0,
+        "gpu_util_percent": 0.0,
+        "memory_util_percent": 0.0
+      },
+      {
+        "time": 1796320338.2115824,
+        "rss_mb": 10661.19140625,
+        "data_workers": 12,
+        "gpu_used_mb": 3652.0,
+        "gpu_util_percent": 77.0,
+        "memory_util_percent": 34.0
+      },
+      {
+        "time": 1796320340.234824,
+        "rss_mb": 10679.12890625,
+        "data_workers": 12,
+        "gpu_used_mb": 3652.0,
+        "gpu_util_percent": 71.0,
+        "memory_util_percent": 32.0
+      },
+      {
+        "time": 1796320342.2602131,
+        "rss_mb": 10661.19140625,
+        "data_workers": 12,
+        "gpu_used_mb": 3652.0,
+        "gpu_util_percent": 70.0,
+        "memory_util_percent": 31.0
+      },
+      {
+        "time": 1796320344.283566,
+        "rss_mb": 10668.1640625,
+        "data_workers": 12,
+        "gpu_used_mb": 3652.0,
+        "gpu_util_percent": 74.0,
+        "memory_util_percent": 33.0
+      },
+      {
+        "time": 1796320346.3051498,
+        "rss_mb": 10661.19140625,
+        "data_workers": 12,
+        "gpu_used_mb": 3652.0,
+        "gpu_util_percent": 81.0,
+        "memory_util_percent": 37.0
+      },
+      {
+        "time": 1796320348.3259454,
+        "rss_mb": 10664.87890625,
+        "data_workers": 12,
+        "gpu_used_mb": 3652.0,
+        "gpu_util_percent": 72.0,
+        "memory_util_percent": 32.0
+      },
+      {
+        "time": 1796320350.3477423,
+        "rss_mb": 10661.19140625,
+        "data_workers": 12,
+        "gpu_used_mb": 3652.0,
+        "gpu_util_percent": 80.0,
+        "memory_util_percent": 34.0
+      },
+      {
+        "time": 1796320352.3705912,
+        "rss_mb": 10661.16796875,
+        "data_workers": 12,
+        "gpu_used_mb": 3652.0,
+        "gpu_util_percent": 0.0,
+        "memory_util_percent": 0.0
+      },
+      {
+        "time": 1796320354.3958874,
+        "rss_mb": 10668.65625,
+        "data_workers": 12,
+        "gpu_used_mb": 3652.0,
+        "gpu_util_percent": 81.0,
+        "memory_util_percent": 36.0
+      },
+      {
+        "time": 1796320356.4200125,
+        "rss_mb": 10672.9453125,
+        "data_workers": 12,
+        "gpu_used_mb": 3652.0,
+        "gpu_util_percent": 80.0,
+        "memory_util_percent": 35.0
+      },
+      {
+        "time": 1796320358.4473228,
+        "rss_mb": 10661.16796875,
+        "data_workers": 12,
+        "gpu_used_mb": 3652.0,
+        "gpu_util_percent": 78.0,
+        "memory_util_percent": 35.0
+      },
+      {
+        "time": 1796320360.4700763,
+        "rss_mb": 10661.16796875,
+        "data_workers": 12,
+        "gpu_used_mb": 3652.0,
+        "gpu_util_percent": 77.0,
+        "memory_util_percent": 35.0
+      },
+      {
+        "time": 1796320362.4976192,
+        "rss_mb": 10673.63671875,
+        "data_workers": 12,
+        "gpu_used_mb": 3652.0,
+        "gpu_util_percent": 82.0,
+        "memory_util_percent": 37.0
+      },
+      {
+        "time": 1796320364.517848,
+        "rss_mb": 10661.16796875,
+        "data_workers": 12,
+        "gpu_used_mb": 3652.0,
+        "gpu_util_percent": 78.0,
+        "memory_util_percent": 32.0
+      },
+      {
+        "time": 1796320366.5458417,
+        "rss_mb": 10666.55859375,
+        "data_workers": 12,
+        "gpu_used_mb": 3652.0,
+        "gpu_util_percent": 62.0,
+        "memory_util_percent": 26.0
+      },
+      {
+        "time": 1796320368.5677261,
+        "rss_mb": 10661.171875,
+        "data_workers": 12,
+        "gpu_used_mb": 3652.0,
+        "gpu_util_percent": 73.0,
+        "memory_util_percent": 30.0
+      },
+      {
+        "time": 1796320370.5937672,
+        "rss_mb": 10662.52734375,
+        "data_workers": 12,
+        "gpu_used_mb": 3652.0,
+        "gpu_util_percent": 73.0,
+        "memory_util_percent": 28.0
+      },
+      {
+        "time": 1796320372.6230335,
+        "rss_mb": 10661.203125,
+        "data_workers": 12,
+        "gpu_used_mb": 3652.0,
+        "gpu_util_percent": 71.0,
+        "memory_util_percent": 28.0
+      },
+      {
+        "time": 1796320374.6435804,
+        "rss_mb": 10661.203125,
+        "data_workers": 12,
+        "gpu_used_mb": 3652.0,
+        "gpu_util_percent": 52.0,
+        "memory_util_percent": 22.0
+      },
+      {
+        "time": 1796320376.666756,
+        "rss_mb": 10661.203125,
+        "data_workers": 12,
+        "gpu_used_mb": 3652.0,
+        "gpu_util_percent": 74.0,
+        "memory_util_percent": 34.0
+      },
+      {
+        "time": 1796320378.6935897,
+        "rss_mb": 10661.203125,
+        "data_workers": 12,
+        "gpu_used_mb": 3652.0,
+        "gpu_util_percent": 80.0,
+        "memory_util_percent": 35.0
+      },
+      {
+        "time": 1796320380.7200825,
+        "rss_mb": 10661.203125,
+        "data_workers": 12,
+        "gpu_used_mb": 3652.0,
+        "gpu_util_percent": 78.0,
+        "memory_util_percent": 32.0
+      },
+      {
+        "time": 1796320382.747252,
+        "rss_mb": 10724.9296875,
+        "data_workers": 13,
+        "gpu_used_mb": 3652.0,
+        "gpu_util_percent": 0.0,
+        "memory_util_percent": 0.0
+      },
+      {
+        "time": 1796320384.7672796,
+        "rss_mb": 10661.22265625,
+        "data_workers": 12,
+        "gpu_used_mb": 3652.0,
+        "gpu_util_percent": 74.0,
+        "memory_util_percent": 32.0
+      },
+      {
+        "time": 1796320386.7919173,
+        "rss_mb": 10661.22265625,
+        "data_workers": 12,
+        "gpu_used_mb": 3652.0,
+        "gpu_util_percent": 71.0,
+        "memory_util_percent": 29.0
+      },
+      {
+        "time": 1796320388.8131,
+        "rss_mb": 10661.22265625,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 76.0,
+        "memory_util_percent": 34.0
+      },
+      {
+        "time": 1796320390.8403802,
+        "rss_mb": 10685.22265625,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 77.0,
+        "memory_util_percent": 31.0
+      },
+      {
+        "time": 1796320392.8667848,
+        "rss_mb": 10661.73046875,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 79.0,
+        "memory_util_percent": 35.0
+      },
+      {
+        "time": 1796320394.8934226,
+        "rss_mb": 10676.296875,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 78.0,
+        "memory_util_percent": 34.0
+      },
+      {
+        "time": 1796320396.9134374,
+        "rss_mb": 10661.22265625,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 9.0,
+        "memory_util_percent": 0.0
+      },
+      {
+        "time": 1796320398.9407883,
+        "rss_mb": 10661.1796875,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 10.0,
+        "memory_util_percent": 0.0
+      },
+      {
+        "time": 1796320400.9656518,
+        "rss_mb": 10689.3046875,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 76.0,
+        "memory_util_percent": 31.0
+      },
+      {
+        "time": 1796320402.988985,
+        "rss_mb": 10689.3046875,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 81.0,
+        "memory_util_percent": 37.0
+      },
+      {
+        "time": 1796320405.009481,
+        "rss_mb": 10689.3046875,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 79.0,
+        "memory_util_percent": 36.0
+      },
+      {
+        "time": 1796320407.032182,
+        "rss_mb": 10715.7109375,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 75.0,
+        "memory_util_percent": 31.0
+      },
+      {
+        "time": 1796320409.053394,
+        "rss_mb": 10689.3046875,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 75.0,
+        "memory_util_percent": 33.0
+      },
+      {
+        "time": 1796320411.0806508,
+        "rss_mb": 10689.3046875,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 82.0,
+        "memory_util_percent": 37.0
+      },
+      {
+        "time": 1796320413.1076062,
+        "rss_mb": 10689.3046875,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 62.0,
+        "memory_util_percent": 26.0
+      },
+      {
+        "time": 1796320415.1305716,
+        "rss_mb": 10717.5234375,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 72.0,
+        "memory_util_percent": 28.0
+      },
+      {
+        "time": 1796320417.1532226,
+        "rss_mb": 10703.5234375,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 72.0,
+        "memory_util_percent": 33.0
+      },
+      {
+        "time": 1796320419.176622,
+        "rss_mb": 10689.3984375,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 75.0,
+        "memory_util_percent": 30.0
+      },
+      {
+        "time": 1796320421.1982515,
+        "rss_mb": 10689.3984375,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 79.0,
+        "memory_util_percent": 32.0
+      },
+      {
+        "time": 1796320423.2196407,
+        "rss_mb": 10717.53515625,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 80.0,
+        "memory_util_percent": 36.0
+      },
+      {
+        "time": 1796320425.2409532,
+        "rss_mb": 10689.3984375,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 80.0,
+        "memory_util_percent": 36.0
+      },
+      {
+        "time": 1796320427.2675235,
+        "rss_mb": 10689.3984375,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 80.0,
+        "memory_util_percent": 35.0
+      },
+      {
+        "time": 1796320429.2900596,
+        "rss_mb": 10781.20703125,
+        "data_workers": 13,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 0.0,
+        "memory_util_percent": 0.0
+      },
+      {
+        "time": 1796320431.3168828,
+        "rss_mb": 10713.3984375,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 79.0,
+        "memory_util_percent": 35.0
+      },
+      {
+        "time": 1796320433.3423069,
+        "rss_mb": 10689.3984375,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 71.0,
+        "memory_util_percent": 30.0
+      },
+      {
+        "time": 1796320435.366631,
+        "rss_mb": 10689.3984375,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 78.0,
+        "memory_util_percent": 34.0
+      },
+      {
+        "time": 1796320437.3866484,
+        "rss_mb": 10702.875,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 78.0,
+        "memory_util_percent": 35.0
+      },
+      {
+        "time": 1796320439.4084284,
+        "rss_mb": 10689.3984375,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 73.0,
+        "memory_util_percent": 32.0
+      },
+      {
+        "time": 1796320441.4286554,
+        "rss_mb": 10689.3984375,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 78.0,
+        "memory_util_percent": 33.0
+      },
+      {
+        "time": 1796320443.45103,
+        "rss_mb": 10689.3984375,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 69.0,
+        "memory_util_percent": 27.0
+      },
+      {
+        "time": 1796320445.473646,
+        "rss_mb": 10689.37109375,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 7.0,
+        "memory_util_percent": 0.0
+      },
+      {
+        "time": 1796320447.4946759,
+        "rss_mb": 10689.37109375,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 76.0,
+        "memory_util_percent": 34.0
+      },
+      {
+        "time": 1796320449.5154743,
+        "rss_mb": 10699.4609375,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 75.0,
+        "memory_util_percent": 30.0
+      },
+      {
+        "time": 1796320451.540877,
+        "rss_mb": 10689.37109375,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 73.0,
+        "memory_util_percent": 30.0
+      },
+      {
+        "time": 1796320453.5630407,
+        "rss_mb": 10689.37109375,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 68.0,
+        "memory_util_percent": 28.0
+      },
+      {
+        "time": 1796320455.586987,
+        "rss_mb": 10689.37109375,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 78.0,
+        "memory_util_percent": 35.0
+      },
+      {
+        "time": 1796320457.610113,
+        "rss_mb": 10690.078125,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 77.0,
+        "memory_util_percent": 34.0
+      },
+      {
+        "time": 1796320459.6337805,
+        "rss_mb": 10689.37109375,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 62.0,
+        "memory_util_percent": 26.0
+      },
+      {
+        "time": 1796320461.6614678,
+        "rss_mb": 10689.3828125,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 71.0,
+        "memory_util_percent": 28.0
+      },
+      {
+        "time": 1796320463.6847682,
+        "rss_mb": 10689.3828125,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 80.0,
+        "memory_util_percent": 36.0
+      },
+      {
+        "time": 1796320465.7062936,
+        "rss_mb": 10689.3828125,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 71.0,
+        "memory_util_percent": 29.0
+      },
+      {
+        "time": 1796320467.729634,
+        "rss_mb": 10701.625,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 73.0,
+        "memory_util_percent": 29.0
+      },
+      {
+        "time": 1796320469.7552512,
+        "rss_mb": 10689.3828125,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 77.0,
+        "memory_util_percent": 34.0
+      },
+      {
+        "time": 1796320471.7783413,
+        "rss_mb": 10689.3828125,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 82.0,
+        "memory_util_percent": 36.0
+      },
+      {
+        "time": 1796320473.8025541,
+        "rss_mb": 10689.3828125,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 67.0,
+        "memory_util_percent": 28.0
+      },
+      {
+        "time": 1796320475.8261082,
+        "rss_mb": 10769.90625,
+        "data_workers": 13,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 0.0,
+        "memory_util_percent": 0.0
+      },
+      {
+        "time": 1796320477.84719,
+        "rss_mb": 10689.43359375,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 71.0,
+        "memory_util_percent": 29.0
+      },
+      {
+        "time": 1796320479.8699746,
+        "rss_mb": 10689.43359375,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 72.0,
+        "memory_util_percent": 29.0
+      },
+      {
+        "time": 1796320481.8940854,
+        "rss_mb": 10689.43359375,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 77.0,
+        "memory_util_percent": 34.0
+      },
+      {
+        "time": 1796320483.9152172,
+        "rss_mb": 10698.609375,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 77.0,
+        "memory_util_percent": 32.0
+      },
+      {
+        "time": 1796320485.9408712,
+        "rss_mb": 10689.43359375,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 77.0,
+        "memory_util_percent": 34.0
+      },
+      {
+        "time": 1796320487.9654148,
+        "rss_mb": 10699.24609375,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 79.0,
+        "memory_util_percent": 35.0
+      },
+      {
+        "time": 1796320489.9932456,
+        "rss_mb": 10689.43359375,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 77.0,
+        "memory_util_percent": 34.0
+      },
+      {
+        "time": 1796320492.0152483,
+        "rss_mb": 10689.38671875,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 8.0,
+        "memory_util_percent": 0.0
+      },
+      {
+        "time": 1796320494.0339735,
+        "rss_mb": 10689.38671875,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 75.0,
+        "memory_util_percent": 30.0
+      },
+      {
+        "time": 1796320496.057009,
+        "rss_mb": 10689.38671875,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 74.0,
+        "memory_util_percent": 29.0
+      },
+      {
+        "time": 1796320498.078623,
+        "rss_mb": 10689.38671875,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 81.0,
+        "memory_util_percent": 37.0
+      },
+      {
+        "time": 1796320500.0998688,
+        "rss_mb": 10689.38671875,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 77.0,
+        "memory_util_percent": 34.0
+      },
+      {
+        "time": 1796320502.1217616,
+        "rss_mb": 10689.38671875,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 75.0,
+        "memory_util_percent": 30.0
+      },
+      {
+        "time": 1796320504.1438267,
+        "rss_mb": 10689.38671875,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 80.0,
+        "memory_util_percent": 35.0
+      },
+      {
+        "time": 1796320506.1640434,
+        "rss_mb": 10689.38671875,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 56.0,
+        "memory_util_percent": 24.0
+      },
+      {
+        "time": 1796320508.1913126,
+        "rss_mb": 10722.68359375,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 3.0,
+        "memory_util_percent": 1.0
+      },
+      {
+        "time": 1796320510.216189,
+        "rss_mb": 10689.421875,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 77.0,
+        "memory_util_percent": 31.0
+      },
+      {
+        "time": 1796320512.2412667,
+        "rss_mb": 10695.7734375,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 77.0,
+        "memory_util_percent": 35.0
+      },
+      {
+        "time": 1796320514.2684915,
+        "rss_mb": 10708.9609375,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 71.0,
+        "memory_util_percent": 30.0
+      },
+      {
+        "time": 1796320516.296558,
+        "rss_mb": 10689.421875,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 77.0,
+        "memory_util_percent": 34.0
+      },
+      {
+        "time": 1796320518.3244991,
+        "rss_mb": 10689.421875,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 80.0,
+        "memory_util_percent": 36.0
+      },
+      {
+        "time": 1796320520.3521032,
+        "rss_mb": 10689.421875,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 75.0,
+        "memory_util_percent": 34.0
+      },
+      {
+        "time": 1796320522.3707368,
+        "rss_mb": 10689.421875,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 63.0,
+        "memory_util_percent": 26.0
+      },
+      {
+        "time": 1796320524.395006,
+        "rss_mb": 10689.37109375,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 73.0,
+        "memory_util_percent": 32.0
+      },
+      {
+        "time": 1796320526.4184911,
+        "rss_mb": 10716.0234375,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 71.0,
+        "memory_util_percent": 29.0
+      },
+      {
+        "time": 1796320528.438515,
+        "rss_mb": 10689.37109375,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 75.0,
+        "memory_util_percent": 34.0
+      },
+      {
+        "time": 1796320530.4623878,
+        "rss_mb": 10689.37109375,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 79.0,
+        "memory_util_percent": 36.0
+      },
+      {
+        "time": 1796320532.4867554,
+        "rss_mb": 10689.37109375,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 72.0,
+        "memory_util_percent": 32.0
+      },
+      {
+        "time": 1796320534.5141973,
+        "rss_mb": 10689.37109375,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 79.0,
+        "memory_util_percent": 34.0
+      },
+      {
+        "time": 1796320536.5411928,
+        "rss_mb": 10689.37109375,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 81.0,
+        "memory_util_percent": 37.0
+      },
+      {
+        "time": 1796320538.563654,
+        "rss_mb": 10810.76953125,
+        "data_workers": 13,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 0.0,
+        "memory_util_percent": 0.0
+      },
+      {
+        "time": 1796320540.5890074,
+        "rss_mb": 10689.40625,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 77.0,
+        "memory_util_percent": 32.0
+      },
+      {
+        "time": 1796320542.611229,
+        "rss_mb": 10699.25,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 73.0,
+        "memory_util_percent": 29.0
+      },
+      {
+        "time": 1796320544.6323478,
+        "rss_mb": 10689.40625,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 74.0,
+        "memory_util_percent": 29.0
+      },
+      {
+        "time": 1796320546.6555192,
+        "rss_mb": 10707.98828125,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 79.0,
+        "memory_util_percent": 33.0
+      },
+      {
+        "time": 1796320548.675985,
+        "rss_mb": 10689.40625,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 78.0,
+        "memory_util_percent": 34.0
+      },
+      {
+        "time": 1796320550.6964319,
+        "rss_mb": 10689.40625,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 72.0,
+        "memory_util_percent": 28.0
+      },
+      {
+        "time": 1796320552.716824,
+        "rss_mb": 10689.40625,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 78.0,
+        "memory_util_percent": 34.0
+      },
+      {
+        "time": 1796320554.7423925,
+        "rss_mb": 10689.40234375,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 7.0,
+        "memory_util_percent": 0.0
+      },
+      {
+        "time": 1796320556.7648435,
+        "rss_mb": 10689.40234375,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 70.0,
+        "memory_util_percent": 32.0
+      },
+      {
+        "time": 1796320558.7920601,
+        "rss_mb": 10689.40234375,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 68.0,
+        "memory_util_percent": 28.0
+      },
+      {
+        "time": 1796320560.8148234,
+        "rss_mb": 10699.40234375,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 74.0,
+        "memory_util_percent": 30.0
+      },
+      {
+        "time": 1796320562.8357959,
+        "rss_mb": 10689.40234375,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 75.0,
+        "memory_util_percent": 32.0
+      },
+      {
+        "time": 1796320564.8618355,
+        "rss_mb": 10689.40234375,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 77.0,
+        "memory_util_percent": 35.0
+      },
+      {
+        "time": 1796320566.8850076,
+        "rss_mb": 10689.40234375,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 72.0,
+        "memory_util_percent": 31.0
+      },
+      {
+        "time": 1796320568.9082105,
+        "rss_mb": 10689.40234375,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 61.0,
+        "memory_util_percent": 26.0
+      },
+      {
+        "time": 1796320570.930374,
+        "rss_mb": 10689.3984375,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 78.0,
+        "memory_util_percent": 32.0
+      },
+      {
+        "time": 1796320572.955888,
+        "rss_mb": 10689.3984375,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 74.0,
+        "memory_util_percent": 30.0
+      },
+      {
+        "time": 1796320574.9835434,
+        "rss_mb": 10689.3984375,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 82.0,
+        "memory_util_percent": 37.0
+      },
+      {
+        "time": 1796320577.010351,
+        "rss_mb": 10689.3984375,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 74.0,
+        "memory_util_percent": 30.0
+      },
+      {
+        "time": 1796320579.0363677,
+        "rss_mb": 10689.3984375,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 72.0,
+        "memory_util_percent": 30.0
+      },
+      {
+        "time": 1796320581.0610893,
+        "rss_mb": 10689.3984375,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 78.0,
+        "memory_util_percent": 34.0
+      },
+      {
+        "time": 1796320583.085905,
+        "rss_mb": 10689.3984375,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 77.0,
+        "memory_util_percent": 34.0
+      },
+      {
+        "time": 1796320585.1080306,
+        "rss_mb": 10799.16796875,
+        "data_workers": 13,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 0.0,
+        "memory_util_percent": 0.0
+      },
+      {
+        "time": 1796320587.1307933,
+        "rss_mb": 10689.375,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 81.0,
+        "memory_util_percent": 36.0
+      },
+      {
+        "time": 1796320589.1573615,
+        "rss_mb": 10689.375,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 72.0,
+        "memory_util_percent": 30.0
+      },
+      {
+        "time": 1796320591.1850324,
+        "rss_mb": 10689.375,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 68.0,
+        "memory_util_percent": 27.0
+      },
+      {
+        "time": 1796320593.2103522,
+        "rss_mb": 10693.32421875,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 77.0,
+        "memory_util_percent": 34.0
+      },
+      {
+        "time": 1796320595.2345543,
+        "rss_mb": 10689.375,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 70.0,
+        "memory_util_percent": 29.0
+      },
+      {
+        "time": 1796320597.2551916,
+        "rss_mb": 10689.375,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 80.0,
+        "memory_util_percent": 36.0
+      },
+      {
+        "time": 1796320599.2792118,
+        "rss_mb": 10689.375,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 77.0,
+        "memory_util_percent": 34.0
+      },
+      {
+        "time": 1796320601.3016078,
+        "rss_mb": 10689.52734375,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 0.0,
+        "memory_util_percent": 0.0
+      },
+      {
+        "time": 1796320603.3278499,
+        "rss_mb": 10693.12109375,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 76.0,
+        "memory_util_percent": 30.0
+      },
+      {
+        "time": 1796320605.3547924,
+        "rss_mb": 10701.390625,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 80.0,
+        "memory_util_percent": 36.0
+      },
+      {
+        "time": 1796320607.3780787,
+        "rss_mb": 10689.52734375,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 73.0,
+        "memory_util_percent": 33.0
+      },
+      {
+        "time": 1796320609.4026062,
+        "rss_mb": 10689.52734375,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 73.0,
+        "memory_util_percent": 31.0
+      },
+      {
+        "time": 1796320611.422611,
+        "rss_mb": 10689.52734375,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 77.0,
+        "memory_util_percent": 34.0
+      },
+      {
+        "time": 1796320613.4438772,
+        "rss_mb": 10689.52734375,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 77.0,
+        "memory_util_percent": 33.0
+      },
+      {
+        "time": 1796320615.4637375,
+        "rss_mb": 10689.52734375,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 11.0,
+        "memory_util_percent": 0.0
+      },
+      {
+        "time": 1796320617.4901886,
+        "rss_mb": 10719.81640625,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 0.0,
+        "memory_util_percent": 0.0
+      },
+      {
+        "time": 1796320619.5156257,
+        "rss_mb": 10689.484375,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 77.0,
+        "memory_util_percent": 32.0
+      },
+      {
+        "time": 1796320621.5370967,
+        "rss_mb": 10712.2578125,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 77.0,
+        "memory_util_percent": 32.0
+      },
+      {
+        "time": 1796320623.5633137,
+        "rss_mb": 10689.484375,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 72.0,
+        "memory_util_percent": 32.0
+      },
+      {
+        "time": 1796320625.5851717,
+        "rss_mb": 10689.484375,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 75.0,
+        "memory_util_percent": 31.0
+      },
+      {
+        "time": 1796320627.6040077,
+        "rss_mb": 10689.484375,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 81.0,
+        "memory_util_percent": 36.0
+      },
+      {
+        "time": 1796320629.628102,
+        "rss_mb": 10689.484375,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 80.0,
+        "memory_util_percent": 35.0
+      },
+      {
+        "time": 1796320631.6500719,
+        "rss_mb": 10689.734375,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 42.0,
+        "memory_util_percent": 18.0
+      },
+      {
+        "time": 1796320633.6741343,
+        "rss_mb": 10689.40625,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 79.0,
+        "memory_util_percent": 35.0
+      },
+      {
+        "time": 1796320635.6955078,
+        "rss_mb": 10717.5390625,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 78.0,
+        "memory_util_percent": 35.0
+      },
+      {
+        "time": 1796320637.7160192,
+        "rss_mb": 10689.40625,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 76.0,
+        "memory_util_percent": 34.0
+      },
+      {
+        "time": 1796320639.7379608,
+        "rss_mb": 10689.40625,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 70.0,
+        "memory_util_percent": 28.0
+      },
+      {
+        "time": 1796320641.7628539,
+        "rss_mb": 10698.234375,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 76.0,
+        "memory_util_percent": 30.0
+      },
+      {
+        "time": 1796320643.783229,
+        "rss_mb": 10689.40625,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 71.0,
+        "memory_util_percent": 28.0
+      },
+      {
+        "time": 1796320645.8050826,
+        "rss_mb": 10689.40625,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 83.0,
+        "memory_util_percent": 38.0
+      },
+      {
+        "time": 1796320647.8255246,
+        "rss_mb": 10816.765625,
+        "data_workers": 13,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 0.0,
+        "memory_util_percent": 0.0
+      },
+      {
+        "time": 1796320649.8511548,
+        "rss_mb": 10713.390625,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 78.0,
+        "memory_util_percent": 34.0
+      },
+      {
+        "time": 1796320651.8774097,
+        "rss_mb": 10694.32421875,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 78.0,
+        "memory_util_percent": 33.0
+      },
+      {
+        "time": 1796320653.8989115,
+        "rss_mb": 10689.390625,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 74.0,
+        "memory_util_percent": 29.0
+      },
+      {
+        "time": 1796320655.9194586,
+        "rss_mb": 10689.390625,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 67.0,
+        "memory_util_percent": 26.0
+      },
+      {
+        "time": 1796320657.9413922,
+        "rss_mb": 10715.640625,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 80.0,
+        "memory_util_percent": 36.0
+      },
+      {
+        "time": 1796320659.961243,
+        "rss_mb": 10689.390625,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 72.0,
+        "memory_util_percent": 30.0
+      },
+      {
+        "time": 1796320661.98251,
+        "rss_mb": 10689.390625,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 62.0,
+        "memory_util_percent": 26.0
+      },
+      {
+        "time": 1796320664.0033684,
+        "rss_mb": 10689.390625,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 75.0,
+        "memory_util_percent": 34.0
+      },
+      {
+        "time": 1796320666.0305827,
+        "rss_mb": 10689.390625,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 71.0,
+        "memory_util_percent": 29.0
+      },
+      {
+        "time": 1796320668.0523448,
+        "rss_mb": 10689.390625,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 76.0,
+        "memory_util_percent": 30.0
+      },
+      {
+        "time": 1796320670.0754714,
+        "rss_mb": 10689.390625,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 76.0,
+        "memory_util_percent": 35.0
+      },
+      {
+        "time": 1796320672.0980413,
+        "rss_mb": 10694.73828125,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 70.0,
+        "memory_util_percent": 29.0
+      },
+      {
+        "time": 1796320674.1189554,
+        "rss_mb": 10701.828125,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 77.0,
+        "memory_util_percent": 34.0
+      },
+      {
+        "time": 1796320676.141165,
+        "rss_mb": 10694.03125,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 53.0,
+        "memory_util_percent": 23.0
+      },
+      {
+        "time": 1796320678.161995,
+        "rss_mb": 10691.0859375,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 64.0,
+        "memory_util_percent": 27.0
+      },
+      {
+        "time": 1796320680.1872728,
+        "rss_mb": 10689.38671875,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 72.0,
+        "memory_util_percent": 31.0
+      },
+      {
+        "time": 1796320682.2141018,
+        "rss_mb": 10689.38671875,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 79.0,
+        "memory_util_percent": 36.0
+      },
+      {
+        "time": 1796320684.237925,
+        "rss_mb": 10689.38671875,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 77.0,
+        "memory_util_percent": 31.0
+      },
+      {
+        "time": 1796320686.2599993,
+        "rss_mb": 10689.38671875,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 81.0,
+        "memory_util_percent": 37.0
+      },
+      {
+        "time": 1796320688.2830377,
+        "rss_mb": 10689.38671875,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 77.0,
+        "memory_util_percent": 31.0
+      },
+      {
+        "time": 1796320690.307366,
+        "rss_mb": 10697.421875,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 77.0,
+        "memory_util_percent": 34.0
+      },
+      {
+        "time": 1796320692.3274777,
+        "rss_mb": 10689.38671875,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 82.0,
+        "memory_util_percent": 36.0
+      },
+      {
+        "time": 1796320694.349373,
+        "rss_mb": 10689.40625,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 8.0,
+        "memory_util_percent": 0.0
+      },
+      {
+        "time": 1796320696.3706722,
+        "rss_mb": 10711.359375,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 70.0,
+        "memory_util_percent": 31.0
+      },
+      {
+        "time": 1796320698.3924105,
+        "rss_mb": 10689.40625,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 74.0,
+        "memory_util_percent": 30.0
+      },
+      {
+        "time": 1796320700.4159198,
+        "rss_mb": 10689.40625,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 58.0,
+        "memory_util_percent": 25.0
+      },
+      {
+        "time": 1796320702.4389875,
+        "rss_mb": 10689.40625,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 81.0,
+        "memory_util_percent": 37.0
+      },
+      {
+        "time": 1796320704.4602497,
+        "rss_mb": 10689.40625,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 77.0,
+        "memory_util_percent": 32.0
+      },
+      {
+        "time": 1796320706.4833877,
+        "rss_mb": 10689.40625,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 79.0,
+        "memory_util_percent": 36.0
+      },
+      {
+        "time": 1796320708.5059166,
+        "rss_mb": 10689.40625,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 51.0,
+        "memory_util_percent": 22.0
+      },
+      {
+        "time": 1796320710.5263274,
+        "rss_mb": 10689.40625,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 72.0,
+        "memory_util_percent": 31.0
+      },
+      {
+        "time": 1796320712.5475876,
+        "rss_mb": 10689.40625,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 76.0,
+        "memory_util_percent": 34.0
+      },
+      {
+        "time": 1796320714.5709672,
+        "rss_mb": 10689.40625,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 76.0,
+        "memory_util_percent": 34.0
+      },
+      {
+        "time": 1796320716.5958095,
+        "rss_mb": 10716.58984375,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 78.0,
+        "memory_util_percent": 32.0
+      },
+      {
+        "time": 1796320718.6225243,
+        "rss_mb": 10689.40625,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 78.0,
+        "memory_util_percent": 35.0
+      },
+      {
+        "time": 1796320720.6440692,
+        "rss_mb": 10689.40625,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 70.0,
+        "memory_util_percent": 31.0
+      },
+      {
+        "time": 1796320722.665097,
+        "rss_mb": 10689.40625,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 77.0,
+        "memory_util_percent": 32.0
+      },
+      {
+        "time": 1796320724.6867416,
+        "rss_mb": 10799.90234375,
+        "data_workers": 13,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 0.0,
+        "memory_util_percent": 0.0
+      },
+      {
+        "time": 1796320726.7102003,
+        "rss_mb": 10689.41796875,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 67.0,
+        "memory_util_percent": 26.0
+      },
+      {
+        "time": 1796320728.7306986,
+        "rss_mb": 10702.125,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 72.0,
+        "memory_util_percent": 29.0
+      },
+      {
+        "time": 1796320730.7522075,
+        "rss_mb": 10689.41796875,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 75.0,
+        "memory_util_percent": 30.0
+      },
+      {
+        "time": 1796320732.773956,
+        "rss_mb": 10699.66796875,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 75.0,
+        "memory_util_percent": 34.0
+      },
+      {
+        "time": 1796320734.7952654,
+        "rss_mb": 10693.75,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 76.0,
+        "memory_util_percent": 31.0
+      },
+      {
+        "time": 1796320736.8218827,
+        "rss_mb": 10721.41796875,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 61.0,
+        "memory_util_percent": 27.0
+      },
+      {
+        "time": 1796320738.8486257,
+        "rss_mb": 10721.421875,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 9.0,
+        "memory_util_percent": 0.0
+      },
+      {
+        "time": 1796320740.8745885,
+        "rss_mb": 10724.0390625,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 0.0,
+        "memory_util_percent": 0.0
+      },
+      {
+        "time": 1796320742.8984752,
+        "rss_mb": 10721.4140625,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 80.0,
+        "memory_util_percent": 36.0
+      },
+      {
+        "time": 1796320744.9255497,
+        "rss_mb": 10721.41796875,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 77.0,
+        "memory_util_percent": 34.0
+      },
+      {
+        "time": 1796320746.9466553,
+        "rss_mb": 10721.41796875,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 81.0,
+        "memory_util_percent": 37.0
+      },
+      {
+        "time": 1796320748.9722962,
+        "rss_mb": 10721.41796875,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 80.0,
+        "memory_util_percent": 36.0
+      },
+      {
+        "time": 1796320750.9950845,
+        "rss_mb": 10723.078125,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 74.0,
+        "memory_util_percent": 29.0
+      },
+      {
+        "time": 1796320753.0215695,
+        "rss_mb": 10721.41796875,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 79.0,
+        "memory_util_percent": 36.0
+      },
+      {
+        "time": 1796320755.0462382,
+        "rss_mb": 10735.109375,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 60.0,
+        "memory_util_percent": 26.0
+      },
+      {
+        "time": 1796320757.06725,
+        "rss_mb": 10721.421875,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 70.0,
+        "memory_util_percent": 32.0
+      },
+      {
+        "time": 1796320759.088284,
+        "rss_mb": 10721.421875,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 76.0,
+        "memory_util_percent": 32.0
+      },
+      {
+        "time": 1796320761.1125576,
+        "rss_mb": 10721.421875,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 79.0,
+        "memory_util_percent": 35.0
+      },
+      {
+        "time": 1796320763.135677,
+        "rss_mb": 10721.421875,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 80.0,
+        "memory_util_percent": 36.0
+      },
+      {
+        "time": 1796320765.1596465,
+        "rss_mb": 10721.421875,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 73.0,
+        "memory_util_percent": 33.0
+      },
+      {
+        "time": 1796320767.1815631,
+        "rss_mb": 10721.421875,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 71.0,
+        "memory_util_percent": 32.0
+      },
+      {
+        "time": 1796320769.2024345,
+        "rss_mb": 10721.421875,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 80.0,
+        "memory_util_percent": 33.0
+      },
+      {
+        "time": 1796320771.2240863,
+        "rss_mb": 10734.87109375,
+        "data_workers": 13,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 10.0,
+        "memory_util_percent": 4.0
+      },
+      {
+        "time": 1796320773.2470448,
+        "rss_mb": 10721.40625,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 77.0,
+        "memory_util_percent": 35.0
+      },
+      {
+        "time": 1796320775.2703567,
+        "rss_mb": 10721.40625,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 78.0,
+        "memory_util_percent": 34.0
+      },
+      {
+        "time": 1796320777.2922847,
+        "rss_mb": 10721.40625,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 63.0,
+        "memory_util_percent": 26.0
+      },
+      {
+        "time": 1796320779.3146374,
+        "rss_mb": 10721.40625,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 73.0,
+        "memory_util_percent": 28.0
+      },
+      {
+        "time": 1796320781.3361773,
+        "rss_mb": 10721.40625,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 71.0,
+        "memory_util_percent": 29.0
+      },
+      {
+        "time": 1796320783.362943,
+        "rss_mb": 10721.40625,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 71.0,
+        "memory_util_percent": 30.0
+      },
+      {
+        "time": 1796320785.384683,
+        "rss_mb": 10721.40625,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 78.0,
+        "memory_util_percent": 35.0
+      },
+      {
+        "time": 1796320787.410267,
+        "rss_mb": 10721.421875,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 11.0,
+        "memory_util_percent": 0.0
+      },
+      {
+        "time": 1796320789.4324262,
+        "rss_mb": 10721.421875,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 77.0,
+        "memory_util_percent": 32.0
+      },
+      {
+        "time": 1796320791.4542902,
+        "rss_mb": 10721.421875,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 73.0,
+        "memory_util_percent": 32.0
+      },
+      {
+        "time": 1796320793.4796252,
+        "rss_mb": 10721.421875,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 73.0,
+        "memory_util_percent": 32.0
+      },
+      {
+        "time": 1796320795.501061,
+        "rss_mb": 10721.421875,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 79.0,
+        "memory_util_percent": 31.0
+      },
+      {
+        "time": 1796320797.5233197,
+        "rss_mb": 10721.421875,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 67.0,
+        "memory_util_percent": 26.0
+      },
+      {
+        "time": 1796320799.5451386,
+        "rss_mb": 10721.421875,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 81.0,
+        "memory_util_percent": 36.0
+      },
+      {
+        "time": 1796320801.5669632,
+        "rss_mb": 10721.421875,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 78.0,
+        "memory_util_percent": 34.0
+      },
+      {
+        "time": 1796320803.5862575,
+        "rss_mb": 10721.37890625,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 0.0,
+        "memory_util_percent": 0.0
+      },
+      {
+        "time": 1796320805.6113253,
+        "rss_mb": 10745.94140625,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 73.0,
+        "memory_util_percent": 29.0
+      },
+      {
+        "time": 1796320807.632295,
+        "rss_mb": 10721.37890625,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 76.0,
+        "memory_util_percent": 30.0
+      },
+      {
+        "time": 1796320809.6536086,
+        "rss_mb": 10721.37890625,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 71.0,
+        "memory_util_percent": 28.0
+      },
+      {
+        "time": 1796320811.6815176,
+        "rss_mb": 10723.37890625,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 74.0,
+        "memory_util_percent": 34.0
+      },
+      {
+        "time": 1796320813.7076554,
+        "rss_mb": 10745.37890625,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 77.0,
+        "memory_util_percent": 32.0
+      },
+      {
+        "time": 1796320815.7267034,
+        "rss_mb": 10721.37890625,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 76.0,
+        "memory_util_percent": 34.0
+      },
+      {
+        "time": 1796320817.7500994,
+        "rss_mb": 10721.37890625,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 60.0,
+        "memory_util_percent": 26.0
+      },
+      {
+        "time": 1796320819.7714026,
+        "rss_mb": 10721.4140625,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 82.0,
+        "memory_util_percent": 37.0
+      },
+      {
+        "time": 1796320821.7990832,
+        "rss_mb": 10721.4140625,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 76.0,
+        "memory_util_percent": 34.0
+      },
+      {
+        "time": 1796320823.8269572,
+        "rss_mb": 10745.7265625,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 78.0,
+        "memory_util_percent": 34.0
+      },
+      {
+        "time": 1796320825.852817,
+        "rss_mb": 10721.4140625,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 65.0,
+        "memory_util_percent": 28.0
+      },
+      {
+        "time": 1796320827.8794782,
+        "rss_mb": 10726.45703125,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 78.0,
+        "memory_util_percent": 35.0
+      },
+      {
+        "time": 1796320829.9006538,
+        "rss_mb": 10721.4140625,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 77.0,
+        "memory_util_percent": 31.0
+      },
+      {
+        "time": 1796320831.9216704,
+        "rss_mb": 10721.4140625,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 81.0,
+        "memory_util_percent": 35.0
+      },
+      {
+        "time": 1796320833.9482563,
+        "rss_mb": 10841.4140625,
+        "data_workers": 13,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 0.0,
+        "memory_util_percent": 0.0
+      },
+      {
+        "time": 1796320835.9711244,
+        "rss_mb": 10721.40625,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 77.0,
+        "memory_util_percent": 32.0
+      },
+      {
+        "time": 1796320837.9987183,
+        "rss_mb": 10721.40625,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 77.0,
+        "memory_util_percent": 34.0
+      },
+      {
+        "time": 1796320840.0198467,
+        "rss_mb": 10721.40625,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 75.0,
+        "memory_util_percent": 34.0
+      },
+      {
+        "time": 1796320842.042274,
+        "rss_mb": 10721.40625,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 74.0,
+        "memory_util_percent": 29.0
+      },
+      {
+        "time": 1796320844.0644171,
+        "rss_mb": 10721.40625,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 78.0,
+        "memory_util_percent": 32.0
+      },
+      {
+        "time": 1796320846.0848563,
+        "rss_mb": 10721.40625,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 76.0,
+        "memory_util_percent": 32.0
+      },
+      {
+        "time": 1796320848.1121569,
+        "rss_mb": 10721.40625,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 61.0,
+        "memory_util_percent": 26.0
+      },
+      {
+        "time": 1796320850.13219,
+        "rss_mb": 10721.38671875,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 66.0,
+        "memory_util_percent": 26.0
+      },
+      {
+        "time": 1796320852.1525674,
+        "rss_mb": 10721.38671875,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 73.0,
+        "memory_util_percent": 33.0
+      },
+      {
+        "time": 1796320854.1760151,
+        "rss_mb": 10721.38671875,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 77.0,
+        "memory_util_percent": 34.0
+      },
+      {
+        "time": 1796320856.196975,
+        "rss_mb": 10721.38671875,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 80.0,
+        "memory_util_percent": 37.0
+      },
+      {
+        "time": 1796320858.2223496,
+        "rss_mb": 10721.38671875,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 79.0,
+        "memory_util_percent": 34.0
+      },
+      {
+        "time": 1796320860.249693,
+        "rss_mb": 10721.390625,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 77.0,
+        "memory_util_percent": 31.0
+      },
+      {
+        "time": 1796320862.275526,
+        "rss_mb": 10721.390625,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 72.0,
+        "memory_util_percent": 33.0
+      },
+      {
+        "time": 1796320864.3009028,
+        "rss_mb": 10755.49609375,
+        "data_workers": 13,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 0.0,
+        "memory_util_percent": 0.0
+      },
+      {
+        "time": 1796320866.3271968,
+        "rss_mb": 10721.375,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 70.0,
+        "memory_util_percent": 29.0
+      },
+      {
+        "time": 1796320868.3477497,
+        "rss_mb": 10721.375,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 70.0,
+        "memory_util_percent": 27.0
+      },
+      {
+        "time": 1796320870.3714552,
+        "rss_mb": 10721.375,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 69.0,
+        "memory_util_percent": 31.0
+      },
+      {
+        "time": 1796320872.394626,
+        "rss_mb": 10743.4609375,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 76.0,
+        "memory_util_percent": 30.0
+      },
+      {
+        "time": 1796320874.4187438,
+        "rss_mb": 10721.375,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 77.0,
+        "memory_util_percent": 34.0
+      },
+      {
+        "time": 1796320876.4400644,
+        "rss_mb": 10721.375,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 50.0,
+        "memory_util_percent": 23.0
+      },
+      {
+        "time": 1796320878.467765,
+        "rss_mb": 10721.375,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 80.0,
+        "memory_util_percent": 35.0
+      },
+      {
+        "time": 1796320880.4949317,
+        "rss_mb": 10848.96484375,
+        "data_workers": 13,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 0.0,
+        "memory_util_percent": 0.0
+      },
+      {
+        "time": 1796320882.514705,
+        "rss_mb": 10721.41796875,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 74.0,
+        "memory_util_percent": 31.0
+      },
+      {
+        "time": 1796320884.5367756,
+        "rss_mb": 10721.41796875,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 74.0,
+        "memory_util_percent": 30.0
+      },
+      {
+        "time": 1796320886.5592318,
+        "rss_mb": 10721.41796875,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 70.0,
+        "memory_util_percent": 28.0
+      },
+      {
+        "time": 1796320888.5804853,
+        "rss_mb": 10721.44140625,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 79.0,
+        "memory_util_percent": 34.0
+      },
+      {
+        "time": 1796320890.6017642,
+        "rss_mb": 10721.46484375,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 79.0,
+        "memory_util_percent": 36.0
+      },
+      {
+        "time": 1796320892.6283107,
+        "rss_mb": 10721.46484375,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 74.0,
+        "memory_util_percent": 30.0
+      },
+      {
+        "time": 1796320894.6506333,
+        "rss_mb": 10721.46484375,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 40.0,
+        "memory_util_percent": 17.0
+      },
+      {
+        "time": 1796320896.6729846,
+        "rss_mb": 10742.73828125,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 60.0,
+        "memory_util_percent": 27.0
+      },
+      {
+        "time": 1796320898.6967368,
+        "rss_mb": 10721.44921875,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 77.0,
+        "memory_util_percent": 34.0
+      },
+      {
+        "time": 1796320900.7191782,
+        "rss_mb": 10721.44921875,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 75.0,
+        "memory_util_percent": 32.0
+      },
+      {
+        "time": 1796320902.744703,
+        "rss_mb": 10721.44921875,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 77.0,
+        "memory_util_percent": 31.0
+      },
+      {
+        "time": 1796320904.7705882,
+        "rss_mb": 10721.44921875,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 73.0,
+        "memory_util_percent": 32.0
+      },
+      {
+        "time": 1796320906.7915401,
+        "rss_mb": 10721.44921875,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 56.0,
+        "memory_util_percent": 24.0
+      },
+      {
+        "time": 1796320908.8128746,
+        "rss_mb": 10721.44921875,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 79.0,
+        "memory_util_percent": 34.0
+      },
+      {
+        "time": 1796320910.839616,
+        "rss_mb": 10724.71484375,
+        "data_workers": 13,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 35.0,
+        "memory_util_percent": 15.0
+      },
+      {
+        "time": 1796320912.8591266,
+        "rss_mb": 10702.73046875,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 82.0,
+        "memory_util_percent": 37.0
+      },
+      {
+        "time": 1796320914.8853514,
+        "rss_mb": 10713.08984375,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 76.0,
+        "memory_util_percent": 31.0
+      },
+      {
+        "time": 1796320916.9128478,
+        "rss_mb": 10718.23046875,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 76.0,
+        "memory_util_percent": 30.0
+      },
+      {
+        "time": 1796320918.9337833,
+        "rss_mb": 10702.73046875,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 77.0,
+        "memory_util_percent": 34.0
+      },
+      {
+        "time": 1796320920.95439,
+        "rss_mb": 10702.7734375,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 81.0,
+        "memory_util_percent": 36.0
+      },
+      {
+        "time": 1796320922.9821997,
+        "rss_mb": 10729.7890625,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 78.0,
+        "memory_util_percent": 34.0
+      },
+      {
+        "time": 1796320925.0031648,
+        "rss_mb": 10702.87109375,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 80.0,
+        "memory_util_percent": 34.0
+      },
+      {
+        "time": 1796320927.0264368,
+        "rss_mb": 10721.58984375,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 5.0,
+        "memory_util_percent": 0.0
+      },
+      {
+        "time": 1796320929.052122,
+        "rss_mb": 10721.609375,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 81.0,
+        "memory_util_percent": 37.0
+      },
+      {
+        "time": 1796320931.0789459,
+        "rss_mb": 10727.421875,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 75.0,
+        "memory_util_percent": 30.0
+      },
+      {
+        "time": 1796320933.101409,
+        "rss_mb": 10721.609375,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 74.0,
+        "memory_util_percent": 30.0
+      },
+      {
+        "time": 1796320935.121875,
+        "rss_mb": 10721.609375,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 71.0,
+        "memory_util_percent": 28.0
+      },
+      {
+        "time": 1796320937.1444933,
+        "rss_mb": 10721.609375,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 76.0,
+        "memory_util_percent": 34.0
+      },
+      {
+        "time": 1796320939.1643524,
+        "rss_mb": 10721.609375,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 75.0,
+        "memory_util_percent": 35.0
+      },
+      {
+        "time": 1796320941.187487,
+        "rss_mb": 10721.609375,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 62.0,
+        "memory_util_percent": 26.0
+      },
+      {
+        "time": 1796320943.208787,
+        "rss_mb": 10721.6171875,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 10.0,
+        "memory_util_percent": 0.0
+      },
+      {
+        "time": 1796320945.2332718,
+        "rss_mb": 10721.62109375,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 71.0,
+        "memory_util_percent": 28.0
+      },
+      {
+        "time": 1796320947.2585838,
+        "rss_mb": 10721.62109375,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 77.0,
+        "memory_util_percent": 34.0
+      },
+      {
+        "time": 1796320949.2841516,
+        "rss_mb": 10732.75,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 83.0,
+        "memory_util_percent": 37.0
+      },
+      {
+        "time": 1796320951.3076265,
+        "rss_mb": 10721.62109375,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 71.0,
+        "memory_util_percent": 28.0
+      },
+      {
+        "time": 1796320953.3293192,
+        "rss_mb": 10749.83984375,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 78.0,
+        "memory_util_percent": 35.0
+      },
+      {
+        "time": 1796320955.353238,
+        "rss_mb": 10721.62109375,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 73.0,
+        "memory_util_percent": 28.0
+      },
+      {
+        "time": 1796320957.37542,
+        "rss_mb": 10721.62109375,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 50.0,
+        "memory_util_percent": 22.0
+      },
+      {
+        "time": 1796320959.3974419,
+        "rss_mb": 10721.61328125,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 56.0,
+        "memory_util_percent": 24.0
+      },
+      {
+        "time": 1796320961.4218545,
+        "rss_mb": 10749.88671875,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 76.0,
+        "memory_util_percent": 31.0
+      },
+      {
+        "time": 1796320963.444787,
+        "rss_mb": 10721.61328125,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 73.0,
+        "memory_util_percent": 29.0
+      },
+      {
+        "time": 1796320965.4689908,
+        "rss_mb": 10721.61328125,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 78.0,
+        "memory_util_percent": 35.0
+      },
+      {
+        "time": 1796320967.4889047,
+        "rss_mb": 10721.61328125,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 68.0,
+        "memory_util_percent": 27.0
+      },
+      {
+        "time": 1796320969.5128133,
+        "rss_mb": 10721.61328125,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 79.0,
+        "memory_util_percent": 33.0
+      },
+      {
+        "time": 1796320971.5384853,
+        "rss_mb": 10721.61328125,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 78.0,
+        "memory_util_percent": 31.0
+      },
+      {
+        "time": 1796320973.5622633,
+        "rss_mb": 10722.36328125,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 44.0,
+        "memory_util_percent": 19.0
+      },
+      {
+        "time": 1796320975.5856562,
+        "rss_mb": 10721.62890625,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 79.0,
+        "memory_util_percent": 34.0
+      },
+      {
+        "time": 1796320977.6074944,
+        "rss_mb": 10721.62890625,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 75.0,
+        "memory_util_percent": 30.0
+      },
+      {
+        "time": 1796320979.6350513,
+        "rss_mb": 10721.62890625,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 76.0,
+        "memory_util_percent": 31.0
+      },
+      {
+        "time": 1796320981.6567981,
+        "rss_mb": 10721.62890625,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 80.0,
+        "memory_util_percent": 36.0
+      },
+      {
+        "time": 1796320983.6824374,
+        "rss_mb": 10749.75390625,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 83.0,
+        "memory_util_percent": 37.0
+      },
+      {
+        "time": 1796320985.7047076,
+        "rss_mb": 10732.75390625,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 72.0,
+        "memory_util_percent": 31.0
+      },
+      {
+        "time": 1796320987.7301326,
+        "rss_mb": 10721.62890625,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 79.0,
+        "memory_util_percent": 34.0
+      },
+      {
+        "time": 1796320989.7512481,
+        "rss_mb": 10721.76953125,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 11.0,
+        "memory_util_percent": 0.0
+      },
+      {
+        "time": 1796320991.7753458,
+        "rss_mb": 10721.7734375,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 71.0,
+        "memory_util_percent": 33.0
+      },
+      {
+        "time": 1796320993.8011193,
+        "rss_mb": 10721.7734375,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 71.0,
+        "memory_util_percent": 31.0
+      },
+      {
+        "time": 1796320995.8293679,
+        "rss_mb": 10721.7734375,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 79.0,
+        "memory_util_percent": 33.0
+      },
+      {
+        "time": 1796320997.8563383,
+        "rss_mb": 10749.49609375,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 79.0,
+        "memory_util_percent": 33.0
+      },
+      {
+        "time": 1796320999.8816252,
+        "rss_mb": 10721.7734375,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 73.0,
+        "memory_util_percent": 32.0
+      },
+      {
+        "time": 1796321001.9016578,
+        "rss_mb": 10721.7734375,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 73.0,
+        "memory_util_percent": 30.0
+      },
+      {
+        "time": 1796321003.9227695,
+        "rss_mb": 10738.2890625,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 62.0,
+        "memory_util_percent": 26.0
+      },
+      {
+        "time": 1796321005.9484031,
+        "rss_mb": 10721.66796875,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 74.0,
+        "memory_util_percent": 30.0
+      },
+      {
+        "time": 1796321007.9732344,
+        "rss_mb": 10745.45703125,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 65.0,
+        "memory_util_percent": 26.0
+      },
+      {
+        "time": 1796321009.993662,
+        "rss_mb": 10721.66796875,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 79.0,
+        "memory_util_percent": 34.0
+      },
+      {
+        "time": 1796321012.016251,
+        "rss_mb": 10721.66796875,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 72.0,
+        "memory_util_percent": 29.0
+      },
+      {
+        "time": 1796321014.0432832,
+        "rss_mb": 10727.73046875,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 79.0,
+        "memory_util_percent": 34.0
+      },
+      {
+        "time": 1796321016.0657287,
+        "rss_mb": 10721.66796875,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 74.0,
+        "memory_util_percent": 30.0
+      },
+      {
+        "time": 1796321018.0924494,
+        "rss_mb": 10721.66796875,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 84.0,
+        "memory_util_percent": 38.0
+      },
+      {
+        "time": 1796321020.1179807,
+        "rss_mb": 10824.97265625,
+        "data_workers": 13,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 0.0,
+        "memory_util_percent": 0.0
+      },
+      {
+        "time": 1796321022.140445,
+        "rss_mb": 10721.6484375,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 78.0,
+        "memory_util_percent": 31.0
+      },
+      {
+        "time": 1796321024.160581,
+        "rss_mb": 10721.6484375,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 81.0,
+        "memory_util_percent": 36.0
+      },
+      {
+        "time": 1796321026.1853983,
+        "rss_mb": 10721.6484375,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 77.0,
+        "memory_util_percent": 34.0
+      },
+      {
+        "time": 1796321028.206395,
+        "rss_mb": 10731.515625,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 78.0,
+        "memory_util_percent": 31.0
+      },
+      {
+        "time": 1796321030.2262604,
+        "rss_mb": 10721.6484375,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 80.0,
+        "memory_util_percent": 36.0
+      },
+      {
+        "time": 1796321032.2513835,
+        "rss_mb": 10721.6484375,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 71.0,
+        "memory_util_percent": 32.0
+      },
+      {
+        "time": 1796321034.2736297,
+        "rss_mb": 10721.6484375,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 80.0,
+        "memory_util_percent": 35.0
+      },
+      {
+        "time": 1796321036.2934558,
+        "rss_mb": 10721.640625,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 11.0,
+        "memory_util_percent": 0.0
+      },
+      {
+        "time": 1796321038.3135018,
+        "rss_mb": 10721.640625,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 78.0,
+        "memory_util_percent": 33.0
+      },
+      {
+        "time": 1796321040.3345263,
+        "rss_mb": 10737.52734375,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 76.0,
+        "memory_util_percent": 31.0
+      },
+      {
+        "time": 1796321042.3595066,
+        "rss_mb": 10721.640625,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 79.0,
+        "memory_util_percent": 34.0
+      },
+      {
+        "time": 1796321044.387292,
+        "rss_mb": 10730.6640625,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 78.0,
+        "memory_util_percent": 33.0
+      },
+      {
+        "time": 1796321046.4130526,
+        "rss_mb": 10721.640625,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 75.0,
+        "memory_util_percent": 34.0
+      },
+      {
+        "time": 1796321048.4372728,
+        "rss_mb": 10729.265625,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 78.0,
+        "memory_util_percent": 34.0
+      },
+      {
+        "time": 1796321050.4644058,
+        "rss_mb": 10739.3828125,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 32.0,
+        "memory_util_percent": 14.0
+      },
+      {
+        "time": 1796321052.4888635,
+        "rss_mb": 10721.66796875,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 71.0,
+        "memory_util_percent": 33.0
+      },
+      {
+        "time": 1796321054.510935,
+        "rss_mb": 10749.015625,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 78.0,
+        "memory_util_percent": 34.0
+      },
+      {
+        "time": 1796321056.5306444,
+        "rss_mb": 10721.66796875,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 78.0,
+        "memory_util_percent": 34.0
+      },
+      {
+        "time": 1796321058.5517285,
+        "rss_mb": 10721.66796875,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 71.0,
+        "memory_util_percent": 29.0
+      },
+      {
+        "time": 1796321060.5781293,
+        "rss_mb": 10746.2265625,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 77.0,
+        "memory_util_percent": 34.0
+      },
+      {
+        "time": 1796321062.6020484,
+        "rss_mb": 10721.66796875,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 78.0,
+        "memory_util_percent": 32.0
+      },
+      {
+        "time": 1796321064.6230297,
+        "rss_mb": 10721.66796875,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 79.0,
+        "memory_util_percent": 34.0
+      },
+      {
+        "time": 1796321066.6433961,
+        "rss_mb": 10830.51953125,
+        "data_workers": 13,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 0.0,
+        "memory_util_percent": 0.0
+      },
+      {
+        "time": 1796321068.6683092,
+        "rss_mb": 10721.64453125,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 73.0,
+        "memory_util_percent": 33.0
+      },
+      {
+        "time": 1796321070.6903303,
+        "rss_mb": 10721.64453125,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 69.0,
+        "memory_util_percent": 27.0
+      },
+      {
+        "time": 1796321072.7114434,
+        "rss_mb": 10721.64453125,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 73.0,
+        "memory_util_percent": 32.0
+      },
+      {
+        "time": 1796321074.7336967,
+        "rss_mb": 10721.64453125,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 57.0,
+        "memory_util_percent": 24.0
+      },
+      {
+        "time": 1796321076.757338,
+        "rss_mb": 10721.64453125,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 77.0,
+        "memory_util_percent": 31.0
+      },
+      {
+        "time": 1796321078.7799816,
+        "rss_mb": 10722.99609375,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 79.0,
+        "memory_util_percent": 35.0
+      },
+      {
+        "time": 1796321080.800975,
+        "rss_mb": 10738.7578125,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 32.0,
+        "memory_util_percent": 13.0
+      },
+      {
+        "time": 1796321082.8202121,
+        "rss_mb": 10721.65234375,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 51.0,
+        "memory_util_percent": 22.0
+      },
+      {
+        "time": 1796321084.841817,
+        "rss_mb": 10721.65234375,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 64.0,
+        "memory_util_percent": 26.0
+      },
+      {
+        "time": 1796321086.8615372,
+        "rss_mb": 10721.65234375,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 78.0,
+        "memory_util_percent": 31.0
+      },
+      {
+        "time": 1796321088.8854058,
+        "rss_mb": 10749.9140625,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 76.0,
+        "memory_util_percent": 34.0
+      },
+      {
+        "time": 1796321090.9061866,
+        "rss_mb": 10721.65234375,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 77.0,
+        "memory_util_percent": 34.0
+      },
+      {
+        "time": 1796321092.9276001,
+        "rss_mb": 10744.27734375,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 76.0,
+        "memory_util_percent": 30.0
+      },
+      {
+        "time": 1796321094.954087,
+        "rss_mb": 10721.65234375,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 78.0,
+        "memory_util_percent": 31.0
+      },
+      {
+        "time": 1796321096.9762733,
+        "rss_mb": 10721.65234375,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 62.0,
+        "memory_util_percent": 26.0
+      },
+      {
+        "time": 1796321098.997598,
+        "rss_mb": 10721.65234375,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 73.0,
+        "memory_util_percent": 33.0
+      },
+      {
+        "time": 1796321101.023658,
+        "rss_mb": 10721.65234375,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 77.0,
+        "memory_util_percent": 32.0
+      },
+      {
+        "time": 1796321103.0460145,
+        "rss_mb": 10721.65234375,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 79.0,
+        "memory_util_percent": 34.0
+      },
+      {
+        "time": 1796321105.07254,
+        "rss_mb": 10721.65234375,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 67.0,
+        "memory_util_percent": 27.0
+      },
+      {
+        "time": 1796321107.0938199,
+        "rss_mb": 10721.65234375,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 78.0,
+        "memory_util_percent": 33.0
+      },
+      {
+        "time": 1796321109.1167705,
+        "rss_mb": 10721.65234375,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 80.0,
+        "memory_util_percent": 36.0
+      },
+      {
+        "time": 1796321111.1386595,
+        "rss_mb": 10721.65234375,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 76.0,
+        "memory_util_percent": 31.0
+      },
+      {
+        "time": 1796321113.161108,
+        "rss_mb": 10840.2265625,
+        "data_workers": 13,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 0.0,
+        "memory_util_percent": 0.0
+      },
+      {
+        "time": 1796321115.1827495,
+        "rss_mb": 10721.625,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 79.0,
+        "memory_util_percent": 35.0
+      },
+      {
+        "time": 1796321117.2045114,
+        "rss_mb": 10721.625,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 76.0,
+        "memory_util_percent": 32.0
+      },
+      {
+        "time": 1796321119.2304225,
+        "rss_mb": 10725.44140625,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 73.0,
+        "memory_util_percent": 33.0
+      },
+      {
+        "time": 1796321121.2529235,
+        "rss_mb": 10721.625,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 78.0,
+        "memory_util_percent": 34.0
+      },
+      {
+        "time": 1796321123.2758715,
+        "rss_mb": 10721.625,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 67.0,
+        "memory_util_percent": 27.0
+      },
+      {
+        "time": 1796321125.3037498,
+        "rss_mb": 10721.625,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 73.0,
+        "memory_util_percent": 33.0
+      },
+      {
+        "time": 1796321127.3263938,
+        "rss_mb": 10725.26953125,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 22.0,
+        "memory_util_percent": 9.0
+      },
+      {
+        "time": 1796321129.353545,
+        "rss_mb": 10721.65625,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 17.0,
+        "memory_util_percent": 6.0
+      },
+      {
+        "time": 1796321131.3747,
+        "rss_mb": 10722.8046875,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 77.0,
+        "memory_util_percent": 31.0
+      },
+      {
+        "time": 1796321133.4014482,
+        "rss_mb": 10721.65625,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 70.0,
+        "memory_util_percent": 27.0
+      },
+      {
+        "time": 1796321135.422736,
+        "rss_mb": 10721.65625,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 78.0,
+        "memory_util_percent": 35.0
+      },
+      {
+        "time": 1796321137.4502988,
+        "rss_mb": 10721.65625,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 77.0,
+        "memory_util_percent": 32.0
+      },
+      {
+        "time": 1796321139.4722316,
+        "rss_mb": 10721.65625,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 76.0,
+        "memory_util_percent": 34.0
+      },
+      {
+        "time": 1796321141.4954305,
+        "rss_mb": 10721.65625,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 78.0,
+        "memory_util_percent": 33.0
+      },
+      {
+        "time": 1796321143.5226214,
+        "rss_mb": 10722.83203125,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 63.0,
+        "memory_util_percent": 27.0
+      },
+      {
+        "time": 1796321145.5428345,
+        "rss_mb": 10749.75390625,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 79.0,
+        "memory_util_percent": 34.0
+      },
+      {
+        "time": 1796321147.5700088,
+        "rss_mb": 10721.62109375,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 74.0,
+        "memory_util_percent": 30.0
+      },
+      {
+        "time": 1796321149.5932693,
+        "rss_mb": 10721.62109375,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 77.0,
+        "memory_util_percent": 32.0
+      },
+      {
+        "time": 1796321151.6182578,
+        "rss_mb": 10721.62109375,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 80.0,
+        "memory_util_percent": 36.0
+      },
+      {
+        "time": 1796321153.6444008,
+        "rss_mb": 10721.62109375,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 78.0,
+        "memory_util_percent": 35.0
+      },
+      {
+        "time": 1796321155.6671658,
+        "rss_mb": 10721.62109375,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 74.0,
+        "memory_util_percent": 34.0
+      },
+      {
+        "time": 1796321157.6925972,
+        "rss_mb": 10721.62109375,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 78.0,
+        "memory_util_percent": 32.0
+      },
+      {
+        "time": 1796321159.7155573,
+        "rss_mb": 10721.64453125,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 1.0,
+        "memory_util_percent": 0.0
+      },
+      {
+        "time": 1796321161.7411883,
+        "rss_mb": 10721.64453125,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 77.0,
+        "memory_util_percent": 33.0
+      },
+      {
+        "time": 1796321163.7670066,
+        "rss_mb": 10721.64453125,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 72.0,
+        "memory_util_percent": 29.0
+      },
+      {
+        "time": 1796321165.7890687,
+        "rss_mb": 10742.09375,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 78.0,
+        "memory_util_percent": 33.0
+      },
+      {
+        "time": 1796321167.81223,
+        "rss_mb": 10721.64453125,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 78.0,
+        "memory_util_percent": 34.0
+      },
+      {
+        "time": 1796321169.8334608,
+        "rss_mb": 10721.64453125,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 81.0,
+        "memory_util_percent": 37.0
+      },
+      {
+        "time": 1796321171.8558617,
+        "rss_mb": 10721.64453125,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 80.0,
+        "memory_util_percent": 35.0
+      },
+      {
+        "time": 1796321173.8828294,
+        "rss_mb": 10721.64453125,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 54.0,
+        "memory_util_percent": 24.0
+      },
+      {
+        "time": 1796321175.9099085,
+        "rss_mb": 10721.63671875,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 74.0,
+        "memory_util_percent": 33.0
+      },
+      {
+        "time": 1796321177.934067,
+        "rss_mb": 10721.63671875,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 69.0,
+        "memory_util_percent": 29.0
+      },
+      {
+        "time": 1796321179.95502,
+        "rss_mb": 10721.63671875,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 74.0,
+        "memory_util_percent": 32.0
+      },
+      {
+        "time": 1796321181.976767,
+        "rss_mb": 10750.16796875,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 79.0,
+        "memory_util_percent": 35.0
+      },
+      {
+        "time": 1796321183.9982612,
+        "rss_mb": 10721.63671875,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 75.0,
+        "memory_util_percent": 33.0
+      },
+      {
+        "time": 1796321186.019942,
+        "rss_mb": 10721.63671875,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 69.0,
+        "memory_util_percent": 28.0
+      },
+      {
+        "time": 1796321188.0450344,
+        "rss_mb": 10721.63671875,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 76.0,
+        "memory_util_percent": 32.0
+      },
+      {
+        "time": 1796321190.0711548,
+        "rss_mb": 10721.63671875,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 0.0,
+        "memory_util_percent": 0.0
+      },
+      {
+        "time": 1796321192.0949209,
+        "rss_mb": 10727.8359375,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 77.0,
+        "memory_util_percent": 31.0
+      },
+      {
+        "time": 1796321194.1172488,
+        "rss_mb": 10721.63671875,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 73.0,
+        "memory_util_percent": 29.0
+      },
+      {
+        "time": 1796321196.1385498,
+        "rss_mb": 10721.63671875,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 73.0,
+        "memory_util_percent": 29.0
+      },
+      {
+        "time": 1796321198.1601853,
+        "rss_mb": 10727.18359375,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 73.0,
+        "memory_util_percent": 29.0
+      },
+      {
+        "time": 1796321200.1843538,
+        "rss_mb": 10721.63671875,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 60.0,
+        "memory_util_percent": 23.0
+      },
+      {
+        "time": 1796321202.2060475,
+        "rss_mb": 10721.63671875,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 75.0,
+        "memory_util_percent": 30.0
+      },
+      {
+        "time": 1796321204.2271564,
+        "rss_mb": 10721.63671875,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 83.0,
+        "memory_util_percent": 38.0
+      },
+      {
+        "time": 1796321206.251664,
+        "rss_mb": 10721.62109375,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 1.0,
+        "memory_util_percent": 0.0
+      },
+      {
+        "time": 1796321208.2763464,
+        "rss_mb": 10721.62109375,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 66.0,
+        "memory_util_percent": 26.0
+      },
+      {
+        "time": 1796321210.3037276,
+        "rss_mb": 10721.62109375,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 83.0,
+        "memory_util_percent": 38.0
+      },
+      {
+        "time": 1796321212.3305585,
+        "rss_mb": 10721.62109375,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 79.0,
+        "memory_util_percent": 35.0
+      },
+      {
+        "time": 1796321214.3531199,
+        "rss_mb": 10749.8046875,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 78.0,
+        "memory_util_percent": 35.0
+      },
+      {
+        "time": 1796321216.3795507,
+        "rss_mb": 10721.625,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 66.0,
+        "memory_util_percent": 28.0
+      },
+      {
+        "time": 1796321218.4022164,
+        "rss_mb": 10744.00390625,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 74.0,
+        "memory_util_percent": 34.0
+      },
+      {
+        "time": 1796321220.426746,
+        "rss_mb": 10740.44140625,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 52.0,
+        "memory_util_percent": 22.0
+      },
+      {
+        "time": 1796321222.44979,
+        "rss_mb": 10721.6875,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 78.0,
+        "memory_util_percent": 34.0
+      },
+      {
+        "time": 1796321224.4712903,
+        "rss_mb": 10735.765625,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 81.0,
+        "memory_util_percent": 37.0
+      },
+      {
+        "time": 1796321226.4973817,
+        "rss_mb": 10721.6875,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 78.0,
+        "memory_util_percent": 34.0
+      },
+      {
+        "time": 1796321228.5189452,
+        "rss_mb": 10721.6875,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 70.0,
+        "memory_util_percent": 30.0
+      },
+      {
+        "time": 1796321230.5449276,
+        "rss_mb": 10721.6875,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 83.0,
+        "memory_util_percent": 37.0
+      },
+      {
+        "time": 1796321232.567271,
+        "rss_mb": 10721.6875,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 76.0,
+        "memory_util_percent": 31.0
+      },
+      {
+        "time": 1796321234.5874534,
+        "rss_mb": 10721.6875,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 75.0,
+        "memory_util_percent": 30.0
+      },
+      {
+        "time": 1796321236.607018,
+        "rss_mb": 10822.13671875,
+        "data_workers": 13,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 0.0,
+        "memory_util_percent": 0.0
+      },
+      {
+        "time": 1796321238.6294754,
+        "rss_mb": 10721.64453125,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 77.0,
+        "memory_util_percent": 32.0
+      },
+      {
+        "time": 1796321240.6569195,
+        "rss_mb": 10721.64453125,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 79.0,
+        "memory_util_percent": 33.0
+      },
+      {
+        "time": 1796321242.6808534,
+        "rss_mb": 10721.64453125,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 70.0,
+        "memory_util_percent": 28.0
+      },
+      {
+        "time": 1796321244.7063217,
+        "rss_mb": 10721.64453125,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 77.0,
+        "memory_util_percent": 32.0
+      },
+      {
+        "time": 1796321246.7291646,
+        "rss_mb": 10721.64453125,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 76.0,
+        "memory_util_percent": 32.0
+      },
+      {
+        "time": 1796321248.750932,
+        "rss_mb": 10721.64453125,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 57.0,
+        "memory_util_percent": 22.0
+      },
+      {
+        "time": 1796321250.7719734,
+        "rss_mb": 10721.64453125,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 13.0,
+        "memory_util_percent": 3.0
+      },
+      {
+        "time": 1796321252.7916386,
+        "rss_mb": 10721.64453125,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 10.0,
+        "memory_util_percent": 0.0
+      },
+      {
+        "time": 1796321254.8132389,
+        "rss_mb": 10747.18359375,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 79.0,
+        "memory_util_percent": 34.0
+      },
+      {
+        "time": 1796321256.8335211,
+        "rss_mb": 10721.64453125,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 80.0,
+        "memory_util_percent": 36.0
+      },
+      {
+        "time": 1796321258.854934,
+        "rss_mb": 10721.64453125,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 82.0,
+        "memory_util_percent": 37.0
+      },
+      {
+        "time": 1796321260.8750103,
+        "rss_mb": 10723.640625,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 60.0,
+        "memory_util_percent": 25.0
+      },
+      {
+        "time": 1796321262.8949625,
+        "rss_mb": 10721.64453125,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 79.0,
+        "memory_util_percent": 36.0
+      },
+      {
+        "time": 1796321264.9182296,
+        "rss_mb": 10721.64453125,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 72.0,
+        "memory_util_percent": 30.0
+      },
+      {
+        "time": 1796321266.94336,
+        "rss_mb": 10721.64453125,
+        "data_workers": 12,
+        "gpu_used_mb": 3654.0,
+        "gpu_util_percent": 62.0,
+        "memory_util_percent": 27.0
+      }
+    ],
+    "max_gpu_used_mb": 3654.0,
+    "max_gpu_util_percent": 84.0,
+    "max_data_workers": 13,
+    "max_process_tree_rss_mb": 10848.96484375,
+    "worker_cpu_seconds": {
+      "2654159": 169.1,
+      "2654163": 167.98000000000002,
+      "2654167": 162.92,
+      "2654171": 162.67,
+      "2654177": 162.69,
+      "2654181": 161.13000000000002,
+      "2654185": 166.79,
+      "2654189": 163.57,
+      "2654297": 20.54,
+      "2654298": 19.87,
+      "2654299": 19.28,
+      "2654300": 19.08,
+      "2654594": 0.12,
+      "2654687": 0.42,
+      "2655068": 0.28,
+      "2655167": 0.35000000000000003,
+      "2655262": 0.51,
+      "2655888": 0.31,
+      "2656149": 0.34,
+      "2656409": 0.12,
+      "2656670": 0.23,
+      "2656945": 0.18000000000000002,
+      "2657303": 0.56,
+      "2657565": 0.36,
+      "2657899": 0.59,
+      "2658330": 0.38,
+      "2658579": 0.01,
+      "2658916": 0.53,
+      "2659087": 0.03,
+      "2659177": 0.64,
+      "2659352": 0.02,
+      "2659998": 0.22999999999999998,
+      "2660266": 0.29000000000000004,
+      "2660527": 0.53,
+      "2661203": 0.22999999999999998
+    },
+    "total_worker_cpu_seconds": 1402.8799999999992
+  }
+}

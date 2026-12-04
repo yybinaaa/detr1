@@ -1,0 +1,44 @@
+{
+  "version": "rtdetr",
+  "backbone": "PResNet18-vd",
+  "size": 640,
+  "epochs": 120,
+  "lr": 0.0001,
+  "lr_backbone": 1e-05,
+  "lr_drop": 100,
+  "weight_decay": 0.0001,
+  "clip_max_norm": 0.1,
+  "seed": 44,
+  "batch_size": 6,
+  "effective_batch_size": 6,
+  "val_batch_size": 4,
+  "workers": 8,
+  "val_workers": 4,
+  "ema_decay": 0.9999,
+  "initialization": "coco",
+  "betas": [
+    0.9,
+    0.999
+  ],
+  "lr_gamma": 0.1,
+  "ema_warmups": 2000,
+  "zero_decay_patterns": [
+    "^(?=.*backbone)(?=.*norm).*$",
+    "^(?=.*(?:encoder|decoder))(?=.*(?:norm|bias)).*$"
+  ],
+  "validation_precision": "fp32",
+  "reference_config": "rtdetr_vs_yolo26/configs/rtdetr_r18.json",
+  "experiment": "rtdetr_vs_yolo26",
+  "early_stop_patience": 20,
+  "early_stopping_metric": "validation_COCO_mAP50_95",
+  "dataset_root": "[server]/data/public/neu_det_c150",
+  "native_config": "[source]/rtdetr_vs_yolo26/configs/public/rtdetr_r18_native_neu_det_c150.yml",
+  "comparison": {
+    "experiment": "NEUC150-R18A",
+    "title": "NEU-DET 对比度 1.5 · RT-DETR-R18（R18A 配方）",
+    "resize": "stretch",
+    "augment": "official",
+    "weights": "[server]/weights/rtdetr_r18vd_dec3_6x_coco.pth",
+    "weights_rule": "best-validation EMA (best.pth[\"ema\"]) is the reported number; training stops after 20 epochs without a new best, so last is the stopping epoch"
+  }
+}
