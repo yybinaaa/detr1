@@ -6,6 +6,8 @@
 
 ## [Unreleased]
 
+- 2026-12-06 收录 [量化与鲁棒性阅读清单](docs/papers/quantization/README.md) 的 14 篇正文和 7 份独立补充材料，方便按必读、选读顺序查阅原文与附录。已核对各篇首页题名、页数及两个补充 ZIP 的 CRC。
+
 - 2026-12-06：stem 定向的三个方向（#192）。新增以下工具：
   - `stem_activations.py --override-factors`：把 stem 激活范围收窄到熵范围的若干倍，仍为纯 INT8；
   - `run.sh stem-noise`：给 stem 权重加同样相对大小的噪声，测模型的敏感度；
