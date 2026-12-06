@@ -55,12 +55,13 @@ import tensorrt as trt  # noqa: E402
 import torch  # noqa: E402  (CUDA buffers; avoids a pycuda dependency)
 
 
-def calibration_images(path):
+def calibration_images(path, data_root=None):
+    """data_root: another contrast level's root (common.sibling_root, #191); its train labels equal ours."""
     names = [x.strip() for x in Path(path).read_text().splitlines() if x.strip() and not x.startswith('#')]
     allowed = {im['file_name'] for im in json.loads(common.annotation_path('train').read_text())['images']}
     if len(names) != len(set(names)) or any(name not in allowed for name in names):
         raise ValueError('Calibration list must contain unique image names from the frozen training split')
-    root = (common.DATA_ROOT / 'images/train').resolve()
+    root = (Path(data_root or common.DATA_ROOT) / 'images/train').resolve()
     paths = [(root / name).resolve() for name in names]
     if any(not p.is_relative_to(root) or not p.is_file() for p in paths):
         raise ValueError('Calibration image is missing or outside the training directory')
@@ -70,11 +71,14 @@ def calibration_images(path):
 CALIBRATORS = {'entropy2': 'IInt8EntropyCalibrator2', 'minmax': 'IInt8MinMaxCalibrator'}
 
 
-def calibration_cache_key(export, calib_list, fingerprint, calibrator):
-    """Identity of a plain INT8 calibration cache: <run>/quant/int8_calibration_<key>.cache."""
+def calibration_cache_key(export, calib_list, fingerprint, calibrator, calib_domain=None):
+    """Identity of a plain INT8 calibration cache: <run>/quant/int8_calibration_<key>.cache. calib_domain (#191):
+    the images come from that other contrast level; absent keeps the keys of earlier caches."""
     identity = {'onnx': export['onnx_sha256'], 'calibration_list': common.sha256(calib_list),
                 'split': fingerprint, 'family': export['family'], 'input_size': pipeline.SIZE,
                 'calibrator': calibrator}
+    if calib_domain:
+        identity['calib_domain'] = calib_domain
     return hashlib.sha256(json.dumps(identity, sort_keys=True).encode()).hexdigest()
 
 
@@ -162,7 +166,7 @@ def main():
     p.add_argument('--run')
     p.add_argument('--precision', choices=['fp32', 'fp16', 'int8'], required=True,
                    help='fp32 = TensorRT without reduced-precision flags (backend control for fp16/int8)')
-    p.add_argument('--calib-list', default=str(common.calibration_list()))
+    p.add_argument('--calib-list', help='default: the dataset\'s list, or --calib-domain\'s')
     p.add_argument('--workspace-gb', type=float, default=8)
     p.add_argument('--int8-only', action='store_true', help='INT8 without the FP16 flag (diagnostic)')
     p.add_argument('--calibrator', choices=sorted(CALIBRATORS), default='entropy2')
@@ -172,9 +176,19 @@ def main():
                    help='INT8 only: keep these parts of the model in FP16 (diagnostic mixed precision)')
     p.add_argument('--scale-override', help='INT8 only: JSON {"tag", "amax": {tensor: amax}} from '
                    'quant/stem_activations.py; replaces those scales in the plain INT8 cache (pure INT8, #185)')
+    p.add_argument('--calib-domain', help='INT8 only: calibrate on this other contrast level of the dataset (same '
+                   'file names), e.g. neu_det_c050; writes int8_cal-<domain>.engine (#191)')
     p.add_argument('--fp16-decoder-boundary', action='store_true',
                    help='keep encoder scales and cast encoder-to-decoder inputs to FP16 (requires decoder in --fp16-segments)')
     a = p.parse_args()
+    calib_root, calib_record = None, None
+    if a.calib_domain:
+        if a.precision != 'int8' or a.int8_only or a.calibrator != 'entropy2' or a.fp16_segments or a.scale_override:
+            p.error('--calib-domain needs --precision int8, the default calibrator and no other INT8 variant option')
+        calib_root, calib_record = common.sibling_root(a.calib_domain, 'train')
+    if a.calib_list is None:
+        a.calib_list = str(common.repo_path(common.DATASETS[a.calib_domain]['calibration_list'])
+                           if a.calib_domain else common.calibration_list())
     if a.precision != 'int8' and (a.int8_only or a.calibrator != 'entropy2' or a.fp16_segments):
         p.error('--int8-only/--calibrator/--fp16-segments apply to --precision int8 only')
     if a.fp16_segments and a.int8_only:
@@ -188,7 +202,8 @@ def main():
             p.error('--scale-override needs --precision int8, the default calibrator and no --fp16-segments/--int8-only')
         if not str(override.get('tag', '')).replace('-', '').replace('_', '').isalnum() or not override.get('amax'):
             p.error('--scale-override file needs a plain "tag" and a non-empty "amax"')
-    tag = f"int8_{override['tag']}" if override else precision_segments.artifact_tag(a.precision, segments)
+    tag = (f"int8_{override['tag']}" if override else f'int8_cal-{a.calib_domain}' if a.calib_domain
+           else precision_segments.artifact_tag(a.precision, segments))
     fingerprint = common.verify_split()
     run = common.resolve(a.run) if a.run else common.run_dir(a.exp, a.seed)
     qdir = run / 'quant'
@@ -198,7 +213,7 @@ def main():
     # Runtime FP32 check is skipped (fp32_verification.QAT_SKIP_REASON); the export only has to be unchanged.
     explicit = 'qat' in common.experiment(export['experiment'])
     fp32_verification = qat_export_binding(run) if explicit else require_verified_fp32(run, export['onnx'])
-    if explicit and (a.precision != 'int8' or a.int8_only or a.calibrator != 'entropy2' or segments):
+    if explicit and (a.precision != 'int8' or a.int8_only or a.calibrator != 'entropy2' or segments or a.calib_domain):
         p.error('a QAT export carries its Q/DQ scales: build it with --precision int8 and no calibrator options')
     logger = trt.Logger(trt.Logger.INFO)
     builder = trt.Builder(logger)
@@ -238,13 +253,13 @@ def main():
     if explicit:
         config.set_flag(trt.BuilderFlag.INT8)
     elif a.precision == 'int8':
-        images = calibration_images(a.calib_list)
+        images = calibration_images(a.calib_list, calib_root)
         if not images:
             raise SystemExit(f'Empty calibration list {a.calib_list}; run quant/make_calib_list.py')
         config.set_flag(trt.BuilderFlag.INT8)
-        cache_key = calibration_cache_key(export, a.calib_list, fingerprint, a.calibrator)
+        cache_key = calibration_cache_key(export, a.calib_list, fingerprint, a.calibrator, a.calib_domain)
         base_cache = qdir / f'int8_calibration_{cache_key}.cache'
-        cache_path = base_cache
+        cache_path = qdir / f'{tag}_calibration_{cache_key}.cache' if a.calib_domain else base_cache
         if override is not None:
             if not base_cache.exists():
                 raise SystemExit(f'{base_cache} is missing: build the plain INT8 engine first')
@@ -297,7 +312,7 @@ def main():
               'fp16_segments': segments, 'scale_override_tag': override['tag'] if override else None,
               'fp16_segment_tensors': {s: sum(v == s for v in fp16_tensors.values()) for s in segments},
               'fp16_decoder_boundary_tensors': decoder_boundary,
-              'calibration_scales': scales,
+              'calibration_scales': scales, 'calib_domain': calib_record,
               'engine_layers_by_segment': by_segment if counted else None,
               'engine_layers_by_stage': by_stage if counted else None,
               'engine': str(engine_path), 'engine_mb': engine_path.stat().st_size / 2 ** 20,

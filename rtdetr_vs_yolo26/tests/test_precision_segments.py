@@ -109,6 +109,22 @@ class SegmentTests(unittest.TestCase):
         self.assertAlmostEqual(float(q[1, 0, 0, 0]), 0.01, places=6)
         self.assertTrue(np.all(q[2] == 0))
 
+    def test_stem_weight_stats(self):
+        import numpy as np
+        from quant import stem_weight_stats as sws
+        exact = np.array([[[[1.0, -1.0]]], [[[0.5, 0.5]]]])
+        stats = sws.weight_stats(exact)
+        self.assertEqual(stats['sqnr_db'], float('inf'))
+        self.assertAlmostEqual(stats['crest_mean'], 1.0)
+        self.assertAlmostEqual(stats['absmax_ratio'], 1.0 / 0.75)
+        rng = np.random.default_rng(0)
+        w = rng.standard_normal((8, 3, 3, 3))
+        w[0, 0, 0, 0] = 40.0  # one outlier: channel 0 rounds coarsely
+        base, scaled = sws.weight_stats(w), sws.weight_stats(w * np.arange(1, 9).reshape(-1, 1, 1, 1))
+        self.assertGreater(base['crest_max'], 5.0)
+        self.assertLess(sws.weight_stats(w)['sqnr_db'], sws.weight_stats(w[1:])['sqnr_db'])
+        self.assertAlmostEqual(base['crest_mean'], scaled['crest_mean'], places=9)  # per-channel scale invariant
+
     def test_input_segment(self):
         self.assertEqual(ps.check(['stem', 'input']), ['input', 'stem'])
         self.assertEqual(ps.artifact_tag('int8', ['input']), 'int8_fp16-input')

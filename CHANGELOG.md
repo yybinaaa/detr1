@@ -6,6 +6,8 @@
 
 ## [Unreleased]
 
+- 2026-12-06：交叉评估与 stem 权重统计（#191，免训练）。`evaluate_backend.py --image-domain` 可以用同源数据集另一对比度档的同名图像评估；`build_engine.py --calib-domain` 可以用另一档的校准图建 INT8 引擎；新增 `run.sh stem-weights`，统计折叠 BN 后 stem 权重的 INT8 舍入 SQNR 和峰均比。用来判断 INT8 损失跟随训练得到的模型还是测试图像。判据见 PUBLIC.md。
+
 - 2026-12-06 将 [1333.pdf](docs/papers/1333.pdf) 和 [122.pdf](docs/papers/122.pdf) 加入参考论文目录，方便集中查阅。已逐份核对 SHA256 与原件一致。
 
 - 2026-12-06 将参考论文 [2508.19600v3.pdf](docs/papers/2508.19600v3.pdf) 收入仓库，方便查阅该版本。已核对 PDF 的 SHA256 与原件一致。

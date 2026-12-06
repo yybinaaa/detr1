@@ -42,11 +42,15 @@ DATASETS = {
                         'calibration_list': 'rtdetr_vs_yolo26/quant/calib_images_neu_det_stretch.txt'},
 }
 # More contrast levels for the dose-response experiment (#189): same layout, own root, manifest and calibration list.
-for _name, _source in (('lohi_weld_c075', 'lohi_weld'), ('lohi_weld_c030', 'lohi_weld'),
-                       ('neu_det_c050', 'neu_det'), ('neu_det_c075', 'neu_det'), ('neu_det_c150', 'neu_det')):
+_DOSE_LEVELS = (('lohi_weld_c075', 'lohi_weld'), ('lohi_weld_c030', 'lohi_weld'),
+                ('neu_det_c050', 'neu_det'), ('neu_det_c075', 'neu_det'), ('neu_det_c150', 'neu_det'))
+for _name, _source in _DOSE_LEVELS:
     DATASETS[_name] = {**DATASETS[_source], 'root': f'data/public/{_name}',
                        'manifest': f'split/{_name}/split_manifest.json',
                        'calibration_list': f'rtdetr_vs_yolo26/quant/calib_images_{_name}.txt'}
+# Contrast copy -> the dataset it was made from. Copies of one source share file names, labels and annotations,
+# so a model of one level can be evaluated on another level's images (#191, evaluate_backend.py --image-domain).
+CONTRAST_SOURCE = {'lohi_weld_c050': 'lohi_weld', 'neu_det_stretch': 'neu_det', **dict(_DOSE_LEVELS)}
 DATASET = os.environ.get('DETR_DATASET') or 'weld'
 if DATASET not in DATASETS:
     raise SystemExit(f'DETR_DATASET={DATASET!r} is not one of {sorted(DATASETS)}')
@@ -172,6 +176,27 @@ def save_json(path, data):
 
 def annotation_path(split):
     return DATA_ROOT / 'annotations' / f'instances_{split}.json'
+
+
+def contrast_family(name):
+    """The source dataset of a contrast copy; a dataset that is no copy is its own family."""
+    return CONTRAST_SOURCE.get(name, name)
+
+
+def sibling_root(domain, split):
+    """Root of another contrast level of the active dataset whose `split` annotations are byte-identical to the
+    active dataset's, so its images can stand in for ours under our labels (#191). Returns (root, record)."""
+    if domain not in DATASETS:
+        raise SystemExit(f'{domain!r} is not one of {sorted(DATASETS)}')
+    if domain == DATASET or contrast_family(domain) != contrast_family(DATASET):
+        raise SystemExit(f'{domain} is not another contrast level of {DATASET}')
+    root = ROOT / DATASETS[domain]['root']
+    theirs = root / 'annotations' / f'instances_{split}.json'
+    if not theirs.is_file() or sha256(theirs) != sha256(annotation_path(split)):
+        raise SystemExit(f'{theirs} is missing or differs from {annotation_path(split)}; the levels must share labels')
+    manifest = HERE / DATASETS[domain]['manifest']
+    return root, {'domain': domain, 'root': str(root), 'annotation_sha256': sha256(theirs),
+                  'split_manifest': str(manifest), 'split_manifest_sha256': sha256(manifest) if manifest.is_file() else None}
 
 
 def quick_fingerprint():

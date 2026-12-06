@@ -327,6 +327,13 @@ class ContrastVariantTests(unittest.TestCase):
         self.assertLessEqual(int(out.min()), 3)
         self.assertGreaterEqual(int(out.max()), 252)
 
+    def test_contrast_family(self):
+        self.assertEqual({n: v[0] for n, v in public_data.CONTRAST_VARIANTS.items()}, common.CONTRAST_SOURCE)
+        self.assertEqual(common.contrast_family('neu_det_c050'), 'neu_det')
+        self.assertEqual(common.contrast_family('neu_det'), 'neu_det')
+        with self.assertRaises(SystemExit):  # the test process runs on the weld data: no contrast sibling
+            common.sibling_root('neu_det_c050', 'test')
+
     def test_entries_and_registry(self):
         mx = common.matrix()
         contrast = mx['contrast']

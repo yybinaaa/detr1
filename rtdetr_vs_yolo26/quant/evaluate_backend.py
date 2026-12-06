@@ -205,6 +205,8 @@ def main():
                    help='ONNX Runtime FP32 only: quantize the input image to INT8 levels first (#186); allows --split test')
     p.add_argument('--fp16-segments', nargs='+', default=[], choices=precision_segments.CHOICES,
                    help='TensorRT INT8 only: evaluate the engine built with the same --fp16-segments')
+    p.add_argument('--image-domain', help='TensorRT only: read the split\'s images from this other contrast level of '
+                   'the dataset (same file names and labels, common.sibling_root), e.g. neu_det_c050 (#191)')
     a = p.parse_args()
     if a.limit < 0 or a.latency_runs < 1 or a.warmup < 0:
         p.error('limit/warmup must be nonnegative and latency-runs positive')
@@ -226,6 +228,8 @@ def main():
         p.error('--fp16-segments selects a mixed-precision TensorRT INT8 engine')
     if a.engine_variant and (a.backend != 'tensorrt' or a.precision != 'int8' or a.fp16_segments):
         p.error('--engine-variant applies to --backend tensorrt --precision int8 without --fp16-segments')
+    if a.image_domain and (a.backend != 'tensorrt' or a.limit):
+        p.error('--image-domain applies to --backend tensorrt on the full split')
     engine_tag = (f'int8_{a.engine_variant}' if a.engine_variant
                   else precision_segments.artifact_tag(a.precision, a.fp16_segments))
     common.verify_split()
@@ -288,6 +292,10 @@ def main():
     except ValueError as error:
         p.error(str(error))
     image_root = common.DATA_ROOT / 'images' / a.split
+    image_domain = None
+    if a.image_domain:
+        domain_root, image_domain = common.sibling_root(a.image_domain, a.split)
+        image_root = domain_root / 'images' / a.split
     first_x, _, _ = preprocess(image_root / images[0]['file_name'])
     for _ in range(a.warmup):
         backend(first_x)
@@ -313,7 +321,8 @@ def main():
     if capture:
         capture.finish()
     tag = (f'{a.backend}_{engine_tag}' + pipeline.variant_tag(a.preprocess) + (f'_first{a.limit}' if a.limit else '')
-           + (f'_inq-{a.input_fake_quant}' if a.input_fake_quant else ''))
+           + (f'_inq-{a.input_fake_quant}' if a.input_fake_quant else '')
+           + (f'_img-{a.image_domain}' if a.image_domain else ''))
     if a.split != 'val':
         tag = f'{a.split}_{tag}'
     pred_path = qdir / f'{tag}_predictions.json'
@@ -321,6 +330,7 @@ def main():
                                'precision': a.precision, 'engine_tag': engine_tag, 'fp16_segments': a.fp16_segments,
                                'preprocess': a.preprocess, 'split': a.split,
                                'input_fake_quant': a.input_fake_quant, 'input_amax': input_amax,
+                               'image_domain': image_domain,
                                'engine': str(engine_path),
                                'engine_sha256': common.sha256(engine_path)})
     metric_path = qdir / f'{tag}_metrics.json'
@@ -354,7 +364,7 @@ def main():
     phase_memory = [item['memory']['nvml_process']['peak_mib'] for item in [pure, transfer, end]]
     phase_memory = [item for item in phase_memory if item is not None]
     latency = {'backend': a.backend, 'precision': a.precision, 'engine_tag': engine_tag, 'preprocess': a.preprocess,
-               'split': a.split,
+               'split': a.split, 'image_domain': image_domain,
                'device': a.device,
                'engine': str(engine_path), 'engine_sha256': common.sha256(engine_path),
                'engine_mb': Path(engine_path).stat().st_size / 2 ** 20,
