@@ -168,7 +168,7 @@ class SegmentTests(unittest.TestCase):
                  numpy_helper.from_array(np.full(4, 0.1, np.float32), 'beta'),
                  numpy_helper.from_array(np.zeros(4, np.float32), 'm'), numpy_helper.from_array(np.ones(4, np.float32), 'v')]
         graph = helper.make_graph([conv, bn], 'g', [helper.make_tensor_value_info(conv.input[0], TensorProto.FLOAT, [1, 3, 8, 8])],
-                                  [helper.make_tensor_value_info('z', TensorProto.FLOAT, None)], inits)
+                                  [helper.make_tensor_value_info('z', TensorProto.FLOAT, [1, 4, 6, 6])], inits)
         model = helper.make_model(graph, opset_imports=[helper.make_opsetid('', 13)])
         found, scale = bc.fold_scale(model, conv)
         self.assertEqual(found.name, 'bn')

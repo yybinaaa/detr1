@@ -102,7 +102,8 @@ def with_input_means(model, convs):
             m.graph.node.append(helper.make_node('ReduceMean', [x, axes], [out], keepdims=0))
         else:
             m.graph.node.append(helper.make_node('ReduceMean', [x], [out], axes=[0, 2, 3], keepdims=0))
-        m.graph.output.append(helper.make_tensor_value_info(out, TensorProto.FLOAT, None))
+        # Reducing N, H and W leaves one dimension for the input channels.
+        m.graph.output.append(helper.make_tensor_value_info(out, TensorProto.FLOAT, [None]))
         names[x] = out
     return m, names
 
