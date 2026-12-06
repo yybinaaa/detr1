@@ -1,0 +1,22 @@
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 3832295..e557e36 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -8,0 +9,2 @@
++- 2026-12-06：为 #193 的 ONNX 输入均值输出声明一维通道形状，补全测试中卷积输出的形状。两套既有环境均通过全部 12 项精度分段测试。
++
+diff --git a/rtdetr_vs_yolo26/quant/bias_correction.py b/rtdetr_vs_yolo26/quant/bias_correction.py
+index 14eb86e..24db6e9 100644
+--- a/rtdetr_vs_yolo26/quant/bias_correction.py
++++ b/rtdetr_vs_yolo26/quant/bias_correction.py
+@@ -105 +105,2 @@ def with_input_means(model, convs):
+-        m.graph.output.append(helper.make_tensor_value_info(out, TensorProto.FLOAT, None))
++        # Reducing N, H and W leaves one dimension for the input channels.
++        m.graph.output.append(helper.make_tensor_value_info(out, TensorProto.FLOAT, [None]))
+diff --git a/rtdetr_vs_yolo26/tests/test_precision_segments.py b/rtdetr_vs_yolo26/tests/test_precision_segments.py
+index d0d991b..f23b107 100644
+--- a/rtdetr_vs_yolo26/tests/test_precision_segments.py
++++ b/rtdetr_vs_yolo26/tests/test_precision_segments.py
+@@ -171 +171 @@ class SegmentTests(unittest.TestCase):
+-                                  [helper.make_tensor_value_info('z', TensorProto.FLOAT, None)], inits)
++                                  [helper.make_tensor_value_info('z', TensorProto.FLOAT, [1, 4, 6, 6])], inits)
