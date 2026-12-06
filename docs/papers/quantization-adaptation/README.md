@@ -1,0 +1,17 @@
+# 测试时适应、动态量化与跨域校准文献
+
+2026-12-06 按阅读清单顺序归档。每行提供官方正文入口，明确允许公开转载的版本同时保留未经修改的 PDF。Liu 等的会议补充材料有独立下载链接。其余六篇的官方论文页未列独立补充文件，随正文发布的附录保留在原 PDF 内。
+
+| 序号 | 论文 | 版本与正文 | 补充材料 |
+| --- | --- | --- | --- |
+| 1 | Junrui Xiao, Zhikai Li, Lianwei Yang, Yiduo Mei, Qingyi Gu. **TTAQ: Towards Stable Post-training Quantization in Continuous Domain Adaptation** | arXiv 2024 v1，尚未核实正式发表会议。[仓库 PDF](01-Xiao-2024-TTAQ.pdf) · [arXiv 记录](https://arxiv.org/abs/2412.09899v1) · [原 PDF](https://arxiv.org/pdf/2412.09899v1) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | 未另列 |
+| 2 | Xiuying Wei, Yunchen Zhang, Yuhang Li, Xiangguo Zhang, Ruihao Gong, Jinyang Guo, Xianglong Liu. **Outlier Suppression+: Accurate quantization of large language models by equivalent and effective shifting and scaling** | EMNLP 2023，1648–1665。[仓库 PDF](02-Wei-2023-Outlier-Suppression-Plus.pdf) · [ACL 论文页及 DOI](https://aclanthology.org/2023.emnlp-main.102/) · [原 PDF](https://aclanthology.org/2023.emnlp-main.102.pdf) · [ACL 许可说明](https://aclanthology.org/faq/linking/) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | 未另列 |
+| 3 | Gabriele Santini, Francesco Paissan, Elisabetta Farella. **A probabilistic framework for dynamic quantization** | 清单所列 [arXiv 2025 v1](https://arxiv.org/abs/2505.10689v1) · [原 PDF](https://arxiv.org/pdf/2505.10689v1)。同作者正式会议论文改题为 *Probabilistic Dynamic Quantization for Memory Constrained Devices*。[ICCVW 2025 论文页](https://doi.org/10.1109/ICCVW69036.2025.00419) | 未另列 |
+| 4 | Zhenhua Liu, Yunhe Wang, Kai Han, Siwei Ma, Wen Gao. **Instance-Aware Dynamic Neural Network Quantization** | [CVPR 2022 官方论文页](https://openaccess.thecvf.com/content/CVPR2022/html/Liu_Instance-Aware_Dynamic_Neural_Network_Quantization_CVPR_2022_paper.html) · [原 PDF](https://openaccess.thecvf.com/content/CVPR2022/papers/Liu_Instance-Aware_Dynamic_Neural_Network_Quantization_CVPR_2022_paper.pdf) · [IEEE DOI](https://doi.org/10.1109/CVPR52688.2022.01211) | [CVF 独立补充 PDF](https://openaccess.thecvf.com/content/CVPR2022/supplemental/Liu_Instance-Aware_Dynamic_Neural_CVPR_2022_supplemental.pdf) |
+| 5 | Zeshuai Deng 等. **Test-Time Model Adaptation for Quantized Neural Networks** | [ACM Multimedia 2025](https://doi.org/10.1145/3746027.3754730) · [arXiv 记录](https://arxiv.org/abs/2508.02180v1) · [原 PDF](https://arxiv.org/pdf/2508.02180v1) | 随文 |
+| 6 | Yisong Xiao, Tianyuan Zhang, Shunchang Liu, Haotong Qin. **Benchmarking the Robustness of Quantized Models** | [CVPR 2023 RobustART workshop 扩展摘要](https://robustart.github.io/) · [arXiv 记录](https://arxiv.org/abs/2304.03968v1) · [原 PDF](https://arxiv.org/pdf/2304.03968v1)。另有同主题的 [RobustMQ 期刊扩展论文](https://doi.org/10.1007/s44267-023-00031-w)。 | 未另列 |
+| 7 | Haichao Yu, Linjie Yang, Humphrey Shi. **Is In-Domain Data Really Needed? A Pilot Study on Cross-Domain Calibration for Network Quantization** | CVPRW 2021，3043–3052。[仓库 PDF](07-Yu-2021-Cross-Domain-Calibration.pdf) · [IEEE DOI](https://doi.org/10.1109/CVPRW53098.2021.00339) · [arXiv 记录](https://arxiv.org/abs/2105.07331v1) · [原 PDF](https://arxiv.org/pdf/2105.07331v1) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | 未另列 |
+
+第 1、2、7 篇转载文件的署名、来源与许可证见上表。第 3、5、6 篇的预印本使用 [arXiv 非独占分发许可](https://arxiv.org/licenses/nonexclusive-distrib/1.0/)。第 4 篇的 CVF 正文及附录由会议公开提供。对这四篇采用上表的官方原文链接。
+
+[逐图对比度归一化相关研究笔记](../../../research_reviews/drafts/related_work_quant_contrast/per_image_method_related.md) · [此前 14 篇量化与鲁棒性论文](../quantization/README.md)
