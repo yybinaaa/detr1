@@ -6,6 +6,8 @@
 
 ## [Unreleased]
 
+- 2026-12-06：#190 补齐 NEU 0.75 档 seed 46，#189 的 D1 达标（ρ = −1.00）。三条判据全部通过：两个数据集上，INT8 损失随对比度降低而单调增大，对主模型 KDG18 同样成立。
+
 - 2026-12-06：stem 权重舍入的偏差修正（#193，免训练）。新增工具：
   - `run.sh bias-correction`（`quant/bias_correction.py`）：按 TensorRT 的权重舍入方式算出 εE[x]，从 stem（或整个骨干）卷积后的偏置中减去，生成 `biascorr-<scope>.onnx`；
   - `build_engine.py --onnx-variant`：从这类只改了偏置的图建纯 INT8 引擎；
