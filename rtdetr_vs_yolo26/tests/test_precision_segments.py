@@ -181,6 +181,58 @@ class SegmentTests(unittest.TestCase):
         onnx.checker.check_model(means_model)
         self.assertEqual(list(names), [conv.input[0]])
 
+    def test_stem_normalize_is_exact_in_fp32(self):
+        # #194: every mean/scale mode rewrites a toy stem (conv-BN-ReLU, conv-ReLU, conv-ReLU, max pool) into a graph
+        # with the same output, on a dark low-contrast image and a bright one; padding included.
+        import numpy as np
+        try:
+            import onnx
+            import onnxruntime as ort
+            from onnx import TensorProto, helper, numpy_helper
+        except ImportError:
+            self.skipTest('onnx / onnxruntime not installed')
+        from quant import stem_normalize as sn
+        rng = np.random.default_rng(3)
+        p = '/model/backbone/conv1/'
+        inits, nodes = [], []
+
+        def add(name, value):
+            inits.append(numpy_helper.from_array(np.asarray(value, np.float32), name))
+            return name
+
+        nodes.append(helper.make_node('Conv', ['images', add('w1', rng.standard_normal((4, 3, 3, 3))), add('b1', rng.standard_normal(4))],
+                                      ['y1'], name=p + 'conv1_1/conv/Conv', strides=[2, 2], pads=[1, 1, 1, 1]))
+        nodes.append(helper.make_node('BatchNormalization', ['y1', add('g', rng.uniform(0.5, 2, 4)), add('be', rng.standard_normal(4)),
+                                      add('mn', rng.standard_normal(4)), add('vr', rng.uniform(0.5, 2, 4))], ['z1'], name=p + 'conv1_1/norm/BN'))
+        nodes.append(helper.make_node('Relu', ['z1'], ['a1'], name=p + 'conv1_1/act/Relu'))
+        nodes.append(helper.make_node('Conv', ['a1', add('w2', rng.standard_normal((4, 4, 3, 3))), add('b2', rng.standard_normal(4))],
+                                      ['y2'], name=p + 'conv1_2/conv/Conv', pads=[1, 1, 1, 1]))
+        nodes.append(helper.make_node('Relu', ['y2'], ['a2'], name=p + 'conv1_2/act/Relu'))
+        nodes.append(helper.make_node('Conv', ['a2', add('w3', rng.standard_normal((6, 4, 3, 3)))],
+                                      ['y3'], name=p + 'conv1_3/conv/Conv', pads=[1, 1, 1, 1]))
+        nodes.append(helper.make_node('Relu', ['y3'], ['a3'], name=p + 'conv1_3/act/Relu'))
+        nodes.append(helper.make_node('MaxPool', ['a3'], ['out'], name='/model/backbone/MaxPool', kernel_shape=[3, 3],
+                                      strides=[2, 2], pads=[1, 1, 1, 1]))
+        graph = helper.make_graph(nodes, 'stem', [helper.make_tensor_value_info('images', TensorProto.FLOAT, [1, 3, 16, 16])],
+                                  [helper.make_tensor_value_info('out', TensorProto.FLOAT, None)], inits)
+        base = helper.make_model(graph, opset_imports=[helper.make_opsetid('', 13)])
+        run = lambda m, x: ort.InferenceSession(m.SerializeToString(), providers=['CPUExecutionProvider']).run(None, {'images': x})[0]
+        dark = (0.30 + 0.02 * rng.standard_normal((1, 3, 16, 16))).astype(np.float32)
+        bright = rng.uniform(0, 1, (1, 3, 16, 16)).astype(np.float32)
+        consts = {'mu': 0.4, 'sigma': 0.1}
+        for mean in sn.MODES:
+            for scale in sn.MODES:
+                with self.subTest(mean=mean, scale=scale):
+                    model, placeholders = sn.rewrite(base, mean, scale, consts)
+                    onnx.checker.check_model(model)
+                    self.assertEqual(len(placeholders), 3)
+                    self.assertFalse([n for n in model.graph.node if n.op_type == 'BatchNormalization'])
+                    for x in (dark, bright):
+                        ref = run(base, x)
+                        self.assertTrue(np.allclose(run(model, x), ref, rtol=1e-4, atol=1e-4 * np.abs(ref).max()))
+        self.assertEqual(sn.tag_of('image', 'image', True), 'stemnorm-iib')
+        self.assertEqual(sn.tag_of('none', 'static', False), 'stemnorm-ns')
+
     def test_input_segment(self):
         self.assertEqual(ps.check(['stem', 'input']), ['input', 'stem'])
         self.assertEqual(ps.artifact_tag('int8', ['input']), 'int8_fp16-input')

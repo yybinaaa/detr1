@@ -417,6 +417,53 @@ test 的文件带 `test_` 前缀：`eval/test_best_metrics.json`、`quant/test_t
   - 引擎大小与普通 INT8 相同，约 29.5–29.9 MiB；stem FP16 为 30.2–30.3 MiB。
 - **#191 与 #193 合起来**：损失跟随测试图像的对比度，权重形状不随训练对比度变差，有偏误差 εE[x] 的占比随输入对比度升高而降低。三者一致指向“输入对比度 × 权重舍入偏差”这一机理。
 
+### 逐图对比度归一化的 stem（#194，免训练）
+
+- **依据**：#191 显示 INT8 损失跟随每张测试图的对比度；#193 显示原因之一是 stem 权重舍入的有偏误差 εμ。静态偏差修正只能消掉校准图平均亮度下的那部分。相关工作见 `research_reviews/drafts/related_work_quant_contrast/per_image_method_related.md`，最接近的是：
+  - QuAR（流级矩重标定）；
+  - Santini 2025（逐输入调整尺度和零点）；
+  - OS+（静态平移）。
+- **方法**（`quant/stem_normalize.py`，`run.sh stem-normalize`）：
+  - 每张图算出自己的均值 μ 和标准差 σ（标量），x̃ = (Pad(x) − μ)/σ；
+  - stem 三个卷积改用逐图偏置：c₁ = (μ·S₁ + b₁)/σ，c₂ = b₂/σ，c₃ = b₃/σ；
+  - stem 出口乘回 σ。
+  
+  ReLU 的正齐次性和最大池化保证它在浮点下与原模型等价（脚本用 ONNX Runtime 核对 stem 输出，相对误差 ≤ 1e-4，否则不写文件）。卷积权重不变，TensorRT 照常静态 INT8 量化。
+  
+  `--bias-correction` 在归一化域里再做一次静态偏差修正；此时输入已不随对比度变化，修正量对每张图都适用。
+- **变体**（`stemnorm-<均值><尺度>[b]`，i 为逐图，s 为校准集平均，n 为不做）：
+
+  | 变体 | 含义 |
+  | --- | --- |
+  | `stemnorm-iib` | **完整方法** |
+  | `stemnorm-ii` | 不做偏差修正 |
+  | `stemnorm-in` | 只去均值 |
+  | `stemnorm-ni` | 只逐图除以 RMS（动态缩放式对照，不去均值） |
+  | `stemnorm-ssb` | 校准集平均的静态归一化加偏差修正（静态平移式最强对照） |
+
+  另有 #193 的 `biascorr-stem`（DFQ 式静态偏差修正）和普通 INT8。
+- **矩阵**（均为 test，TensorRT 纯 INT8；引擎用 `build_engine.py --onnx-variant`，变体图自身校准）：
+  - **M 同对比度**：NEU-KDG18 s42–44、NEU-R18A s42–46、NEUC050-R18A s42–46，各建 5 个变体。
+  - **D 剂量**：NEUC075、NEUC150、NEUS 三档 R18A s42–46 各建 `stemnorm-iib`；LW-R18A、LWC030-R18A s42–46 也建（只描述）。
+  - **X 对比度错配**（#191 设置，不重建引擎，只换测试图 `--image-domain`）：
+    - 对象：NEU-R18A 在 neu_det_c050 图上，NEUC050-R18A 在 neu_det 图上；
+    - 评估 `biascorr-stem`、`stemnorm-ssb`、`stemnorm-ni`、`stemnorm-iib`，这些引擎都用模型自己档位的图校准；
+    - 普通 INT8 与 FP16 取 #191 已有结果。
+  - **副作用**：LW-KDG18 s42–44 的 `stemnorm-iib`。
+- **门槛**：NEU-KDG18 s42 和 NEU-R18A s42 的 `stemnorm-ii` 在 ONNX Runtime FP32 val 上，与基础导出的 AP 之差 ≤ 0.05 点；不满足则停止，不做其余部分。
+- **预注册判读**（种子均值；R 定义同 #180；L = FP16 − INT8）：
+  - **P1**：`stemnorm-iib` 的 R 比 `biascorr-stem` 高至少 0.10，NEU-KDG18 和 NEU-R18A 分别判（#193 中 `biascorr-stem` 为 0.73、0.58）。
+  - **P2**：NEU 五档 `stemnorm-iib` 的 L 均值，最大减最小 ≤ 1.2 点（普通 INT8 为 3.61）。
+  - **P3**：NEU-R18A 在 c050 图上，`stemnorm-iib` 的 INT8 AP 比 `biascorr-stem` 高至少 0.5 点，且 L ≤ 1.52（普通 INT8 为 3.04 的一半）。
+  - **P4**：`stemnorm-iib` 的 INT8 AP 比 `stemnorm-ni` 高至少 0.3 点，NEU-R18A 和 NEUC050-R18A 分别判。
+  - **P5**：LW-KDG18 上，`stemnorm-iib` 的 INT8 AP 不低于普通 INT8 0.2 点以上。
+- **结论怎么写**：
+  - P1 与 P4：写“逐图对比度归一化优于静态偏差修正，去均值的作用独立于动态缩放”；
+  - P2：写“对比度剂量关系被消除”；
+  - P3：写“对比度变化时仍有效，静态修正跟不上”；
+  - P5：写“焊缝无副作用”；
+  - 其余变体、LoHi 剂量、引擎大小与延迟（`stemnorm-iib` 对普通 INT8）只描述。
+
 ## YOLO26 对照（#181）
 
 LoHi-WELD 作者的 YOLOv7-tiny 换了划分和协议，不能直接拿来比。所以在同一冻结划分、同一评估口径下补两档 YOLO 作为外部对照：
