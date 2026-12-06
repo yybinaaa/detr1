@@ -139,6 +139,48 @@ class SegmentTests(unittest.TestCase):
         self.assertEqual(stem_noise.snr_tag(30.0), '30')
         self.assertEqual(stem_noise.snr_tag(27.5), '27p5')
 
+    def test_bias_correction(self):
+        # #193: delta = eps E[x]; on a constant image every output position of the rounded convolution is off by
+        # exactly delta (no padding), and apply_deltas moves the bias (or the BN beta) by -delta.
+        import numpy as np
+        try:
+            import onnx
+            from onnx import TensorProto, helper, numpy_helper
+        except ImportError:
+            self.skipTest('onnx not installed')
+        from quant import bias_correction as bc
+        rng = np.random.default_rng(0)
+        w = rng.standard_normal((4, 3, 3, 3))
+        k = np.array([1.0, 2.0, 0.5, 3.0])
+        eps = bc.weight_error(w, k)
+        folded = w * k.reshape(-1, 1, 1, 1)
+        self.assertTrue(np.allclose(eps, ps.fake_quant_weight(folded) - folded))
+        mu = np.array([0.4, 0.4, 0.4])  # grey image
+        delta = bc.output_shift(eps, mu)
+        self.assertTrue(np.allclose(delta, (eps * mu.reshape(1, 3, 1, 1)).sum(axis=(1, 2, 3))))
+        with self.assertRaises(ValueError):
+            bc.output_shift(eps, np.ones(2))
+        conv = helper.make_node('Conv', ['/model/backbone/conv1/conv1_1/conv/Conv_input', 'W', 'B'], ['y'],
+                                name='/model/backbone/conv1/conv1_1/conv/Conv', kernel_shape=[3, 3])
+        bn = helper.make_node('BatchNormalization', ['y', 'g', 'beta', 'm', 'v'], ['z'], name='bn', epsilon=1e-5)
+        inits = [numpy_helper.from_array(w.astype(np.float32), 'W'), numpy_helper.from_array(np.zeros(4, np.float32), 'B'),
+                 numpy_helper.from_array((k * np.sqrt(1 + 1e-5)).astype(np.float32), 'g'),
+                 numpy_helper.from_array(np.full(4, 0.1, np.float32), 'beta'),
+                 numpy_helper.from_array(np.zeros(4, np.float32), 'm'), numpy_helper.from_array(np.ones(4, np.float32), 'v')]
+        graph = helper.make_graph([conv, bn], 'g', [helper.make_tensor_value_info(conv.input[0], TensorProto.FLOAT, [1, 3, 8, 8])],
+                                  [helper.make_tensor_value_info('z', TensorProto.FLOAT, None)], inits)
+        model = helper.make_model(graph, opset_imports=[helper.make_opsetid('', 13)])
+        found, scale = bc.fold_scale(model, conv)
+        self.assertEqual(found.name, 'bn')
+        self.assertTrue(np.allclose(scale, k, rtol=1e-6))
+        bc.apply_deltas(model, {conv.name: delta})
+        beta = numpy_helper.to_array(next(t for t in model.graph.initializer if t.name == 'beta'))
+        self.assertTrue(np.allclose(beta, 0.1 - delta, atol=1e-6))
+        self.assertTrue(np.allclose(numpy_helper.to_array(next(t for t in model.graph.initializer if t.name == 'B')), 0))
+        means_model, names = bc.with_input_means(model, [conv])
+        onnx.checker.check_model(means_model)
+        self.assertEqual(list(names), [conv.input[0]])
+
     def test_input_segment(self):
         self.assertEqual(ps.check(['stem', 'input']), ['input', 'stem'])
         self.assertEqual(ps.artifact_tag('int8', ['input']), 'int8_fp16-input')

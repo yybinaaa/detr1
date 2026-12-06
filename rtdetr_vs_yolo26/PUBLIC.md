@@ -362,6 +362,33 @@ test 的文件带 `test_` 前缀：`eval/test_best_metrics.json`、`quant/test_t
   - 两个起点都成立：写“只对 stem 做量化感知微调，纯 INT8 下即可补偿”；只成立一个：只写该数据档；
   - NEU-STQKDG18 与起点 NEU-KDG18 的 INT8 AP、FP16 AP、L，照实报告。
 
+### stem 权重舍入的有偏误差与偏差修正（#193，免训练）
+
+- **依据**：Nagel 2019 DFQ、Banner 2019、Nagel 2021 白皮书（`docs/papers/quantization/04、05、08`）都指出，权重舍入误差 ε 会让输出整体平移 εE[x]，每个输出通道权重越少越明显。修正办法是从偏置减去 εE[x]，零开销。这是已有方法，本单用它**检验机理**，同时看它能否作为纯 INT8 的修法。
+- **假设**：stem 第一个卷积每通道只有 27 个权重。低对比度时，输入的均值相对于承载信号的明暗变化更大，所以 εE[x] 占信号的比例随对比度降低而上升。这能解释 #187 中单量化权重就掉 49%，以及 #189 的剂量关系。
+- **工具**：
+  - `run.sh bias-correction --scope stem|backbone`（`quant/bias_correction.py`）：
+    - E[x] 取前 200 张校准图上 FP32 模型各卷积输入的逐通道均值；
+    - ε 按 TensorRT 的方式算：折叠 BN 后逐通道对称 INT8；
+    - δ_c = Σ ε E[x] 从 BN 的 β（或卷积偏置）中减去，输出 `biascorr-<scope>.onnx`，权重不变；
+    - `build_engine.py --onnx-variant biascorr-<scope>` 照常校准，建纯 INT8 引擎。
+  - `stem_fakequant.py --modes wb wab --report stem_fakequant_bc.json`：在 #187 的 w、wa 模拟量化上加同样的修正，用 ONNX Runtime 评估。
+- **M. 机理**（ONNX Runtime，test）：
+  - 对象：#189 全部 45 个 R18A 运行，以及 NEU-KDG18 s42–44。
+  - 评 w 和 wb 两个模式；NEU-R18A 和 NEU-KDG18 另评 wa 和 wab。参照为 `--input-fake-quant none`（#192 S 部分已有的直接复用）。
+  - 单量化权重的损失 L_w = AP_fp32 − AP_w；修正后的恢复比例 B = (AP_wb − AP_w) / L_w。
+  - **M1**：B 均值在 NEU-R18A（5 个种子）和 NEU-KDG18（3 个种子）上都 ≥ 0.5。
+  - **M2**：NEU 5 档中，各档“修正补回的 AP”（AP_wb − AP_w）均值与对比度的 Spearman ρ ≤ −0.8，即对比度越低，修正补回越多。
+- **T. 部署**（TensorRT，test，没有超参数，不用 val 选择）：
+  - 对象：NEU-KDG18 s42–44、NEU-R18A s42–46、NEUC050-R18A s42–46，`biascorr-stem` 纯 INT8 引擎；LW-KDG18 s42–44 看副作用；NEU-KDG18 和 NEU-R18A 另建 `biascorr-backbone`（只描述）。
+  - R 定义同 #180。
+  - **T1**：`biascorr-stem` 的 test R 均值在 NEU-KDG18 和 NEU-R18A 上都 ≥ 50%。
+  - **T2**：LW-KDG18 上，`biascorr-stem` 的 test INT8 AP 均值不低于普通 INT8 0.2 点以上。
+- **结论怎么写**：
+  - M1、M2 都成立：写“低对比度放大了 stem 权重舍入的有偏误差，这是剂量关系的一个机理”；只成立 M1：写“有偏误差是 stem 权重损失的主要部分”，不写剂量机理；
+  - T1、T2 都成立：写“stem 偏差修正（DFQ 的方法）在纯 INT8 下即可补偿”，明确说明方法是已有的；
+  - L_w 随对比度的变化、LoHi 结果、wa/wab、backbone 范围、stem SQNR 只描述，不设判据。
+
 ## YOLO26 对照（#181）
 
 LoHi-WELD 作者的 YOLOv7-tiny 换了划分和协议，不能直接拿来比。所以在同一冻结划分、同一评估口径下补两档 YOLO 作为外部对照：

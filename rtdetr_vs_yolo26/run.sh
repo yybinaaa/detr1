@@ -31,6 +31,7 @@
 #   stem-stats <EXP> --seed N|--run DIR [--stages ...] [--override-percentiles ...]   (early-backbone activations vs INT8 scales, #185)
 #   stem-weights <EXP> --seed N|--run DIR   (folded stem weights: per-channel INT8 SQNR and crest factor, CPU, #191)
 #   stem-noise <EXP> --seed N|--run DIR [--snr-db 30] [--draws 3]   (FP32 ONNX with noisy stem weights: sensitivity, #192)
+#   bias-correction <EXP> --seed N|--run DIR [--scope stem|backbone]   (biascorr-<scope>.onnx: INT8 weight-rounding bias removed, #193)
 #   public-data lohi-weld|neu-det --source DIR ...   (convert a public dataset; see PUBLIC.md)
 # Commands that take an <EXP> export DETR_DATASET from its `dataset` entry (common.DATASETS); for split,
 # calib and public-data set DETR_DATASET=lohi_weld|neu_det yourself (the weld data is the default).
@@ -315,6 +316,9 @@ case "$cmd" in
   stem-noise)
     exp="$1"; shift; use_dataset "$exp"
     quant quant/stem_noise.py --exp "$exp" "$@" ;;
+  bias-correction)
+    exp="$1"; shift; use_dataset "$exp"
+    quant quant/bias_correction.py --exp "$exp" "$@" ;;
   stage-timing|fp32-gap)
     exp="$1"; shift; use_dataset "$exp"
     if [ "$cmd" = stage-timing ]; then quant quant/stage_timing.py --exp "$exp" "$@"

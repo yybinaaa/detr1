@@ -6,6 +6,13 @@
 
 ## [Unreleased]
 
+- 2026-12-06：stem 权重舍入的偏差修正（#193，免训练）。新增工具：
+  - `run.sh bias-correction`（`quant/bias_correction.py`）：按 TensorRT 的权重舍入方式算出 εE[x]，从 stem（或整个骨干）卷积后的偏置中减去，生成 `biascorr-<scope>.onnx`；
+  - `build_engine.py --onnx-variant`：从这类只改了偏置的图建纯 INT8 引擎；
+  - `stem_fakequant.py` 新增 `wb`、`wab` 模式和 `--report`。
+  
+  用来检验“低对比度放大了有偏误差”这个机理。判据见 PUBLIC.md。
+
 - 2026-12-06 收录 [量化与鲁棒性阅读清单](docs/papers/quantization/README.md) 的 14 篇正文和 7 份独立补充材料，方便按必读、选读顺序查阅原文与附录。已核对各篇首页题名、页数及两个补充 ZIP 的 CRC。
 
 - 2026-12-06：stem 定向的三个方向（#192）。新增以下工具：

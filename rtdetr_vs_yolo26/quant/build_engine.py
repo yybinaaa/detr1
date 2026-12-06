@@ -71,7 +71,7 @@ def calibration_images(path, data_root=None):
 CALIBRATORS = {'entropy2': 'IInt8EntropyCalibrator2', 'minmax': 'IInt8MinMaxCalibrator'}
 
 
-def calibration_cache_key(export, calib_list, fingerprint, calibrator, calib_domain=None):
+def calibration_cache_key(export, calib_list, fingerprint, calibrator, calib_domain=None, onnx_variant=None):
     """Identity of a plain INT8 calibration cache: <run>/quant/int8_calibration_<key>.cache. calib_domain (#191):
     the images come from that other contrast level; absent keeps the keys of earlier caches."""
     identity = {'onnx': export['onnx_sha256'], 'calibration_list': common.sha256(calib_list),
@@ -79,6 +79,8 @@ def calibration_cache_key(export, calib_list, fingerprint, calibrator, calib_dom
                 'calibrator': calibrator}
     if calib_domain:
         identity['calib_domain'] = calib_domain
+    if onnx_variant:  # #193: sha256 of the variant graph the engine is built from
+        identity['onnx_variant'] = onnx_variant
     return hashlib.sha256(json.dumps(identity, sort_keys=True).encode()).hexdigest()
 
 
@@ -178,6 +180,9 @@ def main():
                    'quant/stem_activations.py; replaces those scales in the plain INT8 cache (pure INT8, #185)')
     p.add_argument('--calib-domain', help='INT8 only: calibrate on this other contrast level of the dataset (same '
                    'file names), e.g. neu_det_c050; writes int8_cal-<domain>.engine (#191)')
+    p.add_argument('--onnx-variant', help='INT8 only: build from <run>/quant/<TAG>.onnx, a graph derived from the '
+                   'verified export with only biases moved (quant/bias_correction.py; <TAG>.json binds it to the '
+                   'export); writes int8_<TAG>.engine (#193)')
     p.add_argument('--fp16-decoder-boundary', action='store_true',
                    help='keep encoder scales and cast encoder-to-decoder inputs to FP16 (requires decoder in --fp16-segments)')
     a = p.parse_args()
@@ -186,6 +191,10 @@ def main():
         if a.precision != 'int8' or a.int8_only or a.calibrator != 'entropy2' or a.fp16_segments or a.scale_override:
             p.error('--calib-domain needs --precision int8, the default calibrator and no other INT8 variant option')
         calib_root, calib_record = common.sibling_root(a.calib_domain, 'train')
+    if a.onnx_variant and (a.precision != 'int8' or a.int8_only or a.calibrator != 'entropy2' or a.fp16_segments
+                           or a.scale_override or a.calib_domain
+                           or not a.onnx_variant.replace('-', '').replace('_', '').isalnum()):
+        p.error('--onnx-variant is a plain tag and needs --precision int8 with no other INT8 variant option')
     if a.calib_list is None:
         a.calib_list = str(common.repo_path(common.DATASETS[a.calib_domain]['calibration_list'])
                            if a.calib_domain else common.calibration_list())
@@ -203,7 +212,7 @@ def main():
         if not str(override.get('tag', '')).replace('-', '').replace('_', '').isalnum() or not override.get('amax'):
             p.error('--scale-override file needs a plain "tag" and a non-empty "amax"')
     tag = (f"int8_{override['tag']}" if override else f'int8_cal-{a.calib_domain}' if a.calib_domain
-           else precision_segments.artifact_tag(a.precision, segments))
+           else f'int8_{a.onnx_variant}' if a.onnx_variant else precision_segments.artifact_tag(a.precision, segments))
     fingerprint = common.verify_split()
     run = common.resolve(a.run) if a.run else common.run_dir(a.exp, a.seed)
     qdir = run / 'quant'
@@ -213,7 +222,8 @@ def main():
     # Runtime FP32 check is skipped (fp32_verification.QAT_SKIP_REASON); the export only has to be unchanged.
     explicit = common.explicit_qat(common.experiment(export['experiment']))
     fp32_verification = qat_export_binding(run) if explicit else require_verified_fp32(run, export['onnx'])
-    if explicit and (a.precision != 'int8' or a.int8_only or a.calibrator != 'entropy2' or segments or a.calib_domain):
+    if explicit and (a.precision != 'int8' or a.int8_only or a.calibrator != 'entropy2' or segments or a.calib_domain
+                     or a.onnx_variant):
         p.error('a QAT export carries its Q/DQ scales: build it with --precision int8 and no calibrator options')
     logger = trt.Logger(trt.Logger.INFO)
     builder = trt.Builder(logger)
@@ -221,7 +231,15 @@ def main():
     flags = 0 if major >= 10 else 1 << int(trt.NetworkDefinitionCreationFlag.EXPLICIT_BATCH)
     network = builder.create_network(flags)
     parser = trt.OnnxParser(network, logger)
-    if not parser.parse(Path(export['onnx']).read_bytes()):
+    onnx_path, variant = Path(export['onnx']), None
+    if a.onnx_variant:
+        onnx_path = qdir / f'{a.onnx_variant}.onnx'
+        record = json.loads((qdir / f'{a.onnx_variant}.json').read_text())
+        variant = {'tag': a.onnx_variant, 'onnx': str(onnx_path), 'sha256': common.sha256(onnx_path),
+                   'record': str(qdir / f'{a.onnx_variant}.json')}
+        if record.get('base_onnx_sha256') != export['onnx_sha256'] or record.get('onnx_variant_sha256') != variant['sha256']:
+            raise SystemExit(f'{onnx_path} is not the variant its record describes, or not of this export; rewrite it')
+    if not parser.parse(onnx_path.read_bytes()):
         raise SystemExit('ONNX parse failed:\n' + '\n'.join(str(parser.get_error(i)) for i in range(parser.num_errors)))
     config = builder.create_builder_config()
     config.set_memory_pool_limit(trt.MemoryPoolType.WORKSPACE, int(a.workspace_gb * 2 ** 30))
@@ -257,9 +275,10 @@ def main():
         if not images:
             raise SystemExit(f'Empty calibration list {a.calib_list}; run quant/make_calib_list.py')
         config.set_flag(trt.BuilderFlag.INT8)
-        cache_key = calibration_cache_key(export, a.calib_list, fingerprint, a.calibrator, a.calib_domain)
+        cache_key = calibration_cache_key(export, a.calib_list, fingerprint, a.calibrator, a.calib_domain,
+                                          variant['sha256'] if variant else None)
         base_cache = qdir / f'int8_calibration_{cache_key}.cache'
-        cache_path = qdir / f'{tag}_calibration_{cache_key}.cache' if a.calib_domain else base_cache
+        cache_path = qdir / f'{tag}_calibration_{cache_key}.cache' if (a.calib_domain or variant) else base_cache
         if override is not None:
             if not base_cache.exists():
                 raise SystemExit(f'{base_cache} is missing: build the plain INT8 engine first')
@@ -312,7 +331,7 @@ def main():
               'fp16_segments': segments, 'scale_override_tag': override['tag'] if override else None,
               'fp16_segment_tensors': {s: sum(v == s for v in fp16_tensors.values()) for s in segments},
               'fp16_decoder_boundary_tensors': decoder_boundary,
-              'calibration_scales': scales, 'calib_domain': calib_record,
+              'calibration_scales': scales, 'calib_domain': calib_record, 'onnx_variant': variant,
               'engine_layers_by_segment': by_segment if counted else None,
               'engine_layers_by_stage': by_stage if counted else None,
               'engine': str(engine_path), 'engine_mb': engine_path.stat().st_size / 2 ** 20,
