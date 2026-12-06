@@ -1,0 +1,295 @@
+{
+  "experiment": "LWC075-R18A",
+  "dataset": "lohi_weld_c075",
+  "run": "[run]/runs/LWC075-R18A_s45",
+  "onnx_sha256": "ba5a9425ba33f16915f32a6de10de33d2d5bb1b96f8ef95c032099f4e09d8ab9",
+  "variants": [
+    {
+      "tag": "stemnoise-30-r0",
+      "snr_db": 30.0,
+      "draw": 0,
+      "noise_seed": 300,
+      "measured_snr_db": {
+        "/model/backbone/conv1/conv1_1/conv/Conv": 30.43589048055385,
+        "/model/backbone/conv1/conv1_2/conv/Conv": 29.83079445994939,
+        "/model/backbone/conv1/conv1_3/conv/Conv": 30.113663262081765
+      },
+      "onnx": "[run]/runs/LWC075-R18A_s45/quant/stemnoise-30-r0.onnx",
+      "sha256": "b1a67cb24dea98557efa24e1ce80003f331833322291525f01af35119944744e"
+    },
+    {
+      "tag": "stemnoise-30-r1",
+      "snr_db": 30.0,
+      "draw": 1,
+      "noise_seed": 1300,
+      "measured_snr_db": {
+        "/model/backbone/conv1/conv1_1/conv/Conv": 30.955389846045477,
+        "/model/backbone/conv1/conv1_2/conv/Conv": 29.974748045282965,
+        "/model/backbone/conv1/conv1_3/conv/Conv": 29.979568358984714
+      },
+      "onnx": "[run]/runs/LWC075-R18A_s45/quant/stemnoise-30-r1.onnx",
+      "sha256": "51fdeb68c5ed0634364bf1d8778e59345d4aaf6f8ec544f2850c10bb66735ad4"
+    },
+    {
+      "tag": "stemnoise-30-r2",
+      "snr_db": 30.0,
+      "draw": 2,
+      "noise_seed": 2300,
+      "measured_snr_db": {
+        "/model/backbone/conv1/conv1_1/conv/Conv": 30.53707587865917,
+        "/model/backbone/conv1/conv1_2/conv/Conv": 29.95815559451208,
+        "/model/backbone/conv1/conv1_3/conv/Conv": 29.971381161365365
+      },
+      "onnx": "[run]/runs/LWC075-R18A_s45/quant/stemnoise-30-r2.onnx",
+      "sha256": "8be0e5ab04df1b396a524f516579d89e58f8653122a0935e7a0f2c8035a0392b"
+    }
+  ],
+  "fp32_verification": {
+    "status": "passed",
+    "full_validation": true,
+    "tolerance": 0.001,
+    "tolerance_percentage_points": 0.1,
+    "recall_tolerance": 0.002,
+    "recall_tolerance_percentage_points": 0.2,
+    "class_tolerance": 0.01,
+    "class_tolerance_percentage_points": 1.0,
+    "metric_definition": "COCO maxDets=100",
+    "class_boxes": {
+      "pore": 769,
+      "deposit": 470,
+      "discontinuity": 1159,
+      "stain": 1288
+    },
+    "class_recall_tolerance": {
+      "pore": 0.01,
+      "deposit": 0.01,
+      "discontinuity": 0.01,
+      "stain": 0.01
+    },
+    "experiment": "LWC075-R18A",
+    "seed": 45,
+    "weights_selection": "best",
+    "images": 484,
+    "split_fingerprint": {
+      "instances_train.json": "a48d50f3577c9b8c5ab36925ec522e4471530f31d2df97aa6d5b617d15c20c02",
+      "instances_val.json": "84807ca634f263ce32f5d877d7b8f0e87b5afcee0ebefc0fe29b4bbdafb682d6",
+      "instances_test.json": "9555a491dddc6935de7281497bb7b85a955e51ff1d60ee6b16976e88b1c9aa22",
+      "data.yaml": "8e61a21015b842193774e68b3ca30e43acd5d40994cc3a1fc3e38d4275274234",
+      "images/train": "b819f9cd7021b31c66ecaa869631d06281d3aae548bacc509a5ca72a24852b83",
+      "labels/train": "2b575465d03847e6de80af51a563dbc992176f2fe23bdf89ba8387fda1c1525d",
+      "images/val": "f71b22520780ee85aec95fdbd9086f26d263a9eb3f1e85482f7eeec583d657a9",
+      "labels/val": "914ae923546817379a955091db86e25d0af8d00f35ae802fdfef665e78d72603",
+      "images/test": "673a3bd73ea8810757b1d66afd84e2e53150743a9692c477a28c8e8b941f5548",
+      "labels/test": "6523bbbfe6f24ef9fb72372b3336e978dd6b082a09b92d0db3ffd1d1eb623246"
+    },
+    "differences": {
+      "overall.ap50_95": {
+        "pytorch": 0.2663208964225534,
+        "onnx_fp32": 0.26637749350115364,
+        "delta": 5.6597078600229e-05,
+        "delta_percentage_points": 0.0056597078600229
+      },
+      "overall.ap50": {
+        "pytorch": 0.6417124584590962,
+        "onnx_fp32": 0.6416321774982178,
+        "delta": -8.028096087842052e-05,
+        "delta_percentage_points": -0.008028096087842052
+      },
+      "overall.ar100": {
+        "pytorch": 0.48718542128921927,
+        "onnx_fp32": 0.48738223528640356,
+        "delta": 0.00019681399718429748,
+        "delta_percentage_points": 0.01968139971842975
+      },
+      "overall.ar50_100": {
+        "pytorch": 0.9508700661120311,
+        "onnx_fp32": 0.9508700661120311,
+        "delta": 0.0,
+        "delta_percentage_points": 0.0
+      },
+      "pore.ap50_95": {
+        "pytorch": 0.19363735411408403,
+        "onnx_fp32": 0.19354437844058245,
+        "delta": -9.297567350158298e-05,
+        "delta_percentage_points": -0.009297567350158298
+      },
+      "pore.ap50": {
+        "pytorch": 0.5539656167235528,
+        "onnx_fp32": 0.5539801001482668,
+        "delta": 1.4483424713995774e-05,
+        "delta_percentage_points": 0.0014483424713995774
+      },
+      "pore.ar100": {
+        "pytorch": 0.41274382314694413,
+        "onnx_fp32": 0.41261378413524064,
+        "delta": -0.00013003901170349774,
+        "delta_percentage_points": -0.013003901170349774
+      },
+      "pore.ar50_100": {
+        "pytorch": 0.9167750325097529,
+        "onnx_fp32": 0.9167750325097529,
+        "delta": 0.0,
+        "delta_percentage_points": 0.0
+      },
+      "deposit.ap50_95": {
+        "pytorch": 0.2458938696582902,
+        "onnx_fp32": 0.24588568757313756,
+        "delta": -8.182085152630414e-06,
+        "delta_percentage_points": -0.0008182085152630414
+      },
+      "deposit.ap50": {
+        "pytorch": 0.5610845924259221,
+        "onnx_fp32": 0.5609344765189102,
+        "delta": -0.00015011590701197175,
+        "delta_percentage_points": -0.015011590701197175
+      },
+      "deposit.ar100": {
+        "pytorch": 0.48361702127659567,
+        "onnx_fp32": 0.4840425531914894,
+        "delta": 0.00042553191489375086,
+        "delta_percentage_points": 0.042553191489375086
+      },
+      "deposit.ar50_100": {
+        "pytorch": 0.951063829787234,
+        "onnx_fp32": 0.951063829787234,
+        "delta": 0.0,
+        "delta_percentage_points": 0.0
+      },
+      "discontinuity.ap50_95": {
+        "pytorch": 0.3373438761717595,
+        "onnx_fp32": 0.3374414197387788,
+        "delta": 9.754356701929812e-05,
+        "delta_percentage_points": 0.009754356701929812
+      },
+      "discontinuity.ap50": {
+        "pytorch": 0.7977888076766633,
+        "onnx_fp32": 0.7973659959069105,
+        "delta": -0.00042281176975278445,
+        "delta_percentage_points": -0.042281176975278445
+      },
+      "discontinuity.ar100": {
+        "pytorch": 0.5493528904227782,
+        "onnx_fp32": 0.549611734253667,
+        "delta": 0.0002588438308888108,
+        "delta_percentage_points": 0.02588438308888108
+      },
+      "discontinuity.ar50_100": {
+        "pytorch": 0.9775668679896462,
+        "onnx_fp32": 0.9775668679896462,
+        "delta": 0.0,
+        "delta_percentage_points": 0.0
+      },
+      "stain.ap50_95": {
+        "pytorch": 0.28840848574607986,
+        "onnx_fp32": 0.28863848825211597,
+        "delta": 0.00023000250603610883,
+        "delta_percentage_points": 0.023000250603610883
+      },
+      "stain.ap50": {
+        "pytorch": 0.6540108170102471,
+        "onnx_fp32": 0.6542481374187836,
+        "delta": 0.00023732040853652325,
+        "delta_percentage_points": 0.023732040853652325
+      },
+      "stain.ar100": {
+        "pytorch": 0.503027950310559,
+        "onnx_fp32": 0.5032608695652174,
+        "delta": 0.00023291925465840357,
+        "delta_percentage_points": 0.023291925465840357
+      },
+      "stain.ar50_100": {
+        "pytorch": 0.9580745341614907,
+        "onnx_fp32": 0.9580745341614907,
+        "delta": 0.0,
+        "delta_percentage_points": 0.0
+      }
+    },
+    "max_abs_delta_overall": 0.00019681399718429748,
+    "max_abs_delta_class": 0.00042553191489375086,
+    "bindings": {
+      "onnx": {
+        "path": "[experiment-controls]/issue189_20261203_v1/runs/LWC075-R18A_s45/quant/model.onnx",
+        "sha256": "ba5a9425ba33f16915f32a6de10de33d2d5bb1b96f8ef95c032099f4e09d8ab9"
+      },
+      "checkpoint": {
+        "path": "[experiment-controls]/issue189_20261203_v1/runs/LWC075-R18A_s45/best.pth",
+        "sha256": "1c6400254e50ab4a446f6e47b8831e37e3b759cc57373adafa4b87edffc61d76"
+      },
+      "export": {
+        "path": "[experiment-controls]/issue189_20261203_v1/runs/LWC075-R18A_s45/quant/export.json",
+        "sha256": "ed2b68283c10a570e639b4d17f65773def76c18fb7018ed432000729d346ca68"
+      },
+      "annotations": {
+        "path": "[server]/data/public/lohi_weld_c075/annotations/instances_val.json",
+        "sha256": "84807ca634f263ce32f5d877d7b8f0e87b5afcee0ebefc0fe29b4bbdafb682d6"
+      },
+      "reference_metrics": {
+        "path": "[experiment-controls]/issue189_20261203_v1/runs/LWC075-R18A_s45/eval/best_metrics.json",
+        "sha256": "f308cef50ca097d8c10cb5080c1cca99b8ae04c69a633b8c766ead27fda72237"
+      },
+      "candidate_metrics": {
+        "path": "[experiment-controls]/issue189_20261203_v1/runs/LWC075-R18A_s45/quant/onnxruntime_fp32_metrics.json",
+        "sha256": "089230ee02cf413faaa3ef5e21621881d242f26bd32e5704e90e65278aab6df4"
+      },
+      "reference_predictions": {
+        "path": "[experiment-controls]/issue189_20261203_v1/runs/LWC075-R18A_s45/eval/best_predictions.json",
+        "sha256": "60e37a181084549e87bb945ae8fc1e3238baa432dba357333d432f23321ab3f5"
+      },
+      "candidate_predictions": {
+        "path": "[experiment-controls]/issue189_20261203_v1/runs/LWC075-R18A_s45/quant/onnxruntime_fp32_predictions.json",
+        "sha256": "fd0dae7ff13e74c306eb49acc1b26ae3bfbfc77bc883be1cb43f966706aab72f"
+      }
+    }
+  },
+  "environment": {
+    "python": "3.11.11",
+    "torch": "2.1.2+cu121",
+    "cuda": "12.1",
+    "cudnn": 8902,
+    "gpu": "NVIDIA GeForce RTX 4090",
+    "tensorrt": "10.13.3.9",
+    "onnx": "1.16.2",
+    "onnxruntime": "1.18.0",
+    "nvidia_driver": "570.211.01",
+    "repo_commit": "9375d10cfae88924db4490a18c31e4918a8e92d1",
+    "repo_dirty": false,
+    "code_sha256": "849a374e7cf9e6f6da051b9112fe732d283c9f8957f81a57d8cfe1c47d0abfaf",
+    "code_files": 175,
+    "upstream_repository": "https://github.com/yybinaaa/detr1",
+    "upstream_branch": "claude/yolo-detr-comparison-8ug0tc",
+    "upstream_commit": "023c48f897a8fd533ad52b544aad1766555203e9",
+    "integration": {
+      "integration_version": "seu-integrity-metrics-performance-v1",
+      "upstream_commit": "023c48f897a8fd533ad52b544aad1766555203e9",
+      "files_match_current_code": false,
+      "files_differing_from_record": [
+        ".gitignore",
+        "README.md",
+        "SERVER_SETUP.md",
+        "common.py",
+        "experiments.yaml",
+        "freeze_split.py",
+        "predict_rtdetr.py",
+        "predict_yolo.py",
+        "profile_models.py",
+        "quant/build_engine.py",
+        "quant/evaluate_backend.py",
+        "quant/export_onnx.py",
+        "quant/fp32_verification.py",
+        "quant/make_calib_list.py",
+        "quant/pipeline.py",
+        "quant/summarize_quant.py",
+        "resume_guard.py",
+        "rtdetr_lib.py",
+        "run.sh",
+        "summarize.py",
+        "tests/test_integrity_guards.py",
+        "tests/test_metric_reporting.py",
+        "tests/test_resume_guard.py",
+        "train_rtdetr.py",
+        "train_yolo.py",
+        "unified_eval.py"
+      ]
+    }
+  }
+}

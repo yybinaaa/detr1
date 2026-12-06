@@ -1,0 +1,80 @@
+{
+  "version": "rtdetr",
+  "backbone": "PResNet18-vd",
+  "size": 640,
+  "epochs": 120,
+  "lr": 1e-05,
+  "lr_backbone": 1e-05,
+  "lr_drop": 100,
+  "weight_decay": 0.0001,
+  "clip_max_norm": 0.1,
+  "seed": 44,
+  "batch_size": 6,
+  "effective_batch_size": 6,
+  "val_batch_size": 4,
+  "workers": 8,
+  "val_workers": 4,
+  "ema_decay": 0.999,
+  "initialization": "qat_start",
+  "betas": [
+    0.9,
+    0.999
+  ],
+  "lr_gamma": 0.1,
+  "ema_warmups": 2000,
+  "zero_decay_patterns": [
+    "^(?=.*backbone)(?=.*norm).*$",
+    "^(?=.*(?:encoder|decoder))(?=.*(?:norm|bias)).*$"
+  ],
+  "validation_precision": "fp32",
+  "reference_config": "rtdetr_vs_yolo26/configs/rtdetr_r18.json",
+  "experiment": "rtdetr_vs_yolo26",
+  "early_stop_patience": 0,
+  "early_stopping_metric": "validation_COCO_mAP50_95",
+  "dataset_root": "[run]/root/data/public/neu_det",
+  "native_config": "[source]/rtdetr_vs_yolo26/configs/public/rtdetr_r18_native_neu_det.yml",
+  "comparison": {
+    "experiment": "NEU-STQ18A",
+    "title": "NEU-DET · R18A + 只对 stem 的 INT8 量化感知微调",
+    "resize": "stretch",
+    "augment": "official",
+    "weights": "[run]/root/outputs/rtdetr_vs_yolo26/NEU-R18A_s44/best.pth",
+    "weights_rule": "step_003000.pth EMA after 3000 successful QAT updates",
+    "weights_sha256": "f5336e8d4304cf4ade3248ab4a7d677e23d7fd6078c45ef68eae7a4a88af89a5"
+  },
+  "qat": {
+    "start": "NEU-R18A",
+    "start_sha256": "f5336e8d4304cf4ade3248ab4a7d677e23d7fd6078c45ef68eae7a4a88af89a5",
+    "updates": 3000,
+    "lr": 1e-05,
+    "lr_backbone": 1e-05,
+    "ema_decay": 0.999,
+    "eval_steps": [
+      0,
+      1500,
+      3000
+    ],
+    "calibration": {
+      "method": "tensorrt_ptq",
+      "images": "quant.calibration_list"
+    },
+    "scope": "stem",
+    "deploy": "ptq"
+  },
+  "model": "rtdetr",
+  "classes": [
+    "crazing",
+    "inclusion",
+    "patches",
+    "pitted_surface",
+    "rolled-in_scale",
+    "scratches"
+  ],
+  "num_classes": 6,
+  "output": "[run]/runs/NEU-STQ18A_s44",
+  "smoke": false,
+  "dataset_images": {
+    "train": 1260,
+    "val": 180
+  }
+}
