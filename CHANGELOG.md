@@ -6,6 +6,20 @@
 
 ## [Unreleased]
 
+- 2026-12-07：免训练补充实验 #195，回应四个审稿疑问：原始数据里是否也有这个现象、换成真实退化是否成立、能否用预处理代替、是否为检测模型的通用问题。新增：
+  - `run.sh contrast-data` 生成 15 个只含测试图的档位（`public_data.py`）：
+    - 更低对比度 `neu_det_c030`；
+    - 雾或烟（haze）、暗光（dark）、暗光加自动增益（noisy）；
+    - 直方图均衡、CLAHE、逐图标准化（match）三种增强对照。
+    
+    `common.contrast_family` 改为沿副本链追溯到原始数据集。
+  - `run.sh contrast-bins` / `contrast-sqnr` / `contrast-stats`（`quant/contrast_bins.py`）：不改动图像，按每张图自身的相对对比度 σ/μ 分组，计算 INT8 损失和 stem 误差，并给出各档位的对比度统计。
+  - `run.sh coco-contrast`（`quant/coco_contrast.py`）：在 COCO 测试时改变对比度，测官方 RT-DETR-R18 和 YOLO26-n/l 的 FP16 与 INT8 结果，以及三种 stem 修法。
+  - `run.sh stem-cle`（`quant/stem_cle.py`）：stem 跨层均衡，作为完整 DFQ 的对照。
+  - `stem_fakequant.py --weight-bits`：stem 权重 4、6 位的剂量模拟；`fake_quant_weight` 和偏差修正同步支持位宽。
+  
+  预注册判据见 PUBLIC.md。不改动任何训练配置或已有结果。
+
 - 2026-12-06：逐图对比度归一化的 stem（#194，免训练）。新增 `run.sh stem-normalize`（`quant/stem_normalize.py`）：每张图先减去自身均值、除以自身标准差，再在 stem 偏置和出口精确补回，浮点下与原模型等价，卷积仍为静态 INT8；可再加归一化域内的偏差修正。附带只去均值、只缩放、静态归一化三种消融。判据见 PUBLIC.md。
 
 - 2026-12-06 新增 [测试时适应、动态量化与跨域校准文献清单](docs/papers/quantization-adaptation/README.md)，供逐图对比度归一化的相关工作比较。核对截图所列七篇论文及一份 CVPR 补充材料的 PDF 页数与首页题名。公开归档三篇 CC BY 4.0 正文，其余四篇及补充材料保留官方原文入口。

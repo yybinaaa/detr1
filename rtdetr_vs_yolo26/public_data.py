@@ -274,13 +274,45 @@ CONTRAST_VARIANTS = {  # DETR_DATASET -> (source dataset, mode, parameter); #188
     'neu_det_c050': ('neu_det', 'scale', 0.5),
     'neu_det_c075': ('neu_det', 'scale', 0.75),
     'neu_det_c150': ('neu_det', 'scale', 1.5),
+    # #195, test images only (TEST_ONLY): a further scale level, physical contrast losses and enhancement baselines.
+    'neu_det_c030': ('neu_det', 'scale', 0.3),
+    'neu_det_haze075': ('neu_det', 'haze', 0.75),
+    'neu_det_haze050': ('neu_det', 'haze', 0.5),
+    'neu_det_dark025': ('neu_det', 'dark', 0.25),
+    'neu_det_noisy025': ('neu_det', 'noisy', 0.25),
+    'lohi_weld_haze075': ('lohi_weld', 'haze', 0.75),
+    'lohi_weld_haze050': ('lohi_weld', 'haze', 0.5),
+    'lohi_weld_dark025': ('lohi_weld', 'dark', 0.25),
+    'lohi_weld_noisy025': ('lohi_weld', 'noisy', 0.25),
+    'neu_det_c050_he': ('neu_det_c050', 'he', None),
+    'neu_det_c050_clahe': ('neu_det_c050', 'clahe', None),
+    'neu_det_c050_match': ('neu_det_c050', 'match', None),
+    'lohi_weld_c030_he': ('lohi_weld_c030', 'he', None),
+    'lohi_weld_c030_clahe': ('lohi_weld_c030', 'clahe', None),
+    'lohi_weld_c030_match': ('lohi_weld_c030', 'match', None),
 }
+TEST_ONLY = {name for name in CONTRAST_VARIANTS if name.endswith(('_c030', '_haze075', '_haze050', '_dark025',
+                                                                   '_noisy025', '_he', '_clahe', '_match'))
+             and name != 'lohi_weld_c030'}  # lohi_weld_c030 is a training level (#189)
+HAZE_AIRLIGHT = 204.0  # 0.8 * 255: the scattered light a haze, smoke or glare veil adds
+FULL_WELL = 4000.0     # electrons of a saturated pixel (dark / noisy sensor model)
+READ_NOISE = 3.0       # electrons, Gaussian
+GAMMA = 2.2            # display gamma between stored pixel values and linear light
 
 
-def contrast_image(arr, mode, param):
+def contrast_image(arr, mode, param, rng=None, ref=None):
     """Per-image contrast change of a uint8 image (H x W or H x W x C), returned as uint8.
     scale:   m + param * (x - m), m the image's mean over all pixels and channels (lower contrast for param < 1);
-    stretch: (x - lo) * 255 / (hi - lo) with lo, hi the image's param-th and (100 - param)-th percentiles."""
+    stretch: (x - lo) * 255 / (hi - lo) with lo, hi the image's param-th and (100 - param)-th percentiles.
+    #195:
+    haze:    param * x + (1 - param) * A, A = HAZE_AIRLIGHT (atmospheric scattering: contrast falls, the mean rises);
+    dark:    exposure param on linear light (x / 255)^GAMMA, photon (Poisson, FULL_WELL electrons at saturation) and
+             read noise (READ_NOISE electrons), no gain: darker and noisier; rng required;
+    noisy:   as dark, then a gain of 1 / param (auto exposure): the original brightness with the noise of the short
+             exposure; rng required;
+    he:      global histogram equalization of the luminance (OpenCV; Y of YCrCb for colour images);
+    clahe:   contrast-limited adaptive histogram equalization of the luminance (OpenCV, clip 2.0, 8 x 8 tiles);
+    match:   m_ref + (s_ref / s) * (x - m), m, s the image's mean and standard deviation, ref = (m_ref, s_ref)."""
     import numpy as np
     x = arr.astype(np.float64)
     if mode == 'scale':
@@ -289,14 +321,61 @@ def contrast_image(arr, mode, param):
     elif mode == 'stretch':
         lo, hi = np.percentile(x, [param, 100.0 - param])
         y = x if hi <= lo else (x - lo) * 255.0 / (hi - lo)
+    elif mode == 'haze':
+        y = param * x + (1.0 - param) * HAZE_AIRLIGHT
+    elif mode in ('dark', 'noisy'):
+        if rng is None:
+            raise ValueError(f'{mode} needs a random generator')
+        electrons = (x / 255.0) ** GAMMA * param * FULL_WELL
+        measured = rng.poisson(electrons) + rng.normal(0.0, READ_NOISE, x.shape)
+        linear = measured / (FULL_WELL * (param if mode == 'noisy' else 1.0))
+        y = 255.0 * np.clip(linear, 0.0, 1.0) ** (1.0 / GAMMA)
+    elif mode in ('he', 'clahe'):
+        import cv2
+        u8 = np.ascontiguousarray(arr.astype(np.uint8))
+        op = cv2.equalizeHist if mode == 'he' else cv2.createCLAHE(clipLimit=2.0, tileGridSize=(8, 8)).apply
+        if u8.ndim == 2:
+            return op(u8)
+        if u8.shape[2] != 3:
+            raise ValueError(f'{mode} expects a grey or RGB image, got {u8.shape}')
+        ycc = cv2.cvtColor(u8, cv2.COLOR_RGB2YCrCb)
+        ycc[..., 0] = op(np.ascontiguousarray(ycc[..., 0]))
+        return cv2.cvtColor(ycc, cv2.COLOR_YCrCb2RGB)
+    elif mode == 'match':
+        if ref is None:
+            raise ValueError('match needs ref = (mean, std)')
+        m, sd = x.mean(), x.std()
+        y = ref[0] + (ref[1] / max(sd, 1e-6)) * (x - m)
     else:
         raise ValueError(f'unknown contrast mode {mode}')
     return np.clip(np.round(y), 0, 255).astype(np.uint8)
 
 
-def write_contrast_variant(source_root, out, mode, param):
+def image_rng(split, name):
+    """Random generator of one image's sensor noise: fixed by its split and file name."""
+    import numpy as np
+    return np.random.default_rng(int.from_bytes(hashlib.sha256(f'{split}/{name}'.encode()).digest()[:8], 'little'))
+
+
+def reference_stats(root, split='train'):
+    """(mean of per-image means, mean of per-image standard deviations) of a converted dataset's split, in uint8
+    units: the target of the match mode."""
+    import numpy as np
+    means, stds = [], []
+    for path in sorted((Path(root) / 'images' / split).iterdir()):
+        with Image.open(path) as im:
+            x = np.asarray(im.convert('RGB') if im.mode not in ('L', 'RGB') else im, dtype=np.float64)
+        means.append(x.mean())
+        stds.append(x.std())
+    if not means:
+        raise SystemExit(f'no images in {root}/images/{split}')
+    return float(np.mean(means)), float(np.mean(stds))
+
+
+def write_contrast_variant(source_root, out, mode, param, splits=SPLITS, ref=None):
     """Copy a converted dataset with every image's contrast changed; labels, annotations and names are unchanged.
-    JPEG files are re-encoded at quality 100 without chroma subsampling, other formats losslessly."""
+    JPEG files are re-encoded at quality 100 without chroma subsampling, other formats losslessly. splits (#195): the
+    test-time variants write the test images only; all annotations are copied, so common.sibling_root accepts them."""
     import numpy as np
     source_root, out = Path(source_root), Path(out)
     if out.exists() and any(out.iterdir()):
@@ -304,7 +383,7 @@ def write_contrast_variant(source_root, out, mode, param):
     if not (source_root / 'data.yaml').exists():
         raise SystemExit(f'{source_root} is not a converted dataset (no data.yaml)')
     stats = {}
-    for split in SPLITS:
+    for split in splits:
         for sub in ('labels',):
             shutil.copytree(source_root / sub / split, out / sub / split)
         (out / 'images' / split).mkdir(parents=True)
@@ -313,7 +392,8 @@ def write_contrast_variant(source_root, out, mode, param):
             with Image.open(src) as im:
                 fmt, img_mode = im.format, im.mode
                 arr = np.asarray(im)
-            new = contrast_image(arr, mode, param)
+            rng = image_rng(split, src.name) if mode in ('dark', 'noisy') else None
+            new = contrast_image(arr, mode, param, rng=rng, ref=ref)
             before.append(float(arr.astype(np.float64).std()))
             after.append(float(new.astype(np.float64).std()))
             dst = out / 'images' / split / src.name
@@ -330,7 +410,9 @@ def write_contrast_variant(source_root, out, mode, param):
     data['path'] = str(out)
     (out / 'data.yaml').write_text(yaml.safe_dump(data, sort_keys=False))
     report = {'source': str(source_root), 'source_report_sha256': file_sha256(source_root / 'conversion_report.json'),
-              'mode': mode, 'parameter': param, 'splits': stats, 'converter_sha256': file_sha256(__file__),
+              'mode': mode, 'parameter': param, 'splits': stats, 'match_reference': ref,
+              'model_constants': {'haze_airlight': HAZE_AIRLIGHT, 'full_well': FULL_WELL, 'read_noise': READ_NOISE,
+                                  'gamma': GAMMA} if mode in ('haze', 'dark', 'noisy') else None, 'converter_sha256': file_sha256(__file__),
               'output': str(out)}
     (out / 'conversion_report.json').write_text(json.dumps(report, indent=2, ensure_ascii=False))
     return report
@@ -351,7 +433,12 @@ def main():
         if common.DATASET not in CONTRAST_VARIANTS:
             raise SystemExit(f'run with DETR_DATASET set to one of {sorted(CONTRAST_VARIANTS)}')
         source, mode, param = CONTRAST_VARIANTS[common.DATASET]
-        report = write_contrast_variant(common.ROOT / common.DATASETS[source]['root'], common.DATA_ROOT, mode, param)
+        ref = None
+        if mode == 'match':  # the original data's average brightness and contrast (family source, train split)
+            ref = reference_stats(common.ROOT / common.DATASETS[common.contrast_family(common.DATASET)]['root'])
+        splits = ('test',) if common.DATASET in TEST_ONLY else SPLITS
+        report = write_contrast_variant(common.ROOT / common.DATASETS[source]['root'], common.DATA_ROOT, mode, param,
+                                        splits, ref)
         print('CONTRAST_VARIANT', json.dumps(report['splits']))
         print('PUBLIC_DATA_WRITTEN', common.DATA_ROOT)
         return

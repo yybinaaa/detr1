@@ -177,12 +177,16 @@ def override_calibration_cache(text, amax):
     return '\n'.join(out) + '\n', replaced
 
 
-def fake_quant_weight(w, axis=0):
-    """Per-output-channel symmetric INT8 rounding of a convolution weight (OIHW), as TensorRT quantizes weights."""
+def fake_quant_weight(w, axis=0, bits=8):
+    """Per-output-channel symmetric INT8 rounding of a convolution weight (OIHW), as TensorRT quantizes weights.
+    bits < 8 (#195, simulation only): the same rounding on 2^(bits-1) - 1 levels per sign."""
     import numpy as np
+    if not 2 <= int(bits) <= 8:
+        raise ValueError(f'bits must be 2..8, got {bits}')
+    qmax = float(2 ** (int(bits) - 1) - 1)
     flat = np.abs(np.moveaxis(w, axis, 0).reshape(w.shape[axis], -1))
     amax = flat.max(axis=1)
     shape = [1] * w.ndim
     shape[axis] = -1
-    scale = np.where(amax > 0, amax / 127.0, 1.0).reshape(shape)
-    return (np.clip(np.round(w / scale), -127, 127) * scale).astype(w.dtype)
+    scale = np.where(amax > 0, amax / qmax, 1.0).reshape(shape)
+    return (np.clip(np.round(w / scale), -qmax, qmax) * scale).astype(w.dtype)

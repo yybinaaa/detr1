@@ -50,7 +50,20 @@ for _name, _source in _DOSE_LEVELS:
                        'calibration_list': f'rtdetr_vs_yolo26/quant/calib_images_{_name}.txt'}
 # Contrast copy -> the dataset it was made from. Copies of one source share file names, labels and annotations,
 # so a model of one level can be evaluated on another level's images (#191, evaluate_backend.py --image-domain).
-CONTRAST_SOURCE = {'lohi_weld_c050': 'lohi_weld', 'neu_det_stretch': 'neu_det', **dict(_DOSE_LEVELS)}
+# #195: test-image-only copies (public_data.TEST_ONLY): no training split, read through evaluate_backend.py
+# --image-domain. The enhancement baselines (_he, _clahe, _match) are made from a lower-contrast level.
+_TEST_LEVELS = (('neu_det_c030', 'neu_det'), ('neu_det_haze075', 'neu_det'), ('neu_det_haze050', 'neu_det'),
+                ('neu_det_dark025', 'neu_det'), ('neu_det_noisy025', 'neu_det'),
+                ('lohi_weld_haze075', 'lohi_weld'), ('lohi_weld_haze050', 'lohi_weld'),
+                ('lohi_weld_dark025', 'lohi_weld'), ('lohi_weld_noisy025', 'lohi_weld'),
+                ('neu_det_c050_he', 'neu_det_c050'), ('neu_det_c050_clahe', 'neu_det_c050'),
+                ('neu_det_c050_match', 'neu_det_c050'), ('lohi_weld_c030_he', 'lohi_weld_c030'),
+                ('lohi_weld_c030_clahe', 'lohi_weld_c030'), ('lohi_weld_c030_match', 'lohi_weld_c030'))
+for _name, _source in _TEST_LEVELS:
+    DATASETS[_name] = {**DATASETS[_source], 'root': f'data/public/{_name}',
+                       'manifest': f'split/{_name}/split_manifest.json', 'test_images_only': True}
+CONTRAST_SOURCE = {'lohi_weld_c050': 'lohi_weld', 'neu_det_stretch': 'neu_det', **dict(_DOSE_LEVELS),
+                   **dict(_TEST_LEVELS)}
 DATASET = os.environ.get('DETR_DATASET') or 'weld'
 if DATASET not in DATASETS:
     raise SystemExit(f'DETR_DATASET={DATASET!r} is not one of {sorted(DATASETS)}')
@@ -186,8 +199,13 @@ def annotation_path(split):
 
 
 def contrast_family(name):
-    """The source dataset of a contrast copy; a dataset that is no copy is its own family."""
-    return CONTRAST_SOURCE.get(name, name)
+    """The original dataset of a contrast copy (followed through copies of copies, #195); a dataset that is no copy is
+    its own family."""
+    seen = set()
+    while name in CONTRAST_SOURCE and name not in seen:
+        seen.add(name)
+        name = CONTRAST_SOURCE[name]
+    return name
 
 
 def sibling_root(domain, split):

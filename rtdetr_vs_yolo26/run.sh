@@ -323,6 +323,37 @@ case "$cmd" in
   stem-normalize)
     exp="$1"; shift; use_dataset "$exp"
     quant quant/stem_normalize.py --exp "$exp" "$@" ;;
+  stem-cle)  # #195: cross-layer equalization of the stem (DFQ baseline)
+    exp="$1"; shift; use_dataset "$exp"
+    quant quant/stem_cle.py --exp "$exp" "$@" ;;
+  contrast-data)  # #195: DETR_DATASET=<variant> bash run.sh contrast-data (quant env: OpenCV for he/clahe)
+    quant public_data.py contrast "$@" ;;
+  contrast-stats)  # #195: contrast-stats <EXP> --domains <levels>: rho of each test-image level (no model)
+    exp="$1"; shift; use_dataset "$exp"
+    detr quant/contrast_bins.py stats "$@"
+    autogit publish --dest "results/rtdetr_vs_yolo26_contrast195_$(date +%F)" \
+      --source "$ROOT/outputs/rtdetr_vs_yolo26/contrast195" --message "exp(results): 归档 #195 各对比度档位的图像统计" ;;
+  contrast-bins|contrast-sqnr)  # #195: INT8 loss and stem SQNR per natural-contrast bin of the unmodified images
+    exp="$1"; shift; use_dataset "$exp"
+    if [ "$cmd" = contrast-bins ]; then detr quant/contrast_bins.py ap --exp "$exp" "$@"
+    else quant quant/contrast_bins.py sqnr --exp "$exp" "$@"; fi
+    seed=""; prev=""
+    for arg in "$@"; do [ "$prev" = --seed ] && seed="$arg"; prev="$arg"; done
+    if [ -n "$seed" ]; then
+      publish_run "$(rundir rundir "$exp" "$seed")" "exp(quant): 归档 ${exp}_s${seed} 天然对比度分组结果（${cmd}）"
+    fi ;;
+  coco-contrast)  # #195: COCO checkpoints under test-time contrast (quant/coco_contrast.py)
+    export DETR_DATASET=neu_det  # pipeline.py's 640 canvas; no NEU-DET file is read
+    sub="${1:-}"; model=""; prev=""
+    for arg in "$@"; do [ "$prev" = --model ] && model="$arg"; prev="$arg"; done
+    case "$sub" in
+      export) if [ "$model" = rtdetr-r18 ]; then detr quant/coco_contrast.py "$@"; else yolo quant/coco_contrast.py "$@"; fi ;;
+      report) quant quant/coco_contrast.py "$@"
+              autogit publish --dest "results/rtdetr_vs_yolo26_coco_contrast_$(date +%F)" \
+                --source "$ROOT/outputs/rtdetr_vs_yolo26/COCO-contrast/report" \
+                --message "exp(results): 归档 COCO 测试时对比度与 INT8 实验（#195）" ;;
+      *) quant quant/coco_contrast.py --eval-python "$DETR_PY" "$@" ;;
+    esac ;;
   stage-timing|fp32-gap)
     exp="$1"; shift; use_dataset "$exp"
     if [ "$cmd" = stage-timing ]; then quant quant/stage_timing.py --exp "$exp" "$@"

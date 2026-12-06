@@ -464,6 +464,107 @@ test 的文件带 `test_` 前缀：`eval/test_best_metrics.json`、`quant/test_t
   - P5：写“焊缝无副作用”；
   - 其余变体、LoHi 剂量、引擎大小与延迟（`stemnorm-iib` 对普通 INT8）只描述。
 
+### 天然对比度、物理退化、增强对照与通用性（#195，免训练）
+
+- **目的**：堵住四个审稿疑问。
+  1. 以前的对比度都是人为缩放出来的，原始数据里有没有这个现象？
+  2. 换成更真实的退化（雾或烟、暗光噪声）结论还成立吗？
+  3. 直接做直方图均衡等增强不就行了？
+  4. 这是检测模型的通用问题，还是缺陷数据特有的？
+
+  另外补上已知方法的位宽剂量和 DFQ 的 CLE 基线。
+- **前提**：#194 已完成。若 #194 的门槛未通过，下面凡用到 `stemnorm-iib` 的判据（H3、E1、E2、C3 后半、K2）都不判，只报告其余部分。
+- **新增测试图档位**（`public_data.py`，`run.sh contrast-data`，只写 test 图，标注逐字节相同）：
+  - NEU：`neu_det_c030`、`neu_det_haze075`、`neu_det_haze050`、`neu_det_dark025`、`neu_det_noisy025`；
+  - LoHi：`lohi_weld_haze075`、`lohi_weld_haze050`、`lohi_weld_dark025`、`lohi_weld_noisy025`；
+  - 增强对照：`neu_det_c050_{he,clahe,match}`、`lohi_weld_c030_{he,clahe,match}`。
+
+  各档含义：
+  - haze t：y = t·x + (1−t)·204，大气散射模型，对比度下降、均值上升；
+  - dark k：线性光照度乘 k，加光子噪声（满阱 4000 e⁻）和读出噪声（3 e⁻），不补增益；
+  - noisy k：同 dark，再乘 1/k 自动增益，亮度不变、噪声变大；
+  - he / clahe：亮度通道的全局 / 自适应直方图均衡；
+  - match：逐图线性映射到原始训练集的平均亮度和平均标准差，是经典的输入标准化。
+- **对比度轴**：ρ = σ/μ，按网络实际看到的 [0,1] 画布计算（`contrast-stats`）。#193 的机制里，权重舍入偏移 εμ 相对于信号 σ 的大小由它决定。
+
+#### 预注册判读
+
+**N 天然对比度**（原图不做任何改动）
+- **范围**：NEU-R18A s42–46、NEU-KDG18 s42–44、LW-R18A s42–46、LW-KDG18 s42–44，共 16 个运行。
+- **方法**：
+  - `contrast-bins`：图像先按主类别分组，再在类内按 ρ 四等分，第 k 组汇总各类的第 k 份，算各组的 L；
+  - `contrast-sqnr`：逐图算 stem 模拟量化输出的 SQNR。
+- **N1**：类内四分组中，ρ 最低组的 L 减最高组的 L，四个模型的种子均值都 > 0，且 16 个运行中至少 12 个 > 0。
+- **N2**：ρ 与 stem 输出 SQNR（权重加激活模拟量化）的 Spearman 相关，每个运行都 > 0，四个模型的种子均值都 ≥ 0.2。
+
+**H 物理退化**
+- **评估对象**：NEU-R18A、NEU-KDG18、LW-R18A、LW-KDG18 各 s42–44 的 FP16 和普通 INT8 引擎，用 `--image-domain` 换测试图：
+  - NEU：c150、c075、c050、c030、haze075、haze050、dark025、noisy025；
+  - LoHi：c075、c050、c030、haze075、haze050、dark025、noisy025；
+  - NEU-R18A 和 NEU-KDG18 的 `biascorr-stem`、`stemnorm-iib` 引擎另测 c030、haze075、haze050。
+- **H1（预测检验）**：
+  - 每个模型用缩放档（含原图）的种子均值 L 拟合 L = a + b·ln ρ̃，ρ̃ 为该档 test 图 ρ 的中位数；
+  - 预测 haze075、haze050 的 L。
+  
+  实测与预测之差 ≤ max(0.5, 0.25×预测值) 的组合视为通过。ρ̃ 超出缩放档范围的组合记为外推，不判。全部参与判定的（模型，雾档）组合都满足才算通过。
+- **H2**：dark025 和 noisy025 只描述：与按 ρ̃ 的预测比较，并说明噪声和亮度各自的作用。
+- **H3**：在 haze050 上，NEU-R18A 和 NEU-KDG18 分别判，两条都要满足：
+  - `stemnorm-iib` 的 L ≤ 普通 INT8 L 的一半；
+  - `stemnorm-iib` 的 INT8 AP 比 `biascorr-stem` 高至少 0.3 点。
+
+**E 增强对照**
+- **同对比度**：NEUC050-R18A、LWC030-R18A 各 s42–44，在自己档位的 he、clahe、match 图上测 FP16 和 INT8。
+- **错配**：NEU-R18A、LW-R18A 各 s42–44，在 c050（NEU）或 c030（LoHi）的 he、clahe、match 图上测 FP16 和 INT8；两者的 `stemnorm-iib` 引擎另测 match 图。
+- **E1**：同对比度设置下，INT8 AP 最高的那种增强仍比同一模型 `stemnorm-iib` 的 INT8 AP（取 #194 结果）低至少 0.3 点。NEUC050-R18A 和 LWC030-R18A 分别判。
+- **E2**：错配设置下，在 match 图上 `stemnorm-iib` 的 INT8 AP 比普通 INT8 高至少 0.3 点，说明即使做了最好的预处理，本方法仍有增益。NEU-R18A 和 LW-R18A 分别判。
+- 增强对 FP16 AP 的影响一并报告（本方法在浮点下与原模型等价，FP16 不变）。
+
+**C COCO 通用性**（`coco-contrast`，官方 COCO 权重，不训练）
+- **设置**：
+  - 模型：RT-DETR-R18、YOLO26-n、YOLO26-l；
+  - 划分：COCO val2017 固定种子 0，分出 500 张校准，其余评估；
+  - 测试时变换：c100、c075、c050、c030 和 haze050。
+- **C1**：RT-DETR-R18 的 L(c030) − L(c100) ≥ 0.5 点，且 c100→c075→c050→c030 的 L 单调不减（允许一处下降不超过 0.1）。
+- **C2**：YOLO26-n 和 YOLO26-l 用同一判据分别判。
+- **C3**：RT-DETR-R18 在 c030 上：
+  - `int8_fp16-stem` 的 R ≥ 0.7；
+  - `stemnorm-iib` 的 R 比 `biascorr-stem` 高至少 0.10。
+
+**Y YOLO 测试时对比度**（缺陷数据）
+- **设置**：NEU-A3、NEU-A4 各 s42–44 的 FP16 和 INT8 引擎，在 neu_det c150、c075、c050、c030 图上测。
+- **Y1**：种子均值 L(c030) − L(原图) ≥ 0.5 点，YOLO26-n 和 YOLO26-l 分别判。
+
+**B 位宽剂量**（ONNX Runtime FP32 模拟，test）
+- **设置**：
+  - 模型：NEUC150、NEU、NEUC050 的 R18A，各 s42–44；
+  - 变体：stem 权重 8、6、4 位的 `stemfq-w[-bB]` 和对应偏差修正 `stemfq-wb[-bB]`；
+  - Lw = FP32 AP − `stemfq-w` 的 AP。
+- **B1**：每档对比度的种子均值满足 Lw(4) > Lw(6) > Lw(8)。
+- **B2**：6 位和 4 位下都满足 Lw(c050) > Lw(c100) > Lw(c150)。
+- **B3**：6 位下，c050 上 `stemfq-wb` 补回 Lw 的比例 ≥ 50%。
+
+**K 跨层均衡（CLE）与完整 DFQ**
+- **设置**：
+  - 模型：NEU-R18A、NEUC050-R18A、NEU-KDG18 各 s42–44；
+  - 变体：`stemcle`（只做 CLE）和 `stemcleb`（CLE 加偏差修正，即完整 DFQ）；
+  - 测试：TensorRT 纯 INT8，test 集。
+- **K1**：`stemcle` 的 R ≤ 0.3，三个模型分别判。TensorRT 的权重本来就逐通道量化，所以预计 CLE 帮助不大。
+- **K2**：`stemnorm-iib` 的 R 比 `stemcleb` 高至少 0.10，三个模型分别判。
+
+#### 结论怎么写
+
+| 判据 | 通过时写 |
+| --- | --- |
+| N1 + N2 | “未经改动的数据里，对比度低的图 INT8 损失更大，stem 误差更大” |
+| H1 | “INT8 损失由图像的相对对比度决定，与对比度如何降低无关” |
+| H3 | “方法对真实雾或烟退化同样有效” |
+| E1 + E2 | “直方图均衡等预处理不能替代本方法，且两者可叠加” |
+| C1 / C2 | “这是检测模型 INT8 部署的普遍现象”（按通过的模型写） |
+| C3 | “修法在 COCO 上同样成立” |
+| B、K | 写入已知方法对照 |
+
+未通过的判据如实写成局限。
+
 ## YOLO26 对照（#181）
 
 LoHi-WELD 作者的 YOLOv7-tiny 换了划分和协议，不能直接拿来比。所以在同一冻结划分、同一评估口径下补两档 YOLO 作为外部对照：

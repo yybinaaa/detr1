@@ -67,10 +67,11 @@ def fold_scale(model, conv):
     return bns[0], gamma / np.sqrt(var + eps)
 
 
-def weight_error(w, k):
-    """eps of the folded weights: TensorRT's per-channel INT8 rounding of w*k minus w*k (float64)."""
+def weight_error(w, k, bits=8):
+    """eps of the folded weights: TensorRT's per-channel INT8 rounding of w*k minus w*k (float64). bits < 8: the
+    simulated lower-precision rounding of #195."""
     folded = np.asarray(w, np.float64) * np.asarray(k, np.float64).reshape(-1, 1, 1, 1)
-    return precision_segments.fake_quant_weight(folded) - folded
+    return precision_segments.fake_quant_weight(folded, bits=bits) - folded
 
 
 def output_shift(eps, mean):
@@ -128,15 +129,15 @@ def input_means(model, convs, images, providers):
     return {k: v / len(images) for k, v in sums.items()}, session.get_providers()
 
 
-def corrections(model, convs, means):
-    """[(conv, bn or None, delta, eps)] for the given convolutions."""
+def corrections(model, convs, means, bits=8):
+    """[(conv, bn or None, delta, eps)] for the given convolutions (weights rounded to `bits`)."""
     from onnx import numpy_helper
     inits = {t.name: t for t in model.graph.initializer}
     out = []
     for conv in convs:
         w = numpy_helper.to_array(inits[conv.input[1]]).astype(np.float64)
         bn, k = fold_scale(model, conv)
-        eps = weight_error(w, k)
+        eps = weight_error(w, k, bits)
         out.append((conv, bn, output_shift(eps, means[conv.input[0]]), eps))
     return out
 
@@ -174,11 +175,11 @@ def apply_deltas(model, deltas):
     return model
 
 
-def stem_deltas(model, images, providers):
+def stem_deltas(model, images, providers, bits=8):
     """{stem conv name: delta} on the FP32 model, E[x] from the given images."""
     convs = scope_convs(model, 'stem')
     means, _ = input_means(model, convs, images, providers)
-    return {conv.name: delta for conv, _, delta, _ in corrections(model, convs, means)}
+    return {conv.name: delta for conv, _, delta, _ in corrections(model, convs, means, bits)}
 
 
 def summary(fixes, model):

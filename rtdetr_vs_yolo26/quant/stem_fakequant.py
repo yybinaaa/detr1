@@ -20,6 +20,10 @@ FP32. Accuracy: evaluate_backend.py --backend onnxruntime --onnx-variant stemfq-
                 --mean-images calibration images of the FP32 model)
     stemfq-wab  (#193) stemfq-wa with the same correction
 
+--weight-bits B (#195, B < 8): the stem weights are rounded to B bits instead of 8 (same per-channel symmetric rule,
+2^(B-1) - 1 levels per sign), and the bias correction of the wb/wab modes is computed for that rounding; files are
+named stemfq-<mode>-b<B>. A simulation of the weight-rounding dose; activations stay at INT8.
+
 Output: <run>/quant/stemfq-<mode>.onnx (not archived), <run>/quant/<--report> (default stem_fakequant.json).
 """
 import argparse
@@ -42,7 +46,7 @@ MODES = {'w': (True, False), 'a': (False, True), 'wa': (True, True),
 BIAS_CORRECTED = {'wb', 'wab'}
 
 
-def stem_graph(model, input_name, quant_weights, quant_acts, act_scales, bias_deltas=None):
+def stem_graph(model, input_name, quant_weights, quant_acts, act_scales, bias_deltas=None, bits=8):
     """A copy of the model with the stem fake-quantized. Returns (model, name of the stem output tensor in it)."""
     import copy
     from onnx import numpy_helper
@@ -68,9 +72,9 @@ def stem_graph(model, input_name, quant_weights, quant_acts, act_scales, bias_de
                 eps = next((a.f for a in bn[0].attribute if a.name == 'epsilon'), 1e-5)
                 k = (gamma / np.sqrt(var + eps)).reshape(-1, 1, 1, 1)
                 safe = np.where(k == 0, 1.0, k)
-                wq = precision_segments.fake_quant_weight(w * k) / safe
+                wq = precision_segments.fake_quant_weight(w * k, bits=bits) / safe
             else:
-                wq = precision_segments.fake_quant_weight(w)
+                wq = precision_segments.fake_quant_weight(w, bits=bits)
             inits[conv.input[1]].CopyFrom(numpy_helper.from_array(wq.astype(np.float32), conv.input[1]))
     if bias_deltas:
         from quant import bias_correction
@@ -114,9 +118,13 @@ def main():
     p.add_argument('--report', default='stem_fakequant.json',
                    help='output file name in <run>/quant/ (#193: stem_fakequant_bc.json for --modes wb wab)')
     p.add_argument('--mean-images', type=int, default=200, help='calibration images for E[x] of the wb/wab modes')
+    p.add_argument('--weight-bits', type=int, default=8, choices=range(2, 9),
+                   help='#195: round the stem weights to this many bits (files stemfq-<mode>-b<B> when < 8)')
     a = p.parse_args()
     if not a.report.endswith('.json') or '/' in a.report:
         p.error('--report is a plain .json file name')
+    if a.weight_bits != 8 and 'a' in a.modes:
+        p.error('--weight-bits changes the weights; mode a (activations only) has none to change')
 
     import onnx
     import onnxruntime as ort
@@ -148,13 +156,15 @@ def main():
     deltas = None
     if BIAS_CORRECTED & set(a.modes):
         from quant import bias_correction
-        deltas = bias_correction.stem_deltas(base, calibration_images(a.calib_list)[:a.mean_images], providers)
+        deltas = bias_correction.stem_deltas(base, calibration_images(a.calib_list)[:a.mean_images], providers,
+                                             a.weight_bits)
+    suffix = f'-b{a.weight_bits}' if a.weight_bits != 8 else ''
     for mode in a.modes:
         qw, qa = MODES[mode]
         model, stem_name = stem_graph(base, input_name, qw, qa, act_scales,
-                                      deltas if mode in BIAS_CORRECTED else None)
+                                      deltas if mode in BIAS_CORRECTED else None, a.weight_bits if qw else 8)
         onnx.checker.check_model(model)
-        path = qdir / f'stemfq-{mode}.onnx'
+        path = qdir / f'stemfq-{mode}{suffix}.onnx'
         onnx.save(model, str(path))
         files[mode] = {'onnx': str(path), 'sha256': common.sha256(path)}
         variants[mode] = (with_output(model, stem_name), stem_name)
@@ -187,7 +197,7 @@ def main():
               'sqnr_images': len(images), 'input_size': pipeline.SIZE, 'modes': a.modes, 'files': files,
               'sqnr_db': sqnr, 'providers': sessions['fp32'].get_providers(), 'split_fingerprint': fingerprint,
               'bias_deltas': {k: [float(x) for x in v] for k, v in deltas.items()} if deltas else None,
-              'mean_images': a.mean_images if deltas else None,
+              'mean_images': a.mean_images if deltas else None, 'weight_bits': a.weight_bits,
               'fp32_verification': verification, 'environment': common.environment_record()}
     common.save_json(qdir / a.report, report)
     print('STEM_FAKEQUANT', json.dumps({'experiment': export['experiment'], 'sqnr_db': sqnr}), flush=True)
