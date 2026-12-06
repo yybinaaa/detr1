@@ -1,0 +1,29 @@
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index a4dd772..dcb63bd 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -8,0 +9,2 @@
++- 2026-12-07：声明 #194 的测试 stem 输出形状，并保留 ONNX Pad 与 ReduceMean 索引的 int64 类型。两套既有环境均通过 13 项测试和原有数值断言。
++
+diff --git a/rtdetr_vs_yolo26/quant/stem_normalize.py b/rtdetr_vs_yolo26/quant/stem_normalize.py
+index aac2d3b..5fd0b72 100644
+--- a/rtdetr_vs_yolo26/quant/stem_normalize.py
++++ b/rtdetr_vs_yolo26/quant/stem_normalize.py
+@@ -127,2 +127,2 @@ def rewrite(model, mean, scale, consts):
+-    def const(name, value):
+-        arr = np.asarray(value, np.float32)
++    def const(name, value, dtype=np.float32):
++        arr = np.asarray(value, dtype=dtype)
+@@ -138 +138 @@ def rewrite(model, mean, scale, consts):
+-            axes = const(f'{out}__axes', np.array([0, 1, 2, 3], np.int64))
++            axes = const(f'{out}__axes', [0, 1, 2, 3], dtype=np.int64)
+@@ -195 +195 @@ def rewrite(model, mean, scale, consts):
+-    pad_vec = const('stemnorm__pads', np.array([0, 0] + pads[:half] + [0, 0] + pads[half:], np.int64))
++    pad_vec = const('stemnorm__pads', [0, 0] + pads[:half] + [0, 0] + pads[half:], dtype=np.int64)
+diff --git a/rtdetr_vs_yolo26/tests/test_precision_segments.py b/rtdetr_vs_yolo26/tests/test_precision_segments.py
+index afc6678..e23e5a0 100644
+--- a/rtdetr_vs_yolo26/tests/test_precision_segments.py
++++ b/rtdetr_vs_yolo26/tests/test_precision_segments.py
+@@ -217 +217 @@ class SegmentTests(unittest.TestCase):
+-                                  [helper.make_tensor_value_info('out', TensorProto.FLOAT, None)], inits)
++                                  [helper.make_tensor_value_info('out', TensorProto.FLOAT, [1, 6, 4, 4])], inits)

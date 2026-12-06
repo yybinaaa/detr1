@@ -1,0 +1,418 @@
+{
+  "passed": true,
+  "conditions": [
+    {
+      "run_id": "NEU-KDG18_s42",
+      "experiment": "NEU-KDG18",
+      "seed": 42,
+      "dataset": "neu_det",
+      "test_pixel_std": 26.44954361013945,
+      "max_rel": 1.7486363594288803e-05,
+      "val_ap": 0.49133453026408674,
+      "prior_val_ap": 0.49147348354538767,
+      "delta_pp": -0.013895328130092421,
+      "pass_ap": true
+    },
+    {
+      "run_id": "NEU-R18A_s42",
+      "experiment": "NEU-R18A",
+      "seed": 42,
+      "dataset": "neu_det",
+      "test_pixel_std": 26.44954361013945,
+      "max_rel": 2.6832118972038797e-05,
+      "val_ap": 0.46822211170459915,
+      "prior_val_ap": 0.46816800581674084,
+      "delta_pp": 0.005410588785831338,
+      "pass_ap": true
+    }
+  ],
+  "smoke_engine_sha256": "e1edac43a07d245e2c2cd54ddfd4c081fa3398c41c8b45c98b4613b563a6cfed",
+  "layers": {
+    "evidence": "runs/NEU-KDG18_s42/quant/int8_stemnorm-iib_layers.json",
+    "normalize_name_matches": [
+      {
+        "name": "stemnorm__b3",
+        "kind": "Constant",
+        "inputs": [],
+        "outputs": [
+          "Int8"
+        ]
+      },
+      {
+        "name": "stemnorm__d3",
+        "kind": "Constant",
+        "inputs": [],
+        "outputs": [
+          "Int8"
+        ]
+      },
+      {
+        "name": "stemnorm__b2",
+        "kind": "Constant",
+        "inputs": [],
+        "outputs": [
+          "Int8"
+        ]
+      },
+      {
+        "name": "stemnorm__d2",
+        "kind": "Constant",
+        "inputs": [],
+        "outputs": [
+          "Int8"
+        ]
+      },
+      {
+        "name": "stemnorm__s1",
+        "kind": "Constant",
+        "inputs": [],
+        "outputs": [
+          "Float"
+        ]
+      },
+      {
+        "name": "stemnorm__d1",
+        "kind": "Constant",
+        "inputs": [],
+        "outputs": [
+          "Int8"
+        ]
+      },
+      {
+        "name": "PWN(stemnorm__x2)",
+        "kind": "PointWiseV2",
+        "inputs": [
+          "Float",
+          "Float"
+        ],
+        "outputs": [
+          "Float"
+        ]
+      },
+      {
+        "name": "stemnorm__ex2",
+        "kind": "Reduce",
+        "inputs": [
+          "Float"
+        ],
+        "outputs": [
+          "Float"
+        ]
+      },
+      {
+        "name": "stemnorm__x_pad",
+        "kind": "Padding",
+        "inputs": [
+          "Float"
+        ],
+        "outputs": [
+          "Float"
+        ]
+      },
+      {
+        "name": "stemnorm__mu_img",
+        "kind": "Reduce",
+        "inputs": [
+          "Float"
+        ],
+        "outputs": [
+          "Float"
+        ]
+      },
+      {
+        "name": "PWN(stemnorm__mu_s1)",
+        "kind": "PointWiseV2",
+        "inputs": [
+          "Float",
+          "Float"
+        ],
+        "outputs": [
+          "Float"
+        ]
+      },
+      {
+        "name": "stemnorm__b1 + stemnorm__b1_shift",
+        "kind": "Scale",
+        "inputs": [
+          "Float"
+        ],
+        "outputs": [
+          "Float"
+        ]
+      },
+      {
+        "name": "PWN(PWN(PWN(PWN(stemnorm__mu2), PWN(stemnorm__var)), PWN(stemnorm__eps2, PWN(stemnorm__var_floor))), PWN(stemnorm__sigma))",
+        "kind": "PointWiseV2",
+        "inputs": [
+          "Float",
+          "Float"
+        ],
+        "outputs": [
+          "Float"
+        ]
+      },
+      {
+        "name": "Reformatting CopyNode for Output Tensor 0 to PWN(PWN(PWN(PWN(stemnorm__mu2), PWN(stemnorm__var)), PWN(stemnorm__eps2, PWN(stemnorm__var_floor))), PWN(stemnorm__sigma))",
+        "kind": "Reformat",
+        "inputs": [
+          "Float"
+        ],
+        "outputs": [
+          "Int8"
+        ]
+      },
+      {
+        "name": "Reformatting CopyNode for Input Tensor 2 to PWN(PWN(stemnorm__x_centered), PWN(stemnorm__x_norm))",
+        "kind": "Reformat",
+        "inputs": [
+          "Int8"
+        ],
+        "outputs": [
+          "Float"
+        ]
+      },
+      {
+        "name": "PWN(PWN(stemnorm__x_centered), PWN(stemnorm__x_norm))",
+        "kind": "PointWiseV2",
+        "inputs": [
+          "Float",
+          "Float",
+          "Float"
+        ],
+        "outputs": [
+          "Float"
+        ]
+      },
+      {
+        "name": "Reformatting CopyNode for Input Tensor 0 to /model/backbone/conv1/conv1_1/conv/Conv",
+        "kind": "Reformat",
+        "inputs": [
+          "Float"
+        ],
+        "outputs": [
+          "Int8"
+        ]
+      },
+      {
+        "name": "Reformatting CopyNode for Input Tensor 0 to PWN(PWN(PWN(stemnorm__c1), PWN(stemnorm__c1_corrected)), PWN(/model/backbone/conv1/conv1_1/conv/Conv_output_0 + /model/backbone/conv1/conv1_1/act/Relu))",
+        "kind": "Reformat",
+        "inputs": [
+          "Float"
+        ],
+        "outputs": [
+          "Int8"
+        ]
+      },
+      {
+        "name": "Reformatting CopyNode for Input Tensor 2 to PWN(PWN(PWN(stemnorm__c1), PWN(stemnorm__c1_corrected)), PWN(/model/backbone/conv1/conv1_1/conv/Conv_output_0 + /model/backbone/conv1/conv1_1/act/Relu))",
+        "kind": "Reformat",
+        "inputs": [
+          "Int8"
+        ],
+        "outputs": [
+          "Int8"
+        ]
+      },
+      {
+        "name": "PWN(PWN(PWN(stemnorm__c1), PWN(stemnorm__c1_corrected)), PWN(/model/backbone/conv1/conv1_1/conv/Conv_output_0 + /model/backbone/conv1/conv1_1/act/Relu))",
+        "kind": "PointWiseV2",
+        "inputs": [
+          "Int8",
+          "Int8",
+          "Int8",
+          "Int8"
+        ],
+        "outputs": [
+          "Int8"
+        ]
+      },
+      {
+        "name": "Reformatting CopyNode for Input Tensor 0 to PWN(PWN(PWN(stemnorm__c2), PWN(stemnorm__c2_corrected)), PWN(/model/backbone/conv1/conv1_2/conv/Conv_output_0 + /model/backbone/conv1/conv1_2/act/Relu))",
+        "kind": "Reformat",
+        "inputs": [
+          "Int8"
+        ],
+        "outputs": [
+          "Int8"
+        ]
+      },
+      {
+        "name": "Reformatting CopyNode for Input Tensor 2 to PWN(PWN(PWN(stemnorm__c2), PWN(stemnorm__c2_corrected)), PWN(/model/backbone/conv1/conv1_2/conv/Conv_output_0 + /model/backbone/conv1/conv1_2/act/Relu))",
+        "kind": "Reformat",
+        "inputs": [
+          "Int8"
+        ],
+        "outputs": [
+          "Int8"
+        ]
+      },
+      {
+        "name": "PWN(PWN(PWN(stemnorm__c2), PWN(stemnorm__c2_corrected)), PWN(/model/backbone/conv1/conv1_2/conv/Conv_output_0 + /model/backbone/conv1/conv1_2/act/Relu))",
+        "kind": "PointWiseV2",
+        "inputs": [
+          "Int8",
+          "Int8",
+          "Int8",
+          "Int8"
+        ],
+        "outputs": [
+          "Int8"
+        ]
+      },
+      {
+        "name": "Reformatting CopyNode for Input Tensor 0 to PWN(PWN(PWN(stemnorm__c3), PWN(stemnorm__c3_corrected)), PWN(/model/backbone/conv1/conv1_3/conv/Conv_output_0 + /model/backbone/conv1/conv1_3/act/Relu))",
+        "kind": "Reformat",
+        "inputs": [
+          "Int8"
+        ],
+        "outputs": [
+          "Int8"
+        ]
+      },
+      {
+        "name": "Reformatting CopyNode for Input Tensor 2 to PWN(PWN(PWN(stemnorm__c3), PWN(stemnorm__c3_corrected)), PWN(/model/backbone/conv1/conv1_3/conv/Conv_output_0 + /model/backbone/conv1/conv1_3/act/Relu))",
+        "kind": "Reformat",
+        "inputs": [
+          "Int8"
+        ],
+        "outputs": [
+          "Int8"
+        ]
+      },
+      {
+        "name": "PWN(PWN(PWN(stemnorm__c3), PWN(stemnorm__c3_corrected)), PWN(/model/backbone/conv1/conv1_3/conv/Conv_output_0 + /model/backbone/conv1/conv1_3/act/Relu))",
+        "kind": "PointWiseV2",
+        "inputs": [
+          "Int8",
+          "Int8",
+          "Int8",
+          "Int8"
+        ],
+        "outputs": [
+          "Int8"
+        ]
+      },
+      {
+        "name": "PWN(/model/backbone/MaxPool_output_0)",
+        "kind": "PointWiseV2",
+        "inputs": [
+          "Int8",
+          "Int8"
+        ],
+        "outputs": [
+          "Int8"
+        ]
+      }
+    ],
+    "stem_conv_name_matches": [
+      {
+        "name": "Reformatting CopyNode for Input Tensor 0 to /model/backbone/conv1/conv1_1/conv/Conv",
+        "kind": "Reformat",
+        "outputs": [
+          "Int8"
+        ]
+      },
+      {
+        "name": "/model/backbone/conv1/conv1_1/conv/Conv",
+        "kind": "CaskConvolution",
+        "outputs": [
+          "Int8"
+        ]
+      },
+      {
+        "name": "Reformatting CopyNode for Input Tensor 0 to PWN(PWN(PWN(stemnorm__c1), PWN(stemnorm__c1_corrected)), PWN(/model/backbone/conv1/conv1_1/conv/Conv_output_0 + /model/backbone/conv1/conv1_1/act/Relu))",
+        "kind": "Reformat",
+        "outputs": [
+          "Int8"
+        ]
+      },
+      {
+        "name": "Reformatting CopyNode for Input Tensor 2 to PWN(PWN(PWN(stemnorm__c1), PWN(stemnorm__c1_corrected)), PWN(/model/backbone/conv1/conv1_1/conv/Conv_output_0 + /model/backbone/conv1/conv1_1/act/Relu))",
+        "kind": "Reformat",
+        "outputs": [
+          "Int8"
+        ]
+      },
+      {
+        "name": "PWN(PWN(PWN(stemnorm__c1), PWN(stemnorm__c1_corrected)), PWN(/model/backbone/conv1/conv1_1/conv/Conv_output_0 + /model/backbone/conv1/conv1_1/act/Relu))",
+        "kind": "PointWiseV2",
+        "outputs": [
+          "Int8"
+        ]
+      },
+      {
+        "name": "/model/backbone/conv1/conv1_2/conv/Conv",
+        "kind": "CaskConvolution",
+        "outputs": [
+          "Int8"
+        ]
+      },
+      {
+        "name": "Reformatting CopyNode for Input Tensor 0 to PWN(PWN(PWN(stemnorm__c2), PWN(stemnorm__c2_corrected)), PWN(/model/backbone/conv1/conv1_2/conv/Conv_output_0 + /model/backbone/conv1/conv1_2/act/Relu))",
+        "kind": "Reformat",
+        "outputs": [
+          "Int8"
+        ]
+      },
+      {
+        "name": "Reformatting CopyNode for Input Tensor 2 to PWN(PWN(PWN(stemnorm__c2), PWN(stemnorm__c2_corrected)), PWN(/model/backbone/conv1/conv1_2/conv/Conv_output_0 + /model/backbone/conv1/conv1_2/act/Relu))",
+        "kind": "Reformat",
+        "outputs": [
+          "Int8"
+        ]
+      },
+      {
+        "name": "PWN(PWN(PWN(stemnorm__c2), PWN(stemnorm__c2_corrected)), PWN(/model/backbone/conv1/conv1_2/conv/Conv_output_0 + /model/backbone/conv1/conv1_2/act/Relu))",
+        "kind": "PointWiseV2",
+        "outputs": [
+          "Int8"
+        ]
+      },
+      {
+        "name": "/model/backbone/conv1/conv1_3/conv/Conv",
+        "kind": "CaskConvolution",
+        "outputs": [
+          "Int8"
+        ]
+      },
+      {
+        "name": "Reformatting CopyNode for Input Tensor 0 to PWN(PWN(PWN(stemnorm__c3), PWN(stemnorm__c3_corrected)), PWN(/model/backbone/conv1/conv1_3/conv/Conv_output_0 + /model/backbone/conv1/conv1_3/act/Relu))",
+        "kind": "Reformat",
+        "outputs": [
+          "Int8"
+        ]
+      },
+      {
+        "name": "Reformatting CopyNode for Input Tensor 2 to PWN(PWN(PWN(stemnorm__c3), PWN(stemnorm__c3_corrected)), PWN(/model/backbone/conv1/conv1_3/conv/Conv_output_0 + /model/backbone/conv1/conv1_3/act/Relu))",
+        "kind": "Reformat",
+        "outputs": [
+          "Int8"
+        ]
+      },
+      {
+        "name": "PWN(PWN(PWN(stemnorm__c3), PWN(stemnorm__c3_corrected)), PWN(/model/backbone/conv1/conv1_3/conv/Conv_output_0 + /model/backbone/conv1/conv1_3/act/Relu))",
+        "kind": "PointWiseV2",
+        "outputs": [
+          "Int8"
+        ]
+      }
+    ]
+  },
+  "cpu_tests": 13,
+  "checked_utc": "2026-12-06T17:19:19.615207+00:00",
+  "layer_observation": {
+    "stem_int8_convolution_outputs": 3,
+    "normalization_layer_types": [
+      "Constant",
+      "Padding",
+      "PointWiseV2",
+      "Reduce",
+      "Reformat",
+      "Scale"
+    ],
+    "separate_pointwise_outputs": [
+      "Float",
+      "Int8"
+    ]
+  }
+}
