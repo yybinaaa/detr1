@@ -12,6 +12,7 @@ node of the requested backbone stages (quant/precision_segments.py), and present
     clip_fraction  share of elements with |x| > entropy_amax (exact counts)
     zero_fraction  share of exact zeros (exact counts)
 
+With --override-factors (#192) it also writes narrower ones, amax = factor x entropy_amax (tag stemcal-f070 for 0.7).
 It then writes one scale-override file per --override-percentiles value for the --override-stages tensors (default:
 the input and the stem): {"tag": "stemcal-p9999", "amax": {tensor: amax}}. Build each with
 `build_engine.py --precision int8 --scale-override FILE`; everything else keeps the entropy scales. Nothing here
@@ -40,6 +41,11 @@ def override_tag(percentile):
     return 'stemcal-max' if percentile >= 100 else 'stemcal-p' + f'{percentile:g}'.replace('.', '')
 
 
+def factor_tag(factor):
+    """#192: amax = factor x the entropy amax, e.g. 0.7 -> stemcal-f070."""
+    return f'stemcal-f{round(factor * 100):03d}'
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument('--exp')
@@ -50,6 +56,8 @@ def main():
     p.add_argument('--no-input', action='store_true', help='leave the network input out of the overrides')
     p.add_argument('--override-percentiles', nargs='+', type=float, default=[99.99, 99.999, 100.0],
                    help='100 = the observed maximum')
+    p.add_argument('--override-factors', nargs='*', type=float, default=[],
+                   help='#192: also write overrides with amax = factor x entropy amax (e.g. 0.85 0.7 0.5: narrower)')
     p.add_argument('--samples-per-image', type=int, default=5000)
     p.add_argument('--calib-list', default=str(common.calibration_list()))
     p.add_argument('--device', default='cuda')
@@ -57,6 +65,8 @@ def main():
     a = p.parse_args()
     if not set(a.override_stages) <= set(a.stages):
         p.error('--override-stages must be a subset of --stages')
+    if any(not 0 < f < 1 for f in a.override_factors):
+        p.error('--override-factors must be in (0, 1): narrower than the entropy range')
     if any(not 0 < q <= 100 for q in a.override_percentiles):
         p.error('--override-percentiles must be in (0, 100]')
 
@@ -69,7 +79,7 @@ def main():
     export = json.loads((qdir / 'export.json').read_text())
     if export['family'] != 'rtdetr':
         raise SystemExit('stem statistics are defined for RT-DETR (PResNet) exports')
-    if 'qat' in common.experiment(export['experiment']):
+    if common.explicit_qat(common.experiment(export['experiment'])):
         raise SystemExit('a QAT export carries its own Q/DQ scales; there is no calibration cache to compare')
     verification = require_verified_fp32(run, export['onnx'])
     cache_key = calibration_cache_key(export, a.calib_list, fingerprint, 'entropy2')
@@ -167,6 +177,16 @@ def main():
         record = {'tag': tag, 'percentile': q, 'stages': a.override_stages, 'include_input': not a.no_input,
                   'amax': amax, 'not_overridden_zero_amax': dropped, 'base_cache': str(base_cache),
                   'base_cache_sha256': common.sha256(base_cache)}
+        target = out_dir / f'override_{tag}.json'
+        common.save_json(target, record)
+        overrides.append({'tag': tag, 'file': str(target), 'tensors': len(amax)})
+
+    for f in a.override_factors:
+        tag = factor_tag(f)
+        amax = {n: f * tensors[n]['entropy_amax'] for n in chosen if tensors[n]['entropy_amax'] > 0}
+        record = {'tag': tag, 'factor': f, 'stages': a.override_stages, 'include_input': not a.no_input,
+                  'amax': amax, 'not_overridden_zero_amax': sorted(set(chosen) - set(amax)),
+                  'base_cache': str(base_cache), 'base_cache_sha256': common.sha256(base_cache)}
         target = out_dir / f'override_{tag}.json'
         common.save_json(target, record)
         overrides.append({'tag': tag, 'file': str(target), 'tensors': len(amax)})

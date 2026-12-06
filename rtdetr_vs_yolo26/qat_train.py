@@ -16,7 +16,12 @@
    last step with it off (drift of the weights themselves): qat_steps.json, qat_eval/. step_<n>.pth at every
    evaluated step after 0. No resume: a failed run is repeated in a new output.
 
-The reported number is the TensorRT INT8 engine of step_<updates>.pth: run.sh evaluate --weights (PyTorch fake
+#192: qat.scope 'stem' fake-quantizes only the three stem convolutions (no RepVGG fusion) and qat.scope 'none' none
+(the same fine-tuning as a control); both have qat.deploy 'ptq': step_<n>.pth stores the EMA as a plain model
+('ema'; the wrapped one as 'ema_qat'), which then goes through evaluate -> export -> ORT check -> calibrated INT8
+engine like any run.
+
+The reported number (qat.deploy 'qdq') is the TensorRT INT8 engine of step_<updates>.pth: run.sh evaluate --weights (PyTorch fake
 quantization, the reference) -> export -> (no ONNX Runtime check for Q/DQ exports, #165) -> engine
 --precision int8 (explicit, the Q/DQ scales; no calibrator) -> quant-eval tensorrt int8.
 """
@@ -115,7 +120,7 @@ def ptq_ranges(model, exp, seed, list_path=None):
         if not path.is_file():
             raise SystemExit(f'{path} is missing: QAT takes its input ranges from the start run\'s PTQ engine')
     build, export = json.loads(build_path.read_text()), json.loads(export_path.read_text())
-    list_path = Path(list_path) if list_path else common.repo_path(common.matrix()['quant']['calibration_list'])
+    list_path = Path(list_path) if list_path else common.calibration_list()  # the dataset's list (weld: quant's)
     list_sha = common.sha256(list_path)
     checks = {
         'export of the start weights': export.get('checkpoint_sha256') == exp['weights_sha256'],
@@ -217,8 +222,9 @@ def launch(a, exp, smoke, fingerprint, out):
     try:
         model, criterion, post, args = weld.build('rtdetr')
         report['start'] = load_start(model, exp['weights'], exp['weights_sha256'])
-        fused, wrapped = qat.attach(model)
-        report.update(repvgg_fused=fused, quantized_convolutions=wrapped)
+        scope, deploy = qat.scope_of(exp), spec.get('deploy', 'qdq')
+        fused, wrapped = qat.attach(model, scope)
+        report.update(repvgg_fused=fused, quantized_convolutions=wrapped, qat_scope=scope, qat_deploy=deploy)
         model.to(device)
         criterion.to(device)
         size = int(cfg['size'])
@@ -267,6 +273,8 @@ def launch(a, exp, smoke, fingerprint, out):
             if updates in eval_steps:
                 checkpoint = {'model': model.state_dict(), 'ema': ema.state_dict(), 'epoch': epoch,
                               'updates': updates, 'config': cfg, 'experiment': exp['id'], 'seed': a.seed}
+                if deploy == 'ptq':  # #192: export, ORT check and PTQ read 'ema' as a plain model
+                    checkpoint.update(ema=qat.plain_state(ema, ema.state_dict()), ema_qat=ema.state_dict())
                 path = out / f'step_{updates:06d}.pth'
                 torch.save(checkpoint, path)
                 steps.setdefault(str(updates), {}).update(checkpoint=str(path), checkpoint_sha256=common.sha256(path))

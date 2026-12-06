@@ -315,6 +315,53 @@ test 的文件带 `test_` 前缀：`eval/test_best_metrics.json`、`quant/test_t
     - W3 两个数据集都成立：再写“训练图像对比度越低，stem 权重越难舍入到 INT8”；
     - 自身校准的交叉结果、LoHi 交叉结果、crest 和激活 SQNR 只描述，不设判据。
 
+### 三个方向：收窄 stem 范围、stem 敏感度、只对 stem 量化感知微调（#192）
+
+三个方向来自 `docs/papers/` 里的两篇论文（笔记见 `research_reviews/drafts/related_work_quant_contrast/notes.md`）。
+
+**N. 收窄 stem 激活范围**（免训练）
+- **依据**：Fuengfusin 2026 发现舍入误差比截断误差更要紧，用更少的校准帧、更窄的范围反而更好。#185 只把 stem 范围往宽里放，越宽越差，没试过往窄里收。
+- **做法**：`run.sh stem-stats --stages stem --override-stages stem --no-input --override-factors 0.85 0.7 0.5`。stem 内部张量的范围取熵范围的 0.85、0.7、0.5 倍，网络输入和其余尺度不变，仍是纯 INT8（`build_engine.py --scale-override`）。
+- **模型**：NEU-KDG18 s42–44（val 和 test），NEU-R18A s42–46（test），LW-KDG18 s42–44（test，看副作用）。
+- **判读**（R 定义同 #180：(AP 变体 − AP INT8) / (AP FP16 − AP INT8)）：
+  - 在 NEU-KDG18 的 **val** 上按三种子 R 均值选一个倍数，之后只报告这个倍数在 test 上的结果；
+  - **N1**：该倍数的 test R 均值在 NEU-KDG18 和 NEU-R18A 上都 ≥ 50%；
+  - **N2**：LW-KDG18 上该倍数的 test INT8 AP 均值不低于普通 INT8 0.2 点以上；
+  - N1、N2 都成立：写“只收窄 stem 激活范围，纯 INT8 下即可补偿”；只成立 N1：照实写副作用；N1 不成立：写“收窄范围不能补偿”。
+
+**S. stem 对权重扰动的敏感度**（免训练）
+- **依据**：Campos 2023 把一层的量化损失写成“敏感度 × 权重舍入误差”。#191 的 B 部分测舍入误差，本部分测敏感度。
+- **做法**：`run.sh stem-noise --snr-db 30 --draws 3`。
+  - stem 三个卷积折叠 BN 后，每个输出通道加同样相对大小的高斯噪声（SNR 30 dB），再展开，其余不变；
+  - 用 ONNX Runtime 在 test 上评估三个噪声版本和无噪声版本（`--input-fake-quant none`）；
+  - S = 无噪声 AP − 三次噪声 AP 的均值。
+- **模型**：#189 全部 45 个 R18A 运行。
+- **判读**：
+  - **S1**：各档 S 均值与对比度的 Spearman ρ ≤ −0.8，NEU（5 档）和 LoHi（4 档）分别判；
+  - 与 #191 的 W3 合起来写：
+    - 只有 W3 成立：写“权重形状变差”；
+    - 只有 S1 成立：写“敏感度升高”；
+    - 两者都成立：写“两者都有”；
+    - 都不成立：写“这两项解释不了剂量关系”。
+
+**Q. 只对 stem 做量化感知微调**（训练 15 次）
+- **依据**：两篇论文都显示，敏感层先改高精度、再做量化感知训练，能接近 FP32。
+- **做法**（`experiments.yaml` 的 `stemfix`，qat.py 的 `scope` 和 `deploy`）：
+  - 从同种子 best EMA 出发，3000 次更新，lr 和 backbone lr 都是 1e-5，BN 冻结，EMA 0.999；
+  - `scope: stem` 只给 stem 三个卷积加 INT8 模拟量化，输入范围取起点自己 PTQ 引擎的尺度；
+  - 对照 `scope: none`：同样的微调，不加模拟量化；
+  - 两者都按普通模型部署：step_003000.pth → 评估 → 导出 → ORT 核验 → 校准的 INT8 引擎（`deploy: ptq`），所以部署后仍是纯 INT8。
+- **条目**（种子 42–44）：
+  - NEU-STQ18A / NEU-FT18A：起点 NEU-R18A；
+  - NEUC050-STQ18A / NEUC050-FT18A：起点 NEUC050-R18A；
+  - NEU-STQKDG18：起点 NEU-KDG18，只描述。
+- **判读**（test，三种子均值；L 起点为 #179、#189 中同样三个种子的均值：NEU-R18A 1.54，NEUC050-R18A 3.68）：
+  - **Q1**：两个起点分别判，两条都满足才算：
+    - INT8 AP(STQ) − INT8 AP(FT) ≥ 0.5 × L 起点；
+    - FP16 AP(STQ) ≥ FP16 AP(FT) − 0.3。
+  - 两个起点都成立：写“只对 stem 做量化感知微调，纯 INT8 下即可补偿”；只成立一个：只写该数据档；
+  - NEU-STQKDG18 与起点 NEU-KDG18 的 INT8 AP、FP16 AP、L，照实报告。
+
 ## YOLO26 对照（#181）
 
 LoHi-WELD 作者的 YOLOv7-tiny 换了划分和协议，不能直接拿来比。所以在同一冻结划分、同一评估口径下补两档 YOLO 作为外部对照：

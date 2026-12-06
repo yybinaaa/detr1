@@ -125,6 +125,20 @@ class SegmentTests(unittest.TestCase):
         self.assertLess(sws.weight_stats(w)['sqnr_db'], sws.weight_stats(w[1:])['sqnr_db'])
         self.assertAlmostEqual(base['crest_mean'], scaled['crest_mean'], places=9)  # per-channel scale invariant
 
+    def test_stem_noise_has_the_requested_relative_size_per_channel(self):
+        import numpy as np
+        from quant import stem_noise
+        rng = np.random.default_rng(1)
+        w = rng.standard_normal((4, 32, 3, 3)) * np.array([1.0, 10.0, 0.1, 3.0]).reshape(-1, 1, 1, 1)
+        noise = stem_noise.channel_noise(w, 30.0, np.random.default_rng(2))
+        for c in range(4):
+            snr = 10 * np.log10(np.sum(w[c] ** 2) / np.sum(noise[c] ** 2))
+            self.assertAlmostEqual(snr, 30.0, delta=1.0)
+        same = stem_noise.channel_noise(w, 30.0, np.random.default_rng(2))
+        self.assertTrue(np.array_equal(noise, same))
+        self.assertEqual(stem_noise.snr_tag(30.0), '30')
+        self.assertEqual(stem_noise.snr_tag(27.5), '27p5')
+
     def test_input_segment(self):
         self.assertEqual(ps.check(['stem', 'input']), ['input', 'stem'])
         self.assertEqual(ps.artifact_tag('int8', ['input']), 'int8_fp16-input')

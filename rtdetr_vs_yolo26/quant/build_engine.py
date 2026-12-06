@@ -211,7 +211,7 @@ def main():
     family = export['family']
     # QAT runs (qat_train.py) export Q/DQ nodes with their own scales: explicit INT8, no calibrator. Their ONNX
     # Runtime FP32 check is skipped (fp32_verification.QAT_SKIP_REASON); the export only has to be unchanged.
-    explicit = 'qat' in common.experiment(export['experiment'])
+    explicit = common.explicit_qat(common.experiment(export['experiment']))
     fp32_verification = qat_export_binding(run) if explicit else require_verified_fp32(run, export['onnx'])
     if explicit and (a.precision != 'int8' or a.int8_only or a.calibrator != 'entropy2' or segments or a.calib_domain):
         p.error('a QAT export carries its Q/DQ scales: build it with --precision int8 and no calibrator options')

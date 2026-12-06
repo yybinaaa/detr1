@@ -42,6 +42,12 @@ QMIN, QMAX, LEVELS = -128, 127, 127
 BINS = 2048
 SEEDS = (42, 43, 44)
 SPEC_KEYS = {'start', 'start_sha256', 'updates', 'lr', 'lr_backbone', 'ema_decay', 'eval_steps', 'calibration'}
+# Optional (#192): scope = which convolutions are fake-quantized during the fine-tuning ('all': every one, after
+# RepVGG fusion; 'stem': the three stem convolutions only, no fusion; 'none': none, the same fine-tuning without
+# quantization as a control); deploy = how the result reaches TensorRT ('qdq': explicit Q/DQ scales, the QAT18
+# entries; 'ptq': the fine-tuned weights saved as a plain model and calibrated like any run).
+OPTIONAL_SPEC_KEYS = {'scope': ('all', 'stem', 'none'), 'deploy': ('qdq', 'ptq')}
+STEM_PREFIX = 'backbone.conv1.'
 CALIBRATION_METHODS = ('tensorrt_ptq',)
 CALIBRATION = {'method': 'tensorrt_ptq', 'images': 'quant.calibration_list'}
 
@@ -112,17 +118,47 @@ def _noop():
     return None
 
 
-def attach(model):
-    """Fuse RepVGG, then wrap every convolution; returns (fused blocks, wrapped convolutions)."""
+def attach(model, scope='all'):
+    """scope 'all': fuse RepVGG, then wrap every convolution. 'stem': wrap the stem convolutions only (module paths
+    under backbone.conv1.), no fusion. 'none': nothing. Returns (fused blocks, wrapped convolutions)."""
+    if scope not in OPTIONAL_SPEC_KEYS['scope']:
+        raise ValueError(f'unknown qat scope {scope!r}')
     if quant_modules(model):
         raise ValueError('model already carries fake quantization')
-    fused = fuse_repvgg(model)
-    targets = [(parent, name, child) for parent in model.modules() for name, child in parent.named_children()
+    fused = fuse_repvgg(model) if scope == 'all' else 0
+    targets = [(f'{pname}.{name}' if pname else name, parent, name, child)
+               for pname, parent in model.named_modules() for name, child in parent.named_children()
                if isinstance(child, nn.Conv2d)]
-    for parent, name, child in targets:
+    if scope == 'stem':
+        targets = [t for t in targets if t[0].startswith(STEM_PREFIX)]
+        if len(targets) != 3:
+            raise ValueError(f'expected 3 stem convolutions under {STEM_PREFIX}, found {len(targets)}')
+    elif scope == 'none':
+        targets = []
+    for _, parent, name, child in targets:
         setattr(parent, name, QuantConv2d(child))
-    model.qat_attached = True
+    model.qat_attached = scope
     return fused, len(targets)
+
+
+def plain_state(model, state):
+    """A state dict of an attached model, rewritten for the same model without fake quantization (deploy 'ptq'):
+    `<conv>.conv.<param>` -> `<conv>.<param>`, the quantization buffers dropped. Only for scopes without fusion."""
+    if getattr(model, 'qat_attached', None) == 'all':
+        raise ValueError('a fused model has no plain counterpart; scope all deploys as qdq')
+    names = quant_names(model)
+    out = {}
+    for key, value in state.items():
+        owner = next((n for n in names if key.startswith(n + '.')), None)
+        if owner is None:
+            out[key] = value
+            continue
+        rest = key[len(owner) + 1:]
+        if rest.startswith('conv.'):
+            out[f'{owner}.{rest[5:]}'] = value
+        elif rest not in ('input_amax', 'weight_scale'):
+            raise ValueError(f'unexpected state key {key}')
+    return out
 
 
 def set_enabled(model, enabled):
@@ -293,10 +329,15 @@ def tensorrt_amax(model, cache_path, onnx_path):
 
 
 def check_spec(spec):
-    unknown = set(spec) - SPEC_KEYS
+    unknown = set(spec) - SPEC_KEYS - set(OPTIONAL_SPEC_KEYS)
     missing = SPEC_KEYS - set(spec)
     if unknown or missing:
         raise ValueError(f'qat block: unknown {sorted(unknown)}, missing {sorted(missing)}')
+    for key, allowed in OPTIONAL_SPEC_KEYS.items():
+        if key in spec and spec[key] not in allowed:
+            raise ValueError(f'qat.{key} must be one of {allowed}')
+    if (spec.get('scope', 'all') == 'all') != (spec.get('deploy', 'qdq') == 'qdq'):
+        raise ValueError('scope all deploys as qdq; scopes stem and none deploy as ptq')
     if set(spec['start_sha256']) != set(SEEDS):
         raise ValueError(f'qat.start_sha256 needs seeds {SEEDS}')
     updates = spec['updates']
@@ -333,3 +374,7 @@ def resolve(exp, seed):
         teacher['teacher_weights_sha256'] = teacher['teacher_weights_sha256'][seed]
     out['qat_seed'] = seed
     return out
+
+
+def scope_of(exp):
+    return exp['qat'].get('scope', 'all') if 'qat' in exp else None

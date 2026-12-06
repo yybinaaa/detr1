@@ -105,6 +105,41 @@ class DefinitionTests(unittest.TestCase):
             with self.subTest(bad), self.assertRaises(ValueError):
                 qat.check_spec({**spec, **bad})
 
+    def test_stemfix_entries(self):
+        # #192: stem-only / no-quantization fine-tuning, deployed as plain models (PTQ), starts pinned to the
+        # archived best checkpoints of the same seed.
+        import qat
+        plan = {'NEU-STQ18A': ('NEU-R18A', 'stem', 'neu_det'), 'NEU-FT18A': ('NEU-R18A', 'none', 'neu_det'),
+                'NEUC050-STQ18A': ('NEUC050-R18A', 'stem', 'neu_det_c050'),
+                'NEUC050-FT18A': ('NEUC050-R18A', 'none', 'neu_det_c050'),
+                'NEU-STQKDG18': ('NEU-KDG18', 'stem', 'neu_det')}
+        self.assertEqual(set(common.matrix()['stemfix']), set(plan))
+        base = common.matrix()['stemfix']['NEU-STQ18A']['qat']
+        for exp_id, (start, scope, dataset) in plan.items():
+            with self.subTest(exp_id):
+                exp = common.entries()[exp_id]
+                spec = qat.check_spec(exp['qat'])
+                self.assertEqual((spec['start'], spec['scope'], spec['deploy'], exp['dataset']), (start, scope, 'ptq', dataset))
+                self.assertEqual(common.dataset_of(start), dataset)
+                self.assertFalse(common.explicit_qat(exp))
+                self.assertNotIn('distill', exp)
+                self.assertEqual({k: v for k, v in spec.items() if k not in ('start', 'start_sha256', 'scope')},
+                                 {k: v for k, v in base.items() if k not in ('start', 'start_sha256', 'scope')})
+                for seed in qat.SEEDS:
+                    r = qat.resolve(exp, seed)
+                    self.assertEqual(r['weights'], f'outputs/rtdetr_vs_yolo26/{start}_s{seed}/best.pth')
+                    record = json.loads((common.REPO / f'results/runs/rtdetr_vs_yolo26/{start}_s{seed}/'
+                                         'best_validation_provenance.json').read_text())
+                    self.assertEqual(r['weights_sha256'], record['checkpoint_sha256'])
+        self.assertEqual((base['lr'], base['lr_backbone'], base['updates']), (1e-5, 1e-5, 3000))
+        self.assertTrue(common.explicit_qat(common.experiment('QAT18-K')))
+        spec = common.experiment('QAT18-K')['qat']
+        for good in ({'scope': 'stem', 'deploy': 'ptq'}, {'scope': 'none', 'deploy': 'ptq'}, {'scope': 'all'}):
+            qat.check_spec({**spec, **good})
+        for bad in ({'scope': 'stem'}, {'deploy': 'ptq'}, {'scope': 'stem', 'deploy': 'qdq'}, {'scope': 'head'}):
+            with self.subTest(bad), self.assertRaises(ValueError):
+                qat.check_spec({**spec, **bad})
+
     def test_trainer_hands_qat_entries_to_qat_train_before_the_coco_weights(self):
         src = (HERE / 'train_rtdetr.py').read_text()
         launch = src[src.index('def launch('):]
@@ -235,6 +270,33 @@ class ModelTests(unittest.TestCase):
         self.assertTrue(torch.equal(bn.running_mean, stats))
         conv = next(m for m in model.modules() if isinstance(m, qat.QuantConv2d))
         self.assertTrue(conv.conv.weight.grad is not None and conv.conv.weight.grad.abs().sum() > 0)
+
+    def test_stem_scope_wraps_only_the_stem_and_saves_a_plain_model(self):
+        # #192: scope stem wraps backbone.conv1.* only, without RepVGG fusion; plain_state() reloads strictly into
+        # the plain model and gives the same outputs with the quantization switched off.
+        import qat
+        torch = self.torch
+        model = copy.deepcopy(self.model).eval()
+        fused, wrapped = qat.attach(model, 'stem')
+        self.assertEqual((fused, wrapped), (0, 3))
+        self.assertTrue(all(n.startswith(qat.STEM_PREFIX) for n in qat.quant_names(model)))
+        self.assertTrue(any(hasattr(m, 'conv1') for m in model.modules() if type(m).__name__ == 'RepVggBlock'))
+        qat.calibrate(model, lambda: iter([self.images(2, s) for s in (5, 6)]))
+        with torch.no_grad():
+            model.backbone.conv1.conv1_1.conv.conv.weight.add_(0.01)  # stands for fine-tuned weights
+        plain = copy.deepcopy(self.model).eval()
+        plain.load_state_dict(qat.plain_state(model, model.state_dict()), strict=True)
+        qat.set_enabled(model, False)
+        x = self.images()
+        with torch.no_grad():
+            self.assertTrue(torch.equal(model(x)['pred_logits'], plain(x)['pred_logits']))
+        none = copy.deepcopy(self.model).eval()
+        self.assertEqual(qat.attach(none, 'none'), (0, 0))
+        self.assertEqual(set(qat.plain_state(none, none.state_dict())), set(self.model.state_dict()))
+        full = copy.deepcopy(self.model).eval()
+        qat.attach(full)
+        with self.assertRaises(ValueError):
+            qat.plain_state(full, full.state_dict())
 
     def test_quantized_checkpoint_reloads_strictly_into_a_fresh_attached_model(self):
         import qat
@@ -547,10 +609,10 @@ class QatEngineBindingTests(unittest.TestCase):
     def test_engine_build_and_tensorrt_evaluation_take_the_qat_path_only_for_qat_runs(self):
         build = (HERE / 'quant/build_engine.py').read_text()
         self.assertIn("qat_export_binding(run) if explicit else require_verified_fp32(run, export['onnx'])", build)
-        self.assertLess(build.index("explicit = 'qat' in common.experiment"), build.index('qat_export_binding(run)'))
+        self.assertLess(build.index("explicit = common.explicit_qat(common.experiment"), build.index('qat_export_binding(run)'))
         evaluate = (HERE / 'quant/evaluate_backend.py').read_text()
-        self.assertIn('require_qat_engine(run, a.precision) if qat_run else require_verified_engine(run, a.precision)',
-                      evaluate)
+        self.assertIn('qat_run = common.explicit_qat(common.experiment(', evaluate)
+        self.assertIn('require_qat_engine(run, a.precision) if qat_run else', evaluate)
 
 
 @unittest.skipUnless(available('torch'), 'needs torch')

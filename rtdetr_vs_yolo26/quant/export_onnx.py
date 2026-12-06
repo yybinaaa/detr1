@@ -35,7 +35,7 @@ def export_rtdetr(run, weights, out, opset):
     ck_path = {'last': run / 'checkpoint.pth', 'best': run / 'best.pth'}.get(weights, Path(weights))
     ck = torch.load(ck_path, map_location='cpu')
     common.load_run_ema(model, ck, exp)
-    if 'qat' in exp:  # Q/DQ scales as build-time constants (TensorRT explicit INT8)
+    if common.explicit_qat(exp):  # Q/DQ scales as build-time constants (TensorRT explicit INT8)
         import qat
         qat.prepare_export(model)
     size = int(cfg['size'])
@@ -67,7 +67,7 @@ def export_rtdetr(run, weights, out, opset):
                           output_names=['labels', 'boxes', 'scores'], opset_version=opset, verbose=False)
     nn.MultiheadAttention.forward = mha_forward
     return {'checkpoint': str(ck_path), 'checkpoint_epoch': int(ck['epoch']) + 1, 'weights': 'EMA',
-            'quantization': 'qat_qdq' if 'qat' in exp else None,
+            'quantization': 'qat_qdq' if common.explicit_qat(exp) else None,
             'inputs': {'images': [1, 3, size, size]}, 'outputs': ['labels', 'boxes', 'scores'],
             'preprocess': 'rtdetr', 'exporter': 'official-style wrapper (rtdetr_pytorch/tools/export_onnx.py)'}
 

@@ -74,7 +74,14 @@ def matrix():
 def entries(mx=None):
     """Every runnable entry: the selection matrix, the improvements and the public-dataset reproduction."""
     mx = mx or matrix()
-    return {**mx['experiments'], **mx.get('improvements', {}), **mx.get('public', {}), **mx.get('contrast', {})}
+    return {**mx['experiments'], **mx.get('improvements', {}), **mx.get('public', {}), **mx.get('contrast', {}),
+            **mx.get('stemfix', {})}
+
+
+def explicit_qat(exp):
+    """QAT entries deployed with explicit Q/DQ scales (no calibrator; qat.py). Entries with qat.deploy 'ptq' (#192)
+    are saved as plain models and go through export, ORT check and calibration like any run."""
+    return 'qat' in exp and exp['qat'].get('deploy', 'qdq') == 'qdq'
 
 
 def dataset_of(exp_id):

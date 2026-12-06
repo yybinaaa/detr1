@@ -240,7 +240,7 @@ def main():
     verification = None
     if a.backend == 'tensorrt':
         # TensorRT FP32 separates the backend change from reduced precision; the reference stays PyTorch.
-        qat_run = 'qat' in common.experiment(export['experiment'])  # Q/DQ export: no ORT check (#165)
+        qat_run = common.explicit_qat(common.experiment(export['experiment']))  # Q/DQ export: no ORT check (#165)
         if qat_run and a.fp16_segments:
             p.error('--fp16-segments applies to calibrated (non-QAT) engines')
         verification = require_qat_engine(run, a.precision) if qat_run else \

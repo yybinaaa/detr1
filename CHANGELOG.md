@@ -6,6 +6,13 @@
 
 ## [Unreleased]
 
+- 2026-12-06：stem 定向的三个方向（#192）。新增以下工具：
+  - `stem_activations.py --override-factors`：把 stem 激活范围收窄到熵范围的若干倍，仍为纯 INT8；
+  - `run.sh stem-noise`：给 stem 权重加同样相对大小的噪声，测模型的敏感度；
+  - qat.py 新增 `scope`（`all`、`stem`、`none`）和 `deploy`（`qdq`、`ptq`）。`stem` 只对 stem 做量化感知微调；`none` 是同预算的不量化对照。`ptq` 按普通模型导出并校准。
+  
+  新增 `stemfix` 中的 5 个 NEU 条目，起点哈希已按归档的 best 权重固定。原有 QAT18 条目的行为不变。判据见 PUBLIC.md。
+
 - 2026-12-06：交叉评估与 stem 权重统计（#191，免训练）。`evaluate_backend.py --image-domain` 可以用同源数据集另一对比度档的同名图像评估；`build_engine.py --calib-domain` 可以用另一档的校准图建 INT8 引擎；新增 `run.sh stem-weights`，统计折叠 BN 后 stem 权重的 INT8 舍入 SQNR 和峰均比。用来判断 INT8 损失跟随训练得到的模型还是测试图像。判据见 PUBLIC.md。
 
 - 2026-12-06 将 [1333.pdf](docs/papers/1333.pdf) 和 [122.pdf](docs/papers/122.pdf) 加入参考论文目录，方便集中查阅。已逐份核对 SHA256 与原件一致。

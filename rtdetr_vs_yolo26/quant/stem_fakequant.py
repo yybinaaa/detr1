@@ -111,7 +111,7 @@ def main():
     run = common.resolve(a.run) if a.run else common.run_dir(a.exp, a.seed)
     qdir = run / 'quant'
     export = json.loads((qdir / 'export.json').read_text())
-    if export['family'] != 'rtdetr' or 'qat' in common.experiment(export['experiment']):
+    if export['family'] != 'rtdetr' or common.explicit_qat(common.experiment(export['experiment'])):
         raise SystemExit('defined for calibrated RT-DETR (PResNet) exports')
     verification = require_verified_fp32(run, export['onnx'])
     cache = qdir / f"int8_calibration_{calibration_cache_key(export, a.calib_list, fingerprint, 'entropy2')}.cache"

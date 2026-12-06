@@ -30,6 +30,7 @@
 #   stem-fakequant <EXP> --seed N|--run DIR [--modes w a wa]   (stem-only fake-quantized FP32 ONNX + label-free SQNR, #187)
 #   stem-stats <EXP> --seed N|--run DIR [--stages ...] [--override-percentiles ...]   (early-backbone activations vs INT8 scales, #185)
 #   stem-weights <EXP> --seed N|--run DIR   (folded stem weights: per-channel INT8 SQNR and crest factor, CPU, #191)
+#   stem-noise <EXP> --seed N|--run DIR [--snr-db 30] [--draws 3]   (FP32 ONNX with noisy stem weights: sensitivity, #192)
 #   public-data lohi-weld|neu-det --source DIR ...   (convert a public dataset; see PUBLIC.md)
 # Commands that take an <EXP> export DETR_DATASET from its `dataset` entry (common.DATASETS); for split,
 # calib and public-data set DETR_DATASET=lohi_weld|neu_det yourself (the weld data is the default).
@@ -311,6 +312,9 @@ case "$cmd" in
   stem-weights)
     exp="$1"; shift; use_dataset "$exp"
     quant quant/stem_weight_stats.py --exp "$exp" "$@" ;;
+  stem-noise)
+    exp="$1"; shift; use_dataset "$exp"
+    quant quant/stem_noise.py --exp "$exp" "$@" ;;
   stage-timing|fp32-gap)
     exp="$1"; shift; use_dataset "$exp"
     if [ "$cmd" = stage-timing ]; then quant quant/stage_timing.py --exp "$exp" "$@"

@@ -2266,6 +2266,86 @@ contrast:
       logit_weight: 1
       general_points: 300
     role: 对比度剂量实验（#189）：本文主模型在拉伸数据上的 INT8 损失
+stemfix:
+  # #192: INT8 fine-tuning aimed at the stem on NEU-DET (qat.py; PUBLIC.md). From the same seed's best EMA (seeds
+  # 42/43/44), 3000 updates at constant lr 1e-5 with the backbone at 1e-5 too (the stem must move), BN frozen, EMA
+  # 0.999. scope stem: only the three stem convolutions fake-quantized, input ranges from the start's own PTQ
+  # engine; scope none: the same fine-tuning without quantization (control). Both deploy as plain models (ptq):
+  # step_003000.pth -> evaluate -> export -> ORT check -> calibrated INT8 engine, as any run.
+  NEU-STQ18A: &stq
+    <<: *pub_r18a
+    dataset: neu_det
+    title: NEU-DET · R18A + 只对 stem 的 INT8 量化感知微调
+    base: NEU-R18A
+    change: 从同种子 NEU-R18A best EMA 出发，只给 stem 三个卷积加 INT8 模拟量化（输入逐张量、权重逐通道），固定 3000 次更新微调；部署按普通模型导出、ORT 核验、PTQ
+    native_config: rtdetr_vs_yolo26/configs/public/rtdetr_r18_native_neu_det.yml
+    weights: outputs/rtdetr_vs_yolo26/NEU-R18A_s{seed}/best.pth
+    weights_sha256: per_seed
+    early_stop_patience: 0
+    qat: &stq_spec
+      start: NEU-R18A
+      start_sha256:
+        42: c5f756fe837ed25d2f2ab58c21a5f0acc90f65d50afe51f950cdb46a046b1c55
+        43: 73b878a7fb5fe3d13e384b99a9d046028faab4dc3f04304905ff5df9ff641c8d
+        44: f5336e8d4304cf4ade3248ab4a7d677e23d7fd6078c45ef68eae7a4a88af89a5
+      updates: 3000
+      lr: 1.0e-5
+      lr_backbone: 1.0e-5
+      ema_decay: 0.999
+      eval_steps: [0, 1500, 3000]
+      calibration: {method: tensorrt_ptq, images: quant.calibration_list}
+      scope: stem
+      deploy: ptq
+    role: stem 定向修复（#192）：与同预算不量化的 NEU-FT18A 比
+  NEU-FT18A:
+    <<: *stq
+    title: NEU-DET · R18A + 同预算微调（不量化，对照）
+    change: 同 NEU-STQ18A，但不加任何模拟量化
+    qat:
+      <<: *stq_spec
+      scope: none
+    role: stem 定向修复（#192）的对照：多训 3000 次本身的作用
+  NEUC050-STQ18A:
+    <<: *stq
+    dataset: neu_det_c050
+    title: NEU-DET 对比度 0.5 · R18A + 只对 stem 的 INT8 量化感知微调
+    base: NEUC050-R18A
+    native_config: rtdetr_vs_yolo26/configs/public/rtdetr_r18_native_neu_det_c050.yml
+    weights: outputs/rtdetr_vs_yolo26/NEUC050-R18A_s{seed}/best.pth
+    qat: &stq_c050
+      <<: *stq_spec
+      start: NEUC050-R18A
+      start_sha256:
+        42: 4146489c65ca2bc42c0d5d65d8328f6fa50104b6dc5627d12d38595fae97ccc3
+        43: 0531ea21fa40cad1280d67e7cf1f316403c0d776f8bc39a22944a780ca36f652
+        44: 14bd85ff3d16c2ad9797ba0716ea8d056c59ca056005eb0512eda1cc02b6779f
+    role: stem 定向修复（#192）：INT8 损失最大的档位，与 NEUC050-FT18A 比
+  NEUC050-FT18A:
+    <<: *stq
+    dataset: neu_det_c050
+    title: NEU-DET 对比度 0.5 · R18A + 同预算微调（不量化，对照）
+    base: NEUC050-R18A
+    change: 同 NEUC050-STQ18A，但不加任何模拟量化
+    native_config: rtdetr_vs_yolo26/configs/public/rtdetr_r18_native_neu_det_c050.yml
+    weights: outputs/rtdetr_vs_yolo26/NEUC050-R18A_s{seed}/best.pth
+    qat:
+      <<: *stq_c050
+      scope: none
+    role: stem 定向修复（#192）的对照
+  NEU-STQKDG18:
+    <<: *stq
+    title: NEU-DET · KDG18 + 只对 stem 的 INT8 量化感知微调
+    base: NEU-KDG18
+    change: 同 NEU-STQ18A，起点换成同种子 NEU-KDG18 best EMA（微调时不蒸馏）
+    weights: outputs/rtdetr_vs_yolo26/NEU-KDG18_s{seed}/best.pth
+    qat:
+      <<: *stq_spec
+      start: NEU-KDG18
+      start_sha256:
+        42: b2a71ca000a5d453c603d11f55c5b24f6f52349c796986c0d0ab7b76af350466
+        43: b9f4a7e70379bb4ea1b9f9aaafd7049015317ce856e1a7c01618862d4b9c7e44
+        44: 4eab5d83ab212c84fe3f915ac454fe44430f7788aef4508bc3255db6d9236bf1
+    role: stem 定向修复（#192）：本文主模型（描述）
 main_table:
   RT-DETR-R18: [A2]
   RT-DETR-R50: [A1, A6]

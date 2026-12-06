@@ -497,7 +497,7 @@ def configure(exp, cfg_dir, resume_config=None, deployment=False):
         weld_train.build = build_pruned
         if not deployment:
             weld_train.load_coco_weights = lambda name, model: prune.start(model, exp, plan_path)
-    if 'qat' in exp and deployment:
+    if common.explicit_qat(exp) and deployment:
         # QAT runs (qat_train.py) store the fused, fake-quantized model: rebuild that form before loading them.
         import qat
         plain_build = weld_train.build
