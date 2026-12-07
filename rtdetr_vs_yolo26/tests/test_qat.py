@@ -112,14 +112,18 @@ class DefinitionTests(unittest.TestCase):
         plan = {'NEU-STQ18A': ('NEU-R18A', 'stem', 'neu_det'), 'NEU-FT18A': ('NEU-R18A', 'none', 'neu_det'),
                 'NEUC050-STQ18A': ('NEUC050-R18A', 'stem', 'neu_det_c050'),
                 'NEUC050-FT18A': ('NEUC050-R18A', 'none', 'neu_det_c050'),
-                'NEU-STQKDG18': ('NEU-KDG18', 'stem', 'neu_det')}
+                'NEU-STQKDG18': ('NEU-KDG18', 'stem', 'neu_det'),
+                # #196: equal-budget controls and the two weld datasets
+                'NEU-FTKDG18': ('NEU-KDG18', 'none', 'neu_det'),
+                'LW-STQKDG18': ('LW-KDG18', 'stem', 'lohi_weld'), 'LW-FTKDG18': ('LW-KDG18', 'none', 'lohi_weld'),
+                'STQKDG18': ('KDG18', 'stem', 'weld'), 'FTKDG18': ('KDG18', 'none', 'weld')}
         self.assertEqual(set(common.matrix()['stemfix']), set(plan))
         base = common.matrix()['stemfix']['NEU-STQ18A']['qat']
         for exp_id, (start, scope, dataset) in plan.items():
             with self.subTest(exp_id):
                 exp = common.entries()[exp_id]
                 spec = qat.check_spec(exp['qat'])
-                self.assertEqual((spec['start'], spec['scope'], spec['deploy'], exp['dataset']), (start, scope, 'ptq', dataset))
+                self.assertEqual((spec['start'], spec['scope'], spec['deploy'], common.dataset_of(exp_id)), (start, scope, 'ptq', dataset))
                 self.assertEqual(common.dataset_of(start), dataset)
                 self.assertFalse(common.explicit_qat(exp))
                 self.assertNotIn('distill', exp)

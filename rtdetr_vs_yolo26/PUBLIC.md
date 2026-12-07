@@ -503,6 +503,42 @@ test 的文件带 `test_` 前缀：`eval/test_best_metrics.json`、`quant/test_t
   - 静态归一化加偏差修正（`ssb`）在低对比度档最好（NEUC050 的 R 为 0.78，偏差修正为 0.60），在原图档略差。
   - 逐图的路线要先验证上面的解释，再决定去留。
 
+### 逐图归一化失败原因与 stem 量化感知微调的确认（#196）
+
+**A. 逐图归一化为什么输给静态修正**（免训练）
+- **假设**：逐图偏置 c_k 无法并进卷积，TensorRT 只好在三个 stem 卷积的原始输出、c_k 以及常数上各加一次 INT8 量化（见 #194 层报告）。
+- **做法**：`build_engine.py --onnx-variant <tag> --float-tensors __stemnorm_raw stemnorm__c stemnorm__b stemnorm__d stemnorm__mu_s1` 从该变体自己的校准缓存中删掉这些张量的尺度，让它们留在 FP16 或 FP32；其余与 #194 相同，引擎名 `int8_<tag>-rawfp`。
+- **范围**：
+  - `stemnorm-iib` 和 `stemnorm-ii`：NEU-R18A s42–46、NEU-KDG18 s42–44、NEUC050-R18A s42–46，共 13 个运行；
+  - `stemnorm-iib-rawfp`：另测 NEU-R18A 在 c050 图上的错配。
+- **A1（检验解释）**：三个模型上，`iib-rawfp` 的 R 种子均值都比 `iib` 高至少 0.20。
+- **A2（新方法是否成立，即重判 #194 的 P1）**：`iib-rawfp` 的 R 比静态偏差修正高至少 0.10，NEU-KDG18 和 NEU-R18A 分别判。同时报告引擎大小、延迟中位数，以及 stem 卷积的输出精度。
+- **结论怎么写**：
+  - A1 通过：写“失败来自部署时多出的量化点”；
+  - A2 再通过：新方法恢复为主方法；
+  - A1 不通过：放弃逐图路线，在论文里作为负结果简述。
+
+**B. 对照组不等价的排查**
+- `stem_normalize.py --diagnose` 逐级比较 stem 前激活和 ReLU 输出，范围是 NEU-R18A s42 的 `in`、`ni`、`ii`。
+- 找到明确的代码错误后，Codex 可以修复并补测试。修好后，`stemnorm-in-rawfp` 和 `stemnorm-ni-rawfp` 补测 NEU-R18A、NEUC050-R18A s42–46。
+- **B1（重判 P4）**：`iib-rawfp` 的 INT8 AP 比 `ni-rawfp` 高至少 0.3 点，两个模型分别判。
+
+**C. 只对 stem 做量化感知微调的确认**（训练 15 次，配方同 #192，部署仍为纯 INT8）
+- **新条目**（s42–44），每个都有同预算、不加模拟量化的对照（FT）：
+  - NEU-FTKDG18：NEU-STQKDG18 的对照；
+  - LW-STQKDG18 / LW-FTKDG18：LoHi-WELD；
+  - STQKDG18 / FTKDG18：焊缝主模型，只有 val。
+- NEU-FT18A s42、s44 的 ORT FP32 核验单次放宽到 0.2 点（召回 0.3 点）后重做，补齐 #192 的对照。
+- **记号**：AP 为种子均值；L_FT = FT 的 FP16 AP − FT 的 INT8 AP。
+- **Q2（新数据）**：NEU-KDG18 起点满足 STQ 的 INT8 − FT 的 INT8 ≥ 0.5 × L_FT。
+- **Q3（接近无损，新数据）**：NEU-KDG18 起点满足 STQ 的 INT8 ≥ FT 的 FP16 − 0.5。
+- **Q4（焊缝无副作用）**：LoHi-WELD（test）和焊缝主模型（val）上，STQ 的 INT8 ≥ FT 的 INT8 − 0.2。焊缝主模型同时报告 STQ 的 INT8 与 KDG18 的 PTQ INT8、FP32 之差。
+- **已见数据的补全，只描述**：NEU-R18A 和 NEUC050-R18A 起点用同样的 Q2、Q3 算式。这两组 #192 已经看过数据，不作判据。
+- **结论怎么写**：
+  - Q2、Q3 通过：写“只对 stem 做 3000 步量化感知微调，纯 INT8 接近 FP16”；
+  - Q4 通过：写“焊缝数据无副作用”；
+  - 不通过的照实写。
+
 ### 天然对比度、物理退化、增强对照与通用性（#195，免训练）
 
 - **目的**：堵住四个审稿疑问。

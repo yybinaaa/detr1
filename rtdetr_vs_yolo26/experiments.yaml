@@ -2346,6 +2346,69 @@ stemfix:
         43: b9f4a7e70379bb4ea1b9f9aaafd7049015317ce856e1a7c01618862d4b9c7e44
         44: 4eab5d83ab212c84fe3f915ac454fe44430f7788aef4508bc3255db6d9236bf1
     role: stem 定向修复（#192）：本文主模型（描述）
+  # #196: confirm the stem-only fine-tuning of #192 with an equal-budget control for every start, on NEU (KDG18),
+  # LoHi-WELD (KDG18) and the weld data (main model, val only). Same recipe as NEU-STQ18A.
+  NEU-FTKDG18:
+    <<: *stq
+    title: NEU-DET · KDG18 + 同预算微调（不量化，对照）
+    base: NEU-KDG18
+    change: 同 NEU-STQKDG18，但不加任何模拟量化
+    weights: outputs/rtdetr_vs_yolo26/NEU-KDG18_s{seed}/best.pth
+    qat:
+      <<: *stq_spec
+      start: NEU-KDG18
+      scope: none
+      start_sha256:
+        42: b2a71ca000a5d453c603d11f55c5b24f6f52349c796986c0d0ab7b76af350466
+        43: b9f4a7e70379bb4ea1b9f9aaafd7049015317ce856e1a7c01618862d4b9c7e44
+        44: 4eab5d83ab212c84fe3f915ac454fe44430f7788aef4508bc3255db6d9236bf1
+    role: stem 定向修复确认（#196）：NEU-STQKDG18 的对照
+  LW-STQKDG18: &lw_stq
+    <<: *stq
+    dataset: lohi_weld
+    title: LoHi-WELD · KDG18 + 只对 stem 的 INT8 量化感知微调
+    base: LW-KDG18
+    change: 同 NEU-STQKDG18，数据换成 LoHi-WELD，起点为同种子 LW-KDG18 best EMA
+    train_config: rtdetr_vs_yolo26/configs/public/rtdetr_r18_640.json
+    native_config: rtdetr_vs_yolo26/configs/public/rtdetr_r18_native_lohi_weld.yml
+    weights: outputs/rtdetr_vs_yolo26/LW-KDG18_s{seed}/best.pth
+    qat: &lw_stq_spec
+      <<: *stq_spec
+      start: LW-KDG18
+      start_sha256:
+        42: b1d000af9635acc5d0191af893d64520942953af6933884791727fca97794d6d
+        43: c8df881d8078f6aa4cac184fbf452d1aa61a5ae5d096bc8d398659d827fa1d0e
+        44: b679993a526a5e00b46778d6cd7aed6b89da9b6b20fd2a62185ae785957276ef
+    role: stem 定向修复确认（#196）：INT8 损失小的焊缝公开集，看是否无副作用
+  LW-FTKDG18:
+    <<: *lw_stq
+    title: LoHi-WELD · KDG18 + 同预算微调（不量化，对照）
+    change: 同 LW-STQKDG18，但不加任何模拟量化
+    qat:
+      <<: *lw_stq_spec
+      scope: none
+    role: stem 定向修复确认（#196）：LW-STQKDG18 的对照
+  STQKDG18: &weld_stq
+    <<: *qat18
+    title: KDG18（焊缝主模型）+ 只对 stem 的 INT8 量化感知微调
+    base: KDG18
+    change: 同 NEU-STQKDG18 的配方（3000 次更新、lr 与骨干 lr 1e-5、只量化 stem、按普通模型 PTQ 部署），起点为同种子 KDG18 best EMA
+    qat: &weld_stq_spec
+      <<: *stq_spec
+      start: KDG18
+      start_sha256:
+        42: 4e0328ccf5e5f21bf935ebbcdf6de50de39046ea5d23c02a7b8e551ac3af80b1
+        43: 66bdfbf2c0781c0efbfe228b85eea59684d12743c6fcf68ceda44d2c7c7be905
+        44: d67f82f4c54cf701975a26c6e1abfdaa122f4e0544437d3e6870845391b42219
+    role: stem 定向修复确认（#196）：本文主模型，只有 val
+  FTKDG18:
+    <<: *weld_stq
+    title: KDG18（焊缝主模型）+ 同预算微调（不量化，对照）
+    change: 同 STQKDG18，但不加任何模拟量化
+    qat:
+      <<: *weld_stq_spec
+      scope: none
+    role: stem 定向修复确认（#196）：STQKDG18 的对照
 main_table:
   RT-DETR-R18: [A2]
   RT-DETR-R50: [A1, A6]

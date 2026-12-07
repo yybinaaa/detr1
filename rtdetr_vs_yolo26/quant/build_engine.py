@@ -183,6 +183,11 @@ def main():
     p.add_argument('--onnx-variant', help='INT8 only: build from <run>/quant/<TAG>.onnx, a graph derived from the '
                    'verified export with only biases moved (quant/bias_correction.py; <TAG>.json binds it to the '
                    'export); writes int8_<TAG>.engine (#193)')
+    p.add_argument('--float-tensors', nargs='+', default=[], metavar='SUBSTRING',
+                   help='with --onnx-variant (#196): drop the INT8 scales of every network tensor whose name contains '
+                   'one of these substrings from the variant\'s own calibration cache, so TensorRT keeps them in '
+                   'FP16/FP32; writes int8_<TAG>-<--float-tag>.engine. Build the plain variant engine first.')
+    p.add_argument('--float-tag', default='rawfp', help='suffix of the --float-tensors engine tag')
     p.add_argument('--fp16-decoder-boundary', action='store_true',
                    help='keep encoder scales and cast encoder-to-decoder inputs to FP16 (requires decoder in --fp16-segments)')
     a = p.parse_args()
@@ -195,6 +200,8 @@ def main():
                            or a.scale_override or a.calib_domain
                            or not a.onnx_variant.replace('-', '').replace('_', '').isalnum()):
         p.error('--onnx-variant is a plain tag and needs --precision int8 with no other INT8 variant option')
+    if a.float_tensors and (not a.onnx_variant or not a.float_tag.replace('-', '').isalnum()):
+        p.error('--float-tensors needs --onnx-variant and a plain --float-tag')
     if a.calib_list is None:
         a.calib_list = str(common.repo_path(common.DATASETS[a.calib_domain]['calibration_list'])
                            if a.calib_domain else common.calibration_list())
@@ -212,6 +219,7 @@ def main():
         if not str(override.get('tag', '')).replace('-', '').replace('_', '').isalnum() or not override.get('amax'):
             p.error('--scale-override file needs a plain "tag" and a non-empty "amax"')
     tag = (f"int8_{override['tag']}" if override else f'int8_cal-{a.calib_domain}' if a.calib_domain
+           else f'int8_{a.onnx_variant}-{a.float_tag}' if a.float_tensors
            else f'int8_{a.onnx_variant}' if a.onnx_variant else precision_segments.artifact_tag(a.precision, segments))
     fingerprint = common.verify_split()
     run = common.resolve(a.run) if a.run else common.run_dir(a.exp, a.seed)
@@ -300,6 +308,24 @@ def main():
                       'dropped_per_segment': {s: sum(fp16_tensors[n] == s for n in dropped) for s in segments}}
             if not all(scales['dropped_per_segment'].values()):
                 raise SystemExit(f'no calibration scale of FP16 segment(s) found: {scales["dropped_per_segment"]}')
+        if a.float_tensors:
+            variant_cache = qdir / f'int8_{a.onnx_variant}_calibration_{cache_key}.cache'
+            if not variant_cache.exists():
+                raise SystemExit(f'{variant_cache} is missing: build the plain --onnx-variant {a.onnx_variant} engine first')
+            names = set()
+            for i in range(network.num_layers):
+                layer = network.get_layer(i)
+                for j in range(layer.num_outputs):
+                    name = layer.get_output(j).name
+                    if any(sub in name for sub in a.float_tensors):
+                        names.add(name)
+            text, kept, dropped = precision_segments.filter_calibration_cache(variant_cache.read_text(), names)
+            if not dropped:
+                raise SystemExit(f'no calibration scale matched --float-tensors {a.float_tensors}')
+            cache_path = qdir / f'{tag}_calibration_{cache_key}.cache'
+            cache_path.write_text(text)
+            scales = {'base_cache': str(variant_cache), 'base_cache_sha256': common.sha256(variant_cache),
+                      'float_tensors': a.float_tensors, 'kept': len(kept), 'dropped': sorted(dropped)}
         calib = make_calibrator(a.calibrator, family, images, cache_path)
         cache_reused = calib.cache.exists()
         config.int8_calibrator = calib
@@ -307,7 +333,7 @@ def main():
     serialized = builder.build_serialized_network(network, config)
     if serialized is None:
         raise SystemExit('TensorRT build failed')
-    if (segments or override is not None) and calib.index:
+    if (segments or override is not None or a.float_tensors) and calib.index:
         raise SystemExit('TensorRT recalibrated instead of reading the edited cache; the variant is not what was asked')
     engine_path = qdir / f'{tag}.engine'
     engine_path.write_bytes(bytes(serialized))

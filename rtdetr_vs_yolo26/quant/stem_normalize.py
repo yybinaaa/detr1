@@ -280,6 +280,45 @@ def equivalence(base, variant, images, providers):
     return {'tensor': name_out, 'max_abs': worst_abs, 'max_rel': worst_rel}
 
 
+def stage_errors(base, variant, images, providers):
+    """#196 diagnosis: where a rewrite stops matching. For each stem convolution, its pre-activation (after BN) and
+    its ReLU output in the base graph against the same tensor of the rewrite times sigma (the rewrite runs in the
+    normalized domain; every one of these tensors is exactly sigma times smaller there)."""
+    import onnxruntime as ort
+    from onnx import helper, TensorProto
+    chain, _ = stem_chain(base)
+    names = []
+    for i, (conv, bn, relu) in enumerate(chain, 1):
+        names += [(f'conv1_{i}_pre', (bn or conv).output[0]), (f'conv1_{i}_relu', relu.output[0])]
+    bm, vm = copy.deepcopy(base), copy.deepcopy(variant)
+    vm.graph.node.append(helper.make_node('Identity', ['stemnorm__sigma'], ['stemnorm__sigma_diag'],
+                                          name='stemnorm__sigma_diag'))
+    for m, extra in ((bm, []), (vm, ['stemnorm__sigma_diag'])):
+        for _, t in names:
+            m.graph.output.append(helper.make_tensor_value_info(t, TensorProto.FLOAT, None))
+        for t in extra:
+            m.graph.output.append(helper.make_tensor_value_info(t, TensorProto.FLOAT, None))
+    sb = ort.InferenceSession(bm.SerializeToString(), providers=providers)
+    sv = ort.InferenceSession(vm.SerializeToString(), providers=providers)
+    inits = {t.name for t in base.graph.initializer}
+    name_in = next(i.name for i in base.graph.input if i.name not in inits)
+    worst = {label: {'max_abs': 0.0, 'max_rel': 0.0} for label, _ in names}
+    sigmas = []
+    for path in images:
+        x, _, _ = pipeline.PREPROCESS['rtdetr'](path)
+        rb = sb.run([t for _, t in names], {name_in: x})
+        rv = sv.run([t for _, t in names] + ['stemnorm__sigma_diag'], {name_in: x})
+        sigma = float(np.asarray(rv[-1]).reshape(-1)[0])
+        sigmas.append(sigma)
+        for (label, _), b, v in zip(names, rb, rv[:-1]):
+            b, v = np.asarray(b, np.float64), np.asarray(v, np.float64) * sigma
+            d = float(np.max(np.abs(b - v)))
+            worst[label]['max_abs'] = max(worst[label]['max_abs'], d)
+            worst[label]['max_rel'] = max(worst[label]['max_rel'], d / max(float(np.max(np.abs(b))), 1e-12))
+    return {'stages': worst, 'sigma_min': min(sigmas), 'sigma_max': max(sigmas), 'images': len(images),
+            'providers': sv.get_providers()}
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument('--exp')
@@ -292,6 +331,9 @@ def main():
     p.add_argument('--check-images', type=int, default=20, help='images for the FP32 equivalence check')
     p.add_argument('--tolerance', type=float, default=1e-4,
                    help='max |stem output difference| / max |stem output| allowed in the check')
+    p.add_argument('--diagnose', action='store_true',
+                   help='#196: also write <tag>_diagnosis.json, the per-stage match of the rewrite (stage_errors), '
+                   'whether or not the equivalence check passes')
     p.add_argument('--calib-list', default=str(common.calibration_list()))
     p.add_argument('--device', default='cuda')
     a = p.parse_args()
@@ -312,6 +354,12 @@ def main():
     model, placeholders = rewrite(base, a.mean, a.scale, consts)
     onnx.checker.check_model(model)
     worst = equivalence(base, model, images[:a.check_images], providers)
+    if a.diagnose:
+        diag = {'equivalence': worst, **stage_errors(base, model, images[:a.check_images], providers),
+                'mean': a.mean, 'scale': a.scale, 'environment': common.environment_record()}
+        common.save_json(qdir / f'{tag_of(a.mean, a.scale, a.bias_correction)}_diagnosis.json', diag)
+        print('STEM_NORMALIZE_DIAGNOSIS', json.dumps({k: round(v['max_rel'], 6) for k, v in diag['stages'].items()}),
+              flush=True)
     if worst['max_rel'] > a.tolerance:
         raise SystemExit(f'the rewrite is not equivalent in FP32: {worst}; nothing written')
     deltas = apply_bias_correction(model, placeholders, images[:a.images], providers) if a.bias_correction else None
