@@ -42,7 +42,7 @@ def toy_stem():
     nodes.append(helper.make_node('MaxPool', ['a3'], ['out'], name='/model/backbone/MaxPool', kernel_shape=[3, 3],
                                   strides=[2, 2], pads=[1, 1, 1, 1]))
     graph = helper.make_graph(nodes, 'stem', [helper.make_tensor_value_info('images', TensorProto.FLOAT, [1, 3, 16, 16])],
-                              [helper.make_tensor_value_info('out', TensorProto.FLOAT, None)], inits)
+                              [helper.make_tensor_value_info('out', TensorProto.FLOAT, [1, 6, 4, 4])], inits)
     return helper.make_model(graph, opset_imports=[helper.make_opsetid('', 13)])
 
 

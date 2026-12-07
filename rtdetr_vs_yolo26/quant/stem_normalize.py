@@ -124,8 +124,8 @@ def rewrite(model, mean, scale, consts):
     opset = next((o.version for o in m.opset_import if o.domain in ('', 'ai.onnx')), 13)
     new = []
 
-    def const(name, value):
-        arr = np.asarray(value, np.float32)
+    def const(name, value, dtype=np.float32):
+        arr = np.asarray(value, dtype=dtype)
         g.initializer.append(numpy_helper.from_array(arr, name))
         return name
 
@@ -135,7 +135,7 @@ def rewrite(model, mean, scale, consts):
 
     def reduce_all(x, out):
         if opset >= 18:
-            axes = const(f'{out}__axes', np.array([0, 1, 2, 3], np.int64))
+            axes = const(f'{out}__axes', [0, 1, 2, 3], dtype=np.int64)
             return node('ReduceMean', [x, axes], out, keepdims=1)
         return node('ReduceMean', [x], out, axes=[0, 1, 2, 3], keepdims=1)
 
@@ -192,7 +192,7 @@ def rewrite(model, mean, scale, consts):
     # Explicit zero padding, then x~ = (Pad(x) - mu) / sigma, conv1_1 without padding.
     pads = list(_attr(conv1, 'pads', [0, 0, 0, 0]))
     half = len(pads) // 2
-    pad_vec = const('stemnorm__pads', np.array([0, 0] + pads[:half] + [0, 0] + pads[half:], np.int64))
+    pad_vec = const('stemnorm__pads', [0, 0] + pads[:half] + [0, 0] + pads[half:], dtype=np.int64)
     if opset >= 11:
         xp = node('Pad', [x, pad_vec], 'stemnorm__x_pad', mode='constant')
     else:

@@ -214,7 +214,7 @@ class SegmentTests(unittest.TestCase):
         nodes.append(helper.make_node('MaxPool', ['a3'], ['out'], name='/model/backbone/MaxPool', kernel_shape=[3, 3],
                                       strides=[2, 2], pads=[1, 1, 1, 1]))
         graph = helper.make_graph(nodes, 'stem', [helper.make_tensor_value_info('images', TensorProto.FLOAT, [1, 3, 16, 16])],
-                                  [helper.make_tensor_value_info('out', TensorProto.FLOAT, None)], inits)
+                                  [helper.make_tensor_value_info('out', TensorProto.FLOAT, [1, 6, 4, 4])], inits)
         base = helper.make_model(graph, opset_imports=[helper.make_opsetid('', 13)])
         run = lambda m, x: ort.InferenceSession(m.SerializeToString(), providers=['CPUExecutionProvider']).run(None, {'images': x})[0]
         dark = (0.30 + 0.02 * rng.standard_normal((1, 3, 16, 16))).astype(np.float32)
