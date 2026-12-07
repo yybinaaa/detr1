@@ -257,17 +257,26 @@ def stem_output(model):
     return stem_chain(model)[1].output[0]
 
 
+def _fp32_check_session(model, providers):
+    import onnxruntime as ort
+
+    options = ort.SessionOptions()
+    # ORT 1.18 can return incorrect stem activations after reusing the
+    # memory pattern across same-shaped images with different statistics.
+    options.enable_mem_pattern = False
+    return ort.InferenceSession(model.SerializeToString(), sess_options=options, providers=providers)
+
+
 def equivalence(base, variant, images, providers):
     """Max |difference| of the stem output (MaxPool) between the base and the rewritten graph, absolute and
     relative to the base's largest value (FP32, ONNX Runtime). The rest of the network is untouched."""
-    import onnxruntime as ort
     from onnx import helper, TensorProto
     name_out = stem_output(base)
     models = []
     for m in (base, variant):
         m = copy.deepcopy(m)
         m.graph.output.append(helper.make_tensor_value_info(name_out, TensorProto.FLOAT, None))
-        models.append(ort.InferenceSession(m.SerializeToString(), providers=providers))
+        models.append(_fp32_check_session(m, providers))
     inits = {t.name for t in base.graph.initializer}
     name_in = next(i.name for i in base.graph.input if i.name not in inits)
     worst_abs, worst_rel = 0.0, 0.0
@@ -284,7 +293,6 @@ def stage_errors(base, variant, images, providers):
     """#196 diagnosis: where a rewrite stops matching. For each stem convolution, its pre-activation (after BN) and
     its ReLU output in the base graph against the same tensor of the rewrite times sigma (the rewrite runs in the
     normalized domain; every one of these tensors is exactly sigma times smaller there)."""
-    import onnxruntime as ort
     from onnx import helper, TensorProto
     chain, _ = stem_chain(base)
     names = []
@@ -298,8 +306,8 @@ def stage_errors(base, variant, images, providers):
             m.graph.output.append(helper.make_tensor_value_info(t, TensorProto.FLOAT, None))
         for t in extra:
             m.graph.output.append(helper.make_tensor_value_info(t, TensorProto.FLOAT, None))
-    sb = ort.InferenceSession(bm.SerializeToString(), providers=providers)
-    sv = ort.InferenceSession(vm.SerializeToString(), providers=providers)
+    sb = _fp32_check_session(bm, providers)
+    sv = _fp32_check_session(vm, providers)
     inits = {t.name for t in base.graph.initializer}
     name_in = next(i.name for i in base.graph.input if i.name not in inits)
     worst = {label: {'max_abs': 0.0, 'max_rel': 0.0} for label, _ in names}

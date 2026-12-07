@@ -213,8 +213,9 @@ class SegmentTests(unittest.TestCase):
         nodes.append(helper.make_node('Relu', ['y3'], ['a3'], name=p + 'conv1_3/act/Relu'))
         nodes.append(helper.make_node('MaxPool', ['a3'], ['out'], name='/model/backbone/MaxPool', kernel_shape=[3, 3],
                                       strides=[2, 2], pads=[1, 1, 1, 1]))
+        nodes.append(helper.make_node('Identity', ['out'], ['model_output']))
         graph = helper.make_graph(nodes, 'stem', [helper.make_tensor_value_info('images', TensorProto.FLOAT, [1, 3, 16, 16])],
-                                  [helper.make_tensor_value_info('out', TensorProto.FLOAT, [1, 6, 4, 4])], inits)
+                                  [helper.make_tensor_value_info('model_output', TensorProto.FLOAT, [1, 6, 4, 4])], inits)
         base = helper.make_model(graph, opset_imports=[helper.make_opsetid('', 13)])
         run = lambda m, x: ort.InferenceSession(m.SerializeToString(), providers=['CPUExecutionProvider']).run(None, {'images': x})[0]
         dark = (0.30 + 0.02 * rng.standard_normal((1, 3, 16, 16))).astype(np.float32)
@@ -230,6 +231,21 @@ class SegmentTests(unittest.TestCase):
                     for x in (dark, bright):
                         ref = run(base, x)
                         self.assertTrue(np.allclose(run(model, x), ref, rtol=1e-4, atol=1e-4 * np.abs(ref).max()))
+
+        # #196: exercise multiple images in the same ORT session. A new session per image hides
+        # the incorrect activations that can appear when ORT reuses a memory pattern.
+        from unittest.mock import patch
+        providers = ['CPUExecutionProvider']
+        images = (dark, bright, bright, dark)
+        with patch.dict(sn.pipeline.PREPROCESS, {'rtdetr': lambda image: (image, None, None)}):
+            for mean, scale in (('image', 'none'), ('none', 'image')):
+                with self.subTest(reused_session=(mean, scale)):
+                    variant, _ = sn.rewrite(base, mean, scale, consts)
+                    self.assertLessEqual(sn.equivalence(base, variant, images, providers)['max_rel'], 1e-4)
+                    errors = sn.stage_errors(base, variant, images, providers)['stages']
+                    for stage, error in errors.items():
+                        self.assertLessEqual(error['max_rel'], 1e-4, stage)
+
         self.assertEqual(sn.tag_of('image', 'image', True), 'stemnorm-iib')
         self.assertEqual(sn.tag_of('none', 'static', False), 'stemnorm-ns')
 
