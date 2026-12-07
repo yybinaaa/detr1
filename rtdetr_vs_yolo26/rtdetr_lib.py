@@ -442,6 +442,21 @@ def freeze_stem(model):
     return {'parameters': count, 'batchnorms': len(norms)}
 
 
+def copy_frozen_stem(model, ema):
+    """#197: set every stem tensor of the EMA (parameters and BatchNorm buffers) to the training model's own values,
+    exactly; returns how many tensors were copied."""
+    state = model.state_dict()
+    copied = 0
+    with torch.no_grad():
+        for key, value in ema.state_dict().items():
+            if 'backbone.conv1.' in key and key in state:
+                value.copy_(state[key])
+                copied += 1
+    if not copied:
+        raise ValueError('no backbone.conv1. tensor shared by the model and its EMA')
+    return copied
+
+
 def configure(exp, cfg_dir, resume_config=None, deployment=False):
     """Point train.py at the run's config, dataset variant, weights and evaluator."""
     ComparisonDataset.resize_mode = exp['resize']
@@ -528,6 +543,15 @@ def configure(exp, cfg_dir, resume_config=None, deployment=False):
             print('FREEZE_STEM', json.dumps(freeze_stem(model)), flush=True)
             return model, criterion, post, args
         weld_train.build = build_frozen_stem
+        # The trainer's EMA update (training_updates.amp_step_with_ema) blends every float tensor, which drifts a
+        # fixed tensor by float rounding over thousands of steps; the frozen stem is copied over exactly instead.
+        ema_step = weld_train.amp_step_with_ema
+
+        def step_with_frozen_stem(optimizer, scaler, model, ema, updates, cfg):
+            updates = ema_step(optimizer, scaler, model, ema, updates, cfg)
+            copy_frozen_stem(model, ema)
+            return updates
+        weld_train.amp_step_with_ema = step_with_frozen_stem
     if common.explicit_qat(exp) and deployment:
         # QAT runs (qat_train.py) store the fused, fake-quantized model: rebuild that form before loading them.
         import qat

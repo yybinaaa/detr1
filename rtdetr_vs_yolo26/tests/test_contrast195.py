@@ -274,6 +274,57 @@ class FreezeStemTests(unittest.TestCase):
         ema.train()
         self.assertFalse(ema.backbone.conv1[1].training)
 
+    def test_ema_keeps_the_frozen_stem_exact(self):
+        """The trainer's EMA blend drifts a constant tensor by rounding (Codex, #197: 1.2e-7 after 1,000 steps);
+        copy_frozen_stem must leave the EMA stem bit-identical to the model across the warm-up."""
+        try:
+            import copy
+            import sys as _sys
+            import torch
+            import torch.nn as nn
+            import rtdetr_lib
+            _sys.path.insert(0, str(common.REPO / 'benchmarks/weld_only'))
+            from training_updates import amp_step_with_ema
+        except Exception as e:
+            self.skipTest(f'trainer not importable: {e}')
+
+        class Model(nn.Module):
+            def __init__(self):
+                super().__init__()
+                self.backbone = nn.Module()
+                self.backbone.conv1 = nn.Sequential(nn.Conv2d(3, 4, 3), nn.BatchNorm2d(4))
+                self.head = nn.Linear(2, 2)
+
+        torch.manual_seed(1)
+        model = Model()
+        with torch.no_grad():  # values whose blend is not exact in float32
+            for p in model.backbone.conv1.parameters():
+                p.copy_(torch.rand_like(p) * 3.3 + 0.1)
+            model.backbone.conv1[1].running_var.copy_(torch.rand(4) + 0.37)
+        rtdetr_lib.freeze_stem(model)
+        ema = copy.deepcopy(model)
+        start = {k: v.clone() for k, v in model.state_dict().items()}
+
+        class Scaler:
+            def get_scale(self):
+                return 1.0
+
+            def step(self, optimizer):
+                pass
+
+            def update(self):
+                pass
+        cfg = {'ema_decay': 0.9999, 'ema_warmups': 2000}
+        updates, drift = 0, False
+        for _ in range(3000):
+            updates = amp_step_with_ema(None, Scaler(), model, ema, updates, cfg)
+            drift = drift or any(not torch.equal(ema.state_dict()[k], start[k]) for k in start if 'conv1' in k)
+            self.assertEqual(rtdetr_lib.copy_frozen_stem(model, ema), 7)  # 2 conv + 5 BN tensors
+            for k, v in start.items():
+                if 'backbone.conv1.' in k:
+                    self.assertTrue(torch.equal(ema.state_dict()[k], v), k)
+        self.assertTrue(drift)  # without the copy, the blend alone would have moved the stem
+
 
 if __name__ == '__main__':
     unittest.main()

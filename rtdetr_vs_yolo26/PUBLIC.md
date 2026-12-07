@@ -688,7 +688,7 @@ test 的文件带 `test_` 前缀：`eval/test_best_metrics.json`、`quant/test_t
   - #192 S1：训练用的图对比度越低，stem 越敏感。
 
   推测是微调改动了 stem，使它对量化变得脆弱。
-- **做法**：条目里写 `freeze_stem: true`（`rtdetr_lib.freeze_stem`）。stem 的三个卷积不更新，BN 保持评估模式，统计量也不更新，整个训练中 stem 都是 COCO 初始值；其余与配对条目完全相同。
+- **做法**：条目里写 `freeze_stem: true`（`rtdetr_lib.freeze_stem`）。stem 的三个卷积不更新，BN 保持评估模式，统计量也不更新，整个训练中 stem 都是 COCO 初始值；其余与配对条目完全相同。每步 EMA 更新后，stem 的张量从训练模型逐值复制到 EMA（`copy_frozen_stem`），避免 EMA 混合带来的舍入漂移（Codex 在 #197 中指出：1000 步后漂移约 1e−7）。
 - **条目**（s42–44，各与已有的同种子基线配对）：
   - NEU-FS18A：配对 NEU-R18A；
   - NEUC050-FS18A：配对 NEUC050-R18A；
