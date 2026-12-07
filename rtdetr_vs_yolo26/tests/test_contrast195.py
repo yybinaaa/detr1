@@ -210,5 +210,70 @@ class CocoContrastTests(unittest.TestCase):
             self.assertTrue((out / 'report/summary.md').read_text().startswith('# COCO'))
 
 
+
+class FreezeStemTests(unittest.TestCase):
+    """#197: training with the stem fixed at its loaded weights."""
+
+    def test_entries(self):
+        mx = common.matrix()
+        guard = mx['stemguard']
+        self.assertEqual(set(guard), {'NEU-FS18A', 'NEUC050-FS18A', 'NEU-FSKDG18'})
+        pairs = {'NEU-FS18A': 'NEU-R18A', 'NEUC050-FS18A': 'NEUC050-R18A', 'NEU-FSKDG18': 'NEU-KDG18'}
+        entries = common.entries()
+        descriptive = {'title', 'base', 'change', 'role', 'freeze_stem'}
+        for exp_id, base in pairs.items():
+            with self.subTest(exp_id):
+                exp, ref = entries[exp_id], entries[base]
+                self.assertIs(exp['freeze_stem'], True)
+                self.assertEqual({k: v for k, v in exp.items() if k not in descriptive},
+                                 {k: v for k, v in ref.items() if k not in descriptive})
+
+    def test_freeze_stem_keeps_the_stem_fixed(self):
+        try:
+            import copy
+            import torch
+            import torch.nn as nn
+            import rtdetr_lib
+        except Exception as e:  # torch or the trainer missing in this environment
+            self.skipTest(f'rtdetr_lib not importable: {e}')
+
+        class Backbone(nn.Module):
+            def __init__(self):
+                super().__init__()
+                self.conv1 = nn.Sequential(nn.Conv2d(3, 4, 3, padding=1), nn.BatchNorm2d(4), nn.ReLU())
+                self.res = nn.Sequential(nn.Conv2d(4, 4, 3, padding=1), nn.BatchNorm2d(4))
+
+        class Model(nn.Module):
+            def __init__(self):
+                super().__init__()
+                self.backbone = Backbone()
+
+            def forward(self, x):
+                return self.backbone.res(self.backbone.conv1(x))
+
+        torch.manual_seed(0)
+        model = Model()
+        before = {k: v.clone() for k, v in model.state_dict().items()}
+        info = rtdetr_lib.freeze_stem(model)
+        self.assertEqual(info, {'parameters': 4 * 3 * 9 + 4 + 8, 'batchnorms': 1})
+        ema = copy.deepcopy(model)
+        model.train()
+        self.assertFalse(model.backbone.conv1[1].training)
+        self.assertTrue(model.backbone.res[1].training)
+        opt = torch.optim.AdamW(model.parameters(), lr=0.1)
+        for _ in range(3):
+            opt.zero_grad()
+            model(torch.rand(2, 3, 8, 8) * 5).sum().backward()
+            opt.step()
+        after = model.state_dict()
+        for k, v in before.items():
+            if k.startswith('backbone.conv1.'):
+                self.assertTrue(torch.equal(after[k], v), k)
+        self.assertFalse(torch.equal(after['backbone.res.0.weight'], before['backbone.res.0.weight']))
+        Model().load_state_dict(after)  # an ordinary model loads it strictly
+        ema.train()
+        self.assertFalse(ema.backbone.conv1[1].training)
+
+
 if __name__ == '__main__':
     unittest.main()

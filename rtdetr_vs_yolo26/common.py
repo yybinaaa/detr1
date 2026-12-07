@@ -88,7 +88,7 @@ def entries(mx=None):
     """Every runnable entry: the selection matrix, the improvements and the public-dataset reproduction."""
     mx = mx or matrix()
     return {**mx['experiments'], **mx.get('improvements', {}), **mx.get('public', {}), **mx.get('contrast', {}),
-            **mx.get('stemfix', {})}
+            **mx.get('stemfix', {}), **mx.get('stemguard', {})}
 
 
 def explicit_qat(exp):

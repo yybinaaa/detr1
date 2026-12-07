@@ -2409,6 +2409,47 @@ stemfix:
       <<: *weld_stq_spec
       scope: none
     role: stem 定向修复确认（#196）：STQKDG18 的对照
+stemguard:
+  # #197: COCO-trained RT-DETR shows almost no contrast-dependent INT8 loss (#195 C); the NEU / LoHi models are
+  # fine-tuned from the same COCO weights, so fine-tuning is what makes the stem fragile. freeze_stem keeps the
+  # stem (three convolutions, their BatchNorm statistics included) at its COCO values for the whole run
+  # (rtdetr_lib.freeze_stem); native config, recipe and seeds are those of the paired entry.
+  NEU-FS18A:
+    <<: *pub_r18a
+    dataset: neu_det
+    title: NEU-DET · R18A + 冻结 stem（保留 COCO 初始值）
+    base: NEU-R18A
+    change: 同 NEU-R18A，只把骨干 stem 的三个卷积（含 BN 统计量）固定在 COCO 预训练值，其余照常训练
+    native_config: rtdetr_vs_yolo26/configs/public/rtdetr_r18_native_neu_det.yml
+    freeze_stem: true
+    role: 训练时保护 stem（#197）：与 NEU-R18A 同种子配对
+  NEUC050-FS18A:
+    <<: *pub_r18a
+    dataset: neu_det_c050
+    title: NEU-DET 对比度 0.5 · R18A + 冻结 stem
+    base: NEUC050-R18A
+    change: 同 NEUC050-R18A，只把 stem 固定在 COCO 预训练值
+    native_config: rtdetr_vs_yolo26/configs/public/rtdetr_r18_native_neu_det_c050.yml
+    freeze_stem: true
+    role: 训练时保护 stem（#197）：INT8 损失最大的档位，与 NEUC050-R18A 同种子配对
+  NEU-FSKDG18:
+    <<: *pub_r18a
+    dataset: neu_det
+    title: NEU-DET · KDG18 + 冻结 stem
+    base: NEU-KDG18
+    change: 同 NEU-KDG18（NEU-A6 查询蒸馏），只把 stem 固定在 COCO 预训练值
+    native_config: rtdetr_vs_yolo26/configs/public/rtdetr_r18_native_neu_det.yml
+    freeze_stem: true
+    distill:
+      teacher: NEU-A6
+      teacher_native_config: rtdetr_vs_yolo26/configs/public/rtdetr_r50_native_neu_det.yml
+      teacher_weights: outputs/rtdetr_vs_yolo26/NEU-A6_s42/best.pth
+      teacher_weights_sha256: f56059bf28def079c6c0f52a78a8111dbd2b4ce75ef4250e9f57f6d9ea04de45
+      feature_weight: 0
+      feature_tau: 1.0
+      logit_weight: 1
+      general_points: 300
+    role: 训练时保护 stem（#197）：本文主模型配方，与 NEU-KDG18 同种子配对
 main_table:
   RT-DETR-R18: [A2]
   RT-DETR-R50: [A1, A6]

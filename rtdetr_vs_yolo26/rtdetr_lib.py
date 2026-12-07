@@ -421,6 +421,27 @@ def native_fresh_prefixes(exp):
     return ()
 
 
+def freeze_stem(model):
+    """#197: keep model.backbone.conv1 (PResNet stem: three convolutions with BatchNorm and ReLU) fixed while the rest
+    trains. Its parameters get no gradient, and its BatchNorm layers stay in eval mode (running statistics neither
+    used from the batch nor updated), so the stem computes exactly what the loaded weights define. The state dict is
+    unchanged, so checkpoints load strictly into an ordinary model."""
+    import types
+    import torch.nn as nn
+    stem = model.backbone.conv1
+    count = 0
+    for param in stem.parameters():
+        param.requires_grad_(False)
+        count += param.numel()
+    norms = [m for m in stem.modules() if isinstance(m, nn.modules.batchnorm._BatchNorm)]
+    for bn in norms:
+        bn.train = types.MethodType(lambda self, mode=True: nn.Module.train(self, False), bn)
+        bn.eval()
+    if not count:
+        raise ValueError('model.backbone.conv1 has no parameters to freeze')
+    return {'parameters': count, 'batchnorms': len(norms)}
+
+
 def configure(exp, cfg_dir, resume_config=None, deployment=False):
     """Point train.py at the run's config, dataset variant, weights and evaluator."""
     ComparisonDataset.resize_mode = exp['resize']
@@ -497,6 +518,16 @@ def configure(exp, cfg_dir, resume_config=None, deployment=False):
         weld_train.build = build_pruned
         if not deployment:
             weld_train.load_coco_weights = lambda name, model: prune.start(model, exp, plan_path)
+    if exp.get('freeze_stem') and not deployment:
+        # #197: the backbone stem keeps the weights it was loaded with (the COCO initialization) for the whole
+        # training run; the saved model is an ordinary RT-DETR, so evaluation, export and quantization are unchanged.
+        stem_build = weld_train.build
+
+        def build_frozen_stem(name):
+            model, criterion, post, args = stem_build(name)
+            print('FREEZE_STEM', json.dumps(freeze_stem(model)), flush=True)
+            return model, criterion, post, args
+        weld_train.build = build_frozen_stem
     if common.explicit_qat(exp) and deployment:
         # QAT runs (qat_train.py) store the fused, fake-quantized model: rebuild that form before loading them.
         import qat
