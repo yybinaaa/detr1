@@ -1,0 +1,394 @@
+{
+  "family": "yolo",
+  "experiment": "NEU-A3",
+  "precision": "int8",
+  "artifact_tag": "int8",
+  "fp16_segments": [],
+  "scale_override_tag": null,
+  "fp16_segment_tensors": {},
+  "fp16_decoder_boundary_tensors": [],
+  "calibration_scales": null,
+  "calib_domain": null,
+  "onnx_variant": null,
+  "engine_layers_by_segment": {
+    "none": {
+      "layers": 195,
+      "int8": 157
+    }
+  },
+  "engine_layers_by_stage": {},
+  "engine": "[run]/runs/NEU-A3_s44/quant/int8.engine",
+  "engine_mb": 7.133228302001953,
+  "engine_sha256": "fc94b9c3a87667b43968da2a78134c385b1ebafd74042da15378ecdf10e60171",
+  "build_seconds": 253.17667269706726,
+  "onnx_sha256": "c81e2cab96c0a3815b2e59993c18f90b7d66d3093c33b81ec723b4a11dc8ff23",
+  "quantization": "implicit_calibration",
+  "tensorrt": "10.13.3.9",
+  "builder_flags": [
+    "FP16",
+    "INT8"
+  ],
+  "tf32": true,
+  "profiling_verbosity": "detailed",
+  "calibrator": "IInt8EntropyCalibrator2",
+  "calibration_list": "[source]/rtdetr_vs_yolo26/quant/calib_images_neu_det.txt",
+  "calibration_list_sha256": "501a9c1ea3e7cdecbce856a061fb7096053e9d67adcfc1fa0d7988a333776c4f",
+  "calibration_images": 500,
+  "calibration_cache": "[run]/runs/NEU-A3_s44/quant/int8_calibration_312fadec86c9533a7fc78eca305b02d6ed98ff697593bdd9b1f9d467b42b3cd5.cache",
+  "calibration_cache_reused": false,
+  "layers_total": 195,
+  "layers_not_int8": 38,
+  "layers_not_int8_names": [
+    "/model.10/m/m.0/attn/Reshape",
+    "/model.10/m/m.0/attn/Split",
+    "/model.10/m/m.0/attn/Split_16",
+    "/model.10/m/m.0/attn/MatMul",
+    "/model.10/m/m.0/attn/Softmax",
+    "/model.10/m/m.0/attn/Split_18",
+    "/model.10/m/m.0/attn/Reshape_2",
+    "/model.10/m/m.0/attn/MatMul_1",
+    "/model.10/m/m.0/attn/Reshape_1",
+    "/model.10/m/m.0/attn/pe/conv/Conv + /model.10/m/m.0/attn/Add",
+    "/model.22/m.0/m.0.1/attn/Reshape",
+    "/model.22/m.0/m.0.1/attn/Split",
+    "/model.22/m.0/m.0.1/attn/Split_38",
+    "/model.22/m.0/m.0.1/attn/MatMul",
+    "/model.22/m.0/m.0.1/attn/Softmax",
+    "/model.22/m.0/m.0.1/attn/Split_40",
+    "/model.22/m.0/m.0.1/attn/Reshape_2",
+    "/model.22/m.0/m.0.1/attn/MatMul_1",
+    "/model.22/m.0/m.0.1/attn/Reshape_1",
+    "/model.22/m.0/m.0.1/attn/pe/conv/Conv + /model.22/m.0/m.0.1/attn/Add",
+    "PWN(PWN(/model.23/one2one_cv2.2/one2one_cv2.2.1/act/Sigmoid), PWN(/model.23/one2one_cv2.2/one2one_cv2.2.1/act/Mul))",
+    "/model.23/one2one_cv2.2/one2one_cv2.2.2/Conv",
+    "/model.23/one2one_cv3.2/one2one_cv3.2.2/Conv",
+    "PWN(PWN(/model.23/one2one_cv2.1/one2one_cv2.1.1/act/Sigmoid), PWN(/model.23/one2one_cv2.1/one2one_cv2.1.1/act/Mul))",
+    "/model.23/one2one_cv2.1/one2one_cv2.1.2/Conv",
+    "/model.23/one2one_cv2.0/one2one_cv2.0.1/conv/Conv",
+    "PWN(PWN(/model.23/one2one_cv2.0/one2one_cv2.0.1/act/Sigmoid), PWN(/model.23/one2one_cv2.0/one2one_cv2.0.1/act/Mul))",
+    "/model.23/one2one_cv2.0/one2one_cv2.0.2/Conv",
+    "Reformatting CopyNode for Input Tensor 0 to {ForeignNode[/model.23/Gather_1_output_0[Constant] + ONNXTRT_Broadcast_141.../model.23/Concat_6]}",
+    "Reformatting CopyNode for Input Tensor 1 to {ForeignNode[/model.23/Gather_1_output_0[Constant] + ONNXTRT_Broadcast_141.../model.23/Concat_6]}",
+    "__myl_ReshReshReshConcSigm_myl187_0",
+    "__myl_ReshReshReshConcSlicSlic_myl187_1",
+    "__myl_SubAddConcMul_myl187_2",
+    "__myl_ConcTranSlicMaxrReshSlic_myl187_3",
+    "__myl_Topk_myl187_4",
+    "__myl_CastReshCastReplGathResh_myl187_5",
+    "__myl_Topk_myl187_6",
+    "__myl_ReshCastReshCastDivFlooCastMulSubReshCastDivGathCastReplGathConcCast_myl187_7"
+  ],
+  "grid_sample_layers": [],
+  "split_fingerprint": {
+    "instances_train.json": "7e6287526442b35516e4d3b7c63a6facd6e36d9404dbbdf8e848a10fa4df1c52",
+    "instances_val.json": "33e32f0b83e96b9f04ad576737433754fc37fd231e7544d2b855b64049ebd2b7",
+    "instances_test.json": "467fbfdbbac3a75b691b6cd97380d3aae836409c11e16fd66ce604b039d88624",
+    "data.yaml": "947ea4fa9016eb3f62c01b8053d1e900a92dcbb6c310542f43ce218575576706",
+    "images/train": "d8ae1f113e5a4497547371c07c35c43706808bb2425c5f22616ff5caff3e65f2",
+    "labels/train": "0b793c568c0926c1ac38ef6e69120daa5e604b297ad25d89715bdc2dcb053586",
+    "images/val": "14e412a2ef23c378827b8f2e6782c52f0a5ee3478fc137c66883cc26e62dd234",
+    "labels/val": "a4fac0753a73ec5a38d83cc62fbcf800ec22fe6e6b36c543fb1375f0cc06c9bc",
+    "images/test": "685ece232ebbbea31f9c823d09fc7c1e83bc37022064f029e15db3edae4550c0",
+    "labels/test": "f5340374abb3142afe1e1648e485b4b82914f4ffb6953eaaeb89c78c0cfbd2dc"
+  },
+  "fp32_verification": {
+    "status": "passed",
+    "full_validation": true,
+    "tolerance": 0.001,
+    "tolerance_percentage_points": 0.1,
+    "recall_tolerance": 0.002,
+    "recall_tolerance_percentage_points": 0.2,
+    "class_tolerance": 0.01,
+    "class_tolerance_percentage_points": 1.0,
+    "metric_definition": "COCO maxDets=100",
+    "class_boxes": {
+      "crazing": 75,
+      "inclusion": 113,
+      "patches": 87,
+      "pitted_surface": 43,
+      "rolled-in_scale": 59,
+      "scratches": 61
+    },
+    "class_recall_tolerance": {
+      "crazing": 0.013333333333333334,
+      "inclusion": 0.01,
+      "patches": 0.011494252873563218,
+      "pitted_surface": 0.023255813953488372,
+      "rolled-in_scale": 0.01694915254237288,
+      "scratches": 0.01639344262295082
+    },
+    "experiment": "NEU-A3",
+    "seed": 44,
+    "weights_selection": "best",
+    "images": 180,
+    "split_fingerprint": {
+      "instances_train.json": "7e6287526442b35516e4d3b7c63a6facd6e36d9404dbbdf8e848a10fa4df1c52",
+      "instances_val.json": "33e32f0b83e96b9f04ad576737433754fc37fd231e7544d2b855b64049ebd2b7",
+      "instances_test.json": "467fbfdbbac3a75b691b6cd97380d3aae836409c11e16fd66ce604b039d88624",
+      "data.yaml": "947ea4fa9016eb3f62c01b8053d1e900a92dcbb6c310542f43ce218575576706",
+      "images/train": "d8ae1f113e5a4497547371c07c35c43706808bb2425c5f22616ff5caff3e65f2",
+      "labels/train": "0b793c568c0926c1ac38ef6e69120daa5e604b297ad25d89715bdc2dcb053586",
+      "images/val": "14e412a2ef23c378827b8f2e6782c52f0a5ee3478fc137c66883cc26e62dd234",
+      "labels/val": "a4fac0753a73ec5a38d83cc62fbcf800ec22fe6e6b36c543fb1375f0cc06c9bc",
+      "images/test": "685ece232ebbbea31f9c823d09fc7c1e83bc37022064f029e15db3edae4550c0",
+      "labels/test": "f5340374abb3142afe1e1648e485b4b82914f4ffb6953eaaeb89c78c0cfbd2dc"
+    },
+    "differences": {
+      "overall.ap50_95": {
+        "pytorch": 0.2778809925476525,
+        "onnx_fp32": 0.2783335619903582,
+        "delta": 0.0004525694427057192,
+        "delta_percentage_points": 0.04525694427057192
+      },
+      "overall.ap50": {
+        "pytorch": 0.6537055622697452,
+        "onnx_fp32": 0.6536345772424248,
+        "delta": -7.098502732039158e-05,
+        "delta_percentage_points": -0.007098502732039158
+      },
+      "overall.ar100": {
+        "pytorch": 0.49400129040747576,
+        "onnx_fp32": 0.49438888730670055,
+        "delta": 0.0003875968992247958,
+        "delta_percentage_points": 0.03875968992247958
+      },
+      "overall.ar50_100": {
+        "pytorch": 0.9266715024904494,
+        "onnx_fp32": 0.9266715024904494,
+        "delta": 0.0,
+        "delta_percentage_points": 0.0
+      },
+      "crazing.ap50_95": {
+        "pytorch": 0.09626555000137019,
+        "onnx_fp32": 0.09618656321220143,
+        "delta": -7.898678916876123e-05,
+        "delta_percentage_points": -0.007898678916876123
+      },
+      "crazing.ap50": {
+        "pytorch": 0.27983333491263823,
+        "onnx_fp32": 0.2790765971178355,
+        "delta": -0.000756737794802731,
+        "delta_percentage_points": -0.0756737794802731
+      },
+      "crazing.ar100": {
+        "pytorch": 0.4706666666666666,
+        "onnx_fp32": 0.4706666666666666,
+        "delta": 0.0,
+        "delta_percentage_points": 0.0
+      },
+      "crazing.ar50_100": {
+        "pytorch": 0.96,
+        "onnx_fp32": 0.96,
+        "delta": 0.0,
+        "delta_percentage_points": 0.0
+      },
+      "inclusion.ap50_95": {
+        "pytorch": 0.21788692759683662,
+        "onnx_fp32": 0.21784307814141407,
+        "delta": -4.384945542254548e-05,
+        "delta_percentage_points": -0.004384945542254548
+      },
+      "inclusion.ap50": {
+        "pytorch": 0.7364376934605434,
+        "onnx_fp32": 0.7360796226369128,
+        "delta": -0.0003580708236305963,
+        "delta_percentage_points": -0.03580708236305963
+      },
+      "inclusion.ar100": {
+        "pytorch": 0.39469026548672564,
+        "onnx_fp32": 0.39469026548672564,
+        "delta": 0.0,
+        "delta_percentage_points": 0.0
+      },
+      "inclusion.ar50_100": {
+        "pytorch": 0.911504424778761,
+        "onnx_fp32": 0.911504424778761,
+        "delta": 0.0,
+        "delta_percentage_points": 0.0
+      },
+      "patches.ap50_95": {
+        "pytorch": 0.4826095511163477,
+        "onnx_fp32": 0.48397457275556127,
+        "delta": 0.0013650216392135928,
+        "delta_percentage_points": 0.13650216392135928
+      },
+      "patches.ap50": {
+        "pytorch": 0.9086938517879499,
+        "onnx_fp32": 0.9085507608824853,
+        "delta": -0.00014309090546460457,
+        "delta_percentage_points": -0.014309090546460457
+      },
+      "patches.ar100": {
+        "pytorch": 0.6310344827586207,
+        "onnx_fp32": 0.6310344827586207,
+        "delta": 0.0,
+        "delta_percentage_points": 0.0
+      },
+      "patches.ar50_100": {
+        "pytorch": 1.0,
+        "onnx_fp32": 1.0,
+        "delta": 0.0,
+        "delta_percentage_points": 0.0
+      },
+      "pitted_surface.ap50_95": {
+        "pytorch": 0.47555709297001536,
+        "onnx_fp32": 0.4768471413476407,
+        "delta": 0.0012900483776253635,
+        "delta_percentage_points": 0.12900483776253635
+      },
+      "pitted_surface.ap50": {
+        "pytorch": 0.8281847507307772,
+        "onnx_fp32": 0.828270307507129,
+        "delta": 8.555677635180281e-05,
+        "delta_percentage_points": 0.008555677635180281
+      },
+      "pitted_surface.ar100": {
+        "pytorch": 0.6883720930232559,
+        "onnx_fp32": 0.6906976744186047,
+        "delta": 0.0023255813953488857,
+        "delta_percentage_points": 0.23255813953488857
+      },
+      "pitted_surface.ar50_100": {
+        "pytorch": 1.0,
+        "onnx_fp32": 1.0,
+        "delta": 0.0,
+        "delta_percentage_points": 0.0
+      },
+      "rolled-in_scale.ap50_95": {
+        "pytorch": 0.26250399431873234,
+        "onnx_fp32": 0.26268522009310785,
+        "delta": 0.00018122577437551524,
+        "delta_percentage_points": 0.018122577437551524
+      },
+      "rolled-in_scale.ap50": {
+        "pytorch": 0.7162739124127615,
+        "onnx_fp32": 0.7166928289706984,
+        "delta": 0.0004189165579369103,
+        "delta_percentage_points": 0.04189165579369103
+      },
+      "rolled-in_scale.ar100": {
+        "pytorch": 0.516949152542373,
+        "onnx_fp32": 0.516949152542373,
+        "delta": 0.0,
+        "delta_percentage_points": 0.0
+      },
+      "rolled-in_scale.ar50_100": {
+        "pytorch": 1.0,
+        "onnx_fp32": 1.0,
+        "delta": 0.0,
+        "delta_percentage_points": 0.0
+      },
+      "scratches.ap50_95": {
+        "pytorch": 0.13246283928261257,
+        "onnx_fp32": 0.13246479639222358,
+        "delta": 1.957109611011587e-06,
+        "delta_percentage_points": 0.0001957109611011587
+      },
+      "scratches.ap50": {
+        "pytorch": 0.45280983031380057,
+        "onnx_fp32": 0.45313734633948727,
+        "delta": 0.0003275160256867027,
+        "delta_percentage_points": 0.03275160256867027
+      },
+      "scratches.ar100": {
+        "pytorch": 0.26229508196721313,
+        "onnx_fp32": 0.26229508196721313,
+        "delta": 0.0,
+        "delta_percentage_points": 0.0
+      },
+      "scratches.ar50_100": {
+        "pytorch": 0.6885245901639344,
+        "onnx_fp32": 0.6885245901639344,
+        "delta": 0.0,
+        "delta_percentage_points": 0.0
+      }
+    },
+    "max_abs_delta_overall": 0.0004525694427057192,
+    "max_abs_delta_class": 0.0023255813953488857,
+    "bindings": {
+      "onnx": {
+        "path": "[run]/runs/NEU-A3_s44/quant/model.onnx",
+        "sha256": "c81e2cab96c0a3815b2e59993c18f90b7d66d3093c33b81ec723b4a11dc8ff23"
+      },
+      "checkpoint": {
+        "path": "[controls]/issue181_20261130_v3/runs/issue181_NEU-A3_s44/weights/best.pt",
+        "sha256": "be56cdbb62d0bff116b0bc16004fa4349a3ce41b4b2df6f5fb7113c042ec7808"
+      },
+      "export": {
+        "path": "[run]/runs/NEU-A3_s44/quant/export.json",
+        "sha256": "d80287b8146c11340460e635bc11e39affc07147cb01fc89cf52e7465be863c7"
+      },
+      "annotations": {
+        "path": "[server]/data/public/neu_det/annotations/instances_val.json",
+        "sha256": "33e32f0b83e96b9f04ad576737433754fc37fd231e7544d2b855b64049ebd2b7"
+      },
+      "reference_metrics": {
+        "path": "[controls]/issue181_20261130_v3/runs/issue181_NEU-A3_s44/eval/best_metrics.json",
+        "sha256": "b8297f0d4b3aa86f85c68040729321a038dd81ca51a12ceba038f8b57b74f002"
+      },
+      "candidate_metrics": {
+        "path": "[run]/runs/NEU-A3_s44/quant/onnxruntime_fp32_metrics.json",
+        "sha256": "dd78b7913bcb8df78fd7ffc76ca611d31d4117521bbf5d99390e1f52533e298c"
+      },
+      "reference_predictions": {
+        "path": "[controls]/issue181_20261130_v3/runs/issue181_NEU-A3_s44/eval/best_predictions.json",
+        "sha256": "3b501813a6223eeb4dd78e0c5f356d96102f8b0376418aae066c23d443bcc39a"
+      },
+      "candidate_predictions": {
+        "path": "[run]/runs/NEU-A3_s44/quant/onnxruntime_fp32_predictions.json",
+        "sha256": "2f8e18917787407b2a142eee19f285739278ff11afc7c43d9c9f2cffe2893659"
+      }
+    }
+  },
+  "environment": {
+    "python": "3.11.11",
+    "torch": "2.1.2+cu121",
+    "cuda": "12.1",
+    "cudnn": 8902,
+    "gpu": "NVIDIA GeForce RTX 4090",
+    "tensorrt": "10.13.3.9",
+    "onnx": "1.16.2",
+    "onnxruntime": "1.18.0",
+    "nvidia_driver": "570.211.01",
+    "repo_commit": "d3f1011e51b9e80c93babf03040fee0de7b5d629",
+    "repo_dirty": false,
+    "code_sha256": "c5669dcac853fd1634651b12b5eab1bbde1c31eee4f2ee96a4d8c43cea1b33bd",
+    "code_files": 180,
+    "upstream_repository": "https://github.com/yybinaaa/detr1",
+    "upstream_branch": "claude/yolo-detr-comparison-8ug0tc",
+    "upstream_commit": "023c48f897a8fd533ad52b544aad1766555203e9",
+    "integration": {
+      "integration_version": "seu-integrity-metrics-performance-v1",
+      "upstream_commit": "023c48f897a8fd533ad52b544aad1766555203e9",
+      "files_match_current_code": false,
+      "files_differing_from_record": [
+        ".gitignore",
+        "README.md",
+        "SERVER_SETUP.md",
+        "common.py",
+        "experiments.yaml",
+        "freeze_split.py",
+        "predict_rtdetr.py",
+        "predict_yolo.py",
+        "profile_models.py",
+        "quant/build_engine.py",
+        "quant/evaluate_backend.py",
+        "quant/export_onnx.py",
+        "quant/fp32_verification.py",
+        "quant/make_calib_list.py",
+        "quant/pipeline.py",
+        "quant/summarize_quant.py",
+        "resume_guard.py",
+        "rtdetr_lib.py",
+        "run.sh",
+        "summarize.py",
+        "tests/test_integrity_guards.py",
+        "tests/test_metric_reporting.py",
+        "tests/test_resume_guard.py",
+        "train_rtdetr.py",
+        "train_yolo.py",
+        "unified_eval.py"
+      ]
+    }
+  }
+}

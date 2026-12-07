@@ -1,0 +1,660 @@
+{
+  "backend": "onnxruntime",
+  "precision": "fp32",
+  "engine_tag": "fp32",
+  "preprocess": "default",
+  "split": "val",
+  "image_domain": null,
+  "device": "cuda:0",
+  "engine": "[run]/runs/NEU-A4_s44/quant/model.onnx",
+  "engine_sha256": "6e9687cd97c995b9e24cf34bd91d6da7110e8432210cd495ff5eac9bead103b3",
+  "engine_mb": 94.70628070831299,
+  "providers": [
+    "CUDAExecutionProvider",
+    "CPUExecutionProvider"
+  ],
+  "fp32_verification": {
+    "status": "passed",
+    "full_validation": true,
+    "tolerance": 0.001,
+    "tolerance_percentage_points": 0.1,
+    "recall_tolerance": 0.002,
+    "recall_tolerance_percentage_points": 0.2,
+    "class_tolerance": 0.01,
+    "class_tolerance_percentage_points": 1.0,
+    "metric_definition": "COCO maxDets=100",
+    "class_boxes": {
+      "crazing": 75,
+      "inclusion": 113,
+      "patches": 87,
+      "pitted_surface": 43,
+      "rolled-in_scale": 59,
+      "scratches": 61
+    },
+    "class_recall_tolerance": {
+      "crazing": 0.013333333333333334,
+      "inclusion": 0.01,
+      "patches": 0.011494252873563218,
+      "pitted_surface": 0.023255813953488372,
+      "rolled-in_scale": 0.01694915254237288,
+      "scratches": 0.01639344262295082
+    },
+    "experiment": "NEU-A4",
+    "seed": 44,
+    "weights_selection": "best",
+    "images": 180,
+    "split_fingerprint": {
+      "instances_train.json": "7e6287526442b35516e4d3b7c63a6facd6e36d9404dbbdf8e848a10fa4df1c52",
+      "instances_val.json": "33e32f0b83e96b9f04ad576737433754fc37fd231e7544d2b855b64049ebd2b7",
+      "instances_test.json": "467fbfdbbac3a75b691b6cd97380d3aae836409c11e16fd66ce604b039d88624",
+      "data.yaml": "947ea4fa9016eb3f62c01b8053d1e900a92dcbb6c310542f43ce218575576706",
+      "images/train": "d8ae1f113e5a4497547371c07c35c43706808bb2425c5f22616ff5caff3e65f2",
+      "labels/train": "0b793c568c0926c1ac38ef6e69120daa5e604b297ad25d89715bdc2dcb053586",
+      "images/val": "14e412a2ef23c378827b8f2e6782c52f0a5ee3478fc137c66883cc26e62dd234",
+      "labels/val": "a4fac0753a73ec5a38d83cc62fbcf800ec22fe6e6b36c543fb1375f0cc06c9bc",
+      "images/test": "685ece232ebbbea31f9c823d09fc7c1e83bc37022064f029e15db3edae4550c0",
+      "labels/test": "f5340374abb3142afe1e1648e485b4b82914f4ffb6953eaaeb89c78c0cfbd2dc"
+    },
+    "differences": {
+      "overall.ap50_95": {
+        "pytorch": 0.32614275599241255,
+        "onnx_fp32": 0.3261850730548527,
+        "delta": 4.231706244017808e-05,
+        "delta_percentage_points": 0.004231706244017808
+      },
+      "overall.ap50": {
+        "pytorch": 0.7207881626862672,
+        "onnx_fp32": 0.7208185611417829,
+        "delta": 3.0398455515667777e-05,
+        "delta_percentage_points": 0.0030398455515667777
+      },
+      "overall.ar100": {
+        "pytorch": 0.5424240477749602,
+        "onnx_fp32": 0.5424240477749602,
+        "delta": 0.0,
+        "delta_percentage_points": 0.0
+      },
+      "overall.ar50_100": {
+        "pytorch": 0.9667545079501254,
+        "onnx_fp32": 0.9667545079501254,
+        "delta": 0.0,
+        "delta_percentage_points": 0.0
+      },
+      "crazing.ap50_95": {
+        "pytorch": 0.1038649809026477,
+        "onnx_fp32": 0.10385311606335486,
+        "delta": -1.1864839292843876e-05,
+        "delta_percentage_points": -0.0011864839292843876
+      },
+      "crazing.ap50": {
+        "pytorch": 0.2913638282368486,
+        "onnx_fp32": 0.29127879628923387,
+        "delta": -8.50319476147221e-05,
+        "delta_percentage_points": -0.00850319476147221
+      },
+      "crazing.ar100": {
+        "pytorch": 0.5493333333333333,
+        "onnx_fp32": 0.5493333333333333,
+        "delta": 0.0,
+        "delta_percentage_points": 0.0
+      },
+      "crazing.ar50_100": {
+        "pytorch": 0.9866666666666667,
+        "onnx_fp32": 0.9866666666666667,
+        "delta": 0.0,
+        "delta_percentage_points": 0.0
+      },
+      "inclusion.ap50_95": {
+        "pytorch": 0.27252423095377204,
+        "onnx_fp32": 0.2727337789444841,
+        "delta": 0.00020954799071204455,
+        "delta_percentage_points": 0.020954799071204455
+      },
+      "inclusion.ap50": {
+        "pytorch": 0.7937490201203535,
+        "onnx_fp32": 0.7937182857968524,
+        "delta": -3.073432350109151e-05,
+        "delta_percentage_points": -0.003073432350109151
+      },
+      "inclusion.ar100": {
+        "pytorch": 0.46548672566371685,
+        "onnx_fp32": 0.46548672566371685,
+        "delta": 0.0,
+        "delta_percentage_points": 0.0
+      },
+      "inclusion.ar50_100": {
+        "pytorch": 0.9734513274336283,
+        "onnx_fp32": 0.9734513274336283,
+        "delta": 0.0,
+        "delta_percentage_points": 0.0
+      },
+      "patches.ap50_95": {
+        "pytorch": 0.5827566679007884,
+        "onnx_fp32": 0.5827165400324261,
+        "delta": -4.012786836227189e-05,
+        "delta_percentage_points": -0.004012786836227189
+      },
+      "patches.ap50": {
+        "pytorch": 0.9484570281782684,
+        "onnx_fp32": 0.9484990036091916,
+        "delta": 4.197543092321343e-05,
+        "delta_percentage_points": 0.004197543092321343
+      },
+      "patches.ar100": {
+        "pytorch": 0.6873563218390804,
+        "onnx_fp32": 0.6873563218390804,
+        "delta": 0.0,
+        "delta_percentage_points": 0.0
+      },
+      "patches.ar50_100": {
+        "pytorch": 0.9885057471264368,
+        "onnx_fp32": 0.9885057471264368,
+        "delta": 0.0,
+        "delta_percentage_points": 0.0
+      },
+      "pitted_surface.ap50_95": {
+        "pytorch": 0.4917917403585998,
+        "onnx_fp32": 0.49179775970603884,
+        "delta": 6.0193474390457524e-06,
+        "delta_percentage_points": 0.0006019347439045752
+      },
+      "pitted_surface.ap50": {
+        "pytorch": 0.8741816672631679,
+        "onnx_fp32": 0.8741884638475101,
+        "delta": 6.79658434221686e-06,
+        "delta_percentage_points": 0.000679658434221686
+      },
+      "pitted_surface.ar100": {
+        "pytorch": 0.6790697674418606,
+        "onnx_fp32": 0.6790697674418606,
+        "delta": 0.0,
+        "delta_percentage_points": 0.0
+      },
+      "pitted_surface.ar50_100": {
+        "pytorch": 1.0,
+        "onnx_fp32": 1.0,
+        "delta": 0.0,
+        "delta_percentage_points": 0.0
+      },
+      "rolled-in_scale.ap50_95": {
+        "pytorch": 0.2920276260198496,
+        "onnx_fp32": 0.29203008673382,
+        "delta": 2.4607139704202474e-06,
+        "delta_percentage_points": 0.00024607139704202474
+      },
+      "rolled-in_scale.ap50": {
+        "pytorch": 0.6814658155947844,
+        "onnx_fp32": 0.6815208711648937,
+        "delta": 5.505557010931916e-05,
+        "delta_percentage_points": 0.005505557010931916
+      },
+      "rolled-in_scale.ar100": {
+        "pytorch": 0.535593220338983,
+        "onnx_fp32": 0.535593220338983,
+        "delta": 0.0,
+        "delta_percentage_points": 0.0
+      },
+      "rolled-in_scale.ar50_100": {
+        "pytorch": 0.9830508474576272,
+        "onnx_fp32": 0.9830508474576272,
+        "delta": 0.0,
+        "delta_percentage_points": 0.0
+      },
+      "scratches.ap50_95": {
+        "pytorch": 0.2138912898188174,
+        "onnx_fp32": 0.21397915684899266,
+        "delta": 8.786703017527042e-05,
+        "delta_percentage_points": 0.008786703017527042
+      },
+      "scratches.ap50": {
+        "pytorch": 0.7355116167241803,
+        "onnx_fp32": 0.7357059461430158,
+        "delta": 0.0001943294188354594,
+        "delta_percentage_points": 0.01943294188354594
+      },
+      "scratches.ar100": {
+        "pytorch": 0.33770491803278685,
+        "onnx_fp32": 0.33770491803278685,
+        "delta": 0.0,
+        "delta_percentage_points": 0.0
+      },
+      "scratches.ar50_100": {
+        "pytorch": 0.8688524590163934,
+        "onnx_fp32": 0.8688524590163934,
+        "delta": 0.0,
+        "delta_percentage_points": 0.0
+      }
+    },
+    "max_abs_delta_overall": 4.231706244017808e-05,
+    "max_abs_delta_class": 0.00020954799071204455,
+    "bindings": {
+      "onnx": {
+        "path": "[run]/runs/NEU-A4_s44/quant/model.onnx",
+        "sha256": "6e9687cd97c995b9e24cf34bd91d6da7110e8432210cd495ff5eac9bead103b3"
+      },
+      "checkpoint": {
+        "path": "[controls]/issue181_20261130_v3/runs/issue181_NEU-A4_s44/weights/best.pt",
+        "sha256": "a0f127d9e9b0c420c3e62e56afe65432c506b209efa4fa4965ee97fda16904fc"
+      },
+      "export": {
+        "path": "[run]/runs/NEU-A4_s44/quant/export.json",
+        "sha256": "c58f4cc986d61865c7cddeeeea24203025400c9dbd88f9938ea82a1b3063ae99"
+      },
+      "annotations": {
+        "path": "[server]/data/public/neu_det/annotations/instances_val.json",
+        "sha256": "33e32f0b83e96b9f04ad576737433754fc37fd231e7544d2b855b64049ebd2b7"
+      },
+      "reference_metrics": {
+        "path": "[controls]/issue181_20261130_v3/runs/issue181_NEU-A4_s44/eval/best_metrics.json",
+        "sha256": "d34e1f3463fdb9a6bbd51661ab1533355370fcffa3d5db7849dd7b5513453b07"
+      },
+      "candidate_metrics": {
+        "path": "[run]/runs/NEU-A4_s44/quant/onnxruntime_fp32_metrics.json",
+        "sha256": "6b12ea5a9d0bd81fea1b7e286656144d7e8fa655ece53a9701739cb1ed478aaa"
+      },
+      "reference_predictions": {
+        "path": "[controls]/issue181_20261130_v3/runs/issue181_NEU-A4_s44/eval/best_predictions.json",
+        "sha256": "e27abaeb11693e3a3e884f3af2ce088ef1dca3dee1112f215a533c0f6e15df6b"
+      },
+      "candidate_predictions": {
+        "path": "[run]/runs/NEU-A4_s44/quant/onnxruntime_fp32_predictions.json",
+        "sha256": "6e5d98f2be03aaefcdf215ea2b3406bff2b91284ee74a1d991372b8bcd5f47e2"
+      }
+    }
+  },
+  "execute_only_ms": {
+    "mean": 5.0879024202004075,
+    "p95": 5.141204386018217,
+    "fps": 196.54464991893673,
+    "runs": 10,
+    "warmup": 5,
+    "batch": 1,
+    "scope": "preloaded device I/O -> engine execution and synchronization; excludes H2D/D2H and preprocessing",
+    "sample_unit": "ms",
+    "samples_ms": [
+      5.178957944735885,
+      5.0732039380818605,
+      5.095061147585511,
+      5.07411896251142,
+      5.09185716509819,
+      5.065477918833494,
+      5.0766910426318645,
+      5.0527178682386875,
+      5.0786740612238646,
+      5.092264153063297
+    ],
+    "fps_definition": "batch * measured calls / total synchronized wall time",
+    "memory": {
+      "device": "cuda:0",
+      "unit": "MiB",
+      "nvml_process": {
+        "baseline_mib": 952.0,
+        "peak_mib": 952.0,
+        "peak_increment_mib": 0.0,
+        "sample_count": 11,
+        "sample_interval_ms": 5,
+        "scope": "this PID summed across physical GPUs; sampled peak is a lower bound",
+        "status": "measured",
+        "error": null
+      },
+      "pytorch_allocator": {
+        "allocated_baseline_mib": null,
+        "allocated_peak_mib": null,
+        "allocated_peak_increment_mib": null,
+        "reserved_baseline_mib": null,
+        "reserved_peak_mib": null,
+        "reserved_peak_increment_mib": null,
+        "scope": "PyTorch TRT I/O buffers only; excludes engine/context allocations",
+        "status": "unavailable",
+        "error": null
+      }
+    }
+  },
+  "transfer_inclusive_ms": {
+    "mean": 5.29358631465584,
+    "p95": 5.308840784709901,
+    "fps": 188.9078482070646,
+    "runs": 10,
+    "warmup": 5,
+    "batch": 1,
+    "scope": "preprocessed NumPy input -> H2D + inference + D2H NumPy outputs; no decode/pre/postprocess",
+    "sample_unit": "ms",
+    "samples_ms": [
+      5.305185914039612,
+      5.29854279011488,
+      5.295513896271586,
+      5.287433043122292,
+      5.284488201141357,
+      5.302058067172766,
+      5.295420065522194,
+      5.278500961139798,
+      5.311831133440137,
+      5.276889074593782
+    ],
+    "fps_definition": "batch * measured calls / total synchronized wall time",
+    "memory": {
+      "device": "cuda:0",
+      "unit": "MiB",
+      "nvml_process": {
+        "baseline_mib": 952.0,
+        "peak_mib": 952.0,
+        "peak_increment_mib": 0.0,
+        "sample_count": 11,
+        "sample_interval_ms": 5,
+        "scope": "this PID summed across physical GPUs; sampled peak is a lower bound",
+        "status": "measured",
+        "error": null
+      },
+      "pytorch_allocator": {
+        "allocated_baseline_mib": null,
+        "allocated_peak_mib": null,
+        "allocated_peak_increment_mib": null,
+        "reserved_baseline_mib": null,
+        "reserved_peak_mib": null,
+        "reserved_peak_increment_mib": null,
+        "scope": "PyTorch TRT I/O/transfer buffers only; excludes engine/context allocations",
+        "status": "unavailable",
+        "error": null
+      }
+    }
+  },
+  "end_to_end_ms": {
+    "mean": 7.651673420332372,
+    "p95": 7.717705680988697,
+    "fps": 130.690366024085,
+    "runs": 180,
+    "warmup": 5,
+    "batch": 1,
+    "scope": "validation accuracy pass: disk read/decode + preprocess + H2D + inference + D2H + COCO postprocess",
+    "sample_unit": "ms",
+    "samples_ms": [
+      15.685606049373746,
+      16.00312697701156,
+      16.069337958469987,
+      14.989232877269387,
+      14.923264039680362,
+      15.117272036150098,
+      15.004653949290514,
+      15.26183495298028,
+      9.521067142486572,
+      6.959098158404231,
+      7.036786992102861,
+      7.020235061645508,
+      7.089644903317094,
+      7.020922843366861,
+      7.1269848849624395,
+      7.118897046893835,
+      6.953709991648793,
+      7.033562986180186,
+      7.1141941007226706,
+      7.09422305226326,
+      7.005564868450165,
+      7.089409977197647,
+      7.114217150956392,
+      7.0229461416602135,
+      7.162306923419237,
+      7.064601872116327,
+      7.208236027508974,
+      7.158830063417554,
+      7.120564114302397,
+      7.117389002814889,
+      6.978977005928755,
+      6.884974893182516,
+      7.050679996609688,
+      7.049423176795244,
+      6.867398973554373,
+      6.9711399264633656,
+      7.067312952131033,
+      7.165353046730161,
+      7.0255419705063105,
+      7.267680950462818,
+      7.243680069223046,
+      7.363789947703481,
+      7.288435008376837,
+      7.308935979381204,
+      7.319320924580097,
+      7.336424896493554,
+      7.39088119007647,
+      7.406423799693584,
+      7.25590018555522,
+      7.240398088470101,
+      7.402828894555569,
+      7.329504005610943,
+      7.267289096489549,
+      7.319946074858308,
+      7.313156966120005,
+      7.337169023230672,
+      7.24575319327414,
+      7.357446011155844,
+      7.48854991979897,
+      7.298632990568876,
+      7.464702008292079,
+      7.289706962183118,
+      7.405302952975035,
+      7.4571180157363415,
+      7.320875069126487,
+      7.348663872107863,
+      7.423083996400237,
+      7.399587193503976,
+      7.367908023297787,
+      7.3965920601040125,
+      7.300773868337274,
+      7.468392141163349,
+      7.3648979887366295,
+      7.324976148083806,
+      7.34058185480535,
+      7.370749022811651,
+      7.403641939163208,
+      7.378180976957083,
+      7.347529986873269,
+      7.300009019672871,
+      7.290269015356898,
+      7.417424814775586,
+      7.424021139740944,
+      7.42403999902308,
+      7.501540007069707,
+      7.461651926860213,
+      7.41468695923686,
+      7.506733993068337,
+      7.3032870423048735,
+      7.366060046479106,
+      7.397609995678067,
+      7.253355113789439,
+      7.325822953134775,
+      7.285755826160312,
+      7.255883887410164,
+      7.553083123639226,
+      7.308744126930833,
+      7.317214040085673,
+      7.429580902680755,
+      7.43497908115387,
+      7.507243892177939,
+      7.3846441227942705,
+      7.33217503875494,
+      7.4078470934182405,
+      7.233239011839032,
+      7.299940101802349,
+      7.299971068277955,
+      7.238439051434398,
+      7.253340911120176,
+      7.3985380586236715,
+      7.415305823087692,
+      7.622791919857264,
+      7.345892954617739,
+      7.480008061975241,
+      7.435518084093928,
+      7.439641980454326,
+      7.504657143726945,
+      7.420353824272752,
+      7.350678090006113,
+      7.1918179746717215,
+      7.330894004553556,
+      7.2748849634081125,
+      7.346105063334107,
+      7.406764896586537,
+      7.354920031502843,
+      7.320745848119259,
+      7.357524940744042,
+      7.384058088064194,
+      7.511870004236698,
+      7.346733007580042,
+      7.3532171081751585,
+      7.371278014034033,
+      7.402727846056223,
+      7.230476941913366,
+      7.255238015204668,
+      7.331055123358965,
+      7.263463921844959,
+      7.336558075621724,
+      7.324771024286747,
+      7.306480780243874,
+      7.235185010358691,
+      7.242335006594658,
+      7.343217963352799,
+      7.297380827367306,
+      7.334317080676556,
+      7.326228078454733,
+      7.290276000276208,
+      7.2825809475034475,
+      7.307046093046665,
+      7.316382834687829,
+      7.1314380038529634,
+      7.2176409885287285,
+      7.245864951983094,
+      7.222018903121352,
+      7.209446979686618,
+      7.277463097125292,
+      7.244511973112822,
+      7.245013955980539,
+      7.196086924523115,
+      7.148178061470389,
+      7.225122069939971,
+      7.269380846992135,
+      7.168513024225831,
+      7.2697969153523445,
+      7.265697931870818,
+      7.2349370457232,
+      7.262412924319506,
+      7.161486893892288,
+      7.197720929980278,
+      7.317228009924293,
+      7.270789938047528,
+      7.432929007336497,
+      7.167233852669597,
+      7.149647222831845,
+      7.197374943643808,
+      7.14797992259264,
+      7.179540116339922,
+      7.174941012635827,
+      7.254377938807011,
+      7.273991126567125
+    ],
+    "fps_definition": "batch * measured calls / total synchronized wall time",
+    "images": 180,
+    "memory": {
+      "device": "cuda:0",
+      "unit": "MiB",
+      "nvml_process": {
+        "baseline_mib": 936.0,
+        "peak_mib": 936.0,
+        "peak_increment_mib": 0.0,
+        "sample_count": 261,
+        "sample_interval_ms": 5,
+        "scope": "this PID summed across physical GPUs; sampled peak is a lower bound",
+        "status": "measured",
+        "error": null
+      },
+      "pytorch_allocator": {
+        "allocated_baseline_mib": null,
+        "allocated_peak_mib": null,
+        "allocated_peak_increment_mib": null,
+        "reserved_baseline_mib": null,
+        "reserved_peak_mib": null,
+        "reserved_peak_increment_mib": null,
+        "scope": "PyTorch I/O buffers only; TRT engine/context allocations excluded",
+        "status": "unavailable",
+        "error": null
+      }
+    },
+    "note": "Different validation images; accuracy-pass timing, not repeated one-image steady-state timing"
+  },
+  "loading_memory": {
+    "device": "cuda:0",
+    "unit": "MiB",
+    "nvml_process": {
+      "baseline_mib": 0.0,
+      "peak_mib": 532.0,
+      "peak_increment_mib": 532.0,
+      "sample_count": 4,
+      "sample_interval_ms": 5,
+      "scope": "this PID summed across physical GPUs; sampled peak is a lower bound",
+      "status": "measured",
+      "error": null
+    },
+    "pytorch_allocator": {
+      "allocated_baseline_mib": null,
+      "allocated_peak_mib": null,
+      "allocated_peak_increment_mib": null,
+      "reserved_baseline_mib": null,
+      "reserved_peak_mib": null,
+      "reserved_peak_increment_mib": null,
+      "scope": "PyTorch allocator only; excludes TRT/ORT engine allocations",
+      "status": "unavailable",
+      "error": null
+    }
+  },
+  "gpu_memory_mb": 952.0,
+  "gpu_memory_mb_definition": "compatibility alias: maximum sampled NVML memory of this PID during inference phases; MiB, not engine-load delta",
+  "memory_note": "NVML peaks are sampled lower bounds; allocator metrics exclude non-PyTorch allocations; CPU memory fields are null",
+  "environment": {
+    "python": "3.11.11",
+    "torch": "2.1.2+cu121",
+    "cuda": "12.1",
+    "cudnn": 8902,
+    "gpu": "NVIDIA GeForce RTX 4090",
+    "tensorrt": "10.13.3.9",
+    "onnx": "1.16.2",
+    "onnxruntime": "1.18.0",
+    "nvidia_driver": "570.211.01",
+    "repo_commit": "d3f1011e51b9e80c93babf03040fee0de7b5d629",
+    "repo_dirty": false,
+    "code_sha256": "c5669dcac853fd1634651b12b5eab1bbde1c31eee4f2ee96a4d8c43cea1b33bd",
+    "code_files": 180,
+    "upstream_repository": "https://github.com/yybinaaa/detr1",
+    "upstream_branch": "claude/yolo-detr-comparison-8ug0tc",
+    "upstream_commit": "023c48f897a8fd533ad52b544aad1766555203e9",
+    "integration": {
+      "integration_version": "seu-integrity-metrics-performance-v1",
+      "upstream_commit": "023c48f897a8fd533ad52b544aad1766555203e9",
+      "files_match_current_code": false,
+      "files_differing_from_record": [
+        ".gitignore",
+        "README.md",
+        "SERVER_SETUP.md",
+        "common.py",
+        "experiments.yaml",
+        "freeze_split.py",
+        "predict_rtdetr.py",
+        "predict_yolo.py",
+        "profile_models.py",
+        "quant/build_engine.py",
+        "quant/evaluate_backend.py",
+        "quant/export_onnx.py",
+        "quant/fp32_verification.py",
+        "quant/make_calib_list.py",
+        "quant/pipeline.py",
+        "quant/summarize_quant.py",
+        "resume_guard.py",
+        "rtdetr_lib.py",
+        "run.sh",
+        "summarize.py",
+        "tests/test_integrity_guards.py",
+        "tests/test_metric_reporting.py",
+        "tests/test_resume_guard.py",
+        "train_rtdetr.py",
+        "train_yolo.py",
+        "unified_eval.py"
+      ]
+    }
+  }
+}
