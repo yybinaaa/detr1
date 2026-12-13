@@ -1,5 +1,7 @@
 # RT-DETR 与 YOLO26 对比实验
 
+重复灰度通道的 INT8 部署实验见[首层权重重分配与配对复测](quant/GRAY_SPLIT.md)。
+
 KDG18 的 INT8 实验使用 #151 已保存的预测和引擎。服务器命令见[配对诊断、校准和部署复验](quant/PTQ_FOLLOWUP.md)；蒸馏收益、分数与框、阈值及校准波动的对照见[扩展实验 5–10](quant/PTQ_ABLATIONS.md)。
 
 #158 复用原始 KDG18 和 PA18 的归档，逐个核查漏检、解码速度和 ORT 重放，再按两级条件续训。[服务器命令与回报口径](KDG18_FOLLOWUP.md)
