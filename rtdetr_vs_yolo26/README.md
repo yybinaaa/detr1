@@ -5,7 +5,13 @@ KDG18 的 INT8 实验使用 #151 已保存的预测和引擎。服务器命令�
 #158 复用原始 KDG18 和 PA18 的归档，逐个核查漏检、解码速度和 ORT 重放，再按两级条件续训。[服务器命令与回报口径](KDG18_FOLLOWUP.md)
 
 按《RT-DETR 与 YOLO26 对比实验设计》（2026-10-02，含第 7 节导出与量化）实现的焊缝六类对比实验代码。
-训练循环复用 `benchmarks/weld_only/` 里已经在服务器上跑通的两个训练器，本目录只补充文档要求改动的部分；现有文件一个都没有改。
+训练循环复用 `benchmarks/weld_only/` 的两个训练器。实验配方按用途拆分，编辑和校验方法见[配方目录](experiments/README.md)。
+
+### 在同一进程运行多个 RT-DETR 配方
+
+命令行仍使用 `bash rtdetr_vs_yolo26/run.sh`。Python 调用方应保留 `hooks = rtdetr_lib.configure(exp, cfg_dir)` 的返回值。通过 `hooks.build('rtdetr')` 构建模型、`hooks.dataset(...)` 创建数据集，用 `weld_train.main(argv, hooks=hooks)` 启动训练。传入的参数列表含程序名。直接创建 `ComparisonDataset` 时显式传入 `experiment=exp`，让数据预处理跟随当前模型。
+
+`TrainingHooks` 保存本次运行的路径、采样、权重加载、前向、损失、评估和 EMA 回调。`training_strategies.py` 按顺序组合蒸馏、辅助训练、剪枝、冻结 stem 与部署期显式 QAT。每次调用 `configure` 都从默认设置开始。数据集根目录和类别仍由进程启动时的 `DETR_DATASET` 选择，不同数据集继续用独立进程。
 
 数据、权重、虚拟环境和输出仍在服务器 `/home/seu/Desktop/detr` 下的原位置；所有结果写到 `outputs/rtdetr_vs_yolo26/<编号>_s<种子>/`。
 

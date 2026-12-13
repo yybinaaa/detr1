@@ -192,9 +192,10 @@ class HookTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             cfg_dir = Path(d) / 'experiment_config'
             cfg_dir.mkdir()
-            lib.configure(common.experiment('SQ1-RFS2'), cfg_dir)
-            self.assertIsNot(lib.weld_train.DataLoader, DataLoader)
-            lib.configure(common.experiment('SQ1'), cfg_dir)
+            repeat = lib.configure(common.experiment('SQ1-RFS2'), cfg_dir)
+            plain = lib.configure(common.experiment('SQ1'), cfg_dir)
+            self.assertIsNot(repeat.loader, DataLoader)
+            self.assertIs(plain.loader, DataLoader)
             self.assertIs(lib.weld_train.DataLoader, DataLoader)
 
 

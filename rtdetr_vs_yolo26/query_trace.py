@@ -402,7 +402,7 @@ def main():
         return out
 
     decoder._get_decoder_input = traced
-    dataset = rtdetr_lib.ComparisonDataset('val', int(cfg['size']), training=False, normalize=False)
+    dataset = rtdetr_lib.ComparisonDataset('val', int(cfg['size']), training=False, normalize=False, experiment=exp)
     count = min(len(dataset), a.max_images) if a.max_images else len(dataset)
     classes = list(common.CLASSES)
     rows, budgets, started = [], [], time.time()

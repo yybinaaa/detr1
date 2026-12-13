@@ -20,10 +20,10 @@ def main():
         p.error('zero-step verification needs an output outside the formal B0 run')
     out.mkdir(parents=True, exist_ok=False)
     cfg_dir, cfg = lib.prepare_config_dir(exp, 42, out)
-    lib.configure(exp, cfg_dir)
-    model, _, post, args = lib.weld_train.build('rtdetr')
-    loaded = lib.weld_train.load_coco_weights('rtdetr', model)
-    data = lib.ComparisonDataset('val', cfg['size'], training=False, normalize=False)
+    hooks = lib.configure(exp, cfg_dir)
+    model, _, post, args = hooks.build('rtdetr')
+    loaded = hooks.load_coco_weights('rtdetr', model)
+    data = hooks.dataset('val', cfg['size'], training=False, normalize=False)
     loader = torch.utils.data.DataLoader(data, batch_size=cfg['val_batch_size'], shuffle=False,
                                          num_workers=cfg['val_workers'], collate_fn=lib.weld_train.collate)
     torch.backends.cuda.matmul.allow_tf32 = True

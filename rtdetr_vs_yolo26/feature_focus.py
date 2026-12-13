@@ -258,7 +258,7 @@ def main():
     captured = {}
     model.encoder.register_forward_hook(lambda m, i, o: captured.__setitem__('s', o))
     teacher.encoder.register_forward_hook(lambda m, i, o: captured.__setitem__('t', o))
-    dataset = rtdetr_lib.ComparisonDataset('val', int(cfg['size']), training=False, normalize=False)
+    dataset = rtdetr_lib.ComparisonDataset('val', int(cfg['size']), training=False, normalize=False, experiment=exp)
     count = min(len(dataset), a.max_images) if a.max_images else len(dataset)
     classes = list(common.CLASSES)
     rows, started = [], time.time()

@@ -235,7 +235,7 @@ class ResumeGuardTests(unittest.TestCase):
                                      configure=Mock(), weld_train=trainer)
         argv = ['train_rtdetr.py', '--exp', 'A1', '--seed', '42', '--output', str(new)]
         passed = []
-        trainer.main.side_effect = lambda: passed.extend(sys.argv)
+        trainer.main.side_effect = lambda argv, *, hooks: passed.extend(argv)
         with patch.object(sys, 'argv', argv), patch.dict(sys.modules, {'rtdetr_lib': fake}), \
                 patch.object(resume_guard, 'launcher_lock', return_value=nullcontext()), \
                 patch.object(common, 'experiment', return_value=self.exp), \
@@ -243,6 +243,8 @@ class ResumeGuardTests(unittest.TestCase):
                 patch.object(common, 'checked_weights'), \
                 patch.object(common, 'environment_record', return_value={}):
             train_rtdetr.main()
+            self.assertIs(sys.argv, argv)
+            self.assertIs(trainer.main.call_args.kwargs['hooks'], fake.configure.return_value)
         # The seed reaches the trainer through the generated config, not the command line.
         self.assertNotIn('--seed', passed)
         self.assertEqual(self.cfg['seed'], 42)

@@ -132,10 +132,10 @@ def initial_forward(exp_id, out):
     torch.manual_seed(42)
     exp = common.experiment(exp_id)
     cfg_dir, cfg = lib.prepare_config_dir(exp, 42, out, batch_size=6)
-    lib.configure(exp, cfg_dir)
-    model, criterion, _, args = lib.weld_train.build('rtdetr')
-    warm = lib.weld_train.load_coco_weights('rtdetr', model)
-    data = lib.ComparisonDataset('train', cfg['size'], True, normalize=False)
+    hooks = lib.configure(exp, cfg_dir)
+    model, criterion, _, args = hooks.build('rtdetr')
+    warm = hooks.load_coco_weights('rtdetr', model)
+    data = hooks.dataset('train', cfg['size'], True, normalize=False)
     index = next(i for i, item in enumerate(data.images) if data.annotations.get(item['id']))
     # Ignore incidental RNG use during first-time imports and model construction.
     random.seed(42)
@@ -148,8 +148,8 @@ def initial_forward(exp_id, out):
     model.train()
     criterion.train()
     with torch.no_grad():
-        outputs, extra = lib.weld_train.forward('rtdetr', model, image.unsqueeze(0), [target], args, True)
-        losses = lib.weld_train.loss_for('rtdetr', criterion, outputs, [target], extra)
+        outputs, extra = hooks.forward('rtdetr', model, image.unsqueeze(0), [target], args, True)
+        losses = hooks.loss_for('rtdetr', criterion, outputs, [target], extra)
         if not all(torch.isfinite(loss).all() for loss in losses.values()):
             raise ValueError('Nonfinite native zero-step loss')
     return {'student_sha256': warm['sha256'], 'teacher_sha256': exp['distill']['teacher_weights_sha256'],

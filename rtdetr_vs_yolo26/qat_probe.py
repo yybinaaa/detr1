@@ -108,7 +108,7 @@ def main():
     device = torch.device('cuda')
     model.to(device).eval()
     size = int(cfg['size'])
-    val = rtdetr_lib.ComparisonDataset('val', size, training=False, normalize=False)
+    val = rtdetr_lib.ComparisonDataset('val', size, training=False, normalize=False, experiment=exp)
     vloader = torch.utils.data.DataLoader(val, batch_size=cfg['val_batch_size'], shuffle=False,
                                           num_workers=cfg['val_workers'], pin_memory=True, collate_fn=weld.collate)
     report = {'run': str(run), 'experiment': exp['id'], 'seed': cfg['seed'], 'checkpoint': str(ck_path),
@@ -135,7 +135,7 @@ def main():
     evaluate('fp32_fused')
 
     names, list_path = qat_train.calibration_names()
-    calib = qat_train.calibration_subset(rtdetr_lib.ComparisonDataset('train', size, False, normalize=False), names)
+    calib = qat_train.calibration_subset(rtdetr_lib.ComparisonDataset('train', size, False, normalize=False, experiment=exp), names)
 
     def calibrate(count):
         subset = torch.utils.data.Subset(calib, range(min(count, len(calib))))

@@ -189,7 +189,7 @@ def main():
         print('TRUNCATION', json.dumps(truncation), flush=True)
     encoder_logits = score_fusion.EncoderLogits(model.decoder) if fusion is not None else None
     post = {'bbox': post['bbox'].to(a.device)}
-    dataset = rtdetr_lib.ComparisonDataset(a.split, size, training=False, normalize=False)
+    dataset = rtdetr_lib.ComparisonDataset(a.split, size, training=False, normalize=False, experiment=exp)
     if a.preprocess == 'pil_draft':
         if exp['resize'] != 'stretch':
             p.error('pil_draft requires a stretch run')

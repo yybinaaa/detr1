@@ -77,12 +77,37 @@ class DefinitionTests(unittest.TestCase):
         self.assertEqual(prune.kept(16, 0.1, 8), 8)
 
     def test_configure_prunes_in_the_weight_hook_and_rebuilds_from_the_saved_plan(self):
-        src = (HERE / 'rtdetr_lib.py').read_text()
-        block = src[src.index("    if 'prune' in exp:\n        # PR18-*"):src.index("    if 'qat' in exp and deployment:")]
-        self.assertIn("plan_path = Path(cfg_dir) / 'prune_plan.json'", block)
-        self.assertIn('prune.apply(model, prune.load_plan(plan_path))', block)
-        self.assertIn('weld_train.load_coco_weights = lambda name, model: prune.start(model, exp, plan_path)', block)
-        self.assertIn('elif deployment:', block)
+        from types import SimpleNamespace
+        from unittest.mock import Mock, patch
+        import training_strategies
+
+        with tempfile.TemporaryDirectory() as tmp, patch.dict(sys.modules, {'prune': Mock()}):
+            prune = sys.modules['prune']
+            directory = Path(tmp)
+            plan = directory / 'prune_plan.json'
+            model = object()
+            exp = {'prune': {'keep': .5}}
+
+            def configured(deploy):
+                hooks = SimpleNamespace(paths=SimpleNamespace(config_dir=directory),
+                                        build=lambda name: (model, 1, 2, 3))
+                training_strategies.pruning(hooks, exp, deploy)
+                return hooks
+
+            training = configured(False)
+            self.assertEqual(training.build('rtdetr'), (model, 1, 2, 3))
+            prune.apply.assert_not_called()
+            with self.assertRaisesRegex(FileNotFoundError, 'prune_plan'):
+                configured(True).build('rtdetr')
+            prune.start.side_effect = lambda model, exp, path: path.write_text('{}')
+            training.load_coco_weights('rtdetr', model)
+            prune.start.assert_called_once_with(model, exp, plan)
+            for hooks in (configured(True), configured(False)):
+                self.assertIs(hooks.build('rtdetr')[0], model)
+                prune.load_plan.assert_called_with(plan)
+                prune.apply.assert_called_with(model, prune.load_plan.return_value)
+            self.assertEqual(prune.apply.call_count, 2)
+            prune.start.assert_called_once()
 
 
 @unittest.skipUnless(rtdetr_available(), 'needs torch and rtdetr_pytorch')

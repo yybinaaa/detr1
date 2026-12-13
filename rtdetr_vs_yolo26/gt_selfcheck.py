@@ -34,9 +34,8 @@ def rtdetr_check(resize, limit):
     import rtdetr_lib
     sys.path.insert(0, str(common.ROOT / 'rtdetr_pytorch'))
     from src.zoo.rtdetr.rtdetr_postprocessor import RTDETRPostProcessor
-    rtdetr_lib.ComparisonDataset.resize_mode = resize
-    rtdetr_lib.ComparisonDataset.augment_mode = 'native'
-    dataset = rtdetr_lib.ComparisonDataset('val', common.INPUT_SIZE, training=False, normalize=False)
+    dataset = rtdetr_lib.ComparisonDataset('val', common.INPUT_SIZE, training=False, normalize=False,
+                                           experiment={'resize': resize, 'augment': 'native'})
     post = RTDETRPostProcessor(num_classes=len(common.CLASSES), use_focal_loss=True, num_top_queries=300)
     queries = 300
     results, ids, truncated = [], [], 0
@@ -60,9 +59,8 @@ def rtdetr_check(resize, limit):
 def official_aug_check(samples):
     import torch
     import rtdetr_lib
-    rtdetr_lib.ComparisonDataset.resize_mode = 'stretch'
-    rtdetr_lib.ComparisonDataset.augment_mode = 'official'
-    dataset = rtdetr_lib.ComparisonDataset('train', common.INPUT_SIZE, training=True, normalize=False)
+    dataset = rtdetr_lib.ComparisonDataset('train', common.INPUT_SIZE, training=True, normalize=False,
+                                           experiment={'resize': 'stretch', 'augment': 'official'})
     kept = total = 0
     for i in range(min(samples, len(dataset))):
         image, target = dataset[i]

@@ -68,7 +68,7 @@ def launch(a, exp, smoke, fingerprint, out):
         explicit_epochs=a.epochs is not None, explicit_lr_drop=a.lr_drop is not None)
     archived = None if resume else resume_guard.archive_unstarted_attempt(out)
     cfg_dir, cfg = rtdetr_lib.prepare_config_dir(exp, a.seed, out, config=cfg)
-    rtdetr_lib.configure(exp, cfg_dir, resume_config=cfg if recovery else None)
+    hooks = rtdetr_lib.configure(exp, cfg_dir, resume_config=cfg if recovery else None)
     common.save_json(out / 'comparison_run.json', {
         'experiment': exp, 'seed': a.seed, 'epochs': cfg['epochs'], 'lr_drop': cfg['lr_drop'],
         'physical_batch': cfg['batch_size'], 'effective_batch': cfg['effective_batch_size'],
@@ -79,8 +79,8 @@ def launch(a, exp, smoke, fingerprint, out):
     print('RUN', json.dumps({'exp': a.exp, 'seed': a.seed, 'output': str(out), 'resize': exp['resize'],
                              'augment': exp['augment'], 'epochs': cfg['epochs'], 'lr_drop': cfg['lr_drop'],
                              'early_stop_patience': cfg['early_stop_patience']}), flush=True)
-    sys.argv = trainer_argv(cfg, out, resume, a.max_train_batches, a.max_val_images)
-    rtdetr_lib.weld_train.main()
+    argv = trainer_argv(cfg, out, resume, a.max_train_batches, a.max_val_images)
+    rtdetr_lib.weld_train.main(argv, hooks=hooks)
 
 
 def trainer_argv(cfg, out, resume=None, max_train_batches=0, max_val_images=0):

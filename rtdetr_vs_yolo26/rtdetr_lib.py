@@ -13,6 +13,7 @@ import math
 import random
 import shutil
 import sys
+from functools import partial
 from pathlib import Path
 
 import torch
@@ -23,32 +24,30 @@ from torchvision.transforms import functional as TF
 
 import common
 import resume_guard
+import training_strategies as strategies
 
 sys.path.insert(0, str(common.REPO / 'benchmarks/weld_only'))
 import train as weld_train  # noqa: E402  (existing six-class trainer)
-_base_preflight_output = weld_train.preflight_output
-
-weld_train.ROOT = common.ROOT
-weld_train.DATA_ROOT = common.DATA_ROOT
-weld_train.EXPECTED_NAMES = list(common.CLASSES)  # the active dataset's classes (common.DATASETS)
-_base_build = weld_train.build
 
 
-def build_with_extra_losses(name):
+def run_paths(cfg_dir):
+    return weld_train.RunPaths(root=common.ROOT, config_dir=Path(cfg_dir), data_root=common.DATA_ROOT,
+                               expected_names=tuple(common.CLASSES))
+
+
+def build_with_extra_losses(name, *, paths):
     """train.build, after registering criteria and decoders that live in this folder (C1's MALSetCriterion,
     N1/N2's NWDSetCriterion and NWDHungarianMatcher, SQ1-SQ5's StaticQueryTransformer) with the rtdetr_pytorch
     config system; native configs that keep SetCriterion and RTDETRTransformer are unaffected."""
     if name == 'rtdetr':
-        sys.path.insert(0, str(weld_train.ROOT / 'rtdetr_pytorch'))
+        if str(paths.root / 'rtdetr_pytorch') not in sys.path:
+            sys.path.insert(0, str(paths.root / 'rtdetr_pytorch'))
         import mal_criterion  # noqa: F401  (registers MALSetCriterion once)
         import nwd_criterion  # noqa: F401  (registers NWDSetCriterion, NWDHungarianMatcher once)
         import static_query  # noqa: F401  (registers StaticQueryTransformer once)
-    return _base_build(name)
+    return weld_train.build(name, paths=paths)
 
 
-weld_train.build = build_with_extra_losses
-_base_forward = weld_train.forward
-_base_loss_for = weld_train.loss_for
 SCORE_THRESHOLD = 0.001
 MAX_DETECTIONS = 300
 PAD_VALUE = 114
@@ -114,13 +113,13 @@ class ComparisonDataset(weld_train.WeldDataset):
 
     resize=stretch + augment=native returns exactly WeldDataset's samples (A1, A2).
     """
-    resize_mode = 'stretch'
-    augment_mode = 'native'
-    jpeg_draft_probability = None
-    epoch = 0
-
-    def __init__(self, split, size, training, normalize=True):
-        super().__init__(split, size, training, normalize)
+    def __init__(self, split, size, training, normalize=True, *, experiment=None, paths=None):
+        exp = experiment or {}
+        self.resize_mode = exp.get('resize', 'stretch')
+        self.augment_mode = exp.get('augment', 'native')
+        self.jpeg_draft_probability = exp.get('jpeg_draft_probability')
+        self.epoch = 0
+        super().__init__(split, size, training, normalize, paths=paths or run_paths(common.HERE))
         self._official = official_ops() if training and self.augment_mode == 'official' else None
 
     def __getitem__(self, index):
@@ -458,118 +457,41 @@ def copy_frozen_stem(model, ema):
 
 
 def configure(exp, cfg_dir, resume_config=None, deployment=False):
-    """Point train.py at the run's config, dataset variant, weights and evaluator."""
-    ComparisonDataset.resize_mode = exp['resize']
-    ComparisonDataset.augment_mode = exp['augment']
-    ComparisonDataset.jpeg_draft_probability = exp.get('jpeg_draft_probability')
-    weld_train.HERE = Path(cfg_dir)
-    weld_train.WeldDataset = ComparisonDataset
-    weld_train.evaluate = evaluate
-    weld_train.build = build_with_extra_losses
-    # SQ1-RFS2: class-aware repeat sampling of the training images (class_repeat.py); every other experiment
-    # keeps torch's DataLoader with shuffle=True
-    weld_train.DataLoader = TorchDataLoader
+    """Return fresh hooks. Building another run never modifies this run or the standalone trainer."""
+    paths = run_paths(cfg_dir)
+    hooks = weld_train.TrainingHooks(
+        paths=paths, evaluate=evaluate, build=partial(build_with_extra_losses, paths=paths),
+        dataset=partial(ComparisonDataset, experiment=exp, paths=paths))
     if exp.get('class_repeat'):
         import class_repeat
-        weld_train.DataLoader = class_repeat.loader_factory(exp['class_repeat'], TorchDataLoader,
-                                                            record=Path(cfg_dir).parent / 'class_repeat.json')
-    vfm = (exp.get('distill') or {}).get('vfm')
+        hooks.loader = class_repeat.loader_factory(exp['class_repeat'], TorchDataLoader,
+                                                    record=paths.config_dir.parent / 'class_repeat.json')
     fresh = ()
-    if vfm:
+    if (exp.get('distill') or {}).get('vfm'):
         import distill
         fresh = (f'encoder.{distill.PROJECTOR}.',)
-    fresh += native_fresh_prefixes(exp)
-    weld_train.load_coco_weights = load_coco_weights_from(common.resolve(exp['weights']), exp.get('init_remap'),
-                                                          fresh_prefixes=fresh, static_init=static_init_source(exp))
-    # Distillation entries (DF18, DQ18, KDG18, VD18, ...) add teacher losses to the training step; evaluation
-    # and every other experiment use the trainer's own forward and loss.
-    weld_train.forward, weld_train.loss_for = _base_forward, _base_loss_for
-    if exp.get('distill'):
-        import distill
-        distiller = distill.Distiller(exp['distill'], state_path=Path(cfg_dir).parent / 'distill_gam.json',
-                                      isolate_teacher_init='pa18' in exp)
-        weld_train.forward = distiller.wrap_forward(_base_forward)
-        weld_train.loss_for = distiller.wrap_loss(_base_loss_for)
-        if vfm:
-            # The DSI projector is part of the model in training and evaluation alike, so the optimizer,
-            # the EMA and every checkpoint carry it and strict reloads keep working.
-            def build(name):
-                model, criterion, post, args = build_with_extra_losses(name)
-                return distill.attach_projector(model, vfm), criterion, post, args
-            weld_train.build = build
+    hooks.load_coco_weights = load_coco_weights_from(
+        common.resolve(exp['weights']), exp.get('init_remap'),
+        fresh_prefixes=fresh + native_fresh_prefixes(exp), static_init=static_init_source(exp))
 
-            def evaluate_after_gam(*args, **kwargs):
-                distiller.epoch_end()  # GAM adapts the DSI weight once per finished training epoch
-                return evaluate(*args, **kwargs)
-            weld_train.evaluate = evaluate_after_gam
+    distiller = strategies.distillation(hooks, exp) if exp.get('distill') else None
     if 'pa18' in exp:
-        import pa18
-        def load_student(name, model):
-            return pa18.load_student(model, common.resolve(exp['weights']), exp['weights_sha256'])
-        weld_train.load_coco_weights = load_student
-        if not deployment:
-            def build_pa18(name):
-                model, criterion, post, args = build_with_extra_losses(name)
-                return pa18.attach(model, exp['pa18']), criterion, post, args
-            weld_train.build = build_pa18
-            weld_train.forward, weld_train.loss_for = pa18.wrap_training(
-                exp['pa18'], weld_train.forward, weld_train.loss_for)
-            weld_train.forward.pa18_teacher = lambda: distiller.teacher
+        strategies.auxiliary_training(hooks, exp, distiller, deployment)
     if 'prune' in exp:
-        # PR18-* (prune.py): a fresh training start loads the start EMA and prunes it inside the trainer's
-        # COCO-weight hook (before the optimizer and the EMA exist) and writes experiment_config/prune_plan.json;
-        # every later build of the run (resume, evaluation, export, benchmark) applies that plan to the new model.
-        import prune
-        plan_path = Path(cfg_dir) / 'prune_plan.json'
-        unpruned_build = weld_train.build
-
-        def build_pruned(name):
-            model, criterion, post, args = unpruned_build(name)
-            if plan_path.exists():
-                prune.apply(model, prune.load_plan(plan_path))
-            elif deployment:
-                raise FileNotFoundError(f'{plan_path} is missing: the pruned shapes of this run are unknown')
-            return model, criterion, post, args
-        weld_train.build = build_pruned
-        if not deployment:
-            weld_train.load_coco_weights = lambda name, model: prune.start(model, exp, plan_path)
+        strategies.pruning(hooks, exp, deployment)
     if exp.get('freeze_stem') and not deployment:
-        # #197: the backbone stem keeps the weights it was loaded with (the COCO initialization) for the whole
-        # training run; the saved model is an ordinary RT-DETR, so evaluation, export and quantization are unchanged.
-        stem_build = weld_train.build
-
-        def build_frozen_stem(name):
-            model, criterion, post, args = stem_build(name)
-            print('FREEZE_STEM', json.dumps(freeze_stem(model)), flush=True)
-            return model, criterion, post, args
-        weld_train.build = build_frozen_stem
-        # The trainer's EMA update (training_updates.amp_step_with_ema) blends every float tensor, which drifts a
-        # fixed tensor by float rounding over thousands of steps; the frozen stem is copied over exactly instead.
-        ema_step = weld_train.amp_step_with_ema
-
-        def step_with_frozen_stem(optimizer, scaler, model, ema, updates, cfg):
-            updates = ema_step(optimizer, scaler, model, ema, updates, cfg)
-            copy_frozen_stem(model, ema)
-            return updates
-        weld_train.amp_step_with_ema = step_with_frozen_stem
+        strategies.frozen_stem(hooks, freeze_stem, copy_frozen_stem)
     if common.explicit_qat(exp) and deployment:
-        # QAT runs (qat_train.py) store the fused, fake-quantized model: rebuild that form before loading them.
-        import qat
-        plain_build = weld_train.build
+        strategies.explicit_qat(hooks)
 
-        def build_qat(name):
-            model, criterion, post, args = plain_build(name)
-            qat.attach(model)
-            return model, criterion, post, args
-        weld_train.build = build_qat
-    # Loading a scheduler checkpoint normally overwrites the newly requested milestone.
-    # Only the entry point's validated, explicit future schedule extension may replace it.
     def preflight_output(out, resume, model_name, classes):
-        checkpoint = _base_preflight_output(out, resume, model_name, classes)
+        checkpoint = weld_train.preflight_output(out, resume, model_name, classes, paths=paths)
         if checkpoint is not None and resume_config is not None:
             checkpoint = resume_guard.extended_scheduler_state(checkpoint, resume_config)
         return checkpoint
-    weld_train.preflight_output = preflight_output
+
+    hooks.preflight_output = preflight_output
+    return hooks
 
 
 def build_from_run(run):
@@ -580,6 +502,6 @@ def build_from_run(run):
     if 'qat' in exp:
         import qat
         exp = qat.resolve(exp, cfg['seed'])
-    configure(exp, run / 'experiment_config', deployment=True)
-    model, criterion, post, args = weld_train.build('rtdetr')
+    hooks = configure(exp, run / 'experiment_config', deployment=True)
+    model, criterion, post, args = hooks.build('rtdetr')
     return model, post, args, cfg, exp

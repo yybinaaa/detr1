@@ -6,7 +6,8 @@ from early_stopping import metric_early_stopping_state
 from training_updates import PA18_STEP, amp_step_with_ema, hybrid_aux_gradient, record_step, restore_step, smoke_gradients
 from training_updates import JPEG_STEPS, restore_jpeg_steps
 from pathlib import Path
-from typing import Optional
+from dataclasses import dataclass
+from typing import Callable, Optional
 ROOT=Path('/home/seu/Desktop/detr')
 HERE=Path(__file__).resolve().parent
 DATA_ROOT=ROOT/'data/weld_only'
@@ -20,14 +21,22 @@ from torchvision.transforms import v2 as T
 from torch.utils.data import Dataset,DataLoader,Subset
 EXPECTED_NAMES=["overlap","porosity","slag","spatter","undercut","weld"]
 
-def dataset_classes():
+@dataclass(frozen=True)
+class RunPaths:
+    root: Path = ROOT
+    config_dir: Path = HERE
+    data_root: Path = DATA_ROOT
+    expected_names: tuple = tuple(EXPECTED_NAMES)
+
+
+def dataset_classes(paths=RunPaths()):
     names=None
     for split in ['train','val']:
-        data=json.loads((DATA_ROOT/'annotations'/('instances_'+split+'.json')).read_text())
+        data=json.loads((paths.data_root/'annotations'/('instances_'+split+'.json')).read_text())
         categories=sorted(data['categories'],key=lambda x:x['id'])
         assert [c['id'] for c in categories]==list(range(len(categories)))
         current=[c['name'] for c in categories]
-        assert current==EXPECTED_NAMES,current
+        assert current==list(paths.expected_names),current
         if names is None:names=current
         else:assert current==names
     return names
@@ -45,12 +54,12 @@ def as_float(obj):
     return obj
 
 class WeldDataset(Dataset):
-    def __init__(self,split,size,training,normalize=True):
+    def __init__(self,split,size,training,normalize=True, *, paths=RunPaths()):
         self.split=split;self.size=size;self.training=training;self.normalize=normalize
-        self.root=DATA_ROOT/"images"/split
-        self.ann_file=DATA_ROOT/"annotations"/("instances_"+split+".json")
+        self.root=paths.data_root/"images"/split
+        self.ann_file=paths.data_root/"annotations"/("instances_"+split+".json")
         data=json.loads(self.ann_file.read_text())
-        self.names=dataset_classes();assert [c["id"] for c in sorted(data["categories"],key=lambda c:c["id"])]==list(range(len(self.names)))
+        self.names=dataset_classes(paths);assert [c["id"] for c in sorted(data["categories"],key=lambda c:c["id"])]==list(range(len(self.names)))
         self.images=data["images"];self.annotations={}
         for a in data["annotations"]:self.annotations.setdefault(a["image_id"],[]).append(a)
         self.photo=T.RandomPhotometricDistort(p=0.5)
@@ -106,18 +115,19 @@ def repository_args(name,repo,num_classes):
         setattr(args,k,v)
     return args
 
-def build(name):
-    num_classes=len(dataset_classes())
+def build(name, *, paths=RunPaths()):
+    num_classes=len(dataset_classes(paths))
     if name=="rtdetr":
-        sys.path.insert(0,str(ROOT/'rtdetr_pytorch'))
+        if str(paths.root/'rtdetr_pytorch') not in sys.path:
+            sys.path.insert(0,str(paths.root/'rtdetr_pytorch'))
         from src.core import YAMLConfig
-        cfg=YAMLConfig(str(HERE/'configs/rtdetr_native.yml'))
+        cfg=YAMLConfig(str(paths.config_dir/'configs/rtdetr_native.yml'))
         assert cfg.yaml_cfg['num_classes']==num_classes
         assert not cfg.yaml_cfg.get('remap_mscoco_category',False)
         model,criterion,post=cfg.model,cfg.criterion,cfg.postprocessor
         assert criterion.num_classes==num_classes and post.num_classes==num_classes
         assert model.decoder.num_classes==num_classes
-        return model,criterion,{'bbox':post},argparse.Namespace(num_classes=num_classes,native_config=str(HERE/'configs/rtdetr_native.yml'))
+        return model,criterion,{'bbox':post},argparse.Namespace(num_classes=num_classes,native_config=str(paths.config_dir/'configs/rtdetr_native.yml'))
     repo=ROOT/"repos"/name
     ops="dino" if name=="dino" else "deformable_detr"
     sys.path.insert(0,str(ROOT/"benchmarks/ops"/ops));sys.path.insert(0,str(repo))
@@ -208,9 +218,9 @@ def training_loss(name,criterion,losses):
 def make_checkpoint(epoch,model,ema,optimizer,scheduler,scaler,updates,best,cfg):
     return {'model':model.state_dict(),'ema':ema.state_dict(),'optimizer':optimizer.state_dict(),'scheduler':scheduler.state_dict(),'scaler':scaler.state_dict(),'epoch':epoch,'updates':updates,'best_ap':best,'config':cfg,'rng_python':random.getstate(),'rng_numpy':np.random.get_state(),'rng_torch':torch.get_rng_state(),'rng_cuda':torch.cuda.get_rng_state_all()}
 
-def finalize_epoch(checkpoint,cli,ema,post,vloader,args,out,best):
+def finalize_epoch(checkpoint,cli,ema,post,vloader,args,out,best, *, evaluator=None):
     validation_started = time.monotonic() if 'pa18_elapsed_seconds' in checkpoint else None
-    metrics,nval=evaluate(cli.model,ema,post,vloader,args,out,cli.max_val_images)
+    metrics,nval=(evaluator or evaluate)(cli.model,ema,post,vloader,args,out,cli.max_val_images)
     epoch=checkpoint['epoch'];improved=metrics[0]>best;best=max(best,metrics[0])
     row={'epoch':epoch+1,**checkpoint['training_stats'],'val_images':nval,'coco_metrics':metrics,'best_ap':best}
     path=out/'metrics.jsonl'
@@ -248,20 +258,20 @@ def finalize_epoch(checkpoint,cli,ema,post,vloader,args,out,best):
     print('EPOCH_COMPLETE',json.dumps(row),flush=True)
     return best
 
-def preflight_output(out,resume,model_name,classes):
+def preflight_output(out,resume,model_name,classes, *, paths=RunPaths()):
     """Validate recovery on CPU before touching output metadata or CUDA state."""
     out=Path(out)
     if not resume:
         found=[name for name in ['metrics.jsonl','checkpoint.pth','training_pending.pth','best.pth'] if (out/name).exists()]
         if found:raise RuntimeError('Output already contains training state ('+', '.join(found)+'); use --resume or a new --output.')
         return None
-    resume_path=ROOT/Path(resume)
+    resume_path=paths.root/Path(resume)
     checkpoint=torch.load(resume_path,map_location='cpu')
     checkpoint_cfg=checkpoint.get('config',{})
     if checkpoint_cfg.get('model')!=model_name:raise ValueError('Checkpoint model mismatch')
     if checkpoint_cfg.get('classes')!=classes:raise ValueError('Checkpoint classes mismatch')
-    if checkpoint_cfg.get('dataset_root')!=str(DATA_ROOT):raise ValueError('Checkpoint dataset root mismatch')
-    current_sha={p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in (DATA_ROOT/'annotations').glob('instances_*.json')}
+    if checkpoint_cfg.get('dataset_root')!=str(paths.data_root):raise ValueError('Checkpoint dataset root mismatch')
+    current_sha={p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in (paths.data_root/'annotations').glob('instances_*.json')}
     if checkpoint_cfg.get('annotations_sha256')!=current_sha:raise ValueError('Checkpoint dataset fingerprint mismatch')
     return checkpoint
 
@@ -277,7 +287,22 @@ def make_optimizer(model, cfg):
     return torch.optim.AdamW(parameters, lr=cfg["lr"], betas=tuple(cfg["betas"]), weight_decay=cfg["weight_decay"])
 
 
-def main():
+@dataclass
+class TrainingHooks:
+    """One run's dependencies. The standalone CLI keeps the six-class weld defaults."""
+    paths: RunPaths = RunPaths()
+    dataset: Callable = WeldDataset
+    loader: Callable = DataLoader
+    build: Callable = build
+    load_coco_weights: Callable = load_coco_weights
+    forward: Callable = forward
+    loss_for: Callable = loss_for
+    evaluate: Callable = evaluate
+    amp_step_with_ema: Callable = amp_step_with_ema
+    preflight_output: Callable = preflight_output
+
+
+def main(argv=None, *, hooks=None):
     import fcntl
     p=argparse.ArgumentParser()
     p.add_argument("--model",required=True,choices=["rtdetr","detr","deformable_detr","dab_detr","dn_detr","dino"])
@@ -291,9 +316,12 @@ def main():
     p.add_argument("--max-train-batches",type=int,default=0)
     p.add_argument("--max-val-images",type=int,default=0)
     p.add_argument("--eval-only",action="store_true")
-    cli=p.parse_args()
-    NAMES=dataset_classes()
-    cfg=json.loads((HERE/"configs"/(cli.model+".json")).read_text())
+    command = list(sys.argv if argv is None else argv)
+    cli=p.parse_args(command[1:])
+    hooks = hooks or TrainingHooks()
+    paths = hooks.paths
+    NAMES=dataset_classes(paths)
+    cfg=json.loads((paths.config_dir/"configs"/(cli.model+".json")).read_text())
     if cli.seed is not None:cfg["seed"]=cli.seed
     if not 0<=cfg["seed"]<2**32:raise ValueError("Seed must be in [0, 2**32)")
     if cli.epochs is not None:cfg["epochs"]=cli.epochs
@@ -310,8 +338,8 @@ def main():
         raise ValueError("PA18 runs require --init pa18_ema and a registered PA18 configuration")
     assert cfg["effective_batch_size"]%cfg["batch_size"]==0
     accum=cfg["effective_batch_size"]//cfg["batch_size"]
-    out=ROOT/(cli.output or ("outputs/weld_only/"+cli.model+"_r50_1280_120ep"))
-    resume_ck=preflight_output(out,cli.resume,cli.model,NAMES)
+    out=paths.root/(cli.output or ("outputs/weld_only/"+cli.model+"_r50_1280_120ep"))
+    resume_ck=hooks.preflight_output(out,cli.resume,cli.model,NAMES)
     if resume_ck is not None:
         resumed_seed=resume_ck["config"]["seed"]
         if cli.seed is not None and cli.seed!=resumed_seed:raise ValueError("Resume checkpoint seed mismatch; use a new output and --init coco for a new seed")
@@ -319,18 +347,18 @@ def main():
     out.mkdir(parents=True,exist_ok=True)
     lock=(out/".run.lock").open("a")
     fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
-    repo=ROOT/'repos'/cli.model if cli.model!='rtdetr' else ROOT/'rtdetr_pytorch'
+    repo=paths.root/'repos'/cli.model if cli.model!='rtdetr' else paths.root/'rtdetr_pytorch'
     if cli.model!='rtdetr':
         cfg['repository_commit']=subprocess.check_output(['git','-C',str(repo),'rev-parse','HEAD'],text=True).strip()
         cfg['repository_patch_sha256']=hashlib.sha256(subprocess.check_output(['git','-C',str(repo),'diff','--binary'])).hexdigest()
     else:
         cfg['repository_source']=str(repo)
-        cfg['native_config_sha256']=hashlib.sha256((HERE/'configs/rtdetr_native.yml').read_bytes()).hexdigest()
+        cfg['native_config_sha256']=hashlib.sha256((paths.config_dir/'configs/rtdetr_native.yml').read_bytes()).hexdigest()
         cfg['model_source_sha256']={str(p.relative_to(repo)):hashlib.sha256(p.read_bytes()).hexdigest() for p in (repo/'src/zoo/rtdetr').glob('*.py')}
-    cfg['annotations_sha256']={p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in (DATA_ROOT/'annotations').glob('instances_*.json')}
-    cfg["dataset_images"]={split:len(json.loads((DATA_ROOT/"annotations"/("instances_"+split+".json")).read_text())["images"]) for split in ["train","val"]}
+    cfg['annotations_sha256']={p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in (paths.data_root/'annotations').glob('instances_*.json')}
+    cfg["dataset_images"]={split:len(json.loads((paths.data_root/"annotations"/("instances_"+split+".json")).read_text())["images"]) for split in ["train","val"]}
     cfg.update(model=cli.model,gradient_accumulation=accum,max_train_batches=cli.max_train_batches,
-               max_val_images=cli.max_val_images,output=str(out),classes=NAMES,num_classes=len(NAMES),dataset_root=str(DATA_ROOT),experiment="weld_only_six_classes",command=sys.argv)
+               max_val_images=cli.max_val_images,output=str(out),classes=NAMES,num_classes=len(NAMES),dataset_root=str(paths.data_root),experiment="weld_only_six_classes",command=command)
     (out/"config.json").write_text(json.dumps(cfg,indent=2))
     random.seed(cfg["seed"]);np.random.seed(cfg["seed"]);torch.manual_seed(cfg["seed"]);torch.cuda.manual_seed_all(cfg["seed"])
     torch.set_num_threads(4);torch.backends.cudnn.benchmark=False
@@ -341,7 +369,8 @@ def main():
     mon=None;start=time.monotonic()
     torch.cuda.reset_peak_memory_stats()
     try:
-        model,criterion,post,args=build(cli.model)
+        model,criterion,post,args=hooks.build(cli.model)
+        load_coco_weights = hooks.load_coco_weights
         (out/"upstream_args.json").write_text(json.dumps(vars(args),indent=2,default=str))
         if cfg["initialization"]=="coco" and not cli.resume:
             report['pretrained']=load_coco_weights(cli.model,model)
@@ -365,7 +394,7 @@ def main():
         jpeg_counts = dict(images=0, draft=0, reduced=0, skipped_amp=0)
         stopping=metric_early_stopping_state([],cli.early_stop_patience);completed_epochs=0
         if cli.resume:
-            resume_path=ROOT/cli.resume
+            resume_path=paths.root/cli.resume
             ck=resume_ck
             assert ck is not None
             if pa18:
@@ -397,7 +426,7 @@ def main():
             random.setstate(ck["rng_python"]);np.random.set_state(ck["rng_numpy"]);torch.set_rng_state(ck["rng_torch"]);torch.cuda.set_rng_state_all(ck["rng_cuda"])
         if jpeg_training and not cli.resume:
             jpeg_steps['0'] = record_step(out, ema, cfg, -1, 0, 0, 0., atomic_save)
-        train=WeldDataset("train",cfg["size"],True,normalize=cli.model!="rtdetr");val=WeldDataset("val",cfg["size"],False,normalize=cli.model!="rtdetr")
+        train=hooks.dataset("train",cfg["size"],True,normalize=cli.model!="rtdetr");val=hooks.dataset("val",cfg["size"],False,normalize=cli.model!="rtdetr")
         training_dataset = train
         if cli.max_train_batches:
             count=min(len(train),cli.max_train_batches*cfg["batch_size"])
@@ -410,23 +439,23 @@ def main():
         # A separate validation generator also keeps evaluation out of the model's RNG stream.
         train_generator = torch.Generator() if pa18 else None
         val_generator = torch.Generator().manual_seed(cfg["seed"]) if pa18 else None
-        loader=DataLoader(train,batch_size=cfg["batch_size"],shuffle=True,num_workers=cfg["workers"],
+        loader=hooks.loader(train,batch_size=cfg["batch_size"],shuffle=True,num_workers=cfg["workers"],
                           pin_memory=True,drop_last=True,persistent_workers=cfg["workers"]>0 and not pa18,
                           prefetch_factor=2 if cfg["workers"] else None,worker_init_fn=seed_worker,
                           generator=train_generator,collate_fn=collate)
-        vloader=DataLoader(val,batch_size=cfg["val_batch_size"],shuffle=False,num_workers=cfg["val_workers"],pin_memory=True,
+        vloader=hooks.loader(val,batch_size=cfg["val_batch_size"],shuffle=False,num_workers=cfg["val_workers"],pin_memory=True,
                            persistent_workers=cfg["val_workers"]>0 and not pa18,prefetch_factor=2 if cfg["val_workers"] else None,
                            generator=val_generator,collate_fn=collate)
-        mon=subprocess.Popen([sys.executable,str(ROOT/"scripts/resource_monitor.py"),"--pid",str(os.getpid()),"--output",str(out/"resources.json")],stdin=subprocess.DEVNULL)
+        mon=subprocess.Popen([sys.executable,str(paths.root/"scripts/resource_monitor.py"),"--pid",str(os.getpid()),"--output",str(out/"resources.json")],stdin=subprocess.DEVNULL)
         if cli.eval_only:
             if not cli.resume:raise ValueError("--eval-only requires --resume")
-            metrics,nval=evaluate(cli.model,ema,post,vloader,args,out,cli.max_val_images)
+            metrics,nval=hooks.evaluate(cli.model,ema,post,vloader,args,out,cli.max_val_images)
             report.update(metrics=metrics,val_images=nval)
         else:
             if pending_epoch is not None:
                 print('RESUME_PENDING_EVALUATION',pending_epoch['epoch']+1,flush=True)
                 pending_epoch['early_stopping']=stopping
-                best=finalize_epoch(pending_epoch,cli,ema,post,vloader,args,out,best)
+                best=finalize_epoch(pending_epoch,cli,ema,post,vloader,args,out,best,evaluator=hooks.evaluate)
                 stopping=pending_epoch['early_stopping'];completed_epochs=pending_epoch['epoch']+1
             for epoch in range(start_epoch,cfg["epochs"]):
                 if jpeg_training and updates == JPEG_STEPS[-1]:
@@ -452,8 +481,8 @@ def main():
                     assert images.is_pinned() and images.shape[1:]==(3,cfg["size"],cfg["size"])
                     images=images.cuda(non_blocking=True);targets=[{k:v.cuda(non_blocking=True) for k,v in t.items()} for t in targets]
                     with torch.cuda.amp.autocast(enabled=True):
-                        outputs,extra=forward(cli.model,model,images,targets,args,True)
-                    losses=loss_for(cli.model,criterion,outputs,targets,extra)
+                        outputs,extra=hooks.forward(cli.model,model,images,targets,args,True)
+                    losses=hooks.loss_for(cli.model,criterion,outputs,targets,extra)
                     loss=training_loss(cli.model,criterion,losses)
                     if not torch.isfinite(loss):raise RuntimeError("Non-finite training loss")
                     loss_sum+=float(loss.detach())
@@ -466,7 +495,7 @@ def main():
                         scaler.unscale_(optimizer)
                         torch.nn.utils.clip_grad_norm_(model.parameters(),cfg["clip_max_norm"])
                         old_updates = updates
-                        updates = amp_step_with_ema(optimizer, scaler, model, ema, updates, cfg)
+                        updates = hooks.amp_step_with_ema(optimizer, scaler, model, ema, updates, cfg)
                         if jpeg_training and updates == old_updates:
                             jpeg_counts['skipped_amp'] += 1
                         if updates > old_updates:
@@ -481,7 +510,7 @@ def main():
                                 jpeg_steps[str(updates)] = record_step(out, ema, cfg, epoch, step + 1, updates,
                                                                        previous_elapsed + time.monotonic() - start, atomic_save)
                             if smoke_check:
-                                evidence = smoke_gradients(model, forward.pa18_teacher(), losses, cfg["pa18"]["method"], hybrid_grad)
+                                evidence = smoke_gradients(model, hooks.forward.pa18_teacher(), losses, cfg["pa18"]["method"], hybrid_grad)
                                 evidence.update(optimizer_updates=updates, epoch=epoch, microbatch_in_epoch=step+1)
                                 (out/"pa18_smoke_gradients.json").write_text(json.dumps(evidence, indent=2))
                                 if not evidence["passed"]:
@@ -502,11 +531,11 @@ def main():
                 if jpeg_training:
                     checkpoint.update(jpeg_steps=jpeg_steps.copy(), jpeg_counts=jpeg_counts.copy())
                 checkpoint.update(early_stopping=dict(stopping),evaluation_pending=True,training_stats={"train_loss":loss_sum/nsteps,"train_images":nsteps*cfg["batch_size"],"train_batches":nsteps,"optimizer_updates":steps_updated,"total_updates":updates})
-                if pa18 and hasattr(loss_for, 'pop_counts'):
-                    checkpoint['training_stats']['pa18_counts'] = loss_for.pop_counts()
+                if pa18 and hasattr(hooks.loss_for, 'pop_counts'):
+                    checkpoint['training_stats']['pa18_counts'] = hooks.loss_for.pop_counts()
                 atomic_save(checkpoint,out/"training_pending.pth")
                 print("TRAINING_STATE_SAVED_BEFORE_EVALUATION",epoch+1,flush=True)
-                best=finalize_epoch(checkpoint,cli,ema,post,vloader,args,out,best)
+                best=finalize_epoch(checkpoint,cli,ema,post,vloader,args,out,best,evaluator=hooks.evaluate)
                 stopping=checkpoint["early_stopping"];completed_epochs=epoch+1
             torch.cuda.synchronize()
             assert updates>0

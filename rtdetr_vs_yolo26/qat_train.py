@@ -195,7 +195,7 @@ def launch(a, exp, smoke, fingerprint, out):
     cfg['comparison']['weights_sha256'] = exp['weights_sha256']
     out.mkdir(parents=True, exist_ok=True)
     cfg_dir, cfg = rtdetr_lib.prepare_config_dir(exp, a.seed, out, config=cfg)
-    rtdetr_lib.configure(exp, cfg_dir)
+    hooks = rtdetr_lib.configure(exp, cfg_dir)
     names = list(common.CLASSES)
     cfg.update(model='rtdetr', classes=names, num_classes=len(names), output=str(out), smoke=smoke,
                dataset_images={s: len(json.loads(common.annotation_path(s).read_text())['images'])
@@ -220,7 +220,7 @@ def launch(a, exp, smoke, fingerprint, out):
     report = {'status': 'running', 'experiment': exp['id'], 'seed': a.seed, 'started': time.time()}
     started = time.monotonic()
     try:
-        model, criterion, post, args = weld.build('rtdetr')
+        model, criterion, post, args = hooks.build('rtdetr')
         report['start'] = load_start(model, exp['weights'], exp['weights_sha256'])
         scope, deploy = qat.scope_of(exp), spec.get('deploy', 'qdq')
         fused, wrapped = qat.attach(model, scope)
@@ -237,8 +237,8 @@ def launch(a, exp, smoke, fingerprint, out):
             p.requires_grad_(False)
         optimizer = weld.make_optimizer(model, cfg)
         scaler = torch.cuda.amp.GradScaler(enabled=True)
-        train = rtdetr_lib.ComparisonDataset('train', size, True, normalize=False)
-        val = rtdetr_lib.ComparisonDataset('val', size, False, normalize=False)
+        train = hooks.dataset('train', size, True, normalize=False)
+        val = hooks.dataset('val', size, False, normalize=False)
         loader = torch.utils.data.DataLoader(train, batch_size=cfg['batch_size'], shuffle=True,
                                              num_workers=cfg['workers'], pin_memory=True, drop_last=True,
                                              persistent_workers=cfg['workers'] > 0, worker_init_fn=weld.seed_worker,
@@ -283,7 +283,7 @@ def launch(a, exp, smoke, fingerprint, out):
                     evaluate(updates, False)
 
         updates, skipped, epochs = run_updates(
-            model, ema, criterion, loader, optimizer, scaler, forward=weld.forward, loss_for=weld.loss_for,
+            model, ema, criterion, loader, optimizer, scaler, forward=hooks.forward, loss_for=hooks.loss_for,
             training_loss=weld.training_loss, args=args, accum=cfg['effective_batch_size'] // cfg['batch_size'],
             target=target, decay=spec['ema_decay'], clip=cfg['clip_max_norm'], device=device, on_update=on_update)
         (out / 'qat_train_log.json').write_text(json.dumps(log, indent=2))

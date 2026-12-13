@@ -178,7 +178,7 @@ class MainTests(unittest.TestCase):
             images.append((torch.rand(3, 64, 64), target))
 
         class Data(list):
-            def __init__(self, split, size, training, normalize):
+            def __init__(self, split, size, training, normalize, *, experiment):
                 assert (split, size, training, normalize) == ('val', 64, False, False)
                 super().__init__(images)
 

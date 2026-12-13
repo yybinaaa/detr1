@@ -101,7 +101,7 @@ def main():
     dec = model.decoder
     if not getattr(dec, 'class_content', False):
         raise SystemExit('requires a class_content experiment')
-    dataset = rtdetr_lib.ComparisonDataset('val', int(cfg['size']), training=False, normalize=False)
+    dataset = rtdetr_lib.ComparisonDataset('val', int(cfg['size']), training=False, normalize=False, experiment=exp)
     observer = PriorObserver(dec)
     image_ids, started = [], time.time()
     with torch.inference_mode(), observer.observe():
