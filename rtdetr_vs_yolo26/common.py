@@ -80,15 +80,21 @@ def load_yaml(path):
     return yaml.safe_load(Path(path).read_text())
 
 
+def _experiment_matrix():
+    if __package__:
+        from . import experiment_matrix
+    else:
+        import experiment_matrix
+    return experiment_matrix
+
+
 def matrix():
-    return load_yaml(HERE / 'experiments.yaml')
+    return _experiment_matrix().load(HERE)
 
 
 def entries(mx=None):
     """Every runnable entry: the selection matrix, the improvements and the public-dataset reproduction."""
-    mx = mx or matrix()
-    return {**mx['experiments'], **mx.get('improvements', {}), **mx.get('public', {}), **mx.get('contrast', {}),
-            **mx.get('stemfix', {}), **mx.get('stemguard', {})}
+    return _experiment_matrix().entries(matrix() if mx is None else mx)
 
 
 def explicit_qat(exp):

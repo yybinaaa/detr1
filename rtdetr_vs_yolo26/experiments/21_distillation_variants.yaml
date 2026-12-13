@@ -1,0 +1,630 @@
+  VD18:
+    family: rtdetr
+    title: RT-DETR-R18 + 官方增强 + DINOv2 语义注入（RT-DETRv4）
+    base: R18A
+    change: 同 R18A，加 RT-DETRv4 的语义注入：AIFI 输出经训练期线性投影与 DINOv2 ViT-B/14 的 patch 特征对齐（1 − 余弦），GAM 按 AIFI 梯度占比调整权重（初始 5，目标 3.5% ± 0.25%）；推理结构不变；20 轮早停
+    scale: r18
+    train_config: rtdetr_vs_yolo26/configs/rtdetr_r18.json
+    native_config: rtdetr_vs_yolo26/configs/rtdetr_r18_native.yml
+    weights: weights/rtdetr_r18vd_dec3_6x_coco.pth
+    weights_sha256: 3ba8b5c909c9a1c4f21e96d0a7251ab1a485093955ca327d0061fef8d33c66f0
+    resize: stretch
+    augment: official
+    epochs: 120
+    lr_drop: 100
+    early_stop_patience: 20
+    distill:
+      vfm:
+        model: dinov2_vitb14
+        repo: weights/dinov2_src_7764ea0
+        repo_commit: 7764ea0f912e53c92e82eb78a2a1631e92725fc8
+        source_sha256: 5edaee79a29774d89af8907cd14133c24371714fa2bf39ca036c39047921d3fe
+        weights: weights/dinov2_vitb14_pretrain.pth
+        weights_sha256: 0b8b82f85de91b424aded121c7e1dcc2b7bc6d0adeea651bf73a13307fad8c73   # official dinov2_vitb14_pretrain.pth, 346378731 bytes (issue 92)
+        weight: 5
+        gam: {rho: 3.5, delta: 0.25}
+    role: 复现 RT-DETRv4；老师是视觉大模型而不是检测器，带来检测器没有的语义信息
+  VDA6:
+    family: rtdetr
+    title: RT-DETR-R50 + 官方增强 + DINOv2 语义注入（RT-DETRv4）
+    scale: r50
+    base: A6
+    change: 同 A6，加 RT-DETRv4 的语义注入（同 VD18，GAM 初始 15，目标 2% ± 0.1%）；推理结构不变；20 轮早停
+    train_config: rtdetr_vs_yolo26/configs/rtdetr_r50.json
+    native_config: benchmarks/weld_only/configs/rtdetr_native.yml
+    weights: weights/rtdetr_r50vd_coco.pth
+    weights_sha256: dfaafa5a3d29958a360c35f1fad553a6f287bfae9967e8ee007e65cff21ddf45
+    resize: stretch
+    augment: official
+    epochs: 120
+    lr_drop: 100
+    early_stop_patience: 20
+    distill:
+      vfm:
+        model: dinov2_vitb14
+        repo: weights/dinov2_src_7764ea0
+        repo_commit: 7764ea0f912e53c92e82eb78a2a1631e92725fc8
+        source_sha256: 5edaee79a29774d89af8907cd14133c24371714fa2bf39ca036c39047921d3fe
+        weights: weights/dinov2_vitb14_pretrain.pth
+        weights_sha256: 0b8b82f85de91b424aded121c7e1dcc2b7bc6d0adeea651bf73a13307fad8c73   # official dinov2_vitb14_pretrain.pth, 346378731 bytes (issue 92)
+        weight: 15
+        gam: {rho: 2.0, delta: 0.1}
+    role: 看视觉大模型能否抬高 R50 本身；有效的话它也是更强的蒸馏老师
+
+  # Follow-ups to KDG18 (seed 42 best 50.97, +1.33 over R18A and above its teacher A6, 2026-11-02).
+  # KDG50 keeps the student at R50 (A6's recipe) with the same A6 teacher and distillation, so it asks whether
+  # the gain is a regulariser that also lifts A6 itself; KDGK18 swaps the teacher for V3K (50.63) to see how
+  # much the student follows the teacher's strength.
+  KDG50:
+    family: rtdetr
+    title: RT-DETR-R50 + 官方增强 + A6 查询蒸馏（KD-DETR，同尺寸自蒸馏）
+    scale: r50
+    base: A6
+    change: 同 A6（R50 学生，COCO 预训练），加 KDG18 同样的 A6 老师查询蒸馏（专用点加 300 个通用点，权重 1）；推理结构与 A6 相同；20 轮早停
+    train_config: rtdetr_vs_yolo26/configs/rtdetr_r50.json
+    native_config: benchmarks/weld_only/configs/rtdetr_native.yml
+    weights: weights/rtdetr_r50vd_coco.pth
+    weights_sha256: dfaafa5a3d29958a360c35f1fad553a6f287bfae9967e8ee007e65cff21ddf45
+    resize: stretch
+    augment: official
+    epochs: 120
+    lr_drop: 100
+    early_stop_patience: 20
+    distill:
+      teacher: A6
+      teacher_native_config: benchmarks/weld_only/configs/rtdetr_native.yml
+      teacher_weights: outputs/rtdetr_vs_yolo26/A6_s42/best.pth
+      teacher_weights_sha256: 48ae4d391d07ddeb10473d606b721481ddab917df4c8894975e9a29eb7308c28
+      feature_weight: 0
+      feature_tau: 1.0
+      logit_weight: 1
+      general_points: 300
+    role: KDG18 的 R18 学生超过了 A6 老师；同尺寸的 R50 学生能否同样超过 A6，看蒸馏是否也能直接抬高 A6
+  KDGK18:
+    family: rtdetr
+    title: RT-DETR-R18 + 官方增强 + V3K 查询蒸馏（KD-DETR 通用加专用蒸馏点）
+    base: R18A
+    change: 同 KDG18，老师从 A6（49.71）换成 V3K（50.63）；20 轮早停
+    scale: r18
+    train_config: rtdetr_vs_yolo26/configs/rtdetr_r18.json
+    native_config: rtdetr_vs_yolo26/configs/rtdetr_r18_native.yml
+    weights: weights/rtdetr_r18vd_dec3_6x_coco.pth
+    weights_sha256: 3ba8b5c909c9a1c4f21e96d0a7251ab1a485093955ca327d0061fef8d33c66f0
+    resize: stretch
+    augment: official
+    epochs: 120
+    lr_drop: 100
+    early_stop_patience: 20
+    distill:
+      teacher: V3K
+      teacher_native_config: rtdetr_vs_yolo26/configs/rtdetr_native_vfl3_cls1.yml
+      teacher_weights: outputs/rtdetr_vs_yolo26/V3K_s42/best.pth
+      teacher_weights_sha256: 6d57a7284acb5e9b5dd7edde92c00fa7f880103cedf19e97c3741aa4eadf8873
+      feature_weight: 0
+      feature_tau: 1.0
+      logit_weight: 1
+      general_points: 300
+    role: 与 KDG18 比，看老师强 0.9 时学生能跟着涨多少
+
+  # After the #89 porosity diagnosis (2026-11-02): KDG18 raised every class over R18A, yet at the 0.5 threshold
+  # it found as much porosity as R18A did (43.2% vs 43.5%; A6 48.7%), the gap to A6 being low scores (31.0% vs
+  # 26.3%) and the smallest boxes (recall below 8 px 26.5% vs 32.4%). KDS18 boosts the points on small boxes,
+  # which the top-score weight counts little; KDGF18 adds the encoder-feature distillation of DF18, since tiny
+  # porosity depends on the student's fine features that output-level distillation does not reach.
+  KDS18:
+    family: rtdetr
+    title: RT-DETR-R18 + 官方增强 + A6 查询蒸馏（KD-DETR，小目标蒸馏点加权）
+    base: R18A
+    change: 同 KDG18，每个蒸馏点的前景权重再乘 clamp(32 px ÷ 老师框边长, 1, 4)（1280 下边长 16 px 的框 2 倍、8 px 及以下 4 倍），仍按权重之和归一化；20 轮早停
+    scale: r18
+    train_config: rtdetr_vs_yolo26/configs/rtdetr_r18.json
+    native_config: rtdetr_vs_yolo26/configs/rtdetr_r18_native.yml
+    weights: weights/rtdetr_r18vd_dec3_6x_coco.pth
+    weights_sha256: 3ba8b5c909c9a1c4f21e96d0a7251ab1a485093955ca327d0061fef8d33c66f0
+    resize: stretch
+    augment: official
+    epochs: 120
+    lr_drop: 100
+    early_stop_patience: 20
+    distill:
+      teacher: A6
+      teacher_native_config: benchmarks/weld_only/configs/rtdetr_native.yml
+      teacher_weights: outputs/rtdetr_vs_yolo26/A6_s42/best.pth
+      teacher_weights_sha256: 48ae4d391d07ddeb10473d606b721481ddab917df4c8894975e9a29eb7308c28
+      feature_weight: 0
+      feature_tau: 1.0
+      logit_weight: 1
+      general_points: 300
+      small_boost: 4
+    role: 气孔诊断显示 KDG18 没把老师对小气孔的检出传给学生；与 KDG18 比，看提高小目标蒸馏点的权重能否补上
+  KDGF18:
+    family: rtdetr
+    title: RT-DETR-R18 + 官方增强 + A6 查询蒸馏加特征蒸馏（KD-DETR + CWD）
+    base: R18A
+    change: 同 KDG18，另加编码器三层输出的 CWD 特征蒸馏（tau 1，权重 5，同 DF18）；20 轮早停
+    scale: r18
+    train_config: rtdetr_vs_yolo26/configs/rtdetr_r18.json
+    native_config: rtdetr_vs_yolo26/configs/rtdetr_r18_native.yml
+    weights: weights/rtdetr_r18vd_dec3_6x_coco.pth
+    weights_sha256: 3ba8b5c909c9a1c4f21e96d0a7251ab1a485093955ca327d0061fef8d33c66f0
+    resize: stretch
+    augment: official
+    epochs: 120
+    lr_drop: 100
+    early_stop_patience: 20
+    distill:
+      teacher: A6
+      teacher_native_config: benchmarks/weld_only/configs/rtdetr_native.yml
+      teacher_weights: outputs/rtdetr_vs_yolo26/A6_s42/best.pth
+      teacher_weights_sha256: 48ae4d391d07ddeb10473d606b721481ddab917df4c8894975e9a29eb7308c28
+      feature_weight: 5
+      feature_tau: 1.0
+      logit_weight: 1
+      general_points: 300
+    role: 查询蒸馏只对齐输出；与 KDG18 比，看再对齐编码器特征能否把老师对小气孔的细节也传过来
+
+  # After the #94 diagnosis (2026-11-03): most of the porosity the students lose is found at the right place
+  # with a low score (KDG18 31.0% of porosity, KDGK18 36.7%, A6 26.3%), and KDGK18 copied its V3K teacher's low
+  # scores. KD-DETR's points and weights both follow the teacher's confidence, so such a pore is rarely sampled,
+  # counts little and teaches its low score. Each entry below changes one of the three with the training
+  # ground truth (KDA18 all three), against KDG18; distill.py has the details and the references.
+  KDP18:
+    family: rtdetr
+    title: RT-DETR-R18 + 官方增强 + A6 查询蒸馏（KD-DETR，加真值引导的蒸馏点）
+    base: R18A
+    change: 同 KDG18，另为每个真值框加 10 个蒸馏点：老师编码器建议框与它 IoU 最高的 10 个位置（逐名次轮流取，每张图最多 300 个），由老师第二次解码，权重仍按老师最高分；20 轮早停
+    scale: r18
+    train_config: rtdetr_vs_yolo26/configs/rtdetr_r18.json
+    native_config: rtdetr_vs_yolo26/configs/rtdetr_r18_native.yml
+    weights: weights/rtdetr_r18vd_dec3_6x_coco.pth
+    weights_sha256: 3ba8b5c909c9a1c4f21e96d0a7251ab1a485093955ca327d0061fef8d33c66f0
+    resize: stretch
+    augment: official
+    epochs: 120
+    lr_drop: 100
+    early_stop_patience: 20
+    distill:
+      teacher: A6
+      teacher_native_config: benchmarks/weld_only/configs/rtdetr_native.yml
+      teacher_weights: outputs/rtdetr_vs_yolo26/A6_s42/best.pth
+      teacher_weights_sha256: 48ae4d391d07ddeb10473d606b721481ddab917df4c8894975e9a29eb7308c28
+      feature_weight: 0
+      feature_tau: 1.0
+      logit_weight: 1
+      general_points: 300
+      gt_points: 10
+    role: 老师给低分的小气孔很少被采到；与 KDG18 比，看在真值位置补蒸馏点（KD-DETR 异构蒸馏的 IoU 采样、CLoCKDistill 的真值查询）能否把老师对气孔的判断传过来
+  KDM18:
+    family: rtdetr
+    title: RT-DETR-R18 + 官方增强 + A6 查询蒸馏（KD-DETR，匹配点按 IoU 加权）
+    base: R18A
+    change: 同 KDG18，老师在全部蒸馏点上的预测与真值一对一匈牙利匹配（代价同 A6：分类 2、L1 5、GIoU 2），匹配上的点权重由老师最高分改为老师框与真值的 IoU，其余点不变；20 轮早停
+    scale: r18
+    train_config: rtdetr_vs_yolo26/configs/rtdetr_r18.json
+    native_config: rtdetr_vs_yolo26/configs/rtdetr_r18_native.yml
+    weights: weights/rtdetr_r18vd_dec3_6x_coco.pth
+    weights_sha256: 3ba8b5c909c9a1c4f21e96d0a7251ab1a485093955ca327d0061fef8d33c66f0
+    resize: stretch
+    augment: official
+    epochs: 120
+    lr_drop: 100
+    early_stop_patience: 20
+    distill:
+      teacher: A6
+      teacher_native_config: benchmarks/weld_only/configs/rtdetr_native.yml
+      teacher_weights: outputs/rtdetr_vs_yolo26/A6_s42/best.pth
+      teacher_weights_sha256: 48ae4d391d07ddeb10473d606b721481ddab917df4c8894975e9a29eb7308c28
+      feature_weight: 0
+      feature_tau: 1.0
+      logit_weight: 1
+      general_points: 300
+      matched_iou_weight: true
+    role: 框对但分低的气孔点权重很小；与 KDG18 比，看按定位质量加权（D-FINE 的 DDF 解耦加权、DETRDistill 的质量分）能否补上
+  KDR18:
+    family: rtdetr
+    title: RT-DETR-R18 + 官方增强 + A6 查询蒸馏（KD-DETR，匹配点的分数目标按 IoU 修正）
+    base: R18A
+    change: 同 KDG18，匹配同 KDM18，匹配上的点在真值类别上的分数目标取 max(老师分数, 老师框与真值的 IoU)，其他类别、未匹配的点和权重都不变；20 轮早停
+    scale: r18
+    train_config: rtdetr_vs_yolo26/configs/rtdetr_r18.json
+    native_config: rtdetr_vs_yolo26/configs/rtdetr_r18_native.yml
+    weights: weights/rtdetr_r18vd_dec3_6x_coco.pth
+    weights_sha256: 3ba8b5c909c9a1c4f21e96d0a7251ab1a485093955ca327d0061fef8d33c66f0
+    resize: stretch
+    augment: official
+    epochs: 120
+    lr_drop: 100
+    early_stop_patience: 20
+    distill:
+      teacher: A6
+      teacher_native_config: benchmarks/weld_only/configs/rtdetr_native.yml
+      teacher_weights: outputs/rtdetr_vs_yolo26/A6_s42/best.pth
+      teacher_weights_sha256: 48ae4d391d07ddeb10473d606b721481ddab917df4c8894975e9a29eb7308c28
+      feature_weight: 0
+      feature_tau: 1.0
+      logit_weight: 1
+      general_points: 300
+      matched_iou_target: true
+    role: KDGK18 把老师的低分也学了过去；与 KDG18 比，看用真值把框对的点的分数目标抬到 IoU（RT-DETR 的 VFL 目标）能否不再传低分
+  KDA18:
+    family: rtdetr
+    title: RT-DETR-R18 + 官方增强 + A6 查询蒸馏（KD-DETR，真值感知：采样、加权、目标三项合用）
+    base: R18A
+    change: 同 KDG18，同时用 KDP18 的真值引导蒸馏点、KDM18 的 IoU 加权和 KDR18 的分数目标修正；20 轮早停
+    scale: r18
+    train_config: rtdetr_vs_yolo26/configs/rtdetr_r18.json
+    native_config: rtdetr_vs_yolo26/configs/rtdetr_r18_native.yml
+    weights: weights/rtdetr_r18vd_dec3_6x_coco.pth
+    weights_sha256: 3ba8b5c909c9a1c4f21e96d0a7251ab1a485093955ca327d0061fef8d33c66f0
+    resize: stretch
+    augment: official
+    epochs: 120
+    lr_drop: 100
+    early_stop_patience: 20
+    distill:
+      teacher: A6
+      teacher_native_config: benchmarks/weld_only/configs/rtdetr_native.yml
+      teacher_weights: outputs/rtdetr_vs_yolo26/A6_s42/best.pth
+      teacher_weights_sha256: 48ae4d391d07ddeb10473d606b721481ddab917df4c8894975e9a29eb7308c28
+      feature_weight: 0
+      feature_tau: 1.0
+      logit_weight: 1
+      general_points: 300
+      gt_points: 10
+      matched_iou_weight: true
+      matched_iou_target: true
+    role: 与 KDG18 比，看三项合用的总效果；与 KDP18、KDM18、KDR18 一起构成消融
+  TQI18:
+    family: rtdetr
+    title: RT-DETR-R18 + 官方增强 + A6 查询蒸馏（KD-DETR）+ 老师 IoU 下限
+    base: R18A
+    change: 同 KDG18，学生自己的 VFL 目标不低于老师的匹配 IoU：老师 300 个查询的最终预测与真值一对一匹配（A6 的匹配代价），每个真值框的下限是老师匹配框与它的 IoU；20 轮早停
+    scale: r18
+    train_config: rtdetr_vs_yolo26/configs/rtdetr_r18.json
+    native_config: rtdetr_vs_yolo26/configs/rtdetr_r18_native.yml
+    weights: weights/rtdetr_r18vd_dec3_6x_coco.pth
+    weights_sha256: 3ba8b5c909c9a1c4f21e96d0a7251ab1a485093955ca327d0061fef8d33c66f0
+    resize: stretch
+    augment: official
+    epochs: 120
+    lr_drop: 100
+    early_stop_patience: 20
+    distill:
+      teacher: A6
+      teacher_native_config: benchmarks/weld_only/configs/rtdetr_native.yml
+      teacher_weights: outputs/rtdetr_vs_yolo26/A6_s42/best.pth
+      teacher_weights_sha256: 48ae4d391d07ddeb10473d606b721481ddab917df4c8894975e9a29eb7308c28
+      feature_weight: 0
+      feature_tau: 1.0
+      logit_weight: 1
+      general_points: 300
+      score_floor: teacher_iou
+    role: 与 KDG18 比，看把学生对真值框的分数目标抬到老师的定位质量，能否减少找对位置但分数低的气孔
+  TQS18:
+    family: rtdetr
+    title: RT-DETR-R18 + 官方增强 + A6 查询蒸馏（KD-DETR）+ 老师分数下限
+    base: R18A
+    change: 同 TQI18，下限换成老师在匹配查询上对该真值类别的分数；20 轮早停
+    scale: r18
+    train_config: rtdetr_vs_yolo26/configs/rtdetr_r18.json
+    native_config: rtdetr_vs_yolo26/configs/rtdetr_r18_native.yml
+    weights: weights/rtdetr_r18vd_dec3_6x_coco.pth
+    weights_sha256: 3ba8b5c909c9a1c4f21e96d0a7251ab1a485093955ca327d0061fef8d33c66f0
+    resize: stretch
+    augment: official
+    epochs: 120
+    lr_drop: 100
+    early_stop_patience: 20
+    distill:
+      teacher: A6
+      teacher_native_config: benchmarks/weld_only/configs/rtdetr_native.yml
+      teacher_weights: outputs/rtdetr_vs_yolo26/A6_s42/best.pth
+      teacher_weights_sha256: 48ae4d391d07ddeb10473d606b721481ddab917df4c8894975e9a29eb7308c28
+      feature_weight: 0
+      feature_tau: 1.0
+      logit_weight: 1
+      general_points: 300
+      score_floor: teacher_score
+    role: 与 TQI18 比，看下限取老师的定位质量还是老师的分数
+  TQIF18:
+    family: rtdetr
+    title: RT-DETR-R18 + 官方增强 + A6 查询蒸馏加编码器特征蒸馏（KD-DETR + CWD）+ 老师 IoU 下限
+    base: R18A
+    change: 同 KDGF18，加 TQI18 的老师 IoU 下限；20 轮早停
+    scale: r18
+    train_config: rtdetr_vs_yolo26/configs/rtdetr_r18.json
+    native_config: rtdetr_vs_yolo26/configs/rtdetr_r18_native.yml
+    weights: weights/rtdetr_r18vd_dec3_6x_coco.pth
+    weights_sha256: 3ba8b5c909c9a1c4f21e96d0a7251ab1a485093955ca327d0061fef8d33c66f0
+    resize: stretch
+    augment: official
+    epochs: 120
+    lr_drop: 100
+    early_stop_patience: 20
+    distill:
+      teacher: A6
+      teacher_native_config: benchmarks/weld_only/configs/rtdetr_native.yml
+      teacher_weights: outputs/rtdetr_vs_yolo26/A6_s42/best.pth
+      teacher_weights_sha256: 48ae4d391d07ddeb10473d606b721481ddab917df4c8894975e9a29eb7308c28
+      feature_weight: 5
+      feature_tau: 1.0
+      logit_weight: 1
+      general_points: 300
+      score_floor: teacher_iou
+    role: 与 KDGF18 比，看下限加在目前最好的蒸馏组合上是否仍有用
+  FLI18:
+    family: rtdetr
+    title: RT-DETR-R18 + 官方增强 + 老师 IoU 下限（不做查询蒸馏）
+    base: R18A
+    change: 同 R18A，只加 TQI18 的老师 IoU 下限，不做查询蒸馏和特征蒸馏，老师只用来给出下限；20 轮早停
+    scale: r18
+    train_config: rtdetr_vs_yolo26/configs/rtdetr_r18.json
+    native_config: rtdetr_vs_yolo26/configs/rtdetr_r18_native.yml
+    weights: weights/rtdetr_r18vd_dec3_6x_coco.pth
+    weights_sha256: 3ba8b5c909c9a1c4f21e96d0a7251ab1a485093955ca327d0061fef8d33c66f0
+    resize: stretch
+    augment: official
+    epochs: 120
+    lr_drop: 100
+    early_stop_patience: 20
+    distill:
+      teacher: A6
+      teacher_native_config: benchmarks/weld_only/configs/rtdetr_native.yml
+      teacher_weights: outputs/rtdetr_vs_yolo26/A6_s42/best.pth
+      teacher_weights_sha256: 48ae4d391d07ddeb10473d606b721481ddab917df4c8894975e9a29eb7308c28
+      feature_weight: 0
+      feature_tau: 1.0
+      logit_weight: 0
+      score_floor: teacher_iou
+    role: 与 R18A 比看下限本身，与 TQI18 比看下限和查询蒸馏能否叠加
+  FLS18:
+    family: rtdetr
+    title: RT-DETR-R18 + 官方增强 + 老师分数下限（不做查询蒸馏）
+    base: R18A
+    change: 同 FLI18，下限换成老师的分数；20 轮早停
+    scale: r18
+    train_config: rtdetr_vs_yolo26/configs/rtdetr_r18.json
+    native_config: rtdetr_vs_yolo26/configs/rtdetr_r18_native.yml
+    weights: weights/rtdetr_r18vd_dec3_6x_coco.pth
+    weights_sha256: 3ba8b5c909c9a1c4f21e96d0a7251ab1a485093955ca327d0061fef8d33c66f0
+    resize: stretch
+    augment: official
+    epochs: 120
+    lr_drop: 100
+    early_stop_patience: 20
+    distill:
+      teacher: A6
+      teacher_native_config: benchmarks/weld_only/configs/rtdetr_native.yml
+      teacher_weights: outputs/rtdetr_vs_yolo26/A6_s42/best.pth
+      teacher_weights_sha256: 48ae4d391d07ddeb10473d606b721481ddab917df4c8894975e9a29eb7308c28
+      feature_weight: 0
+      feature_tau: 1.0
+      logit_weight: 0
+      score_floor: teacher_score
+    role: 与 FLI18、TQS18 一起，构成下限类型（IoU、分数）乘是否查询蒸馏的消融
+
+  # From the small-defect literature collected in yybinaaa/lunwen-yuedu (2026-11-04), two ways to stop the
+  # teacher's confidence from deciding what is distilled (#102); distill.py has the details and references.
+  # DW18 and DWC18 change KD-DETR's point weights to BCKD's teacher-student score difference; FGD18 and FGDS18
+  # replace KDGF18's CWD with FGD's focal distillation, which gives every ground-truth box the same weight.
+  DW18:
+    family: rtdetr
+    title: RT-DETR-R18 + 官方增强 + A6 查询蒸馏（KD-DETR，按师生分数差加权，BCKD）
+    base: R18A
+    change: 同 KDG18，蒸馏点的权重从老师最高分改为 BCKD 的师生分数差：分数项逐类按 |老师分数 − 学生分数| 加权，框项按各类差值中的最大值加权；仍除以老师最高分之和；20 轮早停
+    scale: r18
+    train_config: rtdetr_vs_yolo26/configs/rtdetr_r18.json
+    native_config: rtdetr_vs_yolo26/configs/rtdetr_r18_native.yml
+    weights: weights/rtdetr_r18vd_dec3_6x_coco.pth
+    weights_sha256: 3ba8b5c909c9a1c4f21e96d0a7251ab1a485093955ca327d0061fef8d33c66f0
+    resize: stretch
+    augment: official
+    epochs: 120
+    lr_drop: 100
+    early_stop_patience: 20
+    distill:
+      teacher: A6
+      teacher_native_config: benchmarks/weld_only/configs/rtdetr_native.yml
+      teacher_weights: outputs/rtdetr_vs_yolo26/A6_s42/best.pth
+      teacher_weights_sha256: 48ae4d391d07ddeb10473d606b721481ddab917df4c8894975e9a29eb7308c28
+      feature_weight: 0
+      feature_tau: 1.0
+      logit_weight: 1
+      general_points: 300
+      point_weight: difference
+    role: 与 KDG18 比，看按分歧加权能否让老师低分、学生更低分的小气孔被学到
+  DWC18:
+    family: rtdetr
+    title: RT-DETR-R18 + 官方增强 + A6 查询蒸馏（KD-DETR，分数项按师生分数差加权）
+    base: R18A
+    change: 同 DW18，但只改分数项，框项仍按老师最高分加权；20 轮早停
+    scale: r18
+    train_config: rtdetr_vs_yolo26/configs/rtdetr_r18.json
+    native_config: rtdetr_vs_yolo26/configs/rtdetr_r18_native.yml
+    weights: weights/rtdetr_r18vd_dec3_6x_coco.pth
+    weights_sha256: 3ba8b5c909c9a1c4f21e96d0a7251ab1a485093955ca327d0061fef8d33c66f0
+    resize: stretch
+    augment: official
+    epochs: 120
+    lr_drop: 100
+    early_stop_patience: 20
+    distill:
+      teacher: A6
+      teacher_native_config: benchmarks/weld_only/configs/rtdetr_native.yml
+      teacher_weights: outputs/rtdetr_vs_yolo26/A6_s42/best.pth
+      teacher_weights_sha256: 48ae4d391d07ddeb10473d606b721481ddab917df4c8894975e9a29eb7308c28
+      feature_weight: 0
+      feature_tau: 1.0
+      logit_weight: 1
+      general_points: 300
+      point_weight: difference_cls
+    role: 与 DW18 比，看收益或损失来自分数项还是框项
+  FGD18:
+    family: rtdetr
+    title: RT-DETR-R18 + 官方增强 + A6 查询蒸馏加 FGD 前景特征蒸馏（KD-DETR + FGD）
+    base: R18A
+    change: 同 KDGF18，编码器三层的特征蒸馏从 CWD 换成 FGD 的前景/背景分离蒸馏：每个训练真值框内的格子按 1/框格子数加权（每个框分量相同），老师的空间与通道注意力加权，另加注意力 L1 项；权重用 FGD 公开的无锚单阶段配置（alpha 0.0016、beta 0.0008、gamma 0.0008、温度 0.5），不含全局关系项；20 轮早停
+    scale: r18
+    train_config: rtdetr_vs_yolo26/configs/rtdetr_r18.json
+    native_config: rtdetr_vs_yolo26/configs/rtdetr_r18_native.yml
+    weights: weights/rtdetr_r18vd_dec3_6x_coco.pth
+    weights_sha256: 3ba8b5c909c9a1c4f21e96d0a7251ab1a485093955ca327d0061fef8d33c66f0
+    resize: stretch
+    augment: official
+    epochs: 120
+    lr_drop: 100
+    early_stop_patience: 20
+    distill:
+      teacher: A6
+      teacher_native_config: benchmarks/weld_only/configs/rtdetr_native.yml
+      teacher_weights: outputs/rtdetr_vs_yolo26/A6_s42/best.pth
+      teacher_weights_sha256: 48ae4d391d07ddeb10473d606b721481ddab917df4c8894975e9a29eb7308c28
+      feature_weight: 1
+      feature_tau: 0.5
+      logit_weight: 1
+      general_points: 300
+      feature_loss: fgd
+    role: 与 KDGF18 比，看让每个气孔与焊缝分量相同的特征蒸馏能否把老师对小气孔的特征传过来
+  FGDS18:
+    family: rtdetr
+    title: RT-DETR-R18 + 官方增强 + A6 查询蒸馏加 stride 8 的 FGD 前景特征蒸馏
+    base: R18A
+    change: 同 FGD18，只蒸馏 stride 8 一层；20 轮早停
+    scale: r18
+    train_config: rtdetr_vs_yolo26/configs/rtdetr_r18.json
+    native_config: rtdetr_vs_yolo26/configs/rtdetr_r18_native.yml
+    weights: weights/rtdetr_r18vd_dec3_6x_coco.pth
+    weights_sha256: 3ba8b5c909c9a1c4f21e96d0a7251ab1a485093955ca327d0061fef8d33c66f0
+    resize: stretch
+    augment: official
+    epochs: 120
+    lr_drop: 100
+    early_stop_patience: 20
+    distill:
+      teacher: A6
+      teacher_native_config: benchmarks/weld_only/configs/rtdetr_native.yml
+      teacher_weights: outputs/rtdetr_vs_yolo26/A6_s42/best.pth
+      teacher_weights_sha256: 48ae4d391d07ddeb10473d606b721481ddab917df4c8894975e9a29eb7308c28
+      feature_weight: 1
+      feature_tau: 0.5
+      logit_weight: 1
+      general_points: 300
+      feature_loss: fgd
+      feature_levels: [0]
+    role: 与 FGD18 比，看只蒸馏气孔所在的高分辨率层是否更好
+
+  # After the #110 diagnosis (2026-11-08, results/rtdetr_vs_yolo26_feature_focus_2026-11-08/): the largest cell of
+  # A6's encoder maps is the top-left corner in 327 of 349 validation images, never in a box, and the students
+  # share it; 48% of KDGF18's CWD gradient at stride 8 sits on the teacher's top 1% of cells, porosity boxes get
+  # 0.8% on 0.6% of the cells. #114 found every defect box the students lose covered by the selected queries, so
+  # the encoder features are what reaches the decoder. OCW18 is KDGF18 with those cells left out of CWD; OCW18W
+  # also doubles the weight, since about half of the CWD gradient went to the left-out cells (distill.py).
+  OCW18:
+    family: rtdetr
+    title: RT-DETR-R18 + 官方增强 + A6 查询蒸馏加去掉离群格的特征蒸馏（KD-DETR + CWD 去掉老师最大 1% 格子）
+    base: R18A
+    change: 同 KDGF18，CWD 在每张图每层去掉老师 mean_c |f| 最大的 1% 格子（至少一格，师生两边的空间 softmax 都不含这些格子），权重 5；20 轮早停
+    scale: r18
+    train_config: rtdetr_vs_yolo26/configs/rtdetr_r18.json
+    native_config: rtdetr_vs_yolo26/configs/rtdetr_r18_native.yml
+    weights: weights/rtdetr_r18vd_dec3_6x_coco.pth
+    weights_sha256: 3ba8b5c909c9a1c4f21e96d0a7251ab1a485093955ca327d0061fef8d33c66f0
+    resize: stretch
+    augment: official
+    epochs: 120
+    lr_drop: 100
+    early_stop_patience: 20
+    distill:
+      teacher: A6
+      teacher_native_config: benchmarks/weld_only/configs/rtdetr_native.yml
+      teacher_weights: outputs/rtdetr_vs_yolo26/A6_s42/best.pth
+      teacher_weights_sha256: 48ae4d391d07ddeb10473d606b721481ddab917df4c8894975e9a29eb7308c28
+      feature_weight: 5
+      feature_tau: 1.0
+      logit_weight: 1
+      general_points: 300
+      feature_outlier_share: 0.01
+    role: 与 KDGF18 比，看 CWD 不再模仿左上角的离群格后，能否把老师在缺陷处的特征传过来
+  OCW18W:
+    family: rtdetr
+    title: RT-DETR-R18 + 官方增强 + A6 查询蒸馏加去掉离群格的特征蒸馏，权重 10（KD-DETR + CWD 去掉老师最大 1% 格子）
+    base: R18A
+    change: 同 OCW18，CWD 权重 5 改为 10；20 轮早停
+    scale: r18
+    train_config: rtdetr_vs_yolo26/configs/rtdetr_r18.json
+    native_config: rtdetr_vs_yolo26/configs/rtdetr_r18_native.yml
+    weights: weights/rtdetr_r18vd_dec3_6x_coco.pth
+    weights_sha256: 3ba8b5c909c9a1c4f21e96d0a7251ab1a485093955ca327d0061fef8d33c66f0
+    resize: stretch
+    augment: official
+    epochs: 120
+    lr_drop: 100
+    early_stop_patience: 20
+    distill:
+      teacher: A6
+      teacher_native_config: benchmarks/weld_only/configs/rtdetr_native.yml
+      teacher_weights: outputs/rtdetr_vs_yolo26/A6_s42/best.pth
+      teacher_weights_sha256: 48ae4d391d07ddeb10473d606b721481ddab917df4c8894975e9a29eb7308c28
+      feature_weight: 10
+      feature_tau: 1.0
+      logit_weight: 1
+      general_points: 300
+      feature_outlier_share: 0.01
+    role: 与 OCW18 比，看去掉离群格后补回特征蒸馏的梯度量是否更好
+
+  # FGD18 and FGDS18 were skipped in issue 106: loss_kd_feat started at 4385 / 2218 in their smoke runs. FGDN18
+  # is FGD18 on maps standardised the way PKD (NeurIPS 2022) does it; PKD18 is PKD itself, so FGDN18 against
+  # PKD18 tells whether FGD's per-box foreground weighting adds anything once the scale is taken out.
+  FGDN18:
+    family: rtdetr
+    title: RT-DETR-R18 + 官方增强 + A6 查询蒸馏加标准化特征上的 FGD 前景特征蒸馏（KD-DETR + PKD 标准化 + FGD）
+    base: R18A
+    change: 同 FGD18，师生编码器三层特征先按 PKD 的做法逐通道在批和空间上标准化为均值 0、方差 1，再算 FGD（前景每个框分量相同、老师注意力加权、注意力 L1，官方权重 alpha 0.0016、beta 0.0008、gamma 0.0008、温度 0.5）；20 轮早停
+    scale: r18
+    train_config: rtdetr_vs_yolo26/configs/rtdetr_r18.json
+    native_config: rtdetr_vs_yolo26/configs/rtdetr_r18_native.yml
+    weights: weights/rtdetr_r18vd_dec3_6x_coco.pth
+    weights_sha256: 3ba8b5c909c9a1c4f21e96d0a7251ab1a485093955ca327d0061fef8d33c66f0
+    resize: stretch
+    augment: official
+    epochs: 120
+    lr_drop: 100
+    early_stop_patience: 20
+    distill:
+      teacher: A6
+      teacher_native_config: benchmarks/weld_only/configs/rtdetr_native.yml
+      teacher_weights: outputs/rtdetr_vs_yolo26/A6_s42/best.pth
+      teacher_weights_sha256: 48ae4d391d07ddeb10473d606b721481ddab917df4c8894975e9a29eb7308c28
+      feature_weight: 1
+      feature_tau: 0.5
+      logit_weight: 1
+      general_points: 300
+      feature_loss: fgd
+      feature_norm: standardize
+    role: 与 KDGF18、PKD18 比，看去掉特征量级后 FGD 的逐框前景加权能否把老师对小气孔的特征传过来
+  PKD18:
+    family: rtdetr
+    title: RT-DETR-R18 + 官方增强 + A6 查询蒸馏加 PKD 特征蒸馏（KD-DETR + PKD）
+    base: R18A
+    change: 同 KDGF18，编码器三层的特征蒸馏从 CWD 换成 PKD：逐通道在批和空间上标准化后求均方差除以 2（约等于 1 减皮尔逊相关），三层相加，权重 10（论文对单阶段老师的设置）；20 轮早停
+    scale: r18
+    train_config: rtdetr_vs_yolo26/configs/rtdetr_r18.json
+    native_config: rtdetr_vs_yolo26/configs/rtdetr_r18_native.yml
+    weights: weights/rtdetr_r18vd_dec3_6x_coco.pth
+    weights_sha256: 3ba8b5c909c9a1c4f21e96d0a7251ab1a485093955ca327d0061fef8d33c66f0
+    resize: stretch
+    augment: official
+    epochs: 120
+    lr_drop: 100
+    early_stop_patience: 20
+    distill:
+      teacher: A6
+      teacher_native_config: benchmarks/weld_only/configs/rtdetr_native.yml
+      teacher_weights: outputs/rtdetr_vs_yolo26/A6_s42/best.pth
+      teacher_weights_sha256: 48ae4d391d07ddeb10473d606b721481ddab917df4c8894975e9a29eb7308c28
+      feature_weight: 10
+      feature_tau: 1.0
+      logit_weight: 1
+      general_points: 300
+      feature_loss: pkd
+    role: 与 KDGF18 比，看对量级不敏感的整图特征蒸馏是否比 CWD 好；也是 FGDN18 去掉前景加权的对照

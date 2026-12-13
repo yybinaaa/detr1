@@ -1,0 +1,121 @@
+# Public-dataset reproduction of the main result (PUBLIC.md, 2026-11-29): the A6 teacher, the R18A student
+# baseline and the KDG18 query distillation, recipes unchanged, on LoHi-WELD and NEU-DET. `dataset` selects
+# common.DATASETS (run.sh exports DETR_DATASET from it); both train at 640 (originals <= 400 px on the long side).
+# Teachers: seed 42 only; students: seeds 42/43/44. A teacher's best.pth hash is pinned (teacher_weights_sha256)
+# in its own commit after the teacher finishes, before any student starts.
+public:
+  LW-A6: &pub_a6
+    family: rtdetr
+    dataset: lohi_weld
+    title: LoHi-WELD · RT-DETR-R50 + 官方增强（老师，A6 配方）
+    base: A6
+    change: 同 A6，数据换成 LoHi-WELD（4 类，640 输入）；20 轮早停
+    scale: r50
+    train_config: rtdetr_vs_yolo26/configs/public/rtdetr_r50_640.json
+    native_config: rtdetr_vs_yolo26/configs/public/rtdetr_r50_native_lohi_weld.yml
+    weights: weights/rtdetr_r50vd_coco.pth
+    weights_sha256: dfaafa5a3d29958a360c35f1fad553a6f287bfae9967e8ee007e65cff21ddf45
+    resize: stretch
+    augment: official
+    epochs: 120
+    lr_drop: 100
+    early_stop_patience: 20
+    role: 公开集复现的 R50 老师（seed 42）
+  LW-R18A: &pub_r18a
+    family: rtdetr
+    dataset: lohi_weld
+    title: LoHi-WELD · RT-DETR-R18 + 官方增强（学生基线，R18A 配方）
+    base: R18A
+    change: 同 R18A，数据换成 LoHi-WELD（4 类，640 输入）
+    scale: r18
+    train_config: rtdetr_vs_yolo26/configs/public/rtdetr_r18_640.json
+    native_config: rtdetr_vs_yolo26/configs/public/rtdetr_r18_native_lohi_weld.yml
+    weights: weights/rtdetr_r18vd_dec3_6x_coco.pth
+    weights_sha256: 3ba8b5c909c9a1c4f21e96d0a7251ab1a485093955ca327d0061fef8d33c66f0
+    resize: stretch
+    augment: official
+    epochs: 120
+    lr_drop: 100
+    early_stop_patience: 20
+    role: 公开集复现的学生基线（seed 42/43/44）
+  LW-KDG18:
+    <<: *pub_r18a
+    title: LoHi-WELD · RT-DETR-R18 + LW-A6 查询蒸馏（KDG18 配方）
+    base: KDG18
+    change: 同 KDG18，数据换成 LoHi-WELD（4 类，640 输入），老师换成同数据的 LW-A6 seed 42 best
+    distill:
+      teacher: LW-A6
+      teacher_native_config: rtdetr_vs_yolo26/configs/public/rtdetr_r50_native_lohi_weld.yml
+      teacher_weights: outputs/rtdetr_vs_yolo26/LW-A6_s42/best.pth
+      teacher_weights_sha256: 6528354e9ed62d71c93a0cd6fe9902d5d1bffb748db23fda6c0daf00f86c5ce1  # pinned after LW-A6 seed 42 finishes (PUBLIC.md)
+      feature_weight: 0
+      feature_tau: 1.0
+      logit_weight: 1
+      general_points: 300
+    role: 公开集复现的主结论：与 LW-R18A 同种子配对
+  NEU-A6:
+    <<: *pub_a6
+    dataset: neu_det
+    title: NEU-DET · RT-DETR-R50 + 官方增强（老师，A6 配方）
+    change: 同 A6，数据换成 NEU-DET（6 类，640 输入）；20 轮早停
+    native_config: rtdetr_vs_yolo26/configs/public/rtdetr_r50_native_neu_det.yml
+  NEU-R18A:
+    <<: *pub_r18a
+    dataset: neu_det
+    title: NEU-DET · RT-DETR-R18 + 官方增强（学生基线，R18A 配方）
+    change: 同 R18A，数据换成 NEU-DET（6 类，640 输入）
+    native_config: rtdetr_vs_yolo26/configs/public/rtdetr_r18_native_neu_det.yml
+  NEU-KDG18:
+    <<: *pub_r18a
+    dataset: neu_det
+    title: NEU-DET · RT-DETR-R18 + NEU-A6 查询蒸馏（KDG18 配方）
+    base: KDG18
+    change: 同 KDG18，数据换成 NEU-DET（6 类，640 输入），老师换成同数据的 NEU-A6 seed 42 best
+    native_config: rtdetr_vs_yolo26/configs/public/rtdetr_r18_native_neu_det.yml
+    distill:
+      teacher: NEU-A6
+      teacher_native_config: rtdetr_vs_yolo26/configs/public/rtdetr_r50_native_neu_det.yml
+      teacher_weights: outputs/rtdetr_vs_yolo26/NEU-A6_s42/best.pth
+      teacher_weights_sha256: f56059bf28def079c6c0f52a78a8111dbd2b4ce75ef4250e9f57f6d9ea04de45  # pinned after NEU-A6 seed 42 finishes (PUBLIC.md)
+      feature_weight: 0
+      feature_tau: 1.0
+      logit_weight: 1
+      general_points: 300
+    role: 公开集复现的主结论：与 NEU-R18A 同种子配对
+  # YOLO26 references (2026-11-30): the formal YOLO configuration of the weld comparison (issue #13: A3 / A4
+  # heavy recipe, physical batch 6, 300 epochs, no early stopping; Ultralytics best.pt is chosen on val) at 640,
+  # seeds 42/43/44, reported on test like the RT-DETR entries.
+  LW-A3: &pub_yolo
+    family: yolo
+    dataset: lohi_weld
+    title: LoHi-WELD · YOLO26-n（A3 配方）
+    base: A3
+    change: 同 A3 正式配置（batch 6、300 轮），数据换成 LoHi-WELD（4 类，640 输入）
+    scale: n
+    model: yolo26n
+    train_config: rtdetr_vs_yolo26/configs/public/yolo26_heavy_640.yaml
+    weights: benchmarks/weld_only/.venv_yolo/assets/yolo26n.pt
+    weights_sha256: 9b09cc8bf347f0fc8a5f7657480587f25db09b34bf33b0652110fb03a8ad4fef
+    augment: heavy
+    epochs: 300
+    role: 公开集上的 YOLO 对照（最小规模）
+  LW-A4: &pub_yolo_l
+    <<: *pub_yolo
+    title: LoHi-WELD · YOLO26-l（A4 配方）
+    base: A4
+    change: 同 A4 正式配置（batch 6、300 轮），数据换成 LoHi-WELD（4 类，640 输入）
+    scale: l
+    model: yolo26l
+    weights: benchmarks/weld_only/.venv_yolo/assets/yolo26l.pt
+    weights_sha256: 9fe3c544f2b19bebad7ea41e76d7ad3d88b7c2f10d11d24430c5311f6b32db26
+    role: 公开集上的 YOLO 对照（规模接近 R18）
+  NEU-A3:
+    <<: *pub_yolo
+    dataset: neu_det
+    title: NEU-DET · YOLO26-n（A3 配方）
+    change: 同 A3 正式配置（batch 6、300 轮），数据换成 NEU-DET（6 类，640 输入）
+  NEU-A4:
+    <<: *pub_yolo_l
+    dataset: neu_det
+    title: NEU-DET · YOLO26-l（A4 配方）
+    change: 同 A4 正式配置（batch 6、300 轮），数据换成 NEU-DET（6 类，640 输入）

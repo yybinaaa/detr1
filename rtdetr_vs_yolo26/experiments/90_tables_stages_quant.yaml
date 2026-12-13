@@ -1,0 +1,27 @@
+main_table:
+  RT-DETR-R18: [A2]
+  RT-DETR-R50: [A1, A6]
+  YOLO26-n: [A3]
+  YOLO26-l: [A4, B1_l]
+  YOLO26-x: [A5, B1_x]
+
+# Table 10: controlled comparisons (setting 1 vs setting 2).
+controlled:
+  - {name: 增强（YOLO26-l）, a: A4, b: B1_l}
+  - {name: 增强（YOLO26-x）, a: A5, b: B1_x}
+  - {name: 缩放（RT-DETR-R50）, a: A1, b: B2}
+  - {name: 增强（RT-DETR-R50）, a: A1, b: A6}
+
+# Table 5. Stage 2 is resolved from stage-1 results by `run.sh plan --stage 2`.
+stages:
+  1: {experiments: [A1, A2, A3, A4, A5, A6, B1_l, B1_x, B2], seeds: [42]}
+  2: {main_table: true, seeds: [43, 44]}
+  optional: {experiments: [B1_l, B1_x, B2], seeds: [43, 44]}
+
+# Section 7 (export + quantisation). Calibration images come from the training split only.
+quant:
+  calibration_images: 500
+  calibration_list: rtdetr_vs_yolo26/quant/calib_images.txt
+  onnx_opset: 16
+  precisions: [fp16, int8]
+  focus_classes: [porosity, undercut, weld]

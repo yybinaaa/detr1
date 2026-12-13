@@ -1,0 +1,252 @@
+  # Distillation into RT-DETR-R18 for lightweight deployment (2026-10-31). R18A is the student baseline
+  # under the A6 recipe; DF18, DQ18, DFQ18 and DFQ18K add a frozen R50 teacher (distill.py) and are
+  # compared with R18A. Teacher weights are the teachers' seed 42 best checkpoints on the server.
+  R18A:
+    family: rtdetr
+    title: RT-DETR-R18 + 官方增强（蒸馏的学生基线）
+    base: A2
+    change: 同 A2（RT-DETR-R18，COCO 预训练），增强改为 A6 的官方增强（加 RandomZoomOut、RandomIoUCrop）；20 轮早停
+    scale: r18
+    train_config: rtdetr_vs_yolo26/configs/rtdetr_r18.json
+    native_config: rtdetr_vs_yolo26/configs/rtdetr_r18_native.yml
+    weights: weights/rtdetr_r18vd_dec3_6x_coco.pth
+    weights_sha256: 3ba8b5c909c9a1c4f21e96d0a7251ab1a485093955ca327d0061fef8d33c66f0
+    resize: stretch
+    augment: official
+    epochs: 120
+    lr_drop: 100
+    early_stop_patience: 20
+    role: 学生基线；A2（只有颜色扰动和翻转）seed 42 best 46.21，比 A6 低 3.5
+  DF18:
+    family: rtdetr
+    title: RT-DETR-R18 + 官方增强 + A6 特征蒸馏
+    base: R18A
+    change: 同 R18A，加 A6 老师的编码器特征蒸馏（三层 CWD，tau 1，权重 5）；20 轮早停
+    scale: r18
+    train_config: rtdetr_vs_yolo26/configs/rtdetr_r18.json
+    native_config: rtdetr_vs_yolo26/configs/rtdetr_r18_native.yml
+    weights: weights/rtdetr_r18vd_dec3_6x_coco.pth
+    weights_sha256: 3ba8b5c909c9a1c4f21e96d0a7251ab1a485093955ca327d0061fef8d33c66f0
+    resize: stretch
+    augment: official
+    epochs: 120
+    lr_drop: 100
+    early_stop_patience: 20
+    distill:
+      teacher: A6
+      teacher_native_config: benchmarks/weld_only/configs/rtdetr_native.yml
+      teacher_weights: outputs/rtdetr_vs_yolo26/A6_s42/best.pth
+      teacher_weights_sha256: 48ae4d391d07ddeb10473d606b721481ddab917df4c8894975e9a29eb7308c28
+      feature_weight: 5
+      feature_tau: 1.0
+      logit_weight: 0
+    role: 只蒸馏编码器特征，看特征层面的知识能补多少
+  DQ18:
+    family: rtdetr
+    title: RT-DETR-R18 + 官方增强 + A6 查询蒸馏
+    base: R18A
+    change: 同 R18A，加 A6 老师的查询蒸馏（学生在老师选出的 300 个位置上再解码一次，分数 KL 加框 5 L1 + 2 GIoU，权重 1）；20 轮早停
+    scale: r18
+    train_config: rtdetr_vs_yolo26/configs/rtdetr_r18.json
+    native_config: rtdetr_vs_yolo26/configs/rtdetr_r18_native.yml
+    weights: weights/rtdetr_r18vd_dec3_6x_coco.pth
+    weights_sha256: 3ba8b5c909c9a1c4f21e96d0a7251ab1a485093955ca327d0061fef8d33c66f0
+    resize: stretch
+    augment: official
+    epochs: 120
+    lr_drop: 100
+    early_stop_patience: 20
+    distill:
+      teacher: A6
+      teacher_native_config: benchmarks/weld_only/configs/rtdetr_native.yml
+      teacher_weights: outputs/rtdetr_vs_yolo26/A6_s42/best.pth
+      teacher_weights_sha256: 48ae4d391d07ddeb10473d606b721481ddab917df4c8894975e9a29eb7308c28
+      feature_weight: 0
+      feature_tau: 1.0
+      logit_weight: 1
+    role: 只蒸馏检测输出（分数和框），看输出层面的知识能补多少
+  DFQ18:
+    family: rtdetr
+    title: RT-DETR-R18 + 官方增强 + A6 特征与查询蒸馏
+    base: R18A
+    change: 同 R18A，同时加 DF18 的特征蒸馏和 DQ18 的查询蒸馏；20 轮早停
+    scale: r18
+    train_config: rtdetr_vs_yolo26/configs/rtdetr_r18.json
+    native_config: rtdetr_vs_yolo26/configs/rtdetr_r18_native.yml
+    weights: weights/rtdetr_r18vd_dec3_6x_coco.pth
+    weights_sha256: 3ba8b5c909c9a1c4f21e96d0a7251ab1a485093955ca327d0061fef8d33c66f0
+    resize: stretch
+    augment: official
+    epochs: 120
+    lr_drop: 100
+    early_stop_patience: 20
+    distill:
+      teacher: A6
+      teacher_native_config: benchmarks/weld_only/configs/rtdetr_native.yml
+      teacher_weights: outputs/rtdetr_vs_yolo26/A6_s42/best.pth
+      teacher_weights_sha256: 48ae4d391d07ddeb10473d606b721481ddab917df4c8894975e9a29eb7308c28
+      feature_weight: 5
+      feature_tau: 1.0
+      logit_weight: 1
+    role: 两种蒸馏叠加
+  DFQ18K:
+    family: rtdetr
+    title: RT-DETR-R18 + 官方增强 + V3K 特征与查询蒸馏
+    base: R18A
+    change: 同 DFQ18，老师从 A6（seed 42 best 49.71）换成 V3K（50.63）；20 轮早停
+    scale: r18
+    train_config: rtdetr_vs_yolo26/configs/rtdetr_r18.json
+    native_config: rtdetr_vs_yolo26/configs/rtdetr_r18_native.yml
+    weights: weights/rtdetr_r18vd_dec3_6x_coco.pth
+    weights_sha256: 3ba8b5c909c9a1c4f21e96d0a7251ab1a485093955ca327d0061fef8d33c66f0
+    resize: stretch
+    augment: official
+    epochs: 120
+    lr_drop: 100
+    early_stop_patience: 20
+    distill:
+      teacher: V3K
+      teacher_native_config: rtdetr_vs_yolo26/configs/rtdetr_native_vfl3_cls1.yml
+      teacher_weights: outputs/rtdetr_vs_yolo26/V3K_s42/best.pth
+      teacher_weights_sha256: 6d57a7284acb5e9b5dd7edde92c00fa7f880103cedf19e97c3741aa4eadf8873
+      feature_weight: 5
+      feature_tau: 1.0
+      logit_weight: 1
+    role: 看更强的老师能否带来更好的学生
+
+  # Reproductions from the distillation papers in the paper-reading repository (2026-10-31).
+  # KDG18 is KD-DETR (CVPR 2024) with its general and specific distillation points (DQ18 has the specific
+  # ones only). VD18 and VDA6 are RT-DETRv4's Deep Semantic Injector with Gradient-guided Adaptive
+  # Modulation, a frozen DINOv2 ViT-B/14 as the teacher; GAM targets follow the official config of the
+  # closest model size (R18 ~ RT-DETRv4-M: weight 5, 3.5% +- 0.25%; R50 ~ RT-DETRv4-L: 15, 2% +- 0.1%).
+  KDG18: &kdg18
+    family: rtdetr
+    title: RT-DETR-R18 + 官方增强 + A6 查询蒸馏（KD-DETR 通用加专用蒸馏点）
+    base: R18A
+    change: 同 DQ18，另加 300 个每步重新随机抽取的通用蒸馏点（KD-DETR 的 general sampling），老师在这些点上再解码一次作为目标；20 轮早停
+    scale: r18
+    train_config: rtdetr_vs_yolo26/configs/rtdetr_r18.json
+    native_config: rtdetr_vs_yolo26/configs/rtdetr_r18_native.yml
+    weights: weights/rtdetr_r18vd_dec3_6x_coco.pth
+    weights_sha256: 3ba8b5c909c9a1c4f21e96d0a7251ab1a485093955ca327d0061fef8d33c66f0
+    resize: stretch
+    augment: official
+    epochs: 120
+    lr_drop: 100
+    early_stop_patience: 20
+    distill:
+      teacher: A6
+      teacher_native_config: benchmarks/weld_only/configs/rtdetr_native.yml
+      teacher_weights: outputs/rtdetr_vs_yolo26/A6_s42/best.pth
+      teacher_weights_sha256: 48ae4d391d07ddeb10473d606b721481ddab917df4c8894975e9a29eb7308c28
+      feature_weight: 0
+      feature_tau: 1.0
+      logit_weight: 1
+      general_points: 300
+    role: 复现 KD-DETR；论文消融里通用点在专用点和前景加权之上再加 1.2 AP，与 DQ18 比看这一项
+  PA18-B0: &pa18
+    <<: *kdg18
+    base: KDG18
+    title: KDG18 单种子续训 · 等预算续训对照
+    change: 等预算续训对照
+    pa18: {method: baseline}
+    weights: outputs/rtdetr_vs_yolo26/KDG18_s42/best.pth
+    weights_sha256: 4e0328ccf5e5f21bf935ebbcdf6de50de39046ea5d23c02a7b8e551ac3af80b1
+    role: 正样本分配与辅助监督的同起点配对实验（#156）
+  KDG161-J0: &jpeg_adapt
+    <<: *pa18
+    base: PA18-B0
+    early_stop_patience: 0
+    role: 单种子解码视图适应训练，唯一筛选端点为第 3000 次成功更新
+    title: 默认 JPEG 解码的 3000 步等预算对照
+    change: 固定更新数，保留默认解码
+    jpeg_draft_probability: 0.0
+  KDG161-J25:
+    <<: *jpeg_adapt
+    title: 25% JPEG 快速解码视图适应训练
+    change: 每张训练 JPEG 以 25% 概率尝试部署时的 PIL draft 视图
+    jpeg_draft_probability: 0.25
+  KDG161-J50:
+    <<: *jpeg_adapt
+    title: 50% JPEG 快速解码视图适应训练
+    change: 每张训练 JPEG 以 50% 概率尝试部署时的 PIL draft 视图
+    jpeg_draft_probability: 0.50
+  PA18-M1:
+    <<: *pa18
+    base: PA18-B0
+    title: KDG18 单种子续训 · MS-DETR Top-6
+    change: MS-DETR Top-6
+    pa18: {method: ms, topk: 6, threshold: 0.40, weight: 0.50}
+  PA18-M2:
+    <<: *pa18
+    base: PA18-B0
+    title: KDG18 单种子续训 · MS-DETR 放宽阈值
+    change: MS-DETR 放宽阈值
+    pa18: {method: ms, topk: 6, threshold: 0.30, weight: 0.50}
+  PA18-M3:
+    <<: *pa18
+    base: PA18-B0
+    title: KDG18 单种子续训 · MS-DETR 降低辅助权重
+    change: MS-DETR 降低辅助权重
+    pa18: {method: ms, topk: 6, threshold: 0.40, weight: 0.25}
+  PA18-G2:
+    <<: *pa18
+    base: PA18-B0
+    title: KDG18 单种子续训 · Group DETR 两组
+    change: Group DETR 两组
+    pa18: {method: group, groups: 2}
+  PA18-G3:
+    <<: *pa18
+    base: PA18-B0
+    title: KDG18 单种子续训 · Group DETR 三组
+    change: Group DETR 三组
+    pa18: {method: group, groups: 3}
+  PA18-H1:
+    <<: *pa18
+    base: PA18-B0
+    title: KDG18 单种子续训 · H-DETR 300 个额外查询
+    change: H-DETR 300 个额外查询
+    pa18: {method: hybrid, extra_queries: 300, repeats: 3, weight: 0.50}
+  PA18-H2:
+    <<: *pa18
+    base: PA18-B0
+    title: KDG18 单种子续训 · H-DETR 600 个额外查询
+    change: H-DETR 600 个额外查询
+    pa18: {method: hybrid, extra_queries: 600, repeats: 3, weight: 0.50}
+  PA18-H3:
+    <<: *pa18
+    base: PA18-B0
+    title: KDG18 单种子续训 · H-DETR 六份 GT
+    change: H-DETR 六份 GT
+    pa18: {method: hybrid, extra_queries: 600, repeats: 6, weight: 0.50}
+  PA18-C1:
+    <<: *pa18
+    base: PA18-B0
+    title: KDG18 单种子续训 · Co-DETR ATSS
+    change: Co-DETR ATSS
+    pa18: {method: co, custom_queries: 0, weight: 0.50, custom_weight: 0.50}
+  PA18-C2:
+    <<: *pa18
+    base: PA18-B0
+    title: KDG18 单种子续训 · Co-DETR 64 个定制查询
+    change: Co-DETR 64 个定制查询
+    pa18: {method: co, custom_queries: 64, weight: 0.50, custom_weight: 0.50}
+  PA18-C3:
+    <<: *pa18
+    base: PA18-B0
+    title: KDG18 单种子续训 · Co-DETR 32 个定制查询
+    change: Co-DETR 32 个定制查询
+    pa18: {method: co, custom_queries: 32, weight: 0.50, custom_weight: 0.50}
+  PA18-B0-LR025:
+    <<: *pa18
+    base: PA18-B0
+    title: KDG18 四分之一学习率续训对照
+    change: 所有优化器参数组使用原 PA18 学习率的四分之一
+    pa18_lr_scale: 0.25
+  PA18-G2-LR025:
+    <<: *pa18
+    base: PA18-B0-LR025
+    title: KDG18 四分之一学习率下的两组 Group DETR 对照
+    change: 与低学习率 B0 配对，从相同原始权重开始仅增加第二组查询
+    pa18_lr_scale: 0.25
+    pa18: {method: group, groups: 2}
