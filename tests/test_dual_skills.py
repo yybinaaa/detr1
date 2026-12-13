@@ -127,6 +127,55 @@ class ExperimentSkillsTests(unittest.TestCase):
         p = make_run(self.root, exp='C1', seed=42, ap=0.504, base='A6', full=False)
         self.assertEqual(rec.inspect(p, self.root)['status'], 'partial')
 
+    def test_public_size_sentinel_requires_zero_boxes(self):
+        p = make_run(self.root, exp='NEU', record=False)
+        path = p / 'eval/best_metrics.json'
+        value = json.loads(path.read_text(encoding='utf-8'))
+        value['per_class'] = {'crazing': {'ap50_95': 0.4}}
+        for count in (0, None, 1, False):
+            value['size_ap_1280'] = {'small': -1, 'val_boxes': {'small': count}}
+            dump(path, value)
+            record = rec.inspect(p, self.root, verify_manifest=False)
+            if count is None or type(count) is not int or count != 0:
+                self.assertEqual(record['status'], 'invalid')
+            else:
+                self.assertEqual(record['status'], 'complete', record['errors'])
+                best = record['evaluation']['best']
+                self.assertIsNone(best['ap_s_1280'])
+                self.assertEqual(best['per_class_ap50_95'], {'crazing': 0.4})
+        value['ap50_95'] = -1
+        value['size_ap_1280']['val_boxes']['small'] = 0
+        dump(path, value)
+        self.assertEqual(rec.inspect(p, self.root, verify_manifest=False)['status'], 'invalid')
+
+    def test_fixed_step_provenance_and_smoke(self):
+        source = BASE / 'results/runs/rtdetr_vs_yolo26/FTKDG18_s42'
+        if not source.is_dir():
+            self.skipTest('sparse checkout without #196')
+        p = self.root / source.name
+        shutil.copytree(source, p)
+        def check():
+            return rec.inspect(p, self.root, verify_manifest=False)
+        record = check()
+        self.assertEqual(record['status'], 'complete', record['errors'])
+        self.assertEqual(record['training']['fixed_step']['updates'], 3000)
+        self.assertIsNone(record['evaluation']['best'])
+        self.assertGreater(record['evaluation']['endpoint']['ap50'], 0)
+        for name, field, bad, expected in [
+                ('run_report.json', 'optimizer_updates', 2999, 'invalid'),
+                ('quant/export.json', 'checkpoint_sha256', '0' * 64, 'invalid'),
+                ('quant/fp32_verification.json', 'full_validation', False, 'invalid'),
+                ('quant/fp32_verification.json', 'status', 'failed', 'partial'),
+                ('eval/custom_metrics.json', 'ap50', 0, 'invalid'),
+                ('comparison_run.json', 'smoke', True, 'partial')]:
+            path = p / name
+            value = json.loads(path.read_text(encoding='utf-8'))
+            dump(path, {**value, field: bad})
+            self.assertEqual(check()['status'], expected, field)
+            dump(path, value)
+        (p / 'qat_steps.json').unlink()
+        self.assertEqual(check()['status'], 'partial')
+
     def test_recorder_detects_hash_tamper(self):
         p = make_run(self.root)
         s = json.loads((p / 'eval/best_metrics.json').read_text())

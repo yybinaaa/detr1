@@ -116,7 +116,7 @@ def dfine_history(file_path: Path, errors: list[str], warnings: list[str]):
     return values
 
 
-def eval_summary(run_dir: Path, weight: str, errors: list[str], warnings: list[str]):
+def eval_summary(run_dir: Path, weight: str, errors: list[str], warnings: list[str], classes=None):
     path = run_dir / "eval" / f"{weight}_metrics.json"
     obj = read_json(path, errors)
     if obj is None:
@@ -133,7 +133,7 @@ def eval_summary(run_dir: Path, weight: str, errors: list[str], warnings: list[s
         errors.append(f"{weight}.per_class 格式错误")
         pc = {}
     per_class = {}
-    for name in EXPECTED_CLASSES:
+    for name in classes or pc.keys() or EXPECTED_CLASSES:
         payload = pc.get(name)
         if isinstance(payload, dict):
             per_class[name] = as_float(payload.get("ap50_95"), f"{weight}.{name}.ap50_95", errors)
@@ -141,6 +141,11 @@ def eval_summary(run_dir: Path, weight: str, errors: list[str], warnings: list[s
             per_class[name] = None
             warnings.append(f"{weight} 未提供 {name} 的 AP50:95")
     size = obj.get("size_ap_1280") or {}
+    small = size.get("small")
+    n_small = (size.get("val_boxes") or {}).get("small")
+    if small == -1 and type(n_small) is int and n_small == 0:
+        small = None
+        warnings.append(f"{weight} 没有小目标，COCO AP_s 不适用")
     val_images = obj.get("images")
     if not isinstance(val_images, int) or val_images <= 0:
         errors.append(f"{weight}.images 必须为正整数")
@@ -150,7 +155,7 @@ def eval_summary(run_dir: Path, weight: str, errors: list[str], warnings: list[s
         warnings.append(f"{weight} 单位声明不是预期的 0–1 比例：{metric_units}")
     return {
         **metrics,
-        "ap_s_1280": as_float(size.get("small"), f"{weight}.ap_s_1280", errors),
+        "ap_s_1280": as_float(small, f"{weight}.ap_s_1280", errors),
         "size_definition": size.get("definition"),
         "images": val_images,
         "per_class_ap50_95": per_class,
@@ -191,6 +196,52 @@ def verify_archive_manifest(root: Path, obj, errors: list[str], warnings: list[s
     return {"checked": checked, "file_sha256_checked": hashed}
 
 
+def fixed_step_evidence(run_dir, comparison, config, report, metric, errors, warnings):
+    """Bind a QAT endpoint to the actual export and its independent full validation."""
+    spec = config["qat"]
+    target = spec.get("updates")
+    if type(target) is not int or target <= 0:
+        errors.append("固定步数必须是正整数")
+        return None
+    steps = read_json(run_dir / "qat_steps.json", errors)
+    export = read_json(run_dir / "quant/export.json", errors)
+    check = read_json(run_dir / "quant/fp32_verification.json", errors)
+    if not all(isinstance(v, dict) and v for v in (steps, export, check, report, comparison, metric)):
+        warnings.append("缺失固定步权重、导出或独立验证证明")
+        return None
+    exp = comparison.get("experiment") or {}
+    final = steps.get(str(target)) or {}
+    endpoint = f"step_{target:06d}.pth"
+    sha = final.get("checkpoint_sha256")
+    bindings = check.get("bindings") or {}
+    annotations = (comparison.get("split_fingerprint") or {}).get("instances_val.json")
+    val_images = (config.get("dataset_images") or {}).get("val")
+    valid = {
+        "训练状态": report.get("status") == "success" and report.get("optimizer_updates") == target
+                   and (exp.get("qat") or {}).get("updates") == target,
+        "运行标识": all(x.get("experiment") == exp.get("id") and x.get("seed") == comparison.get("seed")
+                        for x in (report, export, check)),
+        "固定步记录": report.get("steps") == steps and report.get("endpoint") == endpoint
+                      and Path(final.get("checkpoint", "")).name == endpoint,
+        "权重哈希": isinstance(sha, str) and bool(re.fullmatch("[0-9a-f]{64}", sha))
+                   and sha == export.get("checkpoint_sha256") == bindings.get("checkpoint", {}).get("sha256"),
+        "导出核验": export.get("weights") == "EMA" and check.get("status") in ("passed", "failed")
+                   and check.get("full_validation") is True and check.get("weights_selection") == "custom"
+                   and bool(export.get("onnx_sha256"))
+                   and export["onnx_sha256"] == bindings.get("onnx", {}).get("sha256"),
+        "验证集": bool(annotations) and annotations == metric["annotations_sha256"]
+                 == bindings.get("annotations", {}).get("sha256")
+                 and val_images == metric["images"] == check.get("images") == final.get("val_images"),
+        "独立评估": all((check.get("differences") or {}).get("overall." + key, {}).get("pytorch") == metric[key]
+                        for key in ("ap50_95", "ap50")),
+    }
+    errors.extend(f"固定步{key}不一致" for key, ok in valid.items() if not ok)
+    if check.get("status") == "failed":
+        warnings.append("固定步 FP32 核验失败，保留失败回执，不能作为已验证的部署结果")
+        return None
+    return {"updates": target, "checkpoint": endpoint, "checkpoint_sha256": sha}
+
+
 def inspect(run_dir: Path, repo_root: Path, *, verify_manifest: bool = True):
     run_dir = run_dir.resolve()
     repo_root = repo_root.resolve()
@@ -219,8 +270,17 @@ def inspect(run_dir: Path, repo_root: Path, *, verify_manifest: bool = True):
         config = read_json(run_dir / "config.json", errors)
         best_prov = read_json(run_dir / "best_validation_provenance.json", errors)
         report = read_json(run_dir / "run_report.json", errors)
-        hist = epoch_history(run_dir / "metrics.jsonl", errors, warnings)
-    evals = {weight: eval_summary(run_dir, weight, errors, warnings) for weight in ("best", "last")}
+        hist = [] if (config or {}).get("qat") else epoch_history(run_dir / "metrics.jsonl", errors, warnings)
+    classes = (config or {}).get("classes")
+    if classes is not None and (not isinstance(classes, list) or not all(isinstance(c, str) for c in classes)):
+        errors.append("config.classes 必须为类别名称列表")
+        classes = None
+    evals = {weight: eval_summary(run_dir, weight, errors, warnings, classes) for weight in ("best", "last")}
+    fixed = bool((config or {}).get("qat"))
+    endpoint = None
+    if fixed:
+        evals["endpoint"] = eval_summary(run_dir, "custom", errors, warnings, classes)
+        endpoint = fixed_step_evidence(run_dir, comparison, config, report, evals["endpoint"], errors, warnings)
 
     comp_exp = ((comparison or {}).get("experiment") or {})
     experiment = str(comp_exp.get("id") or exp_name)
@@ -319,6 +379,10 @@ def inspect(run_dir: Path, repo_root: Path, *, verify_manifest: bool = True):
                 planned is not None and (last_epoch == planned or early_stopped) and not gaps and has_setup and
                 not (config or {}).get("max_train_batches") and not (config or {}).get("max_val_images") and
                 not (comparison or {}).get("smoke"))
+    if fixed:
+        planned = None
+        complete = bool(endpoint and has_setup and not any((config or {}).get(key) for key in
+                        ("max_train_batches", "max_val_images", "smoke")) and not comparison.get("smoke"))
     status = "invalid" if errors else ("complete" if complete else "partial")
     if not complete and status != "invalid":
         warnings.append("正式评估或训练证明不完整，不能标记 complete")
@@ -326,7 +390,8 @@ def inspect(run_dir: Path, repo_root: Path, *, verify_manifest: bool = True):
     files = {}
     for rel in ("comparison_run.json", "config.json", "eval/best_metrics.json", "eval/last_metrics.json",
                 "metrics.jsonl", "best_validation_provenance.json", "autogit_manifest.json",
-                "log.txt", "execution.json", "training_validation.json"):
+                "log.txt", "execution.json", "training_validation.json", "run_report.json",
+                "qat_steps.json", "eval/custom_metrics.json", "quant/export.json", "quant/fp32_verification.json"):
         p = run_dir / rel
         if p.is_file():
             files[rel] = {"sha256": digest(p), "bytes": p.stat().st_size}
@@ -343,7 +408,8 @@ def inspect(run_dir: Path, repo_root: Path, *, verify_manifest: bool = True):
                   "scale": comp_exp.get("scale"), "title": comp_exp.get("title")},
         "hypothesis_context": {"base_experiment": comp_exp.get("base"), "change": comp_exp.get("change"),
                                "role": comp_exp.get("role")},
-        "training": {"planned_epochs": planned, "last_epoch_seen": last_epoch, "early_stopped": early_stopped,
+        "training": {**({"fixed_step": endpoint} if fixed else {}),
+                     "planned_epochs": planned, "last_epoch_seen": last_epoch, "early_stopped": early_stopped,
                      "best_epoch": best_epoch, "training_best_ap50_95": training_best,
                      "config": {key: (config or {}).get(key) for key in
                         ("size", "batch_size", "effective_batch_size", "epochs", "lr", "lr_backbone", "lr_drop",
