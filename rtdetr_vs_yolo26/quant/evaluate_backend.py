@@ -296,6 +296,11 @@ def main():
     if a.image_domain:
         domain_root, image_domain = common.sibling_root(a.image_domain, a.split)
         image_root = domain_root / 'images' / a.split
+    if (a.onnx_variant or a.engine_variant) in ('gray-split', 'gray-split-bc'):
+        from quant.gray_split import require_grayscale
+        if a.preprocess != pipeline.DEFAULT_VARIANT:
+            p.error('gray-split requires default RGB preprocessing')
+        require_grayscale(image_root / im['file_name'] for im in images)
     first_x, _, _ = preprocess(image_root / images[0]['file_name'])
     for _ in range(a.warmup):
         backend(first_x)

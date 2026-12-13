@@ -49,6 +49,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import common  # noqa: E402
 from quant import pipeline  # noqa: E402
 from quant import precision_segments  # noqa: E402
+from quant import precision_audit  # noqa: E402
 from quant.fp32_verification import qat_export_binding, require_verified_fp32  # noqa: E402
 
 import tensorrt as trt  # noqa: E402
@@ -188,9 +189,19 @@ def main():
                    'one of these substrings from the variant\'s own calibration cache, so TensorRT keeps them in '
                    'FP16/FP32; writes int8_<TAG>-<--float-tag>.engine. Build the plain variant engine first.')
     p.add_argument('--float-tag', default='rawfp', help='suffix of the --float-tensors engine tag')
+    p.add_argument('--require-stem-weights', choices=['Int8', 'Half', 'Float'],
+                   help='Reject a build unless all three stem convolutions have this inspector weight type')
     p.add_argument('--fp16-decoder-boundary', action='store_true',
                    help='keep encoder scales and cast encoder-to-decoder inputs to FP16 (requires decoder in --fp16-segments)')
     a = p.parse_args()
+    if a.onnx_variant in ('gray-split', 'gray-split-bc'):
+        if a.float_tensors or a.calib_list is not None:
+            p.error('gray-split requires ordinary calibration on the registered training images')
+        if a.require_stem_weights not in (None, 'Int8'):
+            p.error('gray-split requires Int8 stem weights')
+        a.require_stem_weights = 'Int8'
+    if a.require_stem_weights and a.profiling != 'detailed':
+        p.error('--require-stem-weights requires detailed profiling')
     calib_root, calib_record = None, None
     if a.calib_domain:
         if a.precision != 'int8' or a.int8_only or a.calibrator != 'entropy2' or a.fp16_segments or a.scale_override:
@@ -336,9 +347,20 @@ def main():
     if (segments or override is not None or a.float_tensors) and calib.index:
         raise SystemExit('TensorRT recalibrated instead of reading the edited cache; the variant is not what was asked')
     engine_path = qdir / f'{tag}.engine'
-    engine_path.write_bytes(bytes(serialized))
-    engine = trt.Runtime(logger).deserialize_cuda_engine(engine_path.read_bytes())
+    runtime = trt.Runtime(logger)
+    engine = runtime.deserialize_cuda_engine(bytes(serialized))
+    if engine is None:
+        raise SystemExit('TensorRT could not deserialize the new engine')
     layers, raw = layer_precisions(engine)
+    audit = precision_audit.inspect_convolutions(raw)
+    if a.require_stem_weights:
+        try:
+            precision_audit.require_stem_weights(audit, a.require_stem_weights)
+        except ValueError as exc:
+            common.save_json(qdir / f'{tag}_rejected.json',
+                             {'reason': str(exc), 'required': a.require_stem_weights, 'audit': audit})
+            raise SystemExit(str(exc)) from exc
+    engine_path.write_bytes(bytes(serialized))
     common.save_json(qdir / f'{tag}_layers.json', raw)
     by_segment, by_stage = {}, {}
     for layer in layers:
@@ -381,6 +403,7 @@ def main():
                                      or 'grid' in (l['type'] or '').lower()],
               'split_fingerprint': fingerprint, 'fp32_verification': fp32_verification,
               'environment': common.environment_record()}
+    report.update(precision_audit=audit, required_stem_weights=a.require_stem_weights)
     common.save_json(qdir / f'{tag}_build.json', report)
     print('ENGINE_BUILT', json.dumps({k: report[k] for k in ['experiment', 'artifact_tag', 'engine_mb', 'layers_total',
                                                              'layers_not_int8', 'engine_layers_by_segment',

@@ -32,6 +32,7 @@
 #   stem-weights <EXP> --seed N|--run DIR   (folded stem weights: per-channel INT8 SQNR and crest factor, CPU, #191)
 #   stem-noise <EXP> --seed N|--run DIR [--snr-db 30] [--draws 3]   (FP32 ONNX with noisy stem weights: sensitivity, #192)
 #   bias-correction <EXP> --seed N|--run DIR [--scope stem|backbone]   (biascorr-<scope>.onnx: INT8 weight-rounding bias removed, #193)
+#   gray-split <EXP> --seed N [--run DIR] [--bias-reference FILE]   (identical RGB planes only)
 #   stem-normalize <EXP> --seed N|--run DIR [--mean M] [--scale S] [--bias-correction]   (stemnorm-*.onnx: per-image contrast-normalized stem, #194)
 #   public-data lohi-weld|neu-det --source DIR ...   (convert a public dataset; see PUBLIC.md)
 # Commands that take an <EXP> export DETR_DATASET from its `dataset` entry (common.DATASETS); for split,
@@ -317,6 +318,9 @@ case "$cmd" in
   stem-noise)
     exp="$1"; shift; use_dataset "$exp"
     quant quant/stem_noise.py --exp "$exp" "$@" ;;
+  gray-split)
+    exp="$1"; shift; use_dataset "$exp"
+    quant quant/gray_split.py --exp "$exp" "$@" ;;
   bias-correction)
     exp="$1"; shift; use_dataset "$exp"
     quant quant/bias_correction.py --exp "$exp" "$@" ;;
