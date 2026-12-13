@@ -1,0 +1,113 @@
+{
+  "report": {
+    "id": 7472727896,
+    "url": "https://github.com/yybinaaa/detr1/issues/196#issuecomment-7472727896",
+    "commit": "bd8470c74a5ac180a327325945f6f64d6c642fca",
+    "exact_body_verified": true,
+    "issue": 196,
+    "stage": "B"
+  },
+  "local_commit": "54ea9131400fe8c3d8e40ec0b4e3d3b6584c5315",
+  "code_blobs": {
+    "rtdetr_vs_yolo26/quant/stem_normalize.py": "45e26616598c3fe4f364e08204881cf40ae26910",
+    "rtdetr_vs_yolo26/tests/test_precision_segments.py": "19498dfd5e21606a1c51fdd4fbfec1824e728ac8"
+  },
+  "before": {
+    "in": {
+      "path": "issue196_runtime/runtime/outputs/rtdetr_vs_yolo26/NEU-R18A_s42/quant/stemnorm-in_diagnosis.json",
+      "sha256": "6a335ec578375e186f90936ab2dede6ae176aed745467dd66263616eb9dd0bd1",
+      "overall": 1.8040151938838478,
+      "max_rel": {
+        "conv1_1_pre": 0.5297512381443243,
+        "conv1_1_relu": 0.5297512381443243,
+        "conv1_2_pre": 0.6482796087128209,
+        "conv1_2_relu": 0.6673270903390869,
+        "conv1_3_pre": 1.767551044056851,
+        "conv1_3_relu": 1.8040151938838478
+      }
+    },
+    "ni": {
+      "path": "issue196_runtime/runtime/outputs/rtdetr_vs_yolo26/NEU-R18A_s42/quant/stemnorm-ni_diagnosis.json",
+      "sha256": "6efe2f5419c1e9c02382218736ecd18a3dfba081a05f3a9cb55925afd94962b1",
+      "overall": 0.5857590946797452,
+      "max_rel": {
+        "conv1_1_pre": 4.83318623652413e-06,
+        "conv1_1_relu": 4.238272223130138e-06,
+        "conv1_2_pre": 0.13654069049021533,
+        "conv1_2_relu": 0.2627097356156486,
+        "conv1_3_pre": 0.48720204477668594,
+        "conv1_3_relu": 0.6382752452025487
+      }
+    },
+    "ii": {
+      "path": "issue196_runtime/runtime/outputs/rtdetr_vs_yolo26/NEU-R18A_s42/quant/stemnorm-ii_diagnosis.json",
+      "sha256": "987f1864536d403e0d94152eda2653996dfa6cd21f486d36b37a66ed0ecef4bd",
+      "overall": 2.92247326751529e-05,
+      "max_rel": {
+        "conv1_1_pre": 3.202757540440973e-06,
+        "conv1_1_relu": 2.818919499671138e-06,
+        "conv1_2_pre": 3.7603199928758235e-06,
+        "conv1_2_relu": 7.587325560332464e-06,
+        "conv1_3_pre": 2.4651652865718062e-05,
+        "conv1_3_relu": 2.9220607589173345e-05
+      }
+    }
+  },
+  "after": {
+    "stemnorm-in_diagnosis.json": {
+      "equivalence": {
+        "tensor": "/model/backbone/MaxPool_output_0",
+        "max_abs": 0.0001100301742553711,
+        "max_rel": 3.0355154644385208e-05
+      },
+      "max_rel": {
+        "conv1_1_pre": 3.523870470268873e-06,
+        "conv1_1_relu": 3.096272104253496e-06,
+        "conv1_2_pre": 3.4802308305911705e-06,
+        "conv1_2_relu": 8.329466532054221e-06,
+        "conv1_3_pre": 2.438207441216546e-05,
+        "conv1_3_relu": 3.1942547636689245e-05
+      },
+      "images": 20
+    },
+    "stemnorm-ni_diagnosis.json": {
+      "equivalence": {
+        "tensor": "/model/backbone/MaxPool_output_0",
+        "max_abs": 0.00015914440155029297,
+        "max_rel": 4.105260372087035e-05
+      },
+      "max_rel": {
+        "conv1_1_pre": 4.83318623652413e-06,
+        "conv1_1_relu": 4.238272223130138e-06,
+        "conv1_2_pre": 4.828773398447664e-06,
+        "conv1_2_relu": 1.0755812478341199e-05,
+        "conv1_3_pre": 3.208939138838944e-05,
+        "conv1_3_relu": 4.2039774620020114e-05
+      },
+      "images": 20
+    },
+    "stemnorm-ii_diagnosis.json": {
+      "equivalence": {
+        "tensor": "/model/backbone/MaxPool_output_0",
+        "max_abs": 0.00010752677917480469,
+        "max_rel": 2.92247326751529e-05
+      },
+      "max_rel": {
+        "conv1_1_pre": 3.202757540440973e-06,
+        "conv1_1_relu": 2.818919499671138e-06,
+        "conv1_2_pre": 3.7603199928758235e-06,
+        "conv1_2_relu": 7.587325560332464e-06,
+        "conv1_3_pre": 2.4651652865718062e-05,
+        "conv1_3_relu": 2.9220607589173345e-05
+      },
+      "images": 20
+    }
+  },
+  "tests": {
+    "official_cpu": 40,
+    "quant_segments": 13,
+    "red_before": true
+  },
+  "ort_version": "1.18.0",
+  "protected_inputs_verified": true
+}

@@ -1,0 +1,78 @@
+{
+  "version": "rtdetr",
+  "backbone": "PResNet18-vd",
+  "size": 640,
+  "epochs": 120,
+  "lr": 1e-05,
+  "lr_backbone": 1e-05,
+  "lr_drop": 100,
+  "weight_decay": 0.0001,
+  "clip_max_norm": 0.1,
+  "seed": 44,
+  "batch_size": 6,
+  "effective_batch_size": 6,
+  "val_batch_size": 4,
+  "workers": 8,
+  "val_workers": 4,
+  "ema_decay": 0.999,
+  "initialization": "qat_start",
+  "betas": [
+    0.9,
+    0.999
+  ],
+  "lr_gamma": 0.1,
+  "ema_warmups": 2000,
+  "zero_decay_patterns": [
+    "^(?=.*backbone)(?=.*norm).*$",
+    "^(?=.*(?:encoder|decoder))(?=.*(?:norm|bias)).*$"
+  ],
+  "validation_precision": "fp32",
+  "reference_config": "rtdetr_vs_yolo26/configs/rtdetr_r18.json",
+  "experiment": "rtdetr_vs_yolo26",
+  "early_stop_patience": 0,
+  "early_stopping_metric": "validation_COCO_mAP50_95",
+  "dataset_root": "issue196_runtime/runtime/data/public/lohi_weld",
+  "native_config": "execution_checkout/rtdetr_vs_yolo26/configs/public/rtdetr_r18_native_lohi_weld.yml",
+  "comparison": {
+    "experiment": "LW-FTKDG18",
+    "title": "LoHi-WELD · KDG18 + 同预算微调（不量化，对照）",
+    "resize": "stretch",
+    "augment": "official",
+    "weights": "issue196_runtime/runtime/outputs/rtdetr_vs_yolo26/LW-KDG18_s44/best.pth",
+    "weights_rule": "step_003000.pth EMA after 3000 successful QAT updates",
+    "weights_sha256": "b679993a526a5e00b46778d6cd7aed6b89da9b6b20fd2a62185ae785957276ef"
+  },
+  "qat": {
+    "start": "LW-KDG18",
+    "start_sha256": "b679993a526a5e00b46778d6cd7aed6b89da9b6b20fd2a62185ae785957276ef",
+    "updates": 3000,
+    "lr": 1e-05,
+    "lr_backbone": 1e-05,
+    "ema_decay": 0.999,
+    "eval_steps": [
+      0,
+      1500,
+      3000
+    ],
+    "calibration": {
+      "method": "tensorrt_ptq",
+      "images": "quant.calibration_list"
+    },
+    "scope": "none",
+    "deploy": "ptq"
+  },
+  "model": "rtdetr",
+  "classes": [
+    "pore",
+    "deposit",
+    "discontinuity",
+    "stain"
+  ],
+  "num_classes": 4,
+  "output": "issue196_runtime/gpu_runs/C1/LW-FTKDG18_s44",
+  "smoke": false,
+  "dataset_images": {
+    "train": 1933,
+    "val": 484
+  }
+}
