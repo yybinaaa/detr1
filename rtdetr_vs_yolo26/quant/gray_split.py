@@ -15,7 +15,17 @@ import common
 from quant import bias_correction, precision_segments
 from quant.fp32_verification import require_verified_fp32
 
-TAGS = ('gray-split', 'gray-split-bc')
+ALLOCATION_TAGS = {'dc': 'gray-split', 'integer': 'gray-integer', 'equal': 'gray-equal'}
+CORRECTED_TAGS = {'stem': 'gray-split-bc', 'backbone': 'gray-split-backbone'}
+TAGS = tuple(ALLOCATION_TAGS.values()) + tuple(CORRECTED_TAGS.values())
+
+
+def variant_tag(allocation, scope=None):
+    if scope is None:
+        return ALLOCATION_TAGS[allocation]
+    if allocation != 'dc':
+        raise ValueError('Ablations must use the same uncorrected biases')
+    return CORRECTED_TAGS[scope]
 
 
 def require_grayscale(paths):
@@ -33,23 +43,28 @@ def require_grayscale(paths):
     return count
 
 
-def redistribute(weights):
-    """Balance integer channel sums and preserve each original grayscale coefficient."""
+def redistribute(weights, allocation='dc'):
+    """Preserve the grayscale kernel, varying only how each coefficient is divided over RGB."""
+    if allocation not in ALLOCATION_TAGS:
+        raise ValueError(f'Unknown allocation: {allocation}')
     if weights.ndim != 4 or weights.shape[1:] != (3, 3, 3) or weights.dtype != np.float32:
         raise ValueError('Expected FP32 [out, 3, 3, 3] stem weights')
     if not np.isfinite(weights).all():
         raise ValueError('Non-finite stem weights')
     kernel = weights.astype(np.float64).sum(axis=1).reshape(len(weights), 9)
+    if allocation == 'equal':
+        return np.repeat((kernel / 3).astype(np.float32), 3, axis=0).reshape(weights.shape)
     peak = np.abs(kernel).max(axis=1, keepdims=True)
     step = np.where(peak > 0, peak / 381, 1.)
     target = np.clip(kernel / step, -381., 381.)
     integers = np.rint(target)
-    # Round the DC response once per output channel. Change the nearest candidates first.
-    for row, rounded in zip(target, integers):
-        n = int(np.rint(row.sum()) - rounded.sum())
-        if n:
-            order = np.argsort((rounded - row) * np.sign(n), kind='stable')
-            rounded[order[:abs(n)]] += np.sign(n)
+    if allocation == 'dc':
+        # Unlike independent integer rounding, preserve the rounded DC response per output.
+        for row, rounded in zip(target, integers):
+            n = int(np.rint(row.sum()) - rounded.sum())
+            if n:
+                order = np.argsort((rounded - row) * np.sign(n), kind='stable')
+                rounded[order[:abs(n)]] += np.sign(n)
     codes = np.floor((integers[:, None, :] + np.arange(3)[None, :, None]) / 3)
     residual = (target - integers)[:, None, :]
     available = codes * np.sign(residual) < 127
@@ -64,7 +79,7 @@ def redistribute(weights):
     return result
 
 
-def rewrite(model):
+def rewrite(model, allocation='dc'):
     from onnx import numpy_helper
     conv = bias_correction.scope_convs(model, 'stem')[0]
     if conv.input[0] not in {x.name for x in model.graph.input}:
@@ -74,15 +89,20 @@ def rewrite(model):
         raise ValueError('Shared first-convolution initializer')
     tensor = next(t for t in model.graph.initializer if t.name == weight)
     before = numpy_helper.to_array(tensor).copy()
-    after = redistribute(before)
+    after = redistribute(before, allocation)
     target = before.astype(np.float64).sum(1)
+    difference = after.astype(np.float64).sum(1) - target
+    if not np.allclose(target + difference, target, rtol=2e-6, atol=1e-7):
+        raise ValueError('Effective grayscale kernel changed')
 
     def error(w):
-        return float(np.linalg.norm(precision_segments.fake_quant_weight(w).astype(np.float64).sum(1) - target))
+        return precision_segments.fake_quant_weight(w).astype(np.float64).sum(1) - target
 
     tensor.CopyFrom(numpy_helper.from_array(after, weight))
-    return {'conv': conv.name, 'max_abs_kernel_delta': float(abs(after.astype(np.float64).sum(1) - target).max()),
-            'effective_l2_before': error(before), 'effective_l2_after': error(after)}
+    return {'conv': conv.name, 'max_abs_kernel_delta': float(abs(difference).max()),
+            'effective_l2_before': float(np.linalg.norm(error(before))),
+            'effective_l2_after': float(np.linalg.norm(error(after))),
+            'dc_error_l2_after': float(np.linalg.norm(error(after).sum(axis=(1, 2))))}
 
 
 def main():
@@ -91,9 +111,15 @@ def main():
     parser.add_argument('--exp', required=True)
     parser.add_argument('--seed', type=int, required=True)
     parser.add_argument('--run', type=Path)
+    parser.add_argument('--allocation', choices=ALLOCATION_TAGS, default='dc')
+    parser.add_argument('--bias-scope', choices=CORRECTED_TAGS)
     parser.add_argument('--bias-reference', type=Path,
-                        help='Optional #193 biascorr-stem.json. Reuse input means, recompute all deltas.')
+                        help='Reuse 200 training-image means from #193 and recompute all deltas.')
     args = parser.parse_args()
+    if args.bias_scope and not args.bias_reference:
+        parser.error('--bias-scope requires --bias-reference')
+    scope = (args.bias_scope or 'stem') if args.bias_reference else None
+    tag = variant_tag(args.allocation, scope)
     run = common.resolve(args.run) if args.run else common.run_dir(args.exp, args.seed)
     qdir = run / 'quant'
     export = json.loads((qdir / 'export.json').read_text())
@@ -104,35 +130,36 @@ def main():
     gate = require_verified_fp32(run, export['onnx'])
     if common.sha256(export['onnx']) != export['onnx_sha256']:
         raise ValueError('Base ONNX hash mismatch')
-    tag = TAGS[int(args.bias_reference is not None)]
     path = qdir / (tag + '.onnx')
     if path.exists() or path.with_suffix('.json').exists():
         raise FileExistsError(f'Use a fresh run directory for {tag}')
     train = json.loads(common.annotation_path('train').read_text())['images']
     count = require_grayscale(common.DATA_ROOT / 'images/train' / im['file_name'] for im in train)
     model = onnx.load(export['onnx'])
-    stats = rewrite(model)
+    stats = rewrite(model, args.allocation)
     correction = None
     if args.bias_reference:
         ref = json.loads(args.bias_reference.read_text())
         if (ref['base_onnx_sha256'] != export['onnx_sha256'] or ref['dataset'] != common.DATASET
-                or ref['scope'] != 'stem' or ref['mean_images'] != 200
+                or ref['experiment'] != args.exp or ref['scope'] != scope or ref['mean_images'] != 200
                 or ref['calibration_list_sha256'] != common.sha256(common.calibration_list())):
             raise ValueError('Bias reference must match the export, dataset and 200-image calibration protocol')
-        convs = bias_correction.scope_convs(model, 'stem')
+        convs = bias_correction.scope_convs(model, scope)
+        if {c.input[0] for c in convs} != set(ref['input_means']):
+            raise ValueError('Bias reference does not cover the requested convolutions')
         fixes = bias_correction.corrections(model, convs, ref['input_means'])
         deltas = {conv.name: delta for conv, _, delta, _ in fixes}
         if not all(np.isfinite(delta).all() for delta in deltas.values()):
             raise ValueError('Non-finite bias correction')
         bias_correction.apply_deltas(model, deltas)
-        correction = {'reference_sha256': common.sha256(args.bias_reference),
+        correction = {'reference_sha256': common.sha256(args.bias_reference), 'scope': scope,
                       'mean_images': ref['mean_images'], 'deltas': {k: v.tolist() for k, v in deltas.items()}}
     onnx.checker.check_model(model)
     onnx.save(model, str(path))
     common.save_json(path.with_suffix('.json'), {
         'experiment': args.exp, 'seed': args.seed, 'dataset': common.DATASET, 'tag': tag,
         'base_onnx_sha256': export['onnx_sha256'], 'onnx_variant_sha256': common.sha256(path),
-        'verified_train_images': count, 'first_conv': stats, 'bias_correction': correction,
+        'verified_train_images': count, 'allocation': args.allocation, 'first_conv': stats, 'bias_correction': correction,
         'fp32_verification': gate})
     print('GRAY_SPLIT', tag, stats)
 

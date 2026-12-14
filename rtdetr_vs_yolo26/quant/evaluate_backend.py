@@ -33,6 +33,7 @@ import common  # noqa: E402
 from performance_metrics import GpuMemoryMonitor, latency_summary, measure_calls  # noqa: E402
 from quant import pipeline  # noqa: E402
 from quant import precision_segments  # noqa: E402
+from quant import gray_split  # noqa: E402
 from quant.fp32_verification import (DEFAULT_CLASS_TOLERANCE, DEFAULT_RECALL_TOLERANCE,  # noqa: E402
                                      DEFAULT_TOLERANCE, require_qat_engine, require_verified_engine,
                                      verify_fp32)
@@ -296,11 +297,10 @@ def main():
     if a.image_domain:
         domain_root, image_domain = common.sibling_root(a.image_domain, a.split)
         image_root = domain_root / 'images' / a.split
-    if (a.onnx_variant or a.engine_variant) in ('gray-split', 'gray-split-bc'):
-        from quant.gray_split import require_grayscale
+    if (a.onnx_variant or a.engine_variant) in gray_split.TAGS:
         if a.preprocess != pipeline.DEFAULT_VARIANT:
             p.error('gray-split requires default RGB preprocessing')
-        require_grayscale(image_root / im['file_name'] for im in images)
+        gray_split.require_grayscale(image_root / im['file_name'] for im in images)
     first_x, _, _ = preprocess(image_root / images[0]['file_name'])
     for _ in range(a.warmup):
         backend(first_x)

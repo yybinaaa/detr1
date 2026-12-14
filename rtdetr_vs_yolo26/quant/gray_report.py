@@ -23,13 +23,13 @@ def check(condition, message):
         raise ValueError(message)
 
 
-def verify_evaluation(tag, build, metrics, latency, predictions, ids):
+def verify_evaluation(tag, build, metrics, latency, predictions, ids, *, precision='int8', domain=None):
     for record in (latency, predictions):
         check(record['engine_sha256'] == build['engine_sha256'] and record['engine_tag'] == tag,
               f'{tag}: evaluation belongs to a different engine')
-        check(record['backend'] == 'tensorrt' and record['precision'] == 'int8'
+        check(record['backend'] == 'tensorrt' and record['precision'] == precision
               and record['split'] == 'test' and record['preprocess'] == 'default'
-              and record['image_domain'] is None, f'{tag}: unexpected test protocol')
+              and record['image_domain'] == domain, f'{tag}: unexpected test protocol')
     check(predictions['ids'] == ids and metrics['images'] == len(ids), f'{tag}: incomplete test split')
     check(metrics['annotations_sha256'] == build['split_fingerprint']['instances_test.json']
           and metrics['split_fingerprint'] == build['split_fingerprint'], f'{tag}: test annotations changed')
@@ -42,6 +42,26 @@ def verify_evaluation(tag, build, metrics, latency, predictions, ids):
             'engine_mib': latency['engine_mb'], 'timed_runs': len(samples)}
 
 
+def verified_build(run, tag, export, precision='int8'):
+    q = run / 'quant'
+    experiment = export['experiment']
+    verified = require_verified_engine(run, precision, tag)
+    build = read(q / f'{tag}_build.json')
+    check(build['experiment'] == experiment and build['onnx_sha256'] == export['onnx_sha256']
+          and build['split_fingerprint'] == verified['split_fingerprint'], f'{tag}: export or split mismatch')
+    if precision == 'int8':
+        check(build['calibration_list_sha256'] == common.sha256(common.calibration_list())
+              and build['calibration_images'] == 500 and build['calibrator'] == 'IInt8EntropyCalibrator2',
+              f'{tag}: calibration protocol mismatch')
+    layers = inspect_convolutions(read(q / f'{tag}_layers.json'))
+    require_stem_weights(layers, 'Int8' if precision == 'int8' else 'Half')
+    if tag != precision:
+        variant = build['onnx_variant']
+        check(tag == 'int8_' + variant['tag'] and common.sha256(variant['onnx']) == variant['sha256'],
+              f'{tag}: variant hash mismatch')
+    return build, layers['stem_weights']
+
+
 def collect_run(root, experiment, seed, ids):
     run = root / f'{experiment}_s{seed}'
     q = run / 'quant'
@@ -50,19 +70,7 @@ def collect_run(root, experiment, seed, ids):
     rows = {}
     protocol = None
     for tag in TAGS:
-        verified = require_verified_engine(run, 'int8', tag)
-        build = read(q / f'{tag}_build.json')
-        check(build['experiment'] == experiment and build['onnx_sha256'] == export['onnx_sha256']
-              and build['split_fingerprint'] == verified['split_fingerprint'], f'{tag}: export or split mismatch')
-        check(build['calibration_list_sha256'] == common.sha256(common.calibration_list())
-              and build['calibration_images'] == 500 and build['calibrator'] == 'IInt8EntropyCalibrator2',
-              f'{tag}: calibration protocol mismatch')
-        layers = inspect_convolutions(read(q / f'{tag}_layers.json'))
-        require_stem_weights(layers, 'Int8')
-        if tag != 'int8':
-            variant = build['onnx_variant']
-            check(tag == 'int8_' + variant['tag'] and common.sha256(variant['onnx']) == variant['sha256'],
-                  f'{tag}: variant hash mismatch')
+        build, stem = verified_build(run, tag, export)
         prefix = q / f'test_tensorrt_{tag}'
 
         def path(suffix):
@@ -77,7 +85,7 @@ def collect_run(root, experiment, seed, ids):
         if protocol is None:
             protocol = current
         check(protocol == current, f'{tag}: protocol differs from baseline')
-        rows[tag] = {**row, 'stem_weights': layers['stem_weights'], 'engine_sha256': build['engine_sha256'],
+        rows[tag] = {**row, 'stem_weights': stem, 'engine_sha256': build['engine_sha256'],
                      'metrics_sha256': common.sha256(path('metrics')), 'latency_sha256': common.sha256(path('latency'))}
     return {'seed': seed, 'experiment': experiment, 'images': len(ids), 'tensorrt': protocol[0],
             'base_onnx_sha256': export['onnx_sha256'], 'results': rows}

@@ -50,6 +50,7 @@ import common  # noqa: E402
 from quant import pipeline  # noqa: E402
 from quant import precision_segments  # noqa: E402
 from quant import precision_audit  # noqa: E402
+from quant import gray_split  # noqa: E402
 from quant.fp32_verification import qat_export_binding, require_verified_fp32  # noqa: E402
 
 import tensorrt as trt  # noqa: E402
@@ -194,7 +195,7 @@ def main():
     p.add_argument('--fp16-decoder-boundary', action='store_true',
                    help='keep encoder scales and cast encoder-to-decoder inputs to FP16 (requires decoder in --fp16-segments)')
     a = p.parse_args()
-    if a.onnx_variant in ('gray-split', 'gray-split-bc'):
+    if a.onnx_variant in gray_split.TAGS:
         if a.float_tensors or a.calib_list is not None:
             p.error('gray-split requires ordinary calibration on the registered training images')
         if a.require_stem_weights not in (None, 'Int8'):

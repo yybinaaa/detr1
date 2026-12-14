@@ -10,6 +10,30 @@ from quant import gray_split as gray, precision_audit as audit, precision_segmen
 
 
 class GraySplitTests(unittest.TestCase):
+    def test_allocations_separate_integer_rounding_from_dc(self):
+        w = np.zeros((1, 3, 3, 3), dtype=np.float32)
+        w[0, 0, 0, :] = [381, 1.4, 1.4]
+        expected = {'equal': [381, 0, 0], 'integer': [381, 1, 1], 'dc': [381, 2, 1]}
+        for mode, codes in expected.items():
+            with self.subTest(mode=mode):
+                y = gray.redistribute(w, mode)
+                np.testing.assert_allclose(y.sum(1), w.sum(1), atol=1e-6)
+                np.testing.assert_allclose(ps.fake_quant_weight(y).sum(1)[0, 0], codes)
+                if mode == 'equal':
+                    np.testing.assert_array_equal(y[:, 0], y[:, 2])
+        np.testing.assert_array_equal(gray.redistribute(w), gray.redistribute(w, 'dc'))
+
+    def test_distinct_tags_and_no_correction_in_ablation(self):
+        self.assertEqual(gray.variant_tag('dc', 'backbone'), 'gray-split-backbone')
+        self.assertEqual(gray.variant_tag('dc', 'stem'), 'gray-split-bc')
+        self.assertEqual(len(set(gray.TAGS)), 5)
+        for mode in ['equal', 'integer']:
+            self.assertIn(gray.variant_tag(mode), gray.TAGS)
+            with self.assertRaises(ValueError):
+                gray.variant_tag(mode, 'backbone')
+        with self.assertRaises(ValueError):
+            gray.redistribute(np.zeros((1, 3, 3, 3), np.float32), 'bad')
+
     def test_gray_equivalence_and_dc_grid(self):
         w = np.random.default_rng(21).normal(size=(64, 3, 3, 3)).astype(np.float32)
         w[0] = 0
