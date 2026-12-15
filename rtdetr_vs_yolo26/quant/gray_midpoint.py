@@ -1,4 +1,4 @@
-"""Fixed EMA midpoints and reciprocal stem crossovers on paired validation runs."""
+"""Validate paired EMA midpoints, stem crossovers and isolated stem parameters."""
 import argparse
 import os
 import shutil
@@ -22,10 +22,20 @@ CROSSOVERS = {
     'p37': ('p31', 'NEU-XSTEMKDG18', 'NEU-XRESTKDG18'),
     'p38': ('p32', 'LW-XSTEMKDG18', 'LW-XRESTKDG18'),
 }
+STEM_SPLITS = {
+    'p40': ('p30', 'NEUC050-XCONV18A', 'NEUC050-XAFF18A'),
+    'p41': ('p31', 'NEU-XCONVKDG18', 'NEU-XAFFKDG18'),
+    'p42': ('p32', 'LW-XCONVKDG18', 'LW-XAFFKDG18'),
+}
 STEM_PREFIX = 'backbone.conv1.'
 STEM_KEYS = {f'{STEM_PREFIX}conv1_{i}.{suffix}' for i in range(1, 4)
              for suffix in ('conv.weight', 'norm.weight', 'norm.bias', 'norm.running_mean',
                             'norm.running_var', 'norm.num_batches_tracked')}
+STEM_PARAMETERS = {
+    'conv': {k for k in STEM_KEYS if k.endswith('.conv.weight')},
+    'affine': {k for k in STEM_KEYS if k.endswith(('.norm.weight', '.norm.bias'))},
+}
+STEM_BUFFERS = STEM_KEYS.difference(*STEM_PARAMETERS.values())
 
 
 def recipe(phase, exp=None):
@@ -33,27 +43,50 @@ def recipe(phase, exp=None):
         source, name = PLANS[phase]
         check(exp in (None, name), 'Unexpected midpoint model')
         return source, name, gs.MIDPOINT, None
-    source, stem, rest = CROSSOVERS[phase]
-    check(exp in (stem, rest), 'A crossover must specify which part comes from STQ')
-    return source, exp, 'crossover', 'stem' if exp == stem else 'rest'
+    if phase in STEM_SPLITS:
+        source, first, second = STEM_SPLITS[phase]
+        parts = ('conv', 'affine')
+    else:
+        source, first, second = CROSSOVERS[phase]
+        parts = ('stem', 'rest')
+    check(exp in (first, second), 'A crossover must specify which part comes from STQ')
+    return source, exp, 'crossover', parts[0] if exp == first else parts[1]
 
 
 def provenance(part):
     if part is None:
         return dict(stq_fraction=0.5)
-    check(part in ('stem', 'rest'), 'Unknown STQ partition')
-    return dict(stq_partition=part, stem_prefix=STEM_PREFIX, stem_tensors=len(STEM_KEYS))
+    check(part in ('stem', 'rest', *STEM_PARAMETERS), 'Unknown STQ partition')
+    meta = dict(stq_partition=part, stem_prefix=STEM_PREFIX, stem_tensors=len(STEM_KEYS))
+    if part in STEM_PARAMETERS:
+        meta.update(stq_keys=sorted(STEM_PARAMETERS[part]), shared_stem_buffers=sorted(STEM_BUFFERS))
+    return meta
+
+
+def stq_keys(left, right, part):
+    """Select the STQ tensors. For P4 only the named group changes on an FT background."""
+    import torch
+    check({k for k in left if k.startswith(STEM_PREFIX)} == STEM_KEYS, 'Unexpected stem layout')
+    rest = left.keys() - STEM_KEYS
+    if part in STEM_PARAMETERS:
+        # Both groups together must reproduce the old XSTEM intervention exactly.
+        check(all(torch.equal(left[k], right[k]) for k in STEM_BUFFERS), 'Different stem buffers')
+        groups = (*STEM_PARAMETERS.values(), rest)
+        selected = STEM_PARAMETERS[part]
+    else:
+        check(part in ('stem', 'rest'), 'Unknown STQ partition')
+        groups = (STEM_KEYS, rest)
+        selected = STEM_KEYS if part == 'stem' else rest
+    for keys in groups:
+        check(any(not torch.equal(left[k], right[k]) for k in keys), 'Identical partition')
+    return selected
 
 
 def combine(left, right, part=None):
     """Left is STQ, right is FT. Copy whole tensors for crossovers, including all buffers."""
     import torch
     check(left and left.keys() == right.keys(), 'EMA keys differ')
-    if part is not None:
-        check(part in ('stem', 'rest'), 'Unknown STQ partition')
-        check({k for k in left if k.startswith(STEM_PREFIX)} == STEM_KEYS, 'Unexpected stem layout')
-        for keys in (STEM_KEYS, left.keys() - STEM_KEYS):
-            check(any(not torch.equal(left[k], right[k]) for k in keys), 'Identical partition')
+    selected = stq_keys(left, right, part) if part is not None else None
     output = {}
     for name, x in left.items():
         y = right[name]
@@ -63,8 +96,7 @@ def combine(left, right, part=None):
             if part is None:
                 output[name] = ((x.double() + y.double()) * 0.5).float()
             else:
-                from_stq = (name in STEM_KEYS) == (part == 'stem')
-                output[name] = (x if from_stq else y).clone()
+                output[name] = (x if name in selected else y).clone()
         else:
             check(x.dtype == torch.int64 and torch.equal(x, y), f'{name}: expected identical integer buffers')
             output[name] = x.clone()
@@ -215,7 +247,7 @@ def process(phase, action, seal, model=None):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('action', choices=('plan', 'check', 'run', 'report'))
-    plans = {**PLANS, **CROSSOVERS}
+    plans = {**PLANS, **CROSSOVERS, **STEM_SPLITS}
     parser.add_argument('--phase', required=True, choices=plans)
     parser.add_argument('--exp')
     parser.add_argument('--seal', action='store_true')
