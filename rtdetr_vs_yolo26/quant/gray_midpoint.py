@@ -37,12 +37,19 @@ SPATIAL_SPLITS = {
     'p47': ('p31', 'NEU-XDCKDG18', 'NEU-XACKDG18'),
     'p48': ('p32', 'LW-XDCKDG18', 'LW-XACKDG18'),
 }
-SPATIAL_PARTS = ('dc', 'ac')
+MATCHED_SPLITS = {
+    'p50': ('p30', 'NEUC050-XMDC18A', 'NEUC050-XMAC18A'),
+    'p51': ('p31', 'NEU-XMDCKDG18', 'NEU-XMACKDG18'),
+    'p52': ('p32', 'LW-XMDCKDG18', 'LW-XMACKDG18'),
+}
+MATCHED_PARTS = ('matched_dc', 'matched_ac')
+SPATIAL_PARTS = ('dc', 'ac', *MATCHED_PARTS)
 PARTITION_PLANS = (
     (CROSSOVERS, ('stem', 'rest')),
     (STEM_SPLITS, ('conv', 'affine')),
     (KERNEL_SPLITS, ('first', 'later')),
-    (SPATIAL_SPLITS, SPATIAL_PARTS),
+    (SPATIAL_SPLITS, ('dc', 'ac')),
+    (MATCHED_SPLITS, MATCHED_PARTS),
 )
 STEM_PREFIX = 'backbone.conv1.'
 STEM_KEYS = {f'{STEM_PREFIX}conv1_{i}.{suffix}' for i in range(1, 4)
@@ -83,8 +90,11 @@ def provenance(part):
     if part in SPATIAL_PARTS:
         meta.update(projected_keys=sorted(STEM_PARAMETERS['conv']), shared_stem_buffers=sorted(STEM_BUFFERS),
                     projection=dict(base='FT', delta='STQ-FT', spatial_axes=[-2, -1], kernel_size=[3, 3],
-                                    component='mean' if part == 'dc' else 'zero_mean_residual',
+                                    component='mean' if part in ('dc', 'matched_dc') else 'zero_mean_residual',
                                     arithmetic='float64', output='float32'))
+        if part in MATCHED_PARTS:
+            meta['projection']['matching'] = dict(norm='L2', axes=[1, 2, 3], target='minimum',
+                                                  zero_norm='reject', max_abs_error=1e-6)
     return meta
 
 
@@ -112,6 +122,25 @@ def stq_keys(left, right, part):
     return selected
 
 
+def matched_updates(base, mean, residual):
+    """Give both directions the smaller update norm for each output filter."""
+    import torch
+    components = (mean.expand_as(base), residual)
+    axes = (1, 2, 3)
+    norms = [torch.linalg.vector_norm(v, dim=axes, keepdim=True) for v in components]
+    target = torch.minimum(*norms)
+    check(torch.isfinite(target).all() and (target > 0).all(), 'Invalid component norm')
+    arms, measured = [], []
+    for v, norm in zip(components, norms):
+        weight = (base + v * (target / norm)).float()
+        actual = torch.linalg.vector_norm(weight.double() - base, dim=axes, keepdim=True)
+        check((actual > 0).all() and (actual - target).abs().max() <= 1e-6, 'Filter norm mismatch')
+        arms.append(weight)
+        measured.append(actual)
+    check((measured[0] - measured[1]).abs().max() <= 1e-6, 'Unequal filter norms')
+    return arms
+
+
 def spatial_kernel(stq, ft, part):
     """Project the update separately for each output/input channel pair."""
     import torch
@@ -119,6 +148,10 @@ def spatial_kernel(stq, ft, part):
     base = ft.double()
     delta = stq.double() - base
     mean = delta.mean(dim=(-2, -1), keepdim=True)
+    if part in MATCHED_PARTS:
+        dc, ac = matched_updates(base, mean, delta - mean)
+        check((ac.double() - base).sum(dim=(-2, -1)).abs().max() <= 1e-6, 'Spatial sum mismatch')
+        return dc if part == 'matched_dc' else ac
     dc = (base + mean).float()
     ac = (base + (delta - mean)).float()
     for arm in (dc, ac):
@@ -151,6 +184,11 @@ def combine(left, right, part=None):
         else:
             check(x.dtype == torch.int64 and torch.equal(x, y), f'{name}: expected identical integer buffers')
             output[name] = x.clone()
+    if part in MATCHED_PARTS:
+        # Some individual layers need no scaling. Reject an unchanged P4 model.
+        original = 'dc' if part == 'matched_dc' else 'ac'
+        check(any(not torch.equal(output[k], spatial_kernel(left[k], right[k], original)) for k in selected),
+              'Matched model duplicates a spatial endpoint')
     return output
 
 
