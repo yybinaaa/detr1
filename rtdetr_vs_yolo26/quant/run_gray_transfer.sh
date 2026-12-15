@@ -20,7 +20,7 @@ status() {
 trap 'status exit "$?"' EXIT
 if [[ $# == 0 ]]; then set -- p24 p25 p26; fi
 for phase in "$@"; do
-    case "$phase" in p24|p25|p26|p27|p28|p29|p3[0-8]|p4[0-8]|p5[0-8]) ;; *) exit 2 ;; esac
+    case "$phase" in p24|p25|p26|p27|p28|p29|p3[0-8]|p4[0-8]|p5[0-8]|p6[0-2]) ;; *) exit 2 ;; esac
 done
 if [[ -n "${PREVIOUS_RUNNER_LOCK:-}" ]]; then
     [[ -f "$PREVIOUS_RUNNER_LOCK" ]]
@@ -31,8 +31,10 @@ if [[ -n "${PREVIOUS_RUNNER_LOCK:-}" ]]; then
 fi
 failed=0
 for phase in "$@"; do
+    cpu_only=0
     case "$phase" in
-        p5[6-8]) driver="$here/gray_paired_ap.py" ;;
+        p6[0-2]) driver="$here/gray_operating_point.py"; cpu_only=1 ;;
+        p5[6-8]) driver="$here/gray_paired_ap.py"; cpu_only=1 ;;
         p5[3-5]) driver="$here/gray_contrast_shift.py" ;;
         p3[3-8]|p4[0-8]|p5[0-2]) driver="$here/gray_midpoint.py" ;;
         p3*) driver="$here/gray_steps.py" ;;
@@ -53,7 +55,7 @@ for phase in "$@"; do
         [[ $(df -Pk "$root" | awk 'NR==2 {print $4}') -ge 16777216 ]] || exit 75
         env_args=("DETR_DATASET=$dataset")
         # Synchronize with the GPU queue at handoff, then free it for other jobs.
-        if [[ "$phase" == p5[6-8] ]]; then
+        if (( cpu_only )); then
             flock -u 8
             exec 8>&-
             env_args+=(CUDA_VISIBLE_DEVICES=)
@@ -66,7 +68,7 @@ for phase in "$@"; do
             status failed "$phase" "$exp" "$code"
             failed=1
         fi
-        if [[ "$phase" != p5[6-8] ]]; then
+        if (( ! cpu_only )); then
             flock -u 8
             exec 8>&-
         fi
