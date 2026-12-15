@@ -19,6 +19,7 @@ MODELS = {**tf.NEU_MODELS, **tf.LW_MODELS}
 PRECISIONS = ('fp16', 'int8')
 STEPS = (1500, 3000)
 MIDPOINT = 'midpoint'
+DERIVED = (MIDPOINT, 'crossover')
 
 
 def validation():
@@ -131,14 +132,14 @@ def verify_gate(run, exp, seed, size, strict=False):
 
 def prepare(run, exp, seed, step, checkpoint_sha, action, size):
     q = run / 'quant'
-    check(step in (*STEPS, MIDPOINT), 'Unknown validation checkpoint')
-    checkpoint = run / ('midpoint.pth' if step == MIDPOINT else f'step_{step:06d}.pth')
+    check(step in (*STEPS, *DERIVED), 'Unknown validation checkpoint')
+    checkpoint = run / (f'{step}.pth' if step in DERIVED else f'step_{step:06d}.pth')
     info = {'experiment': exp, 'seed': seed}
     initial = None
-    if step in (1500, MIDPOINT):
+    if step in (1500, *DERIVED):
         if step == 1500:
             initial = failed_gate(run, exp, seed, size, checkpoint_sha)
-        strict = ('--strict-fp32',) if initial or step == MIDPOINT else ()
+        strict = ('--strict-fp32',) if initial or step in DERIVED else ()
         reference = ('--batch-size', '1', *strict) if strict else ()
         ev = [run / f'eval/custom_{x}.json' for x in ('metrics', 'predictions')]
         model = [q / 'model.onnx', q / 'export.json']
@@ -156,12 +157,12 @@ def prepare(run, exp, seed, step, checkpoint_sha, action, size):
           and not export.get('quantization') and export['weights'] == 'EMA'
           and export['checkpoint_sha256'] == checkpoint_sha and checkpoint.samefile(export['checkpoint'])
           and common.sha256(q / 'model.onnx') == export['onnx_sha256'], f'{run.name}: wrong export')
-    return export, verify_gate(run, exp, seed, size, strict=bool(initial) or step == MIDPOINT), initial
+    return export, verify_gate(run, exp, seed, size, strict=bool(initial) or step in DERIVED), initial
 
 
 def measure(run, export, phase, step, tag, action, ids, prior, protocol):
     q = run / 'quant'
-    if step in (1500, MIDPOINT):
+    if step in (1500, *DERIVED):
         build_files = [q / (tag + suffix) for suffix in ('.engine', '_layers.json', '_build.json')]
         check(not (q / f'{tag}_rejected.json').exists(), f'{tag}: rejected engine')
         if not ensure(build_files, action, 'engine', export, run, '--precision', tag,

@@ -20,7 +20,7 @@ status() {
 trap 'status exit "$?"' EXIT
 if [[ $# == 0 ]]; then set -- p24 p25 p26; fi
 for phase in "$@"; do
-    case "$phase" in p24|p25|p26|p27|p28|p29|p30|p31|p32|p33|p34|p35) ;; *) exit 2 ;; esac
+    case "$phase" in p24|p25|p26|p27|p28|p29|p3[0-8]) ;; *) exit 2 ;; esac
 done
 if [[ -n "${PREVIOUS_RUNNER_LOCK:-}" ]]; then
     [[ -f "$PREVIOUS_RUNNER_LOCK" ]]
@@ -32,7 +32,7 @@ fi
 failed=0
 for phase in "$@"; do
     case "$phase" in
-        p33|p34|p35) driver="$here/gray_midpoint.py" ;;
+        p3[3-8]) driver="$here/gray_midpoint.py" ;;
         p3*) driver="$here/gray_steps.py" ;;
         *) driver="$here/gray_transfer.py" ;;
     esac
