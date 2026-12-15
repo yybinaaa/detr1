@@ -23,14 +23,14 @@ class GraySplitTests(unittest.TestCase):
                     np.testing.assert_array_equal(y[:, 0], y[:, 2])
         np.testing.assert_array_equal(gray.redistribute(w), gray.redistribute(w, 'dc'))
 
-    def test_distinct_tags_and_no_correction_in_ablation(self):
+    def test_distinct_tags_for_matched_corrections(self):
         self.assertEqual(gray.variant_tag('dc', 'backbone'), 'gray-split-backbone')
         self.assertEqual(gray.variant_tag('dc', 'stem'), 'gray-split-bc')
-        self.assertEqual(len(set(gray.TAGS)), 5)
+        self.assertEqual(len(set(gray.TAGS)), 13)
         for mode in ['equal', 'integer']:
             self.assertIn(gray.variant_tag(mode), gray.TAGS)
-            with self.assertRaises(ValueError):
-                gray.variant_tag(mode, 'backbone')
+            self.assertEqual(gray.variant_tag(mode, 'backbone'), f'gray-{mode}-backbone')
+            self.assertEqual(gray.variant_tag(mode, 'stem'), f'gray-{mode}-bc')
         with self.assertRaises(ValueError):
             gray.redistribute(np.zeros((1, 3, 3, 3), np.float32), 'bad')
 

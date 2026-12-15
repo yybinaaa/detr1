@@ -12,20 +12,30 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import common
-from quant import bias_correction, precision_segments
+from quant import bias_correction, gray_search, precision_segments
 from quant.fp32_verification import require_verified_fp32
 
 ALLOCATION_TAGS = {'dc': 'gray-split', 'integer': 'gray-integer', 'equal': 'gray-equal'}
-CORRECTED_TAGS = {'stem': 'gray-split-bc', 'backbone': 'gray-split-backbone'}
-TAGS = tuple(ALLOCATION_TAGS.values()) + tuple(CORRECTED_TAGS.values())
+SEARCH_TAGS = {'cov': 'gray-cov-backbone', 'joint': 'gray-joint-backbone'}
+BIAS_SUFFIX = {'stem': '-bc', 'backbone': '-backbone', 'first': '-first', 'poststem': '-poststem'}
+
+
+def reference_scope(scope):
+    return {'first': 'stem', 'poststem': 'backbone'}.get(scope, scope)
 
 
 def variant_tag(allocation, scope=None):
-    if scope is None:
-        return ALLOCATION_TAGS[allocation]
-    if allocation != 'dc':
-        raise ValueError('Ablations must use the same uncorrected biases')
-    return CORRECTED_TAGS[scope]
+    if allocation in SEARCH_TAGS:
+        if scope != 'backbone':
+            raise ValueError('Patch search requires backbone correction')
+        return SEARCH_TAGS[allocation]
+    if scope in ('first', 'poststem') and allocation != 'dc':
+        raise ValueError('Correction scope ablations require DC allocation')
+    return ALLOCATION_TAGS[allocation] + (BIAS_SUFFIX[scope] if scope else '')
+
+
+TAGS = (tuple(variant_tag(mode, scope) for mode in ALLOCATION_TAGS for scope in (None, 'stem', 'backbone'))
+        + (variant_tag('dc', 'first'), variant_tag('dc', 'poststem')) + tuple(SEARCH_TAGS.values()))
 
 
 def require_grayscale(paths):
@@ -65,21 +75,14 @@ def redistribute(weights, allocation='dc'):
             if n:
                 order = np.argsort((rounded - row) * np.sign(n), kind='stable')
                 rounded[order[:abs(n)]] += np.sign(n)
-    codes = np.floor((integers[:, None, :] + np.arange(3)[None, :, None]) / 3)
-    residual = (target - integers)[:, None, :]
-    available = codes * np.sign(residual) < 127
-    if (np.abs(codes) > 127).any() or not available.any(axis=1).all():
-        raise ValueError('Integer allocation outside INT8 bounds')
-    # Distribute fractional residual over channels with headroom, preserving the FP32 sum.
-    result = ((codes + residual * available / available.sum(axis=1, keepdims=True))
-              * step[:, None, :]).astype(np.float32).reshape(weights.shape)
+    result = (gray_search.encode(target, integers) * step[:, None, :]).astype(np.float32).reshape(weights.shape)
     effective = result.astype(np.float64).sum(axis=1).reshape(kernel.shape)
     if not np.allclose(effective, kernel, rtol=2e-6, atol=1e-7):
         raise ValueError('Effective grayscale kernel changed')
     return result
 
 
-def rewrite(model, allocation='dc'):
+def rewrite(model, allocation='dc', search=None):
     from onnx import numpy_helper
     conv = bias_correction.scope_convs(model, 'stem')[0]
     if conv.input[0] not in {x.name for x in model.graph.input}:
@@ -89,7 +92,14 @@ def rewrite(model, allocation='dc'):
         raise ValueError('Shared first-convolution initializer')
     tensor = next(t for t in model.graph.initializer if t.name == weight)
     before = numpy_helper.to_array(tensor).copy()
-    after = redistribute(before, allocation)
+    extra = {}
+    if allocation in SEARCH_TAGS:
+        gram, center, metadata = search
+        after, shifts, losses = gray_search.optimize(before, gram, center)
+        _, fold = bias_correction.fold_scale(model, conv)
+        extra['search'] = dict(metadata, mse_before_bn=losses, folded_shift=(shifts * fold).tolist())
+    else:
+        after = redistribute(before, allocation)
     target = before.astype(np.float64).sum(1)
     difference = after.astype(np.float64).sum(1) - target
     if not np.allclose(target + difference, target, rtol=2e-6, atol=1e-7):
@@ -99,7 +109,7 @@ def rewrite(model, allocation='dc'):
         return precision_segments.fake_quant_weight(w).astype(np.float64).sum(1) - target
 
     tensor.CopyFrom(numpy_helper.from_array(after, weight))
-    return {'conv': conv.name, 'max_abs_kernel_delta': float(abs(difference).max()),
+    return {**extra, 'conv': conv.name, 'max_abs_kernel_delta': float(abs(difference).max()),
             'effective_l2_before': float(np.linalg.norm(error(before))),
             'effective_l2_after': float(np.linalg.norm(error(after))),
             'dc_error_l2_after': float(np.linalg.norm(error(after).sum(axis=(1, 2))))}
@@ -111,8 +121,8 @@ def main():
     parser.add_argument('--exp', required=True)
     parser.add_argument('--seed', type=int, required=True)
     parser.add_argument('--run', type=Path)
-    parser.add_argument('--allocation', choices=ALLOCATION_TAGS, default='dc')
-    parser.add_argument('--bias-scope', choices=CORRECTED_TAGS)
+    parser.add_argument('--allocation', choices=(*ALLOCATION_TAGS, *SEARCH_TAGS), default='dc')
+    parser.add_argument('--bias-scope', choices=BIAS_SUFFIX)
     parser.add_argument('--bias-reference', type=Path,
                         help='Reuse 200 training-image means from #193 and recompute all deltas.')
     args = parser.parse_args()
@@ -136,19 +146,31 @@ def main():
     train = json.loads(common.annotation_path('train').read_text())['images']
     count = require_grayscale(common.DATA_ROOT / 'images/train' / im['file_name'] for im in train)
     model = onnx.load(export['onnx'])
-    stats = rewrite(model, args.allocation)
-    correction = None
+    correction = search = None
     if args.bias_reference:
         ref = json.loads(args.bias_reference.read_text())
+        source = reference_scope(scope)
         if (ref['base_onnx_sha256'] != export['onnx_sha256'] or ref['dataset'] != common.DATASET
-                or ref['experiment'] != args.exp or ref['scope'] != scope or ref['mean_images'] != 200
+                or ref['experiment'] != args.exp or ref['scope'] != source or ref['mean_images'] != 200
                 or ref['calibration_list_sha256'] != common.sha256(common.calibration_list())):
             raise ValueError('Bias reference must match the export, dataset and 200-image calibration protocol')
-        convs = bias_correction.scope_convs(model, scope)
+        convs = bias_correction.scope_convs(model, source)
         if {c.input[0] for c in convs} != set(ref['input_means']):
             raise ValueError('Bias reference does not cover the requested convolutions')
+        stem = bias_correction.scope_convs(model, 'stem')
+        if scope == 'first':
+            convs = stem[:1]
+        elif scope == 'poststem':
+            names = {c.name for c in stem}
+            convs = [c for c in convs if c.name not in names]
+        if args.allocation in SEARCH_TAGS:
+            search = gray_search.calibration_moments(run, export, stem[0], ref, args.allocation == 'joint')
+    stats = rewrite(model, args.allocation, search)
+    if args.bias_reference:
         fixes = bias_correction.corrections(model, convs, ref['input_means'])
         deltas = {conv.name: delta for conv, _, delta, _ in fixes}
+        if args.allocation == 'joint':
+            deltas[stats['conv']] = np.asarray(stats['search']['folded_shift'])
         if not all(np.isfinite(delta).all() for delta in deltas.values()):
             raise ValueError('Non-finite bias correction')
         bias_correction.apply_deltas(model, deltas)
