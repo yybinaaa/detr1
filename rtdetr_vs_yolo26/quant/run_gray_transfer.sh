@@ -20,7 +20,7 @@ status() {
 trap 'status exit "$?"' EXIT
 if [[ $# == 0 ]]; then set -- p24 p25 p26; fi
 for phase in "$@"; do
-    case "$phase" in p24|p25|p26|p27|p28|p29|p3[0-8]|p4[0-8]|p5[0-5]) ;; *) exit 2 ;; esac
+    case "$phase" in p24|p25|p26|p27|p28|p29|p3[0-8]|p4[0-8]|p5[0-8]) ;; *) exit 2 ;; esac
 done
 if [[ -n "${PREVIOUS_RUNNER_LOCK:-}" ]]; then
     [[ -f "$PREVIOUS_RUNNER_LOCK" ]]
@@ -32,6 +32,7 @@ fi
 failed=0
 for phase in "$@"; do
     case "$phase" in
+        p5[6-8]) driver="$here/gray_paired_ap.py" ;;
         p5[3-5]) driver="$here/gray_contrast_shift.py" ;;
         p3[3-8]|p4[0-8]|p5[0-2]) driver="$here/gray_midpoint.py" ;;
         p3*) driver="$here/gray_steps.py" ;;
@@ -50,16 +51,25 @@ for phase in "$@"; do
             sleep 30
         done
         [[ $(df -Pk "$root" | awk 'NR==2 {print $4}') -ge 16777216 ]] || exit 75
+        env_args=("DETR_DATASET=$dataset")
+        # Synchronize with the GPU queue at handoff, then free it for other jobs.
+        if [[ "$phase" == p5[6-8] ]]; then
+            flock -u 8
+            exec 8>&-
+            env_args+=(CUDA_VISIBLE_DEVICES=)
+        fi
         status running "$phase" "$exp"
-        if DETR_DATASET="$dataset" "$DETR_PYTHON" -Bu "$driver" run --phase "$phase" --exp "$exp" </dev/null; then
+        if env "${env_args[@]}" "$DETR_PYTHON" -Bu "$driver" run --phase "$phase" --exp "$exp" </dev/null; then
             status done "$phase" "$exp"
         else
             code=$?
             status failed "$phase" "$exp" "$code"
             failed=1
         fi
-        flock -u 8
-        exec 8>&-
+        if [[ "$phase" != p5[6-8] ]]; then
+            flock -u 8
+            exec 8>&-
+        fi
     done <<< "$plan"
 done
 exit "$failed"
