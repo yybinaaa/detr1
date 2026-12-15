@@ -1,0 +1,258 @@
+{
+  "dataset": "neu_det",
+  "split": "val",
+  "images": 180,
+  "annotations_sha256": "33e32f0b83e96b9f04ad576737433754fc37fd231e7544d2b855b64049ebd2b7",
+  "images_sha256": "14e412a2ef23c378827b8f2e6782c52f0a5ee3478fc137c66883cc26e62dd234",
+  "calibration_sha256": "501a9c1ea3e7cdecbce856a061fb7096053e9d67adcfc1fa0d7988a333776c4f",
+  "phase": "p54",
+  "target": "neu_det_c050",
+  "shifted_images_sha256": "e4cc28fe6f5537416fb596e04889168334935615f6110b8df16de26d9d593f3f",
+  "parents": {
+    "NEU-XDCKDG18_p47_inputs.json": "f6d646e863db8c1622caf603387176604adf5b4ed383531cc7b43e4712f4fd64",
+    "NEU-XMDCKDG18_p51_inputs.json": "41ffd5170c31e3f10e749ff802e6c2e04a0181e8ec80bbd9a59db51e5dc99ad5",
+    "NEU-XMACKDG18_p51_inputs.json": "e87c51e34d6e83721778c15a9b05f392c8a9af410b206918c4e2ced208f55b6b",
+    "NEU-XACKDG18_p47_inputs.json": "c95412ac270336d2bc6f7e96e196243384e831b6f5544334e5e931cc57d53146"
+  },
+  "protocol_sha256": "7d88072a956ad25d54fbfaa884c358a22195e1c99316ab4b2e242e1a9b0dc3c2",
+  "experiment": "NEU-XMACKDG18",
+  "parent_report": "NEU-XMACKDG18_p51.json",
+  "parent_sha256": "358d66f20b60b6adb591b27c7e61c33111694e6129e92cbef24c3e9c83f357ae",
+  "protocol": {
+    "gpu": "NVIDIA GeForce RTX 4090",
+    "tensorrt": "10.13.3.9",
+    "settings": {
+      "score_threshold": 0.001,
+      "max_detections_per_image": 300,
+      "coco_summary_max_dets": 100,
+      "evaluator": "pycocotools 2.x via StableCOCOeval",
+      "coordinates": "original image pixels",
+      "area": "all",
+      "metric_units": "proportions in [0, 1]; unavailable categories are null",
+      "overall_aggregation": "unweighted category mean over valid categories",
+      "ap50_95": "101 recall points, IoU 0.50:0.05:0.95, maxDets=100",
+      "ap50": "101 recall points, IoU 0.50, maxDets=100",
+      "ar100": "COCO maximum recall averaged over IoU 0.50:0.05:0.95, maxDets=100",
+      "ar50_100": "COCO maximum recall at IoU 0.50, maxDets=100",
+      "recall_at_p90": "separate IoU 0.50 PR-curve working point at precision >= 0.9",
+      "recall_note": "COCO AR is not recall at a fixed confidence or precision threshold"
+    },
+    "device": "cuda:0",
+    "tf32": true
+  },
+  "runs": [
+    {
+      "seed": 42,
+      "checkpoint_sha256": "3a16f68f338021204cd9f37a3bf448a7e881038444fda876e67e29f16f2489d5",
+      "onnx_sha256": "65b542d8081427c3a516f5d1ac91050b53a2576a8fc1c035cb3098c97186714b",
+      "verification_sha256": "b671235dfbc624583452537d3c0bfecaadbd78b52a6d2a78228436fbe3458629",
+      "fp16": {
+        "engine": {
+          "engine_sha256": "5b3732abf18f2e646d09a7ce0d0788b330688bb27c79eea287a8993f5c5e7dd7",
+          "stem_weights": [
+            "Half",
+            "Half",
+            "Half"
+          ],
+          "first_input": [
+            "Half"
+          ],
+          "onnx_sha256": "65b542d8081427c3a516f5d1ac91050b53a2576a8fc1c035cb3098c97186714b"
+        },
+        "native": {
+          "ap_pp": 49.60888895476979,
+          "execute_median_ms": 1.027553342282772,
+          "engine_mib": 43.477962493896484,
+          "timed_runs": 300,
+          "metrics_sha256": "77df96a0b9f01e1b571dcb085add8cf24bb5ba1c3e8a443b8de18ee9740b968a",
+          "latency_sha256": "adfb5e0bf6322957f640cdbc41fd5b7c7fb388fa6ae3d17a919067732eb9534b",
+          "predictions_sha256": "1f8c5bd5d6f9796b48e74b1958fa8a44b7a5b49b8d866bb3e91277d458a5223e"
+        },
+        "shifted": {
+          "ap_pp": 48.35125072200478,
+          "execute_median_ms": 0.9978476446121931,
+          "engine_mib": 43.477962493896484,
+          "timed_runs": 300,
+          "metrics_sha256": "04a555c4d6e07ac1c113528c006ed8bd6d638d7344798a1bcd6027b210a33929",
+          "latency_sha256": "a18c52ab278cb0c06db8e14e30a06cc456db554d72db3d6092e05c53bc94b0dd",
+          "predictions_sha256": "2f9d7a6e764c54dbb073cc99ad5ae7520548b547bf994f0f4d81bbac472665df"
+        }
+      },
+      "int8": {
+        "engine": {
+          "engine_sha256": "8627db017e92e03c279d14a027e5b52c729695cf46fbbb3808cd5cab351b8b02",
+          "stem_weights": [
+            "Int8",
+            "Int8",
+            "Int8"
+          ],
+          "first_input": [
+            "Int8"
+          ],
+          "onnx_sha256": "65b542d8081427c3a516f5d1ac91050b53a2576a8fc1c035cb3098c97186714b"
+        },
+        "native": {
+          "ap_pp": 49.08068999775697,
+          "execute_median_ms": 0.8509887848049402,
+          "engine_mib": 29.95479965209961,
+          "timed_runs": 300,
+          "metrics_sha256": "e9492085a6e4ed617547498acf71f9ef5495357445a85686f6e3ff47107896b7",
+          "latency_sha256": "c63ffe085fc8407185eead2a12685054e7517dee24b1d7843f7e15542c48a317",
+          "predictions_sha256": "d95112dae49dd8fc71cd55cf47db003ba3f977e579afaf683d248119a6fd717c"
+        },
+        "shifted": {
+          "ap_pp": 46.22049732153836,
+          "execute_median_ms": 0.8536784444004297,
+          "engine_mib": 29.95479965209961,
+          "timed_runs": 300,
+          "metrics_sha256": "727d1f85d8db6948a41220d7186a61da7d333eaa8caef4b321020e8af21066ae",
+          "latency_sha256": "90c56f9fa2f5503b3e63d18c0d7bcc5704829e20a2314833e18ed0e47e6fbaaf",
+          "predictions_sha256": "50137975620533e641ff6d42e9ab1be0ed10a4e504152972615cfd11f7e0cb6d"
+        }
+      }
+    },
+    {
+      "seed": 43,
+      "checkpoint_sha256": "02c23c002d473962d653b1e280c4880283fb5d5c7096fa00b3532cc23603c755",
+      "onnx_sha256": "f31c9794f800c9e8439c178c8e92c467e417ed7d1f9e6f98ba522211b11d1ac6",
+      "verification_sha256": "69abea134f4a667d37615bce1413a48e851ac9c2e3357b2ab84b9ef5f72b3305",
+      "fp16": {
+        "engine": {
+          "engine_sha256": "bec487d5035726ef98290123a1f8f7a4e484c1dd90f5e1029469d3c4a5ab2c28",
+          "stem_weights": [
+            "Half",
+            "Half",
+            "Half"
+          ],
+          "first_input": [
+            "Half"
+          ],
+          "onnx_sha256": "f31c9794f800c9e8439c178c8e92c467e417ed7d1f9e6f98ba522211b11d1ac6"
+        },
+        "native": {
+          "ap_pp": 48.74292295639393,
+          "execute_median_ms": 1.024711411446333,
+          "engine_mib": 43.337223052978516,
+          "timed_runs": 300,
+          "metrics_sha256": "141ed8b6935832e4492d4a20888fdb62aeb6c5f3bcb84b7571941431de39a0e5",
+          "latency_sha256": "4c1bac3de7185d3f531ac90641a02b69d2b31f7cf9f5e31d08624cc72bff3642",
+          "predictions_sha256": "aa19a4020dd12fd2d5977bd1983df0f48542ce5c396f2f7ed1547a477e35b3a1"
+        },
+        "shifted": {
+          "ap_pp": 47.83511006648366,
+          "execute_median_ms": 1.0248683393001556,
+          "engine_mib": 43.337223052978516,
+          "timed_runs": 300,
+          "metrics_sha256": "2598a157fce19195623752256406b4d50652707fead476dc7794fe3e34207325",
+          "latency_sha256": "aa5c15bca949d2041e1c74cddb8570326aef4090e49ef6ee08c2d5b703c21677",
+          "predictions_sha256": "c2f0e132666f12716521a68e577201c0fc604deeb34379aa84b9622212709b0e"
+        }
+      },
+      "int8": {
+        "engine": {
+          "engine_sha256": "c9c16d0dbaf94f9faa850b105113500a47a8e8311d5a5077886428ed50d2b389",
+          "stem_weights": [
+            "Int8",
+            "Int8",
+            "Int8"
+          ],
+          "first_input": [
+            "Int8"
+          ],
+          "onnx_sha256": "f31c9794f800c9e8439c178c8e92c467e417ed7d1f9e6f98ba522211b11d1ac6"
+        },
+        "native": {
+          "ap_pp": 48.63802005372075,
+          "execute_median_ms": 0.8521005511283875,
+          "engine_mib": 29.62594223022461,
+          "timed_runs": 300,
+          "metrics_sha256": "88dcd4f4d9bfad3c5ccb6897eadc31f0ac1a885ae548d025268fc5e8f625263e",
+          "latency_sha256": "1cefc6fa63614aa0778a338d01fb209af6b7dfd77da0131d68b8477363a75878",
+          "predictions_sha256": "e52593d259f83f078136ff58d9e1229a4d38c78f2fdcba2ed3732c6ea1e7bdc1"
+        },
+        "shifted": {
+          "ap_pp": 44.36753496474817,
+          "execute_median_ms": 0.8522975258529186,
+          "engine_mib": 29.62594223022461,
+          "timed_runs": 300,
+          "metrics_sha256": "211e221f480facfe6a8fcc80585e862c8ed7aa514a5a420cdda505dfbe85c8c3",
+          "latency_sha256": "8a0ad6b7a205382d747dbaf1c8c40861aaf02a8bc53561b2b39ca478daa2cfd7",
+          "predictions_sha256": "3dd62d966bb943893c5b13a66e1c24f6dd21cbaf1abe0bcd6f41f4c831d92c2f"
+        }
+      }
+    },
+    {
+      "seed": 44,
+      "checkpoint_sha256": "749c62217c71f98600a9d04165fef63bb41d1b0efb5bcd354c6284c246ef6323",
+      "onnx_sha256": "ba032c2b0110a46ef97348abbab6a734b35c64cc3d28b551d1d43cc212e59507",
+      "verification_sha256": "1ca44736ebc6fc906320c1c32b4d6f83be116707505a72365f4425b2f4edde5b",
+      "fp16": {
+        "engine": {
+          "engine_sha256": "3bb3ea19b17ebbbbc9d1836a0a26585ac6d4af7671863a66633a4c50a8f49a00",
+          "stem_weights": [
+            "Half",
+            "Half",
+            "Half"
+          ],
+          "first_input": [
+            "Half"
+          ],
+          "onnx_sha256": "ba032c2b0110a46ef97348abbab6a734b35c64cc3d28b551d1d43cc212e59507"
+        },
+        "native": {
+          "ap_pp": 50.37876469629743,
+          "execute_median_ms": 1.0218003299087286,
+          "engine_mib": 43.694515228271484,
+          "timed_runs": 300,
+          "metrics_sha256": "dbdc2e36bde834c7fa91e90aa093ad9e3196bf789046bc356b3cb2662e9433fe",
+          "latency_sha256": "155dabf14cb936c836b332efa0c3eb8fc7f96c2efab767a97cdfbf55052019c9",
+          "predictions_sha256": "cb7294de22b68b859f9a157155c32a41e82804da047e79db49be5624ae1a213f"
+        },
+        "shifted": {
+          "ap_pp": 47.767351722052354,
+          "execute_median_ms": 1.0236629750579596,
+          "engine_mib": 43.694515228271484,
+          "timed_runs": 300,
+          "metrics_sha256": "25155f40566bd1879a8c042ff47d75b2274c70a931c1fd961e234ea60bb08adf",
+          "latency_sha256": "1c9785231e48ce48b68349203bfa9fca3fc088c1801929edf793a0a05ea7d436",
+          "predictions_sha256": "3e4b1749c989276384f05defbe893619d1bade3e748f34265aafbe1a9d08cd9d"
+        }
+      },
+      "int8": {
+        "engine": {
+          "engine_sha256": "90c0a711f2dd0c37727a138a999031220441234c74ff5854cbbe875e7dae34b0",
+          "stem_weights": [
+            "Int8",
+            "Int8",
+            "Int8"
+          ],
+          "first_input": [
+            "Int8"
+          ],
+          "onnx_sha256": "ba032c2b0110a46ef97348abbab6a734b35c64cc3d28b551d1d43cc212e59507"
+        },
+        "native": {
+          "ap_pp": 49.38523643953778,
+          "execute_median_ms": 0.8542719297111034,
+          "engine_mib": 29.76095962524414,
+          "timed_runs": 300,
+          "metrics_sha256": "6b13ac2bcc4f5d905639c21e59cb4163bddbfc2628076373adb33fa1bc25b224",
+          "latency_sha256": "3d5867cce49262b62041439f3d2b81f09394fb1c7873b72185b8cdf30a682205",
+          "predictions_sha256": "a06d0feaa9b34b46083fb6eb9eb1b90407ac72ba0db795fc172067abe177be61"
+        },
+        "shifted": {
+          "ap_pp": 44.888376352047516,
+          "execute_median_ms": 0.854947604238987,
+          "engine_mib": 29.76095962524414,
+          "timed_runs": 300,
+          "metrics_sha256": "de2fed5bf206ead51c461c32a68398fc7564ac6180b4b1b4b244447a117ff03b",
+          "latency_sha256": "d45b7142d687e1931cfb36974fac54bc5a8e76532e9846033d393076637a708d",
+          "predictions_sha256": "6906af0a38a6d521db3d287f5c898317f029faf43a705ed3cb1230b8f19cece9"
+        }
+      }
+    }
+  ],
+  "evaluations": 12,
+  "historical": 6,
+  "inputs_sha256": "617e0793f95f93e6535e50176fb32e6fee3ab27e736e8b62eac7792df0cffd51"
+}
