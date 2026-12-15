@@ -87,21 +87,34 @@ def frontier(stream, train, cap):
     return cost[keep], reward[keep], [float(stream.scores[last[i - 1]]) if i else None for i in keep]
 
 
-def allocate(streams, train):
+def allocate(streams, train, minimum=None):
     """Multiple-choice knapsack. A single extra TP outweighs the entire FP allowance."""
     cap = int(train.sum()) * op.FP_PER_IMAGE
-    budgets = np.arange(cap + 1)
-    values = np.zeros(cap + 1, dtype=np.int64)
-    history = []
-    for stream in streams:
+    if minimum is None:
+        minimum = [0] * len(streams)
+    check(len(minimum) == len(streams) and all(x >= 0 for x in minimum), 'Invalid class floors')
+    choices = []
+    available = cap
+    for stream, required in zip(streams, minimum):
         costs, hits, thresholds = frontier(stream, train, cap)
+        # Each frontier is strictly increasing in both FP and TP. Reserve the
+        # cheapest feasible prefix per class before solving for extra FP.
+        first = int(hits.searchsorted(required)) if required else 0
+        check(first < len(hits), 'Unreachable class floor')
+        available -= int(costs[first])
+        choices.append((costs[first:] - costs[first], hits[first:], thresholds[first:]))
+    check(available >= 0, 'Class floors exceed joint FP budget')
+    budgets = np.arange(available + 1)
+    values = np.zeros(available + 1, dtype=np.int64)
+    history = []
+    for costs, hits, thresholds in choices:
         remainder = budgets[None, :] - costs[:, None]
         scores = values[remainder.clip(min=0)] + (hits * (cap + 1) - costs)[:, None]
         scores[remainder < 0] = -1
         chosen = scores.argmax(axis=0)
         values = scores[chosen, budgets]
         history.append((costs, thresholds, chosen))
-    remaining = cap
+    remaining = available
     picks = []
     for costs, thresholds, chosen in reversed(history):
         j = chosen[remaining]
@@ -110,14 +123,24 @@ def allocate(streams, train):
     return list(reversed(picks))
 
 
-def compute(streams, labels, weights):
+def compute(streams, labels, weights, reference=None):
     masks = [labels == i for i in range(op.N_FOLDS)]
     results = np.zeros((len(weights), 2, len(streams[0]), 2), dtype=np.int64)
     original = []
     for i, freq in enumerate(weights):
         for mask in masks:
             held = freq * mask
-            rules = allocate(streams[0], freq - held)
+            train = freq - held
+            minimum = None
+            if reference is not None:
+                cutoff = refit.refit(reference, train)
+                minimum = [refit.measure(s, train, cutoff)[0] for s in streams[0]]
+            rules = allocate(streams[0], train, minimum)
+            if minimum is not None:
+                fitted = [refit.measure(s, train, rule) for s, rule in zip(streams[0], rules)]
+                check(all(tp >= floor for (tp, _), floor in zip(fitted, minimum))
+                      and sum(fp for _, fp in fitted) <= train.sum() * op.FP_PER_IMAGE,
+                      'Violated native class floor or joint FP budget')
             if i == 0:
                 original.append(rules)
             for v, side in enumerate(streams):
@@ -147,11 +170,11 @@ def digest(values):
     return hashlib.sha256(values.astype('<i8').tobytes()).hexdigest()
 
 
-def cached(path, streams, labels, weights, positives, binding, action):
+def cached(path, streams, labels, weights, positives, binding, action, reference=None):
     check(not path.is_symlink() and not path.parent.is_symlink(), 'Linked allocation cache')
     if not path.exists() and action == 'run':
         check(shutil.disk_usage(path.parent).free >= 16 * 2**30 + 2**20, 'Low disk space')
-        counts, _ = compute(streams, labels, weights)
+        counts, _ = compute(streams, labels, weights, reference)
         with path.open('xb') as f:
             np.savez_compressed(f, counts=counts, binding=binding, sha256=digest(counts))
     with np.load(path, allow_pickle=False) as saved:
@@ -159,7 +182,7 @@ def cached(path, streams, labels, weights, positives, binding, action):
         check(saved['binding'].item() == binding and counts.shape == (len(weights), 2, positives.shape[1], 2)
               and counts.dtype == np.int64 and np.all(counts >= 0) and np.all(counts[:, :, :, 0] <= positives[:, None])
               and saved['sha256'].item() == digest(counts), 'Invalid allocation cache')
-    audit, rules = compute(streams, labels, weights[AUDIT])
+    audit, rules = compute(streams, labels, weights[AUDIT], reference)
     check(np.array_equal(counts[AUDIT], audit), 'Failed allocation replay')
     return counts, rules
 
