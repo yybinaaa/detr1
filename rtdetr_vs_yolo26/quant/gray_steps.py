@@ -72,17 +72,59 @@ def ensure(files, action, stage, info, run, *args):
     if action == 'check':
         return False
     check(action == 'run', f'Missing {files[0]}')
+    check(not run.is_symlink() and not any(p.parent.is_symlink() for p in files),
+          f'Refusing to write into a linked run: {run}')
     p1.invoke(stage, info, run, *args)
     check(p1.complete(files), f'{stage} did not produce {files[0]}')
     return True
 
 
-def verify_gate(run, exp, seed, size):
-    gate = require_verified_fp32(run)
+def check_limits(gate, exp, seed, size):
     check((gate['experiment'], gate['seed'], gate['images']) == (exp, seed, size), 'Wrong validation gate')
     for key, limit in [('tolerance', DEFAULT_TOLERANCE), ('class_tolerance', DEFAULT_CLASS_TOLERANCE),
                        ('recall_tolerance', DEFAULT_RECALL_TOLERANCE)]:
         check(0 <= gate[key] <= limit, f'Invalid {key} in FP32 check')
+
+
+def failed_gate(run, exp, seed, size, checkpoint_sha):
+    """Allow one isolated retry of a metric mismatch, never an export or data error."""
+    source = run / 'initial_fp32_failure.json'
+    if not source.is_symlink() and not source.exists():
+        return None
+    check(source.is_symlink() and not run.is_symlink(), 'Expected a link to the original failed verification')
+    original = source.resolve(strict=True)
+    check(original.name == 'fp32_verification.json' and original.parent != (run / 'quant').resolve(),
+          'Recheck must use a separate output directory')
+    gate = read(original)
+    check_limits(gate, exp, seed, size)
+    check(gate['status'] == 'failed' and gate['full_validation'] is True
+          and gate['error'].startswith('FP32 metric mismatch: ') and gate['split_fingerprint'] == common.verify_split(),
+          'Only a full FP32 metric mismatch on this split is eligible')
+    bindings = gate['bindings']
+    check(set(bindings) == {'onnx', 'checkpoint', 'export', 'annotations', 'reference_metrics',
+                            'candidate_metrics', 'reference_predictions', 'candidate_predictions'},
+          'Incomplete original verification')
+    for name, binding in bindings.items():
+        check(common.sha256(binding['path']) == binding['sha256'], f'Original {name} changed')
+    check(bindings['checkpoint']['sha256'] == checkpoint_sha, 'Wrong original checkpoint')
+    for key, file in [('onnx', 'model.onnx'), ('export', 'export.json')]:
+        check((run / 'quant' / file).samefile(bindings[key]['path']), f'Expected the original {file}')
+    for side in ('reference', 'candidate'):
+        check('tf32' not in read(Path(bindings[side + '_predictions']['path'])), 'Strict verification already tried')
+    return common.sha256(original)
+
+
+def verify_gate(run, exp, seed, size, strict=False):
+    gate = require_verified_fp32(run)
+    check_limits(gate, exp, seed, size)
+    if strict:
+        for key, file in [('reference_predictions', 'eval/custom_predictions.json'),
+                          ('candidate_predictions', 'quant/onnxruntime_fp32_predictions.json')]:
+            path = run / file
+            check(path.samefile(gate['bindings'][key]['path']), 'Wrong strict verification binding')
+            prediction = read(path)
+            check(prediction.get('tf32') is False and prediction.get('batch_size') == 1,
+                  'Strict verification needs matched FP32 math and batch one')
     return common.sha256(run / 'quant/fp32_verification.json')
 
 
@@ -90,24 +132,28 @@ def prepare(run, exp, seed, step, checkpoint_sha, action, size):
     q = run / 'quant'
     checkpoint = run / f'step_{step:06d}.pth'
     info = {'experiment': exp, 'seed': seed}
+    initial = None
     if step == 1500:
+        initial = failed_gate(run, exp, seed, size, checkpoint_sha)
+        strict = ('--strict-fp32',) if initial else ()
+        reference = ('--batch-size', '1', *strict) if initial else ()
         ev = [run / f'eval/custom_{x}.json' for x in ('metrics', 'predictions')]
         model = [q / 'model.onnx', q / 'export.json']
         ort = [q / f'onnxruntime_fp32_{x}.json' for x in ('metrics', 'predictions', 'latency')]
         ort.append(q / 'fp32_verification.json')
-        if not ensure(ev, action, 'evaluate', info, run, '--weights', str(checkpoint), '--split', 'val'):
+        if not ensure(ev, action, 'evaluate', info, run, '--weights', str(checkpoint), '--split', 'val', *reference):
             return None
         if not ensure(model, action, 'export', info, run, '--weights', str(checkpoint)):
             return None
         if not ensure(ort, action, 'quant-eval', info, run, '--backend', 'onnxruntime',
-                      '--precision', 'fp32', '--split', 'val'):
+                      '--precision', 'fp32', '--split', 'val', *strict):
             return None
     export = read(q / 'export.json')
     check((export['experiment'], export['seed'], export['family']) == (exp, seed, 'rtdetr')
           and not export.get('quantization') and export['weights'] == 'EMA'
           and export['checkpoint_sha256'] == checkpoint_sha and checkpoint.samefile(export['checkpoint'])
           and common.sha256(q / 'model.onnx') == export['onnx_sha256'], f'{run.name}: wrong export')
-    return export, verify_gate(run, exp, seed, size)
+    return export, verify_gate(run, exp, seed, size, strict=bool(initial)), initial
 
 
 def measure(run, export, phase, step, tag, action, ids, prior, protocol):
@@ -153,8 +199,10 @@ def process(phase, exp, action, seal):
                 prepared = prepare(run, exp, seed, step, row['checkpoints'][str(step)], action, len(ids))
                 if prepared is None:
                     continue
-                export, gate_sha = prepared
+                export, gate_sha, initial = prepared
                 output = {'onnx_sha256': export['onnx_sha256'], 'verification_sha256': gate_sha}
+                if initial:
+                    output['fp32_recheck'] = dict(initial_failure_sha256=initial, tf32=False, batch_size=1)
                 for tag in PRECISIONS:
                     measured = measure(run, export, phase, step, tag, action, ids, row['original_engines'], protocol)
                     if measured is not None:

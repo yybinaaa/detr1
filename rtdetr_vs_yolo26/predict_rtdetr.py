@@ -120,6 +120,7 @@ def main():
     p.add_argument('--preprocess', choices=('default', 'pil_draft'), default='default')
     p.add_argument('--device', default='cuda' if torch.cuda.is_available() else 'cpu')
     p.add_argument('--batch-size', type=int, default=4)
+    p.add_argument('--strict-fp32', action='store_true', help='verify CUDA FP32 with batch one and TF32 disabled')
     p.add_argument('--size', type=int, help='square input size (multiple of 32); default: the run\'s training size')
     p.add_argument('--allow-incomplete', action='store_true', help='evaluate a run that has not finished')
     p.add_argument('--tiles', type=int, default=0, help='sliced inference with a G x G tile grid (0: off)')
@@ -134,6 +135,11 @@ def main():
     p.add_argument('--time-runs', type=int, default=0, help='also time R batch-one forward passes (PyTorch)')
     p.add_argument('--time-half', action='store_true', help='with --time-runs, also time FP16 autocast')
     a = p.parse_args()
+    if a.strict_fp32:
+        if a.batch_size != 1 or a.split != 'val' or not a.device.startswith('cuda') or a.time_runs:
+            p.error('--strict-fp32 requires CUDA validation with --batch-size 1 and no timing probe')
+        torch.backends.cuda.matmul.allow_tf32 = False
+        torch.backends.cudnn.allow_tf32 = False
     if a.preprocess == 'pil_draft' and (not a.output or a.tiles or a.size or a.enc_score_fusion is not None
                                         or a.decoder_layers or a.num_queries or a.time_runs):
         p.error('pil_draft requires explicit --output and the standard full-image detector')
@@ -241,7 +247,13 @@ def main():
         tag = f'{a.split}_{tag}'  # run.sh evaluate --split test reads <run>/eval/test_<tag>_predictions.json
     out = common.resolve(a.output) if a.output else run / 'eval' / f'{tag}_predictions.json'
     out.parent.mkdir(parents=True, exist_ok=True)
+    strict = {}
+    if a.strict_fp32:
+        if torch.backends.cuda.matmul.allow_tf32 or torch.backends.cudnn.allow_tf32:
+            raise RuntimeError('TF32 was enabled during strict PyTorch validation')
+        strict = {'tf32': False, 'batch_size': a.batch_size}
     out.write_text(json.dumps({
+        **strict,
         'ids': ids, 'results': results, 'experiment': exp['id'], 'seed': cfg['seed'], 'checkpoint': str(ck_path),
         'checkpoint_epoch': epoch, 'weights': 'EMA', 'resize': exp['resize'], 'device': a.device,
         'input_size': size, 'train_size': train_size, 'split': a.split,

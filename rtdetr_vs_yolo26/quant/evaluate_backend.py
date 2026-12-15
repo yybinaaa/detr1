@@ -46,7 +46,7 @@ class OnnxRuntimeBackend:
         self.device = str(device)
         self.cuda = self.device.startswith('cuda')
         self.device_id = int(self.device.split(':')[1]) if ':' in self.device else 0
-        # cuda_options: extra CUDA EP options for diagnostics only (quant/diagnose_fp32_gap.py); default unchanged.
+        # Optional CUDA EP settings for diagnostics and strict validation.
         providers = [('CUDAExecutionProvider', {'device_id': self.device_id, **(cuda_options or {})}),
                      'CPUExecutionProvider'] if self.cuda else ['CPUExecutionProvider']
         if self.cuda and 'CUDAExecutionProvider' not in ort.get_available_providers():
@@ -185,6 +185,7 @@ def main():
     p.add_argument('--backend', choices=['onnxruntime', 'tensorrt'], required=True)
     p.add_argument('--precision', choices=['fp32', 'fp16', 'int8'], default='fp32')
     p.add_argument('--device', default='cuda')
+    p.add_argument('--strict-fp32', action='store_true', help='disable CUDA EP TF32 during complete ONNX validation')
     p.add_argument('--limit', type=int, default=0, help='first N images; never passes full FP32 verification')
     p.add_argument('--split', default='val', help='val, or test for the public datasets (PUBLIC.md; TensorRT only, '
                    'files get a test_ prefix). The ONNX Runtime FP32 verification always uses val')
@@ -209,6 +210,9 @@ def main():
     p.add_argument('--image-domain', help='TensorRT only: read the split\'s images from this other contrast level of '
                    'the dataset (same file names and labels, common.sibling_root), e.g. neu_det_c050 (#191)')
     a = p.parse_args()
+    if a.strict_fp32 and (a.backend != 'onnxruntime' or a.precision != 'fp32' or not a.device.startswith('cuda')
+                          or a.limit or a.split != 'val' or a.input_fake_quant or a.onnx_variant):
+        p.error('--strict-fp32 requires the full, unmodified ONNX CUDA FP32 validation')
     if a.limit < 0 or a.latency_runs < 1 or a.warmup < 0:
         p.error('limit/warmup must be nonnegative and latency-runs positive')
     if a.device == 'cuda':
@@ -277,7 +281,15 @@ def main():
         return x
     # Separate loading measurements; no inference result uses a loading delta as a peak.
     with GpuMemoryMonitor(a.device) as loading:
-        backend = TensorRTBackend(engine_path, a.device) if a.backend == 'tensorrt' else OnnxRuntimeBackend(engine_path, a.device)
+        if a.backend == 'tensorrt':
+            backend = TensorRTBackend(engine_path, a.device)
+        else:
+            options = {'use_tf32': 0} if a.strict_fp32 else None
+            backend = OnnxRuntimeBackend(engine_path, a.device, cuda_options=options)
+            if a.strict_fp32:
+                cuda = backend.session.get_provider_options().get('CUDAExecutionProvider', {})
+                if cuda.get('use_tf32') != '0':
+                    raise RuntimeError('ONNX Runtime did not confirm TF32 was disabled')
     gt = json.loads(common.annotation_path(a.split).read_text())
     images = sorted(gt['images'], key=lambda x: x['id'])
     if a.limit:
@@ -331,7 +343,8 @@ def main():
     if a.split != 'val':
         tag = f'{a.split}_{tag}'
     pred_path = qdir / f'{tag}_predictions.json'
-    common.save_json(pred_path, {'ids': ids, 'results': results, 'backend': a.backend,
+    strict = {'tf32': False, 'batch_size': 1} if a.strict_fp32 else {}
+    common.save_json(pred_path, {**strict, 'ids': ids, 'results': results, 'backend': a.backend,
                                'precision': a.precision, 'engine_tag': engine_tag, 'fp16_segments': a.fp16_segments,
                                'preprocess': a.preprocess, 'split': a.split,
                                'input_fake_quant': a.input_fake_quant, 'input_amax': input_amax,
