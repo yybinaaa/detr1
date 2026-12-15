@@ -278,6 +278,7 @@ CONTRAST_VARIANTS = {  # DETR_DATASET -> (source dataset, mode, parameter); #188
     'neu_det_c030': ('neu_det', 'scale', 0.3),
     'neu_det_haze075': ('neu_det', 'haze', 0.75),
     'neu_det_haze050': ('neu_det', 'haze', 0.5),
+    'neu_det_h050_c030': ('neu_det', 'haze_mean050', 0.3),
     'neu_det_dark025': ('neu_det', 'dark', 0.25),
     'neu_det_noisy025': ('neu_det', 'noisy', 0.25),
     'lohi_weld_haze075': ('lohi_weld', 'haze', 0.75),
@@ -306,6 +307,7 @@ def contrast_image(arr, mode, param, rng=None, ref=None):
     stretch: (x - lo) * 255 / (hi - lo) with lo, hi the image's param-th and (100 - param)-th percentiles.
     #195:
     haze:    param * x + (1 - param) * A, A = HAZE_AIRLIGHT (atmospheric scattering: contrast falls, the mean rises);
+    haze_mean050: mean of haze at t=0.5, with an independently set contrast multiplier (P2-4);
     dark:    exposure param on linear light (x / 255)^GAMMA, photon (Poisson, FULL_WELL electrons at saturation) and
              read noise (READ_NOISE electrons), no gain: darker and noisier; rng required;
     noisy:   as dark, then a gain of 1 / param (auto exposure): the original brightness with the noise of the short
@@ -323,6 +325,9 @@ def contrast_image(arr, mode, param, rng=None, ref=None):
         y = x if hi <= lo else (x - lo) * 255.0 / (hi - lo)
     elif mode == 'haze':
         y = param * x + (1.0 - param) * HAZE_AIRLIGHT
+    elif mode == 'haze_mean050':
+        m = x.mean()
+        y = (m + HAZE_AIRLIGHT) / 2 + param * (x - m)
     elif mode in ('dark', 'noisy'):
         if rng is None:
             raise ValueError(f'{mode} needs a random generator')
@@ -412,7 +417,8 @@ def write_contrast_variant(source_root, out, mode, param, splits=SPLITS, ref=Non
     report = {'source': str(source_root), 'source_report_sha256': file_sha256(source_root / 'conversion_report.json'),
               'mode': mode, 'parameter': param, 'splits': stats, 'match_reference': ref,
               'model_constants': {'haze_airlight': HAZE_AIRLIGHT, 'full_well': FULL_WELL, 'read_noise': READ_NOISE,
-                                  'gamma': GAMMA} if mode in ('haze', 'dark', 'noisy') else None, 'converter_sha256': file_sha256(__file__),
+                                  'gamma': GAMMA} if mode in ('haze', 'haze_mean050', 'dark', 'noisy') else None,
+              'converter_sha256': file_sha256(__file__),
               'output': str(out)}
     (out / 'conversion_report.json').write_text(json.dumps(report, indent=2, ensure_ascii=False))
     return report

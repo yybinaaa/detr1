@@ -1,0 +1,59 @@
+#!/usr/bin/env bash
+# Wait on the predecessor once. Hold the common GPU lock for one recipe at a time.
+set -euo pipefail
+ulimit -c 0
+: "${DETR_ROOT:?isolated runtime}" "${DETR_PYTHON:?evaluation Python}"
+: "${QUANT_PYTHON:?TensorRT Python}" "${GPU_QUEUE_LOCK:?shared GPU lock}"
+root=$(cd "$DETR_ROOT" && pwd)
+driver=$(cd "$(dirname "$0")" && pwd)/gray_transfer.py
+[[ -d "$root/runs" && -f "$GPU_QUEUE_LOCK" ]]
+state="$root/queue"
+mkdir -p "$state"
+exec 7>>"$state/queue.lock"
+flock -n 7 || exit 73
+export AUTOGIT=0 AUTOGIT_PUSH=0 PYTHONDONTWRITEBYTECODE=1
+unset DETR_DATASET DETR_SPLIT_MANIFEST
+status() {
+    printf '%s %s\n' "$(date -Is)" "$*" | tee "$state/status.tmp"
+    mv "$state/status.tmp" "$state/status"
+}
+trap 'status exit "$?"' EXIT
+if [[ $# == 0 ]]; then set -- p24 p25 p26; fi
+for phase in "$@"; do
+    case "$phase" in p24|p25|p26) ;; *) exit 2 ;; esac
+done
+if [[ -n "${PREVIOUS_RUNNER_LOCK:-}" ]]; then
+    [[ -f "$PREVIOUS_RUNNER_LOCK" ]]
+    status waiting-predecessor
+    exec 9<"$PREVIOUS_RUNNER_LOCK"
+    flock 9
+    exec 9<&-
+fi
+failed=0
+for phase in "$@"; do
+    plan=$("$DETR_PYTHON" -Bu "$driver" plan --phase "$phase")
+    [[ -n "$plan" ]]
+    while read -r exp dataset; do
+        status waiting "$phase" "$exp"
+        exec 8>>"$GPU_QUEUE_LOCK"
+        while true; do
+            flock 8
+            pids=$(nvidia-smi --query-compute-apps=pid --format=csv,noheader)
+            [[ -z "$pids" ]] && break
+            flock -u 8
+            sleep 30
+        done
+        [[ $(df -Pk "$root" | awk 'NR==2 {print $4}') -ge 16777216 ]] || exit 75
+        status running "$phase" "$exp"
+        if DETR_DATASET="$dataset" "$DETR_PYTHON" -Bu "$driver" run --phase "$phase" --exp "$exp" </dev/null; then
+            status done "$phase" "$exp"
+        else
+            code=$?
+            status failed "$phase" "$exp" "$code"
+            failed=1
+        fi
+        flock -u 8
+        exec 8>&-
+    done <<< "$plan"
+done
+exit "$failed"

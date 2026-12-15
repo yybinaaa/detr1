@@ -53,6 +53,7 @@ for _name, _source in _DOSE_LEVELS:
 # #195: test-image-only copies (public_data.TEST_ONLY): no training split, read through evaluate_backend.py
 # --image-domain. The enhancement baselines (_he, _clahe, _match) are made from a lower-contrast level.
 _TEST_LEVELS = (('neu_det_c030', 'neu_det'), ('neu_det_haze075', 'neu_det'), ('neu_det_haze050', 'neu_det'),
+                ('neu_det_h050_c030', 'neu_det'),
                 ('neu_det_dark025', 'neu_det'), ('neu_det_noisy025', 'neu_det'),
                 ('lohi_weld_haze075', 'lohi_weld'), ('lohi_weld_haze050', 'lohi_weld'),
                 ('lohi_weld_dark025', 'lohi_weld'), ('lohi_weld_noisy025', 'lohi_weld'),
