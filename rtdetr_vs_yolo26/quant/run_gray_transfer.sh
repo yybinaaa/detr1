@@ -20,7 +20,7 @@ status() {
 trap 'status exit "$?"' EXIT
 if [[ $# == 0 ]]; then set -- p24 p25 p26; fi
 for phase in "$@"; do
-    case "$phase" in p24|p25|p26) ;; *) exit 2 ;; esac
+    case "$phase" in p24|p25|p26|p27|p28|p29) ;; *) exit 2 ;; esac
 done
 if [[ -n "${PREVIOUS_RUNNER_LOCK:-}" ]]; then
     [[ -f "$PREVIOUS_RUNNER_LOCK" ]]

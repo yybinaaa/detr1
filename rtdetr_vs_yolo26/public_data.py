@@ -281,10 +281,15 @@ CONTRAST_VARIANTS = {  # DETR_DATASET -> (source dataset, mode, parameter); #188
     'neu_det_h050_c030': ('neu_det', 'haze_mean050', 0.3),
     'neu_det_dark025': ('neu_det', 'dark', 0.25),
     'neu_det_noisy025': ('neu_det', 'noisy', 0.25),
+    'neu_det_gray_dark025': ('neu_det', 'gray_dark', 0.25),
+    'neu_det_gray_noisy025': ('neu_det', 'gray_noisy', 0.25),
     'lohi_weld_haze075': ('lohi_weld', 'haze', 0.75),
     'lohi_weld_haze050': ('lohi_weld', 'haze', 0.5),
+    'lohi_weld_h050_c030': ('lohi_weld', 'haze_mean050', 0.3),
     'lohi_weld_dark025': ('lohi_weld', 'dark', 0.25),
     'lohi_weld_noisy025': ('lohi_weld', 'noisy', 0.25),
+    'lohi_weld_gray_dark025': ('lohi_weld', 'gray_dark', 0.25),
+    'lohi_weld_gray_noisy025': ('lohi_weld', 'gray_noisy', 0.25),
     'neu_det_c050_he': ('neu_det_c050', 'he', None),
     'neu_det_c050_clahe': ('neu_det_c050', 'clahe', None),
     'neu_det_c050_match': ('neu_det_c050', 'match', None),
@@ -299,6 +304,7 @@ HAZE_AIRLIGHT = 204.0  # 0.8 * 255: the scattered light a haze, smoke or glare v
 FULL_WELL = 4000.0     # electrons of a saturated pixel (dark / noisy sensor model)
 READ_NOISE = 3.0       # electrons, Gaussian
 GAMMA = 2.2            # display gamma between stored pixel values and linear light
+SENSOR_MODES = ('dark', 'noisy', 'gray_dark', 'gray_noisy')
 
 
 def contrast_image(arr, mode, param, rng=None, ref=None):
@@ -316,6 +322,14 @@ def contrast_image(arr, mode, param, rng=None, ref=None):
     clahe:   contrast-limited adaptive histogram equalization of the luminance (OpenCV, clip 2.0, 8 x 8 tiles);
     match:   m_ref + (s_ref / s) * (x - m), m, s the image's mean and standard deviation, ref = (m_ref, s_ref)."""
     import numpy as np
+    if mode in ('gray_dark', 'gray_noisy'):
+        # Simulate a monochrome exposure only once. Paired gain settings use the same image_rng.
+        if arr.ndim == 2:
+            return contrast_image(arr, mode[5:], param, rng)
+        if arr.ndim != 3 or arr.shape[2] != 3 or not np.all(arr == arr[..., :1]):
+            raise ValueError('Monochrome sensor model needs grayscale input')
+        mono = contrast_image(arr[..., 0], mode[5:], param, rng)
+        return np.repeat(mono[..., None], 3, axis=2)
     x = arr.astype(np.float64)
     if mode == 'scale':
         m = x.mean()
@@ -397,7 +411,7 @@ def write_contrast_variant(source_root, out, mode, param, splits=SPLITS, ref=Non
             with Image.open(src) as im:
                 fmt, img_mode = im.format, im.mode
                 arr = np.asarray(im)
-            rng = image_rng(split, src.name) if mode in ('dark', 'noisy') else None
+            rng = image_rng(split, src.name) if mode in SENSOR_MODES else None
             new = contrast_image(arr, mode, param, rng=rng, ref=ref)
             before.append(float(arr.astype(np.float64).std()))
             after.append(float(new.astype(np.float64).std()))
@@ -417,7 +431,7 @@ def write_contrast_variant(source_root, out, mode, param, splits=SPLITS, ref=Non
     report = {'source': str(source_root), 'source_report_sha256': file_sha256(source_root / 'conversion_report.json'),
               'mode': mode, 'parameter': param, 'splits': stats, 'match_reference': ref,
               'model_constants': {'haze_airlight': HAZE_AIRLIGHT, 'full_well': FULL_WELL, 'read_noise': READ_NOISE,
-                                  'gamma': GAMMA} if mode in ('haze', 'haze_mean050', 'dark', 'noisy') else None,
+                                  'gamma': GAMMA} if mode in ('haze', 'haze_mean050', *SENSOR_MODES) else None,
               'converter_sha256': file_sha256(__file__),
               'output': str(out)}
     (out / 'conversion_report.json').write_text(json.dumps(report, indent=2, ensure_ascii=False))
