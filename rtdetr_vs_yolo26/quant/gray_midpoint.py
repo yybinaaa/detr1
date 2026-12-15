@@ -32,10 +32,17 @@ KERNEL_SPLITS = {
     'p44': ('p31', 'NEU-XFIRSTKDG18', 'NEU-XLATERKDG18'),
     'p45': ('p32', 'LW-XFIRSTKDG18', 'LW-XLATERKDG18'),
 }
+SPATIAL_SPLITS = {
+    'p46': ('p30', 'NEUC050-XDC18A', 'NEUC050-XAC18A'),
+    'p47': ('p31', 'NEU-XDCKDG18', 'NEU-XACKDG18'),
+    'p48': ('p32', 'LW-XDCKDG18', 'LW-XACKDG18'),
+}
+SPATIAL_PARTS = ('dc', 'ac')
 PARTITION_PLANS = (
     (CROSSOVERS, ('stem', 'rest')),
     (STEM_SPLITS, ('conv', 'affine')),
     (KERNEL_SPLITS, ('first', 'later')),
+    (SPATIAL_SPLITS, SPATIAL_PARTS),
 )
 STEM_PREFIX = 'backbone.conv1.'
 STEM_KEYS = {f'{STEM_PREFIX}conv1_{i}.{suffix}' for i in range(1, 4)
@@ -69,10 +76,15 @@ def recipe(phase, exp=None):
 def provenance(part):
     if part is None:
         return dict(stq_fraction=0.5)
-    check(part in ('stem', 'rest', *PARAMETER_GROUPS), 'Unknown STQ partition')
+    check(part in ('stem', 'rest', *PARAMETER_GROUPS, *SPATIAL_PARTS), 'Unknown STQ partition')
     meta = dict(stq_partition=part, stem_prefix=STEM_PREFIX, stem_tensors=len(STEM_KEYS))
     if part in PARAMETER_GROUPS:
         meta.update(stq_keys=sorted(PARAMETER_GROUPS[part]), shared_stem_buffers=sorted(STEM_BUFFERS))
+    if part in SPATIAL_PARTS:
+        meta.update(projected_keys=sorted(STEM_PARAMETERS['conv']), shared_stem_buffers=sorted(STEM_BUFFERS),
+                    projection=dict(base='FT', delta='STQ-FT', spatial_axes=[-2, -1], kernel_size=[3, 3],
+                                    component='mean' if part == 'dc' else 'zero_mean_residual',
+                                    arithmetic='float64', output='float32'))
     return meta
 
 
@@ -81,16 +93,16 @@ def stq_keys(left, right, part):
     import torch
     check({k for k in left if k.startswith(STEM_PREFIX)} == STEM_KEYS, 'Unexpected stem layout')
     rest = left.keys() - STEM_KEYS
-    if part in PARAMETER_GROUPS:
-        # A pair of swaps reconstructs XSTEM for p40–42 or XCONV for p43–45.
+    if part in PARAMETER_GROUPS or part in SPATIAL_PARTS:
         check(all(torch.equal(left[k], right[k]) for k in STEM_BUFFERS), 'Different stem buffers')
-        if part in KERNEL_PARAMETERS:
+        if part in KERNEL_PARAMETERS or part in SPATIAL_PARTS:
             for k in STEM_PARAMETERS['conv']:
                 check(left[k].dtype == right[k].dtype == torch.float32, 'Expected FP32 stem kernel')
-            groups = (*KERNEL_PARAMETERS.values(), rest)
+            groups = ((STEM_PARAMETERS['conv'], rest) if part in SPATIAL_PARTS
+                      else (*KERNEL_PARAMETERS.values(), rest))
         else:
             groups = (*STEM_PARAMETERS.values(), rest)
-        selected = PARAMETER_GROUPS[part]
+        selected = STEM_PARAMETERS['conv'] if part in SPATIAL_PARTS else PARAMETER_GROUPS[part]
     else:
         check(part in ('stem', 'rest'), 'Unknown STQ partition')
         groups = (STEM_KEYS, rest)
@@ -100,8 +112,27 @@ def stq_keys(left, right, part):
     return selected
 
 
+def spatial_kernel(stq, ft, part):
+    """Project the update separately for each output/input channel pair."""
+    import torch
+    check(part in SPATIAL_PARTS and ft.ndim == 4 and ft.shape[-2:] == (3, 3), 'Expected 3x3 stem kernel')
+    base = ft.double()
+    delta = stq.double() - base
+    mean = delta.mean(dim=(-2, -1), keepdim=True)
+    dc = (base + mean).float()
+    ac = (base + (delta - mean)).float()
+    for arm in (dc, ac):
+        check(torch.isfinite(arm).all(), 'Non-finite projected kernel')
+        check(not torch.equal(arm, ft) and not torch.equal(arm, stq), 'Degenerate spatial split')
+    for arm, target in ((dc, stq), (ac, ft)):
+        error = (arm.double() - target.double()).sum(dim=(-2, -1))
+        check(error.abs().max() <= 1e-6, 'Spatial sum mismatch')
+    check((dc.double() + ac.double() - base - stq.double()).abs().max() <= 1e-6, 'Kernel reconstruction failed')
+    return dc if part == 'dc' else ac
+
+
 def combine(left, right, part=None):
-    """Left is STQ, right is FT. Copy whole tensors for crossovers, including all buffers."""
+    """Left is STQ, right is FT. Spatial splits project only the three stem kernels."""
     import torch
     check(left and left.keys() == right.keys(), 'EMA keys differ')
     selected = stq_keys(left, right, part) if part is not None else None
@@ -113,6 +144,8 @@ def combine(left, right, part=None):
             check(torch.isfinite(x).all() and torch.isfinite(y).all(), f'{name}: non-finite input')
             if part is None:
                 output[name] = ((x.double() + y.double()) * 0.5).float()
+            elif part in SPATIAL_PARTS and name in selected:
+                output[name] = spatial_kernel(x, y, part)
             else:
                 output[name] = (x if name in selected else y).clone()
         else:
