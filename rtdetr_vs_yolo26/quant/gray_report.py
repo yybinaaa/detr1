@@ -23,16 +23,17 @@ def check(condition, message):
         raise ValueError(message)
 
 
-def verify_evaluation(tag, build, metrics, latency, predictions, ids, *, precision='int8', domain=None):
+def verify_evaluation(tag, build, metrics, latency, predictions, ids, *, precision='int8', domain=None, split='test'):
+    check(split in ('test', 'val'), 'Expected a held-out split')
     for record in (latency, predictions):
         check(record['engine_sha256'] == build['engine_sha256'] and record['engine_tag'] == tag,
               f'{tag}: evaluation belongs to a different engine')
         check(record['backend'] == 'tensorrt' and record['precision'] == precision
-              and record['split'] == 'test' and record['preprocess'] == 'default'
-              and record['image_domain'] == domain, f'{tag}: unexpected test protocol')
-    check(predictions['ids'] == ids and metrics['images'] == len(ids), f'{tag}: incomplete test split')
-    check(metrics['annotations_sha256'] == build['split_fingerprint']['instances_test.json']
-          and metrics['split_fingerprint'] == build['split_fingerprint'], f'{tag}: test annotations changed')
+              and record['split'] == split and record['preprocess'] == 'default'
+              and record['image_domain'] == domain, f'{tag}: unexpected {split} protocol')
+    check(predictions['ids'] == ids and metrics['images'] == len(ids), f'{tag}: incomplete {split} split')
+    check(metrics['annotations_sha256'] == build['split_fingerprint'][f'instances_{split}.json']
+          and metrics['split_fingerprint'] == build['split_fingerprint'], f'{tag}: {split} annotations changed')
     check(0 <= metrics['ap50_95'] <= 1 and metrics['ap50_95'] == metrics['metrics'][0], f'{tag}: invalid AP')
     timing = latency['execute_only_ms']
     samples = timing['samples_ms']

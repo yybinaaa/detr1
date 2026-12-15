@@ -5,7 +5,7 @@ ulimit -c 0
 : "${DETR_ROOT:?isolated runtime}" "${DETR_PYTHON:?evaluation Python}"
 : "${QUANT_PYTHON:?TensorRT Python}" "${GPU_QUEUE_LOCK:?shared GPU lock}"
 root=$(cd "$DETR_ROOT" && pwd)
-driver=$(cd "$(dirname "$0")" && pwd)/gray_transfer.py
+here=$(cd "$(dirname "$0")" && pwd)
 [[ -d "$root/runs" && -f "$GPU_QUEUE_LOCK" ]]
 state="$root/queue"
 mkdir -p "$state"
@@ -20,7 +20,7 @@ status() {
 trap 'status exit "$?"' EXIT
 if [[ $# == 0 ]]; then set -- p24 p25 p26; fi
 for phase in "$@"; do
-    case "$phase" in p24|p25|p26|p27|p28|p29) ;; *) exit 2 ;; esac
+    case "$phase" in p24|p25|p26|p27|p28|p29|p30|p31|p32) ;; *) exit 2 ;; esac
 done
 if [[ -n "${PREVIOUS_RUNNER_LOCK:-}" ]]; then
     [[ -f "$PREVIOUS_RUNNER_LOCK" ]]
@@ -31,6 +31,10 @@ if [[ -n "${PREVIOUS_RUNNER_LOCK:-}" ]]; then
 fi
 failed=0
 for phase in "$@"; do
+    case "$phase" in
+        p3*) driver="$here/gray_steps.py" ;;
+        *) driver="$here/gray_transfer.py" ;;
+    esac
     plan=$("$DETR_PYTHON" -Bu "$driver" plan --phase "$phase")
     [[ -n "$plan" ]]
     while read -r exp dataset; do

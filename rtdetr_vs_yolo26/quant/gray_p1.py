@@ -118,14 +118,14 @@ def engine(run, tag, export, mode):
     return build, stem
 
 
-def evaluation(paths, tag, build, record, ids):
+def evaluation(paths, tag, build, record, ids, *, split='test'):
     metrics, latency, predictions = map(read, paths)
     check(Path(metrics['predictions']).resolve() == paths[2].resolve()
           and len(predictions['results']) == metrics['detections_in_file']
           and not predictions.get('input_fake_quant') and not predictions.get('fp16_segments'),
           f'{tag}: wrong prediction file or variant')
     row = verify_evaluation(tag, build, metrics, latency, predictions, ids,
-                            precision=build['precision'], domain=record)
+                            precision=build['precision'], domain=record, split=split)
     check(latency['execute_only_ms']['warmup'] == 50 and row['timed_runs'] == 300
           and row['engine_mib'] == build['engine_mb'] and latency['end_to_end_ms']['images'] == len(ids),
           f'{tag}: unexpected latency protocol')
