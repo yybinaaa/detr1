@@ -27,6 +27,16 @@ STEM_SPLITS = {
     'p41': ('p31', 'NEU-XCONVKDG18', 'NEU-XAFFKDG18'),
     'p42': ('p32', 'LW-XCONVKDG18', 'LW-XAFFKDG18'),
 }
+KERNEL_SPLITS = {
+    'p43': ('p30', 'NEUC050-XFIRST18A', 'NEUC050-XLATER18A'),
+    'p44': ('p31', 'NEU-XFIRSTKDG18', 'NEU-XLATERKDG18'),
+    'p45': ('p32', 'LW-XFIRSTKDG18', 'LW-XLATERKDG18'),
+}
+PARTITION_PLANS = (
+    (CROSSOVERS, ('stem', 'rest')),
+    (STEM_SPLITS, ('conv', 'affine')),
+    (KERNEL_SPLITS, ('first', 'later')),
+)
 STEM_PREFIX = 'backbone.conv1.'
 STEM_KEYS = {f'{STEM_PREFIX}conv1_{i}.{suffix}' for i in range(1, 4)
              for suffix in ('conv.weight', 'norm.weight', 'norm.bias', 'norm.running_mean',
@@ -36,6 +46,11 @@ STEM_PARAMETERS = {
     'affine': {k for k in STEM_KEYS if k.endswith(('.norm.weight', '.norm.bias'))},
 }
 STEM_BUFFERS = STEM_KEYS.difference(*STEM_PARAMETERS.values())
+KERNEL_PARAMETERS = {
+    'first': {f'{STEM_PREFIX}conv1_1.conv.weight'},
+    'later': {f'{STEM_PREFIX}conv1_{i}.conv.weight' for i in (2, 3)},
+}
+PARAMETER_GROUPS = {**STEM_PARAMETERS, **KERNEL_PARAMETERS}
 
 
 def recipe(phase, exp=None):
@@ -43,23 +58,21 @@ def recipe(phase, exp=None):
         source, name = PLANS[phase]
         check(exp in (None, name), 'Unexpected midpoint model')
         return source, name, gs.MIDPOINT, None
-    if phase in STEM_SPLITS:
-        source, first, second = STEM_SPLITS[phase]
-        parts = ('conv', 'affine')
-    else:
-        source, first, second = CROSSOVERS[phase]
-        parts = ('stem', 'rest')
-    check(exp in (first, second), 'A crossover must specify which part comes from STQ')
-    return source, exp, 'crossover', parts[0] if exp == first else parts[1]
+    for plans, parts in PARTITION_PLANS:
+        if phase in plans:
+            source, first, second = plans[phase]
+            check(exp in (first, second), 'A crossover must specify which part comes from STQ')
+            return source, exp, 'crossover', parts[0] if exp == first else parts[1]
+    raise ValueError(f'Unknown phase: {phase}')
 
 
 def provenance(part):
     if part is None:
         return dict(stq_fraction=0.5)
-    check(part in ('stem', 'rest', *STEM_PARAMETERS), 'Unknown STQ partition')
+    check(part in ('stem', 'rest', *PARAMETER_GROUPS), 'Unknown STQ partition')
     meta = dict(stq_partition=part, stem_prefix=STEM_PREFIX, stem_tensors=len(STEM_KEYS))
-    if part in STEM_PARAMETERS:
-        meta.update(stq_keys=sorted(STEM_PARAMETERS[part]), shared_stem_buffers=sorted(STEM_BUFFERS))
+    if part in PARAMETER_GROUPS:
+        meta.update(stq_keys=sorted(PARAMETER_GROUPS[part]), shared_stem_buffers=sorted(STEM_BUFFERS))
     return meta
 
 
@@ -68,11 +81,16 @@ def stq_keys(left, right, part):
     import torch
     check({k for k in left if k.startswith(STEM_PREFIX)} == STEM_KEYS, 'Unexpected stem layout')
     rest = left.keys() - STEM_KEYS
-    if part in STEM_PARAMETERS:
-        # Both groups together must reproduce the old XSTEM intervention exactly.
+    if part in PARAMETER_GROUPS:
+        # A pair of swaps reconstructs XSTEM for p40–42 or XCONV for p43–45.
         check(all(torch.equal(left[k], right[k]) for k in STEM_BUFFERS), 'Different stem buffers')
-        groups = (*STEM_PARAMETERS.values(), rest)
-        selected = STEM_PARAMETERS[part]
+        if part in KERNEL_PARAMETERS:
+            for k in STEM_PARAMETERS['conv']:
+                check(left[k].dtype == right[k].dtype == torch.float32, 'Expected FP32 stem kernel')
+            groups = (*KERNEL_PARAMETERS.values(), rest)
+        else:
+            groups = (*STEM_PARAMETERS.values(), rest)
+        selected = PARAMETER_GROUPS[part]
     else:
         check(part in ('stem', 'rest'), 'Unknown STQ partition')
         groups = (STEM_KEYS, rest)
@@ -247,7 +265,9 @@ def process(phase, action, seal, model=None):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('action', choices=('plan', 'check', 'run', 'report'))
-    plans = {**PLANS, **CROSSOVERS, **STEM_SPLITS}
+    plans = dict(PLANS)
+    for phases, _ in PARTITION_PLANS:
+        plans.update(phases)
     parser.add_argument('--phase', required=True, choices=plans)
     parser.add_argument('--exp')
     parser.add_argument('--seal', action='store_true')
