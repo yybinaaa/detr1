@@ -1,0 +1,414 @@
+{
+  "experiment": "NEU-FTKDG18",
+  "dataset": "neu_det",
+  "split": "val",
+  "images": 180,
+  "annotations_sha256": "33e32f0b83e96b9f04ad576737433754fc37fd231e7544d2b855b64049ebd2b7",
+  "images_sha256": "14e412a2ef23c378827b8f2e6782c52f0a5ee3478fc137c66883cc26e62dd234",
+  "calibration_sha256": "501a9c1ea3e7cdecbce856a061fb7096053e9d67adcfc1fa0d7988a333776c4f",
+  "phase": "p31",
+  "protocol": {
+    "gpu": "NVIDIA GeForce RTX 4090",
+    "tensorrt": "10.13.3.9",
+    "settings": {
+      "score_threshold": 0.001,
+      "max_detections_per_image": 300,
+      "coco_summary_max_dets": 100,
+      "evaluator": "pycocotools 2.x via StableCOCOeval",
+      "coordinates": "original image pixels",
+      "area": "all",
+      "metric_units": "proportions in [0, 1]; unavailable categories are null",
+      "overall_aggregation": "unweighted category mean over valid categories",
+      "ap50_95": "101 recall points, IoU 0.50:0.05:0.95, maxDets=100",
+      "ap50": "101 recall points, IoU 0.50, maxDets=100",
+      "ar100": "COCO maximum recall averaged over IoU 0.50:0.05:0.95, maxDets=100",
+      "ar50_100": "COCO maximum recall at IoU 0.50, maxDets=100",
+      "recall_at_p90": "separate IoU 0.50 PR-curve working point at precision >= 0.9",
+      "recall_note": "COCO AR is not recall at a fixed confidence or precision threshold"
+    },
+    "device": "cuda:0",
+    "tf32": true
+  },
+  "evaluations": 12,
+  "runs": [
+    {
+      "seed": 42,
+      "training": {
+        "start": "NEU-KDG18",
+        "start_sha256": "b2a71ca000a5d453c603d11f55c5b24f6f52349c796986c0d0ab7b76af350466",
+        "updates": 3000,
+        "lr": 1e-05,
+        "lr_backbone": 1e-05,
+        "ema_decay": 0.999,
+        "eval_steps": [
+          0,
+          1500,
+          3000
+        ],
+        "calibration": {
+          "method": "tensorrt_ptq",
+          "images": "quant.calibration_list"
+        },
+        "deploy": "ptq",
+        "scope": "none"
+      },
+      "checkpoints": {
+        "1500": "23752d03300c11340ca4ec4b3f1db997067d54b09623a16740290c855c39533b",
+        "3000": "a73dc8ef1baf0cac7da86868645902dda7a7f6fd3e2a26330b9c7c370841ced0"
+      },
+      "original_engines": {
+        "fp16": "11e7a8cf7a9cd34c8ca85e565c98cca7021773bb0737e97d065044c74dc49db6",
+        "int8": "8c0a2ae1fc13e100c1eca10d7670cf320b58d0e03d8b1da9e404c13c59ed9d60"
+      },
+      "config_sha256": "7ae35b0829aea725a392ed8abdc238e031df1a4289fe41bfaf897f652dc2e3cb",
+      "log_sha256": "e9217fc3037b6a8ce0c7d51a05d2732639c29bfadfa92fa565fd9d136b5a704c",
+      "results": {
+        "3000": {
+          "onnx_sha256": "490e4d5506d2e4a8fa0bd4dc1b56a154c199ede748e66980a2978a2ae084ec6a",
+          "verification_sha256": "8d202b61de708faf1b366c377557fe6258111a7bc2109c56337029046989ef0e",
+          "fp16": {
+            "engine": {
+              "engine_sha256": "11e7a8cf7a9cd34c8ca85e565c98cca7021773bb0737e97d065044c74dc49db6",
+              "stem_weights": [
+                "Half",
+                "Half",
+                "Half"
+              ],
+              "first_input": [
+                "Half"
+              ],
+              "onnx_sha256": "490e4d5506d2e4a8fa0bd4dc1b56a154c199ede748e66980a2978a2ae084ec6a"
+            },
+            "ap_pp": 49.60032704483519,
+            "execute_median_ms": 1.0264927987009287,
+            "engine_mib": 43.67317581176758,
+            "timed_runs": 300,
+            "metrics_sha256": "d15d4d752074ae7ce726e8130a198f9fa72376860942262c020b489729e721d6",
+            "latency_sha256": "6ac73128493ca39b8493f8b3909bdfe45896ada93f2701e9107c2180191bce46",
+            "predictions_sha256": "bb3e7cca524a0f49feac88fba431aef0babbbf8eb402ca8df949fe5737fad286"
+          },
+          "int8": {
+            "engine": {
+              "engine_sha256": "8c0a2ae1fc13e100c1eca10d7670cf320b58d0e03d8b1da9e404c13c59ed9d60",
+              "stem_weights": [
+                "Int8",
+                "Int8",
+                "Int8"
+              ],
+              "first_input": [
+                "Int8"
+              ],
+              "onnx_sha256": "490e4d5506d2e4a8fa0bd4dc1b56a154c199ede748e66980a2978a2ae084ec6a"
+            },
+            "ap_pp": 49.19452397251593,
+            "execute_median_ms": 0.8523259311914444,
+            "engine_mib": 29.706554412841797,
+            "timed_runs": 300,
+            "metrics_sha256": "c280aa278769fb2fa056cf9b8834d496dea9483f68e63771a408b4fa95f0adf5",
+            "latency_sha256": "a3642e8bd84424d5da1db69d0b58e45695e47213e2e042561b484540e5c9f09e",
+            "predictions_sha256": "978de99ab0457c53ede40c796d6b5d7d6d4b7351975b1e073ebcfe38afee3533"
+          }
+        },
+        "1500": {
+          "onnx_sha256": "6813a554540b71aa85739edc978e57b20c5bd26ddd85a1e4a5977b6c45bf2586",
+          "verification_sha256": "0598ffe51c33de6ef0a54a2cdfef7952a43b0260f82f6b579758164c4e069e59",
+          "fp16": {
+            "engine": {
+              "engine_sha256": "e54f178ffcf4bc7825f8940bb9b71ebaaca74daac4f50b594f167fa9d10813eb",
+              "stem_weights": [
+                "Half",
+                "Half",
+                "Half"
+              ],
+              "first_input": [
+                "Half"
+              ],
+              "onnx_sha256": "6813a554540b71aa85739edc978e57b20c5bd26ddd85a1e4a5977b6c45bf2586"
+            },
+            "ap_pp": 48.8664473075152,
+            "execute_median_ms": 1.0216818191111088,
+            "engine_mib": 43.47031021118164,
+            "timed_runs": 300,
+            "metrics_sha256": "9dc7a347cd945bb27a3877761da3811b4a43b5d031b120d9af8ef17512821de9",
+            "latency_sha256": "94ef793d57acaaac98d8e76935e49a45527d837992f38bd0580068fedbadb41d",
+            "predictions_sha256": "a8a7f15289365768e2a15252db30f5637f6734f565d994f72de4d8c2becffca6"
+          },
+          "int8": {
+            "engine": {
+              "engine_sha256": "4790800ce634bee42e049edd76241e25bf4fd4060efd4a9557b7e214d5fcf14a",
+              "stem_weights": [
+                "Int8",
+                "Int8",
+                "Int8"
+              ],
+              "first_input": [
+                "Int8"
+              ],
+              "onnx_sha256": "6813a554540b71aa85739edc978e57b20c5bd26ddd85a1e4a5977b6c45bf2586"
+            },
+            "ap_pp": 48.89849382129399,
+            "execute_median_ms": 0.8528777398169041,
+            "engine_mib": 29.51589584350586,
+            "timed_runs": 300,
+            "metrics_sha256": "2b62b6fc89e4d5fc12c3f626bcc2e963a80733edcc9d316d89cfb1880f760537",
+            "latency_sha256": "a57d4658ace6e20aa95c7e98cb2ac2e94ae8fe0d69abb13de0318619496a680b",
+            "predictions_sha256": "524656a373d8982d85efc685747cb1e15931306348c790a5e53b914943575dec"
+          }
+        }
+      }
+    },
+    {
+      "seed": 43,
+      "training": {
+        "start": "NEU-KDG18",
+        "start_sha256": "b9f4a7e70379bb4ea1b9f9aaafd7049015317ce856e1a7c01618862d4b9c7e44",
+        "updates": 3000,
+        "lr": 1e-05,
+        "lr_backbone": 1e-05,
+        "ema_decay": 0.999,
+        "eval_steps": [
+          0,
+          1500,
+          3000
+        ],
+        "calibration": {
+          "method": "tensorrt_ptq",
+          "images": "quant.calibration_list"
+        },
+        "deploy": "ptq",
+        "scope": "none"
+      },
+      "checkpoints": {
+        "1500": "1e4ee22bd0255b399b30ec5bddaaf9d104d31d69672b8e45183b2c62ff0f66fd",
+        "3000": "822982536319c2fa5bf594395cff358088c66655380c25bcb0649d1d41559fb4"
+      },
+      "original_engines": {
+        "fp16": "77ab4bad24c707b0e9885e7209967d2c73988224a25b208b48c18e84a6a7e654",
+        "int8": "518302b56801aa531651f6ae0844541bab243104ac97653a2d38a1f19dbd5df2"
+      },
+      "config_sha256": "50263b94ad1818ef905eac8b4d04e184a248f2fde4852aa681985cce09c9aaf1",
+      "log_sha256": "01c217a50a4ed1f4988cd56363ed703bde38f6f18e0ac404a77738fd8d81aac3",
+      "results": {
+        "3000": {
+          "onnx_sha256": "7e96b8e5c47afd7bd95bc12db89c16aad770cc07f9e06e2064a0eae9f5db3431",
+          "verification_sha256": "fab42b1f11d6b35de12743c629690fb95a3a61e656573ce98a590007486940e3",
+          "fp16": {
+            "engine": {
+              "engine_sha256": "77ab4bad24c707b0e9885e7209967d2c73988224a25b208b48c18e84a6a7e654",
+              "stem_weights": [
+                "Half",
+                "Half",
+                "Half"
+              ],
+              "first_input": [
+                "Half"
+              ],
+              "onnx_sha256": "7e96b8e5c47afd7bd95bc12db89c16aad770cc07f9e06e2064a0eae9f5db3431"
+            },
+            "ap_pp": 48.74219221057708,
+            "execute_median_ms": 1.0124046821147203,
+            "engine_mib": 43.33357620239258,
+            "timed_runs": 300,
+            "metrics_sha256": "0a35d7efa0be4abce78d5f3b37cc83e11c18f5f1222a195d4c67383956bd809e",
+            "latency_sha256": "47fa0fd8a52e56acceb6b8b04605cc772ddc8ae30147aff3da271c982fdd01b7",
+            "predictions_sha256": "e1537ed643c7d290247334ceafaed3e5a04f3eecb14dcb63653f62deef4a5c8c"
+          },
+          "int8": {
+            "engine": {
+              "engine_sha256": "518302b56801aa531651f6ae0844541bab243104ac97653a2d38a1f19dbd5df2",
+              "stem_weights": [
+                "Int8",
+                "Int8",
+                "Int8"
+              ],
+              "first_input": [
+                "Int8"
+              ],
+              "onnx_sha256": "7e96b8e5c47afd7bd95bc12db89c16aad770cc07f9e06e2064a0eae9f5db3431"
+            },
+            "ap_pp": 48.44203306730138,
+            "execute_median_ms": 0.8500136900693178,
+            "engine_mib": 29.616641998291016,
+            "timed_runs": 300,
+            "metrics_sha256": "5191026b37b0dc6a4f9d74d73455eebc70e09180749ece2767c44fa750ae6a28",
+            "latency_sha256": "8a99b8244583195475f13db4fb9356cc7580b5af49f2699b41da125063bc8b3b",
+            "predictions_sha256": "3c5cc6c051cdd79bfae2eb09d951561be7b93106374ecdccd4682fdf975bbeac"
+          }
+        },
+        "1500": {
+          "onnx_sha256": "7d9d327ce1ecf90d2754fd49a76b0fd5b308b83a87972f0f9d39ecd55b3568a2",
+          "verification_sha256": "6157dc1d2fcb20acc231163a1569a05daf3ff3891393e92ed25110aa768e15d3",
+          "fp16": {
+            "engine": {
+              "engine_sha256": "3ef98b4b463a2d69b77561909b593ef078f21bac405256a54f76f3a6dfee9f85",
+              "stem_weights": [
+                "Half",
+                "Half",
+                "Half"
+              ],
+              "first_input": [
+                "Half"
+              ],
+              "onnx_sha256": "7d9d327ce1ecf90d2754fd49a76b0fd5b308b83a87972f0f9d39ecd55b3568a2"
+            },
+            "ap_pp": 48.78471520043329,
+            "execute_median_ms": 1.01563916541636,
+            "engine_mib": 43.49362564086914,
+            "timed_runs": 300,
+            "metrics_sha256": "8d6de9cccde17c0bca2e83d1bc85b08531b73cf41019feae1c77a796aa48112a",
+            "latency_sha256": "4dc8a67f05e4311a67cfa817b166ae9e1c42721d152530bc1dbf8679fad63ee2",
+            "predictions_sha256": "301d3ba4a16ae98d8ecae72f0af2e41e4b840aa95ccd14fd7822818750e344e6"
+          },
+          "int8": {
+            "engine": {
+              "engine_sha256": "568c8367fcf3fd2c2481bfaf9a1a8b5020ac7504fee1a7cf02bd45a6dc71c70f",
+              "stem_weights": [
+                "Int8",
+                "Int8",
+                "Int8"
+              ],
+              "first_input": [
+                "Int8"
+              ],
+              "onnx_sha256": "7d9d327ce1ecf90d2754fd49a76b0fd5b308b83a87972f0f9d39ecd55b3568a2"
+            },
+            "ap_pp": 49.41772384854375,
+            "execute_median_ms": 0.8507708553224802,
+            "engine_mib": 29.522869110107422,
+            "timed_runs": 300,
+            "metrics_sha256": "45eda8885f0e4b621bb5e06b5b7536e3bf58f90843d3c50194cd69c3a222ebd0",
+            "latency_sha256": "47892bf805b3d822f19a2bc4c30090df43277418e11be956aac53f10f5a8cc33",
+            "predictions_sha256": "fde8b574f429354c214e8842ef3e9cc255949ae6346fe3572e6170887140635d"
+          }
+        }
+      }
+    },
+    {
+      "seed": 44,
+      "training": {
+        "start": "NEU-KDG18",
+        "start_sha256": "4eab5d83ab212c84fe3f915ac454fe44430f7788aef4508bc3255db6d9236bf1",
+        "updates": 3000,
+        "lr": 1e-05,
+        "lr_backbone": 1e-05,
+        "ema_decay": 0.999,
+        "eval_steps": [
+          0,
+          1500,
+          3000
+        ],
+        "calibration": {
+          "method": "tensorrt_ptq",
+          "images": "quant.calibration_list"
+        },
+        "deploy": "ptq",
+        "scope": "none"
+      },
+      "checkpoints": {
+        "1500": "a5e3df78ddad78e4f1e5f12fd68e938187a5fe01275bdbfbb9bef769a46ea6e8",
+        "3000": "fab2c997440636fbb22f83e349a854feaba1062244b42ed5aca8a32a34538b2e"
+      },
+      "original_engines": {
+        "fp16": "9dc8a777c5e27584ab5c75f3f42a5e883f4a82a75f27067ad2c5aba4335385e0",
+        "int8": "1b5358fec758612899a52f6b3a7b705a62e0856e93f0601007661acc7db6c85c"
+      },
+      "config_sha256": "b3e5d6f57c9047582d41a10af2237d18b1f5cb2fb6a0b517ed165d4ab023481e",
+      "log_sha256": "320b19c0b1af522ef72fd11a0f19799f2ff041301fc96d08da287e41a9b67238",
+      "results": {
+        "3000": {
+          "onnx_sha256": "96d409720119766fb16ecb83002fa6e2422381a0260ddddc22591f4707c6e0f1",
+          "verification_sha256": "4759fb9005ac034e94123b5b0ac3b5e52e7e5193223a779b01f5dc11fb8f816c",
+          "fp16": {
+            "engine": {
+              "engine_sha256": "9dc8a777c5e27584ab5c75f3f42a5e883f4a82a75f27067ad2c5aba4335385e0",
+              "stem_weights": [
+                "Half",
+                "Half",
+                "Half"
+              ],
+              "first_input": [
+                "Half"
+              ],
+              "onnx_sha256": "96d409720119766fb16ecb83002fa6e2422381a0260ddddc22591f4707c6e0f1"
+            },
+            "ap_pp": 50.25972346443394,
+            "execute_median_ms": 1.0279405396431684,
+            "engine_mib": 43.438053131103516,
+            "timed_runs": 300,
+            "metrics_sha256": "558100fd96ec2776054fe5fd085575a25b610bae147f4c33d240aae22eec46d0",
+            "latency_sha256": "8a9b13843a7a713fa0f9d33c6cddf73ba7f486620f7801d10c60539d1b2b59af",
+            "predictions_sha256": "b809da94c14d278f41509519b161a9d2d60dca8e19de8f332026902d87d4093c"
+          },
+          "int8": {
+            "engine": {
+              "engine_sha256": "1b5358fec758612899a52f6b3a7b705a62e0856e93f0601007661acc7db6c85c",
+              "stem_weights": [
+                "Int8",
+                "Int8",
+                "Int8"
+              ],
+              "first_input": [
+                "Int8"
+              ],
+              "onnx_sha256": "96d409720119766fb16ecb83002fa6e2422381a0260ddddc22591f4707c6e0f1"
+            },
+            "ap_pp": 48.57009314087057,
+            "execute_median_ms": 0.8511932101100683,
+            "engine_mib": 29.720386505126953,
+            "timed_runs": 300,
+            "metrics_sha256": "3177c9a2dcf6475a02b0004df49cab3a7d1149d1b406eeb0bd34ac039162ce81",
+            "latency_sha256": "d2c87ba0b44a3a3985ddabf59c06da640a272cf873b1dd8be583729462eaf2e2",
+            "predictions_sha256": "490078a25c49b2b7ac85a2f8774503f2de5b2394d01db42050e9b060cbd641ff"
+          }
+        },
+        "1500": {
+          "onnx_sha256": "8ecb4e4b433040bc9d08f14a0c9a395d9c944ebe27aa5929667d636b60d4e0ba",
+          "verification_sha256": "bc4ec66f3aa6291a995113de3321a435ea3f747b0c592b864d6f167ed8ad1a67",
+          "fp16": {
+            "engine": {
+              "engine_sha256": "5e6772e3f38921b97e35ceeccfe3e63491cf108f1f077f3396aa56006875c730",
+              "stem_weights": [
+                "Half",
+                "Half",
+                "Half"
+              ],
+              "first_input": [
+                "Half"
+              ],
+              "onnx_sha256": "8ecb4e4b433040bc9d08f14a0c9a395d9c944ebe27aa5929667d636b60d4e0ba"
+            },
+            "ap_pp": 50.315113391877,
+            "execute_median_ms": 1.0220359545201063,
+            "engine_mib": 43.35990524291992,
+            "timed_runs": 300,
+            "metrics_sha256": "4c975135175d40f7e11d612478a7b015fc13e21f34bf8a283d20e8238143e606",
+            "latency_sha256": "172df8697b655838b31ccc2b2d5dfcd8e932f2c7a1b48dcebf73bb8133b29be0",
+            "predictions_sha256": "47a244a7a77de24fbad89cea47ce2dc77467bd272e81f349f160eb436e96b368"
+          },
+          "int8": {
+            "engine": {
+              "engine_sha256": "597ae8d9eb965c97f9831ab203992f27accb0b206b9d9531f6824ae6082b0242",
+              "stem_weights": [
+                "Int8",
+                "Int8",
+                "Int8"
+              ],
+              "first_input": [
+                "Int8"
+              ],
+              "onnx_sha256": "8ecb4e4b433040bc9d08f14a0c9a395d9c944ebe27aa5929667d636b60d4e0ba"
+            },
+            "ap_pp": 49.016031513561146,
+            "execute_median_ms": 0.8550514467060566,
+            "engine_mib": 29.570499420166016,
+            "timed_runs": 300,
+            "metrics_sha256": "6d89c00af95657cf2d7421b3a172c0b9d9f790f02c4c128679c943faccae2cec",
+            "latency_sha256": "dbcd671ef2aeaae1e8c2a48fd0ea383e09b278a4f72a83546985f0062d5ad718",
+            "predictions_sha256": "2658558fe16a7378fd522cc84665f873c9cd8277d9bb0fbdef6eb9e0e664360b"
+          }
+        }
+      }
+    }
+  ],
+  "inputs_sha256": "60a93ce9a5a243fc71989d075cf3fcfaaac9b41cb68adbb3ea89c64faf04f7ee"
+}
