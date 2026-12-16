@@ -32,7 +32,7 @@ def register(phase):
     return reg, tasks, inputs, domain, old, (prior, runs), previous
 
 
-def replay(streams, labels, weights, audit):
+def replay_with_cutoffs(streams, labels, weights, audit):
     """A single cutoff selects the score prefix before either IoU is evaluated."""
     ids = sorted(streams[0, 1])
     check(len(ids) == len(labels) and all(sorted(x) == ids for x in streams.values())
@@ -42,6 +42,7 @@ def replay(streams, labels, weights, audit):
     strict = ordered[0, 1]
     reserved = reserve.Reserve(strict)
     out = np.zeros((len(weights), 2, 2, 2, 2), dtype=np.int64)
+    cutoffs = np.full((len(weights), br.op.N_FOLDS, 2), np.inf)
     folds = []
     for fold in range(br.op.N_FOLDS):
         mask = labels == fold
@@ -58,6 +59,8 @@ def replay(streams, labels, weights, audit):
                 check(cuts == [br.op.errors.budget_threshold(scores, len(copies)), reserve.literal(copies)],
                       'Literal strict thresholds changed')
             for b, cutoff in enumerate(cuts):
+                if cutoff is not None:
+                    cutoffs[j, fold, b] = cutoff
                 for (v, u), ranked in ordered.items():
                     counts = br.refit.measure(ranked, held, cutoff)
                     if j in audit:
@@ -70,10 +73,15 @@ def replay(streams, labels, weights, audit):
                         check(tuple(direct) == counts, 'Shared cutoff replay changed')
                     out[j, v, u, b] += counts
     check((out[..., 1, :] <= out[..., 0, :]).all(), 'Reserve retained extra detections')
+    return out, folds, cutoffs
+
+
+def replay(streams, labels, weights, audit):
+    out, folds, _ = replay_with_cutoffs(streams, labels, weights, audit)
     return out, folds
 
 
-def evaluate(pair, inputs, domain, old, prior, smoke=False):
+def evaluate(pair, inputs, domain, old, prior, smoke=False, *, inspect_cutoffs=None):
     a, s, _ = pair[0][0]
     ref = prior[1][a, s]
     weights = inputs[5][br.AUDIT] if smoke else inputs[5]
@@ -82,10 +90,12 @@ def evaluate(pair, inputs, domain, old, prior, smoke=False):
 
     def inspect(key, streams):
         tag = key[2]
-        data[key], cuts = replay(streams, np.asarray(inputs[9]), weights, audit)
+        data[key], cuts, grid = replay_with_cutoffs(streams, np.asarray(inputs[9]), weights, audit)
         expected = [[p[1], q[1]] for p, q in zip(old[key]['folds'], ref['reserve_folds'][tag])]
         check(cuts == expected, 'Changed IoU .75 fold cutoffs')
         thresholds[tag] = cuts
+        if inspect_cutoffs is not None:
+            inspect_cutoffs(key, streams, grid, data[key])
 
     base, control = reserve.evaluate(pair, inputs, domain, old, prior[0], smoke, inspect_streams=inspect)
     check(all(control[k] == ref[k] for k in control if not smoke or k != 'counts_sha256')
