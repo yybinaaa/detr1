@@ -117,7 +117,8 @@ def fit(streams, labels, weights, audit):
     return values, thresholds
 
 
-def evaluate(pair, inputs, domain, old, prior, smoke=False):
+def evaluate(pair, inputs, domain, old, prior, smoke=False, *, inspect_streams=None):
+    """Allow a paired audit to reuse validated events before the next precision loads."""
     a, s, _ = pair[0][0]
     ref = prior[a, s]
     weights, labels = inputs[5], np.asarray(inputs[9])
@@ -141,6 +142,8 @@ def evaluate(pair, inputs, domain, old, prior, smoke=False):
         trial, thresholds[tag] = fit(streams, labels, weights, set(audit))
         check((trial <= base).all() and (trial >= 0).all(), 'Reserve expanded a prediction prefix')
         data[key] = np.stack((base, trial), axis=3)
+        if inspect_streams is not None:
+            inspect_streams(key, streams)
     panel = np.stack([data[a, s, t] for t in triad.TAGS], axis=3)
     check(np.array_equal(panel[0, ..., 0, :], ref['counts'])
           and (smoke or br.bf.digest(panel[..., 0, :]) == ref['counts_sha256']), 'Transition counts changed')
