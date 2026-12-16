@@ -131,17 +131,16 @@ def verify_control(key, reg, meta, counts, folds):
               and np.array_equal(old[:, 0], counts), 'Ordinary refits changed')
 
 
-def evaluate(pair, inputs, domain, reg, prior, smoke=False):
+def precision_streams(pair, inputs, domain):
+    """Yield the same validated prediction events for each native-only cutoff policy."""
     a, s, view = pair[0][0]
     check(view == 'native' and pair[1][0] == (a, s, 'shifted')
           and pair[0][4]['engine_sha256'] == pair[1][4]['engine_sha256'], 'Unpaired views')
     _, _, ids, cats, gt, weights, positives, _, cuts, labels, _ = inputs
-    samples, rows_out = {}, []
     labels = np.asarray(labels)
     for left, right in zip(*(predictions(t, inputs, domain) for t in pair)):
         tag = left[0]
         check(tag == right[0], 'Unpaired streams')
-        key = a, s, tag
         streams, locked = {}, []
         for v, (_, rows) in enumerate((left, right)):
             point, hits = guard.band.score(rows, (ids, cats, gt), labels, cuts[a, s])
@@ -151,6 +150,15 @@ def evaluate(pair, inputs, domain, reg, prior, smoke=False):
             locked.append((weights @ hits.reshape(len(ids), -1)).reshape(len(weights), 2, 2))
             for u, overlap in enumerate(br.IOUS):
                 streams[v, u] = br.bf.events(rows, ids, cats, gt, overlap)
+        yield tag, streams, np.stack(locked, axis=1)
+
+
+def evaluate(pair, inputs, domain, reg, prior, smoke=False):
+    a, s, _ = pair[0][0]
+    weights, positives, labels = inputs[5], inputs[6], np.asarray(inputs[9])
+    samples, rows_out = {}, []
+    for tag, streams, locked in precision_streams(pair, inputs, domain):
+        key = a, s, tag
         audit, cuts_ref = replay(streams, labels, weights[br.AUDIT])
         values, folds = fit(streams, labels, weights[br.AUDIT] if smoke else weights)
         check(folds == cuts_ref and np.array_equal(values if smoke else values[br.AUDIT], audit),
@@ -160,7 +168,7 @@ def evaluate(pair, inputs, domain, reg, prior, smoke=False):
         check(np.all(values >= 0) and np.all(values[..., 0] <= positives[:, None, None]), 'Bad counts')
         if tag != 'mixed':
             verify_control(key, reg, prior[key], values, folds)
-        counts = np.stack([np.stack(locked, axis=1), values], axis=3)
+        counts = np.stack([locked, values], axis=3)
         samples[key] = counts
         engine = pair[0][4]['engine_sha256'] if tag == 'mixed' else prior[key]['engine_sha256']
         rows_out.append(dict(role=a, seed=s, precision=tag, engine_sha256=engine, folds=folds,
