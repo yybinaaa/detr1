@@ -136,7 +136,9 @@ def process(phase, action, seal):
         return
     data, baseline, runs = {}, {}, []
     for pair in zip(tasks[::2], tasks[1::2]):
+        a, s, _ = pair[0][0]
         samples, controls, row = evaluate(pair, inputs, domain, old, prior)
+        check((row['role'], row['seed']) == (a, s), 'Mismatched model or seed')
         baseline.update(controls)
         data.update(samples)
         runs.append(row)

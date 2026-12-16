@@ -1,6 +1,9 @@
+from contextlib import redirect_stdout
+from io import StringIO
 from pathlib import Path
 import sys
 import unittest
+from unittest.mock import patch
 
 import numpy as np
 
@@ -19,6 +22,30 @@ def inputs():
 
 
 class SingleTests(unittest.TestCase):
+    def test_report_checks_all_pairs_and_logs_both_views(self):
+        n = g.ap.DRAWS + 1
+        data = {(a, s, t): np.zeros((n, 2, 2, 2, 2), dtype=int)
+                for a in 'BF' for s in g.ap.SEEDS for t in g.triad.TAGS}
+        tasks = [((a, s, v),) for a in 'BF' for s in g.ap.SEEDS for v in g.ap.VIEWS]
+        inputs = [None, None, range(10), None, None, None, np.full(n, 50)]
+        controls = g.reserve.summarize(data, inputs[6], 10)
+        registration = ({'phase': 'p177'}, tasks, inputs, None, None, None, controls)
+
+        def fake_pair(pair, *args):
+            a, s, _ = pair[0][0]
+            group = {k: x for k, x in data.items() if k[:2] == (a, s)}
+            return group, group, dict(role=a, seed=s)
+
+        log = StringIO()
+        with patch.object(g, 'register', return_value=registration), patch.object(g, 'evaluate', fake_pair), \
+                patch.object(g.guard, 'FREEZE') as freeze, patch.object(g.common, 'sha256', return_value='sha'), \
+                redirect_stdout(log):
+            g.process('p177', 'report', False)
+        lines = log.getvalue().splitlines()
+        self.assertEqual(lines[:-1], [f'VERIFIED p177 {a} {s} {v}' for (a, s, v), in tasks])
+        self.assertTrue(lines[-1].startswith('AUDITED p177 '))
+        self.assertEqual(len(freeze.call_args.args[1]['runs']), 6)
+
     def test_only_strict_cutoff_used(self):
         streams, labels, weights = inputs()
         x, cuts = g.replay(streams, labels, weights, {0, 1})
