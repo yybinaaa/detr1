@@ -127,14 +127,14 @@ def measure(rows, inputs, cuts, weights, totals, details, audit):
 
 
 def pool(x, weights, both):
-    result = np.empty((len(weights), 2, 2, len(METRICS)), dtype=np.int64)
+    result = np.empty((len(weights), 2, 2, x.shape[-1]), dtype=np.int64)
     for b in range(2):
         for k, freq in enumerate((weights, weights * both[:, :, b])):
             result[:, b, k] = np.einsum('di,dij->dj', freq, x[:, :, b], dtype=np.int64)
     return result
 
 
-def evaluate(pair, inputs, domain, old, prior, smoke=False):
+def evaluate(pair, inputs, domain, old, prior, smoke=False, *, inspect_view=None):
     a, s, _ = pair[0][0]
     weights = inputs[5][br.AUDIT] if smoke else inputs[5]
     audit = range(len(weights)) if smoke else br.AUDIT
@@ -166,6 +166,8 @@ def evaluate(pair, inputs, domain, old, prior, smoke=False):
         delta = endpoints(stats[:, v, 2, :, 1] - stats[:, v, 1, :, 1])
         check(np.array_equal(delta[..., 1, :], pairs[:, v, 1][:, :, [7, 11]]),
               'Common strict-criterion changes disagree')
+        if inspect_view is not None:
+            inspect_view(v, task, grids, items, both)
     row.update(boxes=stats[0].tolist(), boxes_sha256=br.bf.digest(stats))
     return data, base, details, pairs, stats, row
 
@@ -220,32 +222,41 @@ def process(phase, action, seal):
     print('AUDITED', phase, '36 predictions, 18 engines, 2000 refits, 36 overlap controls, 144 box panels', flush=True)
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+def dataset_for(phase):
+    parent = burden.PLANS[overlap.PLANS[PLANS[phase]]]
+    refit = triad.PLANS[transition.PLANS[reserve.PLANS[single.PLANS[parent]]]][2]
+    guard_phase = gr.gf.PLANS[gr.PLANS[refit][0]][0]
+    return ap.shift.plan(guard.PLANS[guard_phase][1])[0]
+
+
+def cli(script, description, plans, exp, dataset_for_phase, runner):
+    parser = argparse.ArgumentParser(description=description)
     parser.add_argument('action', choices=('plan', 'check', 'run', 'report'))
-    parser.add_argument('--phase', choices=PLANS, required=True)
+    parser.add_argument('--phase', choices=plans, required=True)
     parser.add_argument('--exp')
     parser.add_argument('--seal', action='store_true')
     args = parser.parse_args()
-    if (args.seal and args.action != 'check') or args.exp != ('BOXIOU' if args.action == 'run' else None):
+    if (args.seal and args.action != 'check') or args.exp != (exp if args.action == 'run' else None):
         parser.error('Use check --seal for registration and the queue for run')
-    refit_phase = triad.PLANS[transition.PLANS[reserve.PLANS[single.PLANS[burden.PLANS[overlap.PLANS[PLANS[args.phase]]]]]]][2]
-    guard_phase = gr.gf.PLANS[gr.PLANS[refit_phase][0]][0]
-    dataset = ap.shift.plan(guard.PLANS[guard_phase][1])[0]
+    dataset = dataset_for_phase(args.phase)
     if args.action == 'plan':
-        print('BOXIOU', dataset)
+        print(exp, dataset)
         return
     if args.action != 'run' and (common.DATASET != dataset or 'DETR_SPLIT_MANIFEST' in os.environ):
         env = dict(os.environ, DETR_DATASET=dataset, CUDA_VISIBLE_DEVICES='')
         env.pop('DETR_SPLIT_MANIFEST', None)
-        subprocess.run([sys.executable, '-Bu', __file__, *sys.argv[1:]], env=env, check=True)
+        subprocess.run([sys.executable, '-Bu', script, *sys.argv[1:]], env=env, check=True)
         return
     check(common.DATASET == dataset and 'DETR_SPLIT_MANIFEST' not in os.environ, 'Unexpected dataset')
     try:
-        process(args.phase, args.action, args.seal)
+        runner(args.phase, args.action, args.seal)
     except Exception:
-        print('FAILED', args.phase, 'BOXIOU', flush=True)
+        print('FAILED', args.phase, exp, flush=True)
         raise
+
+
+def main():
+    cli(__file__, __doc__, PLANS, 'BOXIOU', dataset_for, process)
 
 
 if __name__ == '__main__':
