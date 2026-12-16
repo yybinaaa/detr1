@@ -68,7 +68,7 @@ def literal(rows, labels, cuts, copies):
     return levels, lost
 
 
-def analyze(streams, weights, labels, cutoffs, totals, audit):
+def analyze(streams, weights, labels, cutoffs, totals, audit, *, inspect_counts=None):
     check(weights.shape == (len(cutoffs), len(labels)) and cutoffs.shape[1:] == (br.op.N_FOLDS, 2)
           and (cutoffs[..., 1] >= cutoffs[..., 0]).all(), 'Invalid shared cutoffs')
     levels = np.empty((len(weights), 2, 2, 2, 3), dtype=np.int64)
@@ -95,10 +95,12 @@ def analyze(streams, weights, labels, cutoffs, totals, audit):
             r, m = literal(rows, labels, cutoffs[j], weights[j])
             check(np.array_equal(r, rate[j]) and np.array_equal(m, lost[j]), 'Literal grouping changed')
         levels[:, v, u], losses[:, v, u] = rate, lost
+        if inspect_counts is not None:
+            inspect_counts(v, u, counts)
     return levels, losses
 
 
-def evaluate(pair, inputs, domain, old, prior, smoke=False):
+def evaluate(pair, inputs, domain, old, prior, smoke=False, *, inspect_counts=None):
     a, s, _ = pair[0][0]
     ref = prior[1][a, s]
     weights = inputs[5][br.AUDIT] if smoke else inputs[5]
@@ -106,7 +108,9 @@ def evaluate(pair, inputs, domain, old, prior, smoke=False):
     details = {}
 
     def inspect(key, streams, cutoffs, totals):
-        details[key] = analyze(streams, weights, np.asarray(inputs[9]), cutoffs, totals, audit)
+        callback = None if inspect_counts is None else lambda v, u, x: inspect_counts(key, v, u, x)
+        details[key] = analyze(streams, weights, np.asarray(inputs[9]), cutoffs, totals, audit,
+                               inspect_counts=callback)
 
     data, base, row = single.evaluate(pair, inputs, domain, old, prior[0], smoke, inspect_cutoffs=inspect)
     check(all(row[k] == ref[k] for k in row if not smoke or k != 'counts_sha256')
