@@ -20,7 +20,7 @@ status() {
 trap 'status exit "$?"' EXIT
 if [[ $# == 0 ]]; then set -- p24 p25 p26; fi
 for phase in "$@"; do
-    case "$phase" in p24|p25|p26|p27|p28|p29|p3[0-8]|p4[0-8]|p5[0-8]|p6[0-8]|p7[0-8]|p8[0-8]|p9[0-8]|p10[0-8]|p11[0-8]|p12[0-8]|p13[0-5]) ;; *) exit 2 ;; esac
+    case "$phase" in p24|p25|p26|p27|p28|p29|p3[0-8]|p4[0-8]|p5[0-8]|p6[0-8]|p7[0-8]|p8[0-8]|p9[0-8]|p10[0-8]|p11[0-8]|p12[0-8]|p13[0-8]) ;; *) exit 2 ;; esac
 done
 if [[ -n "${PREVIOUS_RUNNER_LOCK:-}" ]]; then
     [[ -f "$PREVIOUS_RUNNER_LOCK" ]]
@@ -33,6 +33,7 @@ failed=0
 for phase in "$@"; do
     cpu_only=0
     case "$phase" in
+        p13[6-8]) driver="$here/gray_guard_swap.py"; cpu_only=1 ;;
         p13[3-5]) driver="$here/gray_guard_identity.py"; cpu_only=1 ;;
         p13[0-2]) driver="$here/gray_guard_strata.py"; cpu_only=1 ;;
         p12[6-8]) driver="$here/gray_guard_seed.py"; cpu_only=1 ;;
