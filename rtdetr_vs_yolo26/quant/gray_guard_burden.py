@@ -100,7 +100,7 @@ def analyze(streams, weights, labels, cutoffs, totals, audit, *, inspect_counts=
     return levels, losses
 
 
-def evaluate(pair, inputs, domain, old, prior, smoke=False, *, inspect_counts=None):
+def evaluate(pair, inputs, domain, old, prior, smoke=False, *, inspect_counts=None, inspect_grid=None):
     a, s, _ = pair[0][0]
     ref = prior[1][a, s]
     weights = inputs[5][br.AUDIT] if smoke else inputs[5]
@@ -111,6 +111,8 @@ def evaluate(pair, inputs, domain, old, prior, smoke=False, *, inspect_counts=No
         callback = None if inspect_counts is None else lambda v, u, x: inspect_counts(key, v, u, x)
         details[key] = analyze(streams, weights, np.asarray(inputs[9]), cutoffs, totals, audit,
                                inspect_counts=callback)
+        if inspect_grid is not None:
+            inspect_grid(key, cutoffs)
 
     data, base, row = single.evaluate(pair, inputs, domain, old, prior[0], smoke, inspect_cutoffs=inspect)
     check(all(row[k] == ref[k] for k in row if not smoke or k != 'counts_sha256')

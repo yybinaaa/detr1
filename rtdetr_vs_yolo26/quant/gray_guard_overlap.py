@@ -109,7 +109,7 @@ def table(i, m, weights, groups, audit):
     return out
 
 
-def evaluate(pair, inputs, domain, old, prior, smoke=False):
+def evaluate(pair, inputs, domain, old, prior, smoke=False, *, inspect_grid=None):
     a, s, _ = pair[0][0]
     weights = inputs[5][br.AUDIT] if smoke else inputs[5]
     audit = range(len(weights)) if smoke else br.AUDIT
@@ -122,7 +122,7 @@ def evaluate(pair, inputs, domain, old, prior, smoke=False):
             images[key[2], v, u] = x
 
     data, base, details, row = burden.evaluate(pair, inputs, domain, old, prior[0], smoke,
-                                               inspect_counts=collect)
+                                               inspect_counts=collect, inspect_grid=inspect_grid)
     ref = prior[1][a, s]
     check(len(images) == 8 and all(row[k] == ref[k] for k in row if not smoke or not k.endswith('_sha256')),
           'Per-image control changed')
