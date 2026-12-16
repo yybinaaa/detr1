@@ -152,7 +152,8 @@ def analyze(hits, weights, index, totals, audit):
     return stats
 
 
-def evaluate(pair, inputs, domain, old, prior, index, smoke=False):
+def evaluate_with_hits(pair, inputs, domain, old, prior, index, smoke=False):
+    """Expose aligned hit arrays for cross-view audits without changing the report."""
     a, s, view = pair[0][0]
     check(view == 'native' and pair[1][0] == (a, s, 'shifted'), 'Unpaired views')
     _, _, ids, cats, gt, weights, positives, _, cuts, labels, _ = inputs
@@ -198,7 +199,12 @@ def evaluate(pair, inputs, domain, old, prior, index, smoke=False):
                                 ap_pp=[[scores[t][v] for t in TAGS] for v in range(2)],
                                 counts=panel[0].tolist(), counts_sha256=br.bf.digest(panel),
                                 triad=stats[0].tolist(), cells_sha256=br.bf.digest(stats[..., :8]),
-                                triad_sha256=ap.digest(stats.tolist()))
+                                triad_sha256=ap.digest(stats.tolist())), assigned
+
+
+def evaluate(pair, inputs, domain, old, prior, index, smoke=False):
+    data, row, _ = evaluate_with_hits(pair, inputs, domain, old, prior, index, smoke)
+    return data, row
 
 
 def interval(x):
