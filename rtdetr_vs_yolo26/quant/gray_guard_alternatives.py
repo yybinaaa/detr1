@@ -127,7 +127,7 @@ def measure(rows, inputs, cuts, weights, counts, audit):
     return result
 
 
-def evaluate(pair, inputs, domain, old, prior, smoke=False):
+def evaluate(pair, inputs, domain, old, prior, smoke=False, *, inspect_precision=None):
     a, s, _ = pair[0][0]
     weights = inputs[5][br.AUDIT] if smoke else inputs[5]
     audit = range(len(weights)) if smoke else br.AUDIT
@@ -140,6 +140,8 @@ def evaluate(pair, inputs, domain, old, prior, smoke=False):
             seen.add((v, t))
             x = measure(rows, inputs, grids[a, s, t], weights, items[t], audit)
             stats[:, v, triad.TAGS.index(t)] = box.pool(x, weights, both)
+            if inspect_precision is not None:
+                inspect_precision(v, t, rows, grids[a, s, t], x, both)
 
     data, base, details, pairs, boxes, row = box.evaluate(pair, inputs, domain, old, prior[0], smoke,
                                                           inspect_view=collect)

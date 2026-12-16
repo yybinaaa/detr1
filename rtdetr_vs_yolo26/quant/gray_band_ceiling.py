@@ -51,7 +51,7 @@ def register(phase):
     return reg, tasks, ids, cats, gt, cuts, assignment, weights, positives
 
 
-def maximum(graph):
+def assignment(graph):
     """Each row is a ground truth's adjacent candidate indices. Allow augmenting paths."""
     owners = {}
 
@@ -67,7 +67,11 @@ def maximum(graph):
 
     for row in range(len(graph)):
         augment(row, set())
-    return len(owners)
+    return owners
+
+
+def maximum(graph):
+    return len(assignment(graph))
 
 
 def verified_size(edges):
