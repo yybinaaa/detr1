@@ -74,7 +74,7 @@ def audit_prefix(gts, groups, v, t, cutoff):
     return answer
 
 
-def measure(inputs, records, weights, audit):
+def measure(inputs, records, weights, audit, *, inspect_shared=None):
     ids, cats, gt = inputs[2:5]
     check(set(records) == {(v, t) for v in range(2) for t in range(3)}, 'Need six candidate lists')
     # Cache only the switches with zero strict coverage in their own list.
@@ -98,7 +98,7 @@ def measure(inputs, records, weights, audit):
                     here, other = masks[gid][v], masks[gid][1-v]
                     if not here[t]:
                         flags = features(here, other, t)
-                        gaps[v, t][i].append((score, flags))
+                        gaps[v, t][i].append((score, flags, valid[gid]))
                         selected[gid] = (score, tuple(flags))
                 if switches:
                     grid = records[v, t][1][:, inputs[9][i]]
@@ -109,17 +109,19 @@ def measure(inputs, records, weights, audit):
     for (v, t), (_, grid, reference, both) in records.items():
         x = np.zeros((*weights.shape, 2, len(METRICS)), dtype=np.int32)
         for i, entries in enumerate(gaps[v, t]):
-            for score, flags in entries:
+            for score, flags, _ in entries:
                 x[:, i] += (grid[:, inputs[9][i]] <= score)[..., None] * flags
         check(np.array_equal(x[..., 0], reference), 'Uncovered count changed before pooling')
         stats[:, v, t] = box.pool(x, weights, both)
+        if inspect_shared is not None:
+            inspect_shared(v, t, records, gaps[v, t], x[..., 1])
         del x
     check(np.array_equal(stats[..., 0], stats[..., 1:5].sum(-1))
           and np.array_equal(stats[..., 15], 2*stats[..., 1]-stats[..., 0]), 'Gap partition changed')
     return stats
 
 
-def evaluate(pair, inputs, domain, old, prior, smoke=False):
+def evaluate(pair, inputs, domain, old, prior, smoke=False, *, inspect_shared=None):
     a, s, _ = pair[0][0]
     records = {}
 
@@ -134,7 +136,8 @@ def evaluate(pair, inputs, domain, old, prior, smoke=False):
     check(all(row[k] == ref[k] for k in row if not smoke or not k.endswith('_sha256')),
           'Replacement controls changed')
     weights = inputs[5][br.AUDIT] if smoke else inputs[5]
-    stats = measure(inputs, records, weights, range(len(weights)) if smoke else br.AUDIT)
+    stats = measure(inputs, records, weights, range(len(weights)) if smoke else br.AUDIT,
+                    inspect_shared=inspect_shared)
     check(np.array_equal(stats[..., 0], alternatives[..., 4]), 'Pooled uncovered totals disagree')
     row.update(joint=stats[0].tolist(), joint_sha256=br.bf.digest(stats))
     return (*history, alternatives, replacements, stats, row)
