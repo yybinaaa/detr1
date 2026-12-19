@@ -77,7 +77,7 @@ def features(mask, shape, v):
                      (1 if not shape else -1) if gap else 0], dtype=np.int32)
 
 
-def evaluate(pair, inputs, domain, old, prior, smoke=False):
+def evaluate(pair, inputs, domain, old, prior, smoke=False, *, inspect_geometry=None):
     a, s, _ = pair[0][0]
     weights = inputs[5][br.AUDIT] if smoke else inputs[5]
     indices = list(range(len(weights)) if smoke else br.AUDIT)
@@ -92,6 +92,7 @@ def evaluate(pair, inputs, domain, old, prior, smoke=False):
                     images[iid][key].extend(rows)
         seen.add((v, t))
         _, grid, _, both = records[v, t]
+        missing = {}
         x = np.zeros((*weights.shape, 2, len(METRICS)), dtype=np.int32)
         for i, entries in enumerate(gaps):
             iid = inputs[2][i]
@@ -110,8 +111,13 @@ def evaluate(pair, inputs, domain, old, prior, smoke=False):
                     audit(target, images[iid], mask, shape)
                     audited.add(key)
                 x[:, i] += passed[..., None] * features(mask, shape, v)
+                if inspect_geometry is not None and not mask.any():
+                    check(key not in missing, 'Duplicate missing annotation')
+                    missing[key] = passed
         check(np.array_equal(x[..., 0], reference), 'Unweighted shared gaps changed')
         stats[:, v, t] = box.pool(x, weights, both)
+        if inspect_geometry is not None:
+            inspect_geometry(v, t, images, missing, x[..., 1], both)
 
     *history, previous, row = joint.evaluate(pair, inputs, domain, old, prior[0], smoke, inspect_shared=collect)
     ref = prior[1][a, s]
