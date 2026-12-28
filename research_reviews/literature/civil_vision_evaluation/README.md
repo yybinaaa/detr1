@@ -77,7 +77,7 @@
 | `data/peer_matrix_20.csv` | 20 篇最相近论文的矩阵（类别/数据/基线/创新数/类型/深度/效果/轻量/实验） |
 | `data/our_evidence_grading.csv` | 我方 14 项成果的证据强度/关键数字/拟入章节/边界 |
 | `data/experiment_priority.csv` | 13 项实验优先级（成本/收益/章节/结论） |
-| `data/corrections.csv` | 8 条勘误（46.36→49.32 等），含一手证据与修订值 |
+| `data/corrections.csv` | 15 条勘误与限定（46.36→49.32、+3.92→+0.96、口径冲突），含一手证据与修订值 |
 | `data/metrics_matrix.csv` | 50 篇 × M1–M16 指标使用矩阵（`?` 为未核实） |
 | `data/metrics_statistics.csv` | 指标使用频率（全核验/分层/中英文/题录级） |
 | `data/baseline_statistics.csv` | 对比算法出现频率（12 类） |
