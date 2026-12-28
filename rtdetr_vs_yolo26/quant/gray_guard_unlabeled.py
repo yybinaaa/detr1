@@ -77,7 +77,7 @@ def features(mask, shape, v):
                      (1 if not shape else -1) if gap else 0], dtype=np.int32)
 
 
-def evaluate(pair, inputs, domain, old, prior, smoke=False, *, inspect_geometry=None):
+def evaluate(pair, inputs, domain, old, prior, smoke=False, *, inspect_geometry=None, inspect_records=None):
     a, s, _ = pair[0][0]
     weights = inputs[5][br.AUDIT] if smoke else inputs[5]
     indices = list(range(len(weights)) if smoke else br.AUDIT)
@@ -87,6 +87,8 @@ def evaluate(pair, inputs, domain, old, prior, smoke=False, *, inspect_geometry=
     def collect(v, t, records, gaps, reference):
         check((v, t) not in seen, 'Duplicate view or precision')
         if not seen:
+            if inspect_records is not None:
+                inspect_records(records)
             for key, (groups, *_) in records.items():
                 for (_, iid), rows in groups.items():
                     images[iid][key].extend(rows)

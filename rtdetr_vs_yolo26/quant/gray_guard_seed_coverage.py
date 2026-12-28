@@ -55,7 +55,7 @@ def coverage(inputs, images):
     return result
 
 
-def evaluate(pair, inputs, domain, old, prior, smoke=False):
+def evaluate(pair, inputs, domain, old, prior, smoke=False, *, inspect_records=None):
     a, seed, _ = pair[0][0]
     index = {iid: i for i, iid in enumerate(inputs[2])}
     profile, events, groups = {}, {}, {}
@@ -72,7 +72,8 @@ def evaluate(pair, inputs, domain, old, prior, smoke=False):
         events[v, t] = missing
         groups[v, t] = both
 
-    *history, row = base.evaluate(pair, inputs, domain, old, prior[0], smoke, inspect_geometry=collect)
+    *history, row = base.evaluate(pair, inputs, domain, old, prior[0], smoke,
+                                  inspect_geometry=collect, inspect_records=inspect_records)
     ref = prior[1][a, seed]
     check(len(events) == 6 and all(row[k] == ref[k] for k in row if not smoke or not k.endswith('_sha256')),
           'Geometry control changed')
@@ -139,21 +140,18 @@ def measure(seed, snapshots, ids, weights, audit):
     return result
 
 
-def process(phase, action, seal):
-    reg, tasks, inputs, domain, old, prior, previous = register(phase)
-    path = common.ROOT / f'{phase}_inputs.json'
-    if seal or action == 'run':
-        guard.space()
-    guard.FREEZE(path, reg, 'run' if seal else 'report')
-    if action == 'check':
-        print('CHECKED', phase, 'cross-seed coverage of geometry gaps')
-        return
+def replay(phase, registration, inspect_records=None):
+    """Recompute the controls without writing or relaunching a predecessor phase."""
+    _, tasks, inputs, domain, old, prior, previous = registration
     data, baseline, details, pairs, boxes, alternatives, replacements, shared, free, runs = {}, {}, {}, {}, {}, {}, {}, {}, {}, []
     snapshots, panels = {}, {}
     for pair in zip(tasks[::2], tasks[1::2]):
         a, s, _ = pair[0][0]
+        options = {}
+        if inspect_records is not None:
+            options['inspect_records'] = lambda records, key=(a, s): inspect_records(key, records)
         sample, reference, rates, values, switches, candidates, matched, gaps, stats, snapshot, row = evaluate(
-            pair, inputs, domain, old, prior)
+            pair, inputs, domain, old, prior, **options)
         check((row['role'], row['seed']) == (a, s), 'Model or seed changed')
         data.update(sample)
         baseline.update(reference)
@@ -164,14 +162,13 @@ def process(phase, action, seal):
         runs.append(row)
         for view in ap.VIEWS:
             print('VERIFIED', phase, a, s, view, flush=True)
-    check(len(data) == len(details) == 18 and len(runs) == 6 and register(phase)[0] == reg, 'Changed inputs')
+    check(len(data) == len(details) == 18 and len(runs) == len(snapshots) == 6, 'Changed inputs')
     for row in runs:
         a, s = row['role'], row['seed']
         panel = measure(s, {k: snapshots[a, k] for k in ap.SEEDS}, inputs[2], inputs[5], br.AUDIT)
         check(np.array_equal(panel[..., 0], free[a, s][..., 1]), 'Pooled geometry count changed')
         panels[a, s] = panel
         row.update(seed_coverage=panel[0].tolist(), seed_coverage_sha256=br.bf.digest(panel))
-    guard.FREEZE(path, reg, 'report')
     positives, n = inputs[6], len(inputs[2])
     (((((controls, ref), expected), verified), preserved), confirmed), geometry = previous
     check(box.single.summarize(data, baseline, positives, n, controls[0][0]) == controls[0][1]
@@ -181,6 +178,23 @@ def process(phase, action, seal):
           and box.summarize(replacements, n) == preserved
           and box.summarize(shared, n) == confirmed and box.summarize(free, n) == geometry,
           'Previous confidence intervals changed')
+    return runs, snapshots, panels
+
+
+def process(phase, action, seal):
+    registration = register(phase)
+    reg = registration[0]
+    path = common.ROOT / f'{phase}_inputs.json'
+    if seal or action == 'run':
+        guard.space()
+    guard.FREEZE(path, reg, 'run' if seal else 'report')
+    if action == 'check':
+        print('CHECKED', phase, 'cross-seed coverage of geometry gaps')
+        return
+    runs, _, panels = replay(phase, registration)
+    check(register(phase)[0] == reg, 'Changed inputs')
+    guard.FREEZE(path, reg, 'report')
+    n = len(registration[2][2])
     summary = dict(reg, inputs_sha256=common.sha256(path), runs=runs, seed_coverage=box.summarize(panels, n))
     if action == 'run':
         guard.space()
