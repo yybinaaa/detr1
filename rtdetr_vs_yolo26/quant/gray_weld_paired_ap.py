@@ -199,18 +199,17 @@ def evaluation(ev):
     return result
 
 
-def stream(job, ids, groups):
+def score_detections(detections, ids, groups, reference=None):
     from pycocotools.coco import COCO
-    path = ROOT / 'inputs' / str(job['seed']) / job['tag'] / 'predictions.json'
-    validate_predictions(read(path), job, ids)
-    detections, _, _ = unified_eval.load_predictions(path, ids)
     gt = COCO(str(common.annotation_path('val')))
     ev = unified_eval.run_eval(gt, detections, img_ids=ids)
     direct = evaluation(ev)
     cells = pack(ev)
-    check(np.allclose(direct[0], job['overall'], atol=1.e-9, rtol=0)
-          and np.allclose(direct[1:, :2], job['classes'], atol=1.e-9, rtol=0)
-          and np.allclose(sample(cells, ids), direct, atol=1.e-9, rtol=0), 'Historical AP mismatch')
+    if reference is not None:
+        check(np.allclose(direct[0], reference['overall'], atol=1.e-9, rtol=0)
+              and np.allclose(direct[1:, :2], reference['classes'], atol=1.e-9, rtol=0),
+              'Historical AP mismatch')
+    check(np.allclose(sample(cells, ids), direct, atol=1.e-9, rtol=0), 'COCO replay changed')
     values = np.empty((1+ap.DRAWS, 7, 3))
     values[0] = direct
     for j, indices in enumerate(ap.indices(len(groups))):
@@ -219,6 +218,14 @@ def stream(job, ids, groups):
         if j in ap.AUDIT:
             check(np.allclose(explicit(gt.dataset, detections, draw), values[j+1], atol=1.e-9, rtol=0),
                   'Explicit duplicate-image audit changed')
+    return values
+
+
+def stream(job, ids, groups):
+    path = ROOT / 'inputs' / str(job['seed']) / job['tag'] / 'predictions.json'
+    validate_predictions(read(path), job, ids)
+    detections, _, _ = unified_eval.load_predictions(path, ids)
+    values = score_detections(detections, ids, groups, job)
     check(common.sha256(path) == job['predictions_sha256'], 'Prediction changed during evaluation')
     print('VERIFIED p213', job['seed'], job['tag'], flush=True)
     return values
