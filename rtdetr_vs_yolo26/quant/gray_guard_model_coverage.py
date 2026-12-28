@@ -168,15 +168,8 @@ def space():
           'Insufficient space including output allowance')
 
 
-def process(phase, action, seal):
-    reg, registration, ref = register(phase)
-    path = common.ROOT / f'{phase}_inputs.json'
-    if seal or action == 'run':
-        space()
-    guard.FREEZE(path, reg, 'run' if seal else 'report')
-    if action == 'check':
-        print('CHECKED', phase, 'cross-model coverage and matched hits')
-        return
+def replay(phase, registration, ref, inspect_records=None):
+    """Rebuild all controls and expose each model's records before releasing them."""
     inputs = registration[2]
     ids, weights = inputs[2], inputs[5]
     hits, panels = {}, {}
@@ -184,6 +177,8 @@ def process(phase, action, seal):
     def collect(key, records):
         check(key not in hits, 'Repeated model and seed')
         hits[key] = strict_hits(records, inputs, br.AUDIT)
+        if inspect_records is not None:
+            inspect_records(key, records)
 
     runs, snapshots, controls = seed.replay(phase, registration, collect)
     check(runs == ref['runs'] and box.summarize(controls, len(ids)) == ref['seed_coverage'],
@@ -195,10 +190,23 @@ def process(phase, action, seal):
         check(np.array_equal(panel[..., 0], controls[a, s][..., 1]), 'Cross-seed denominator changed')
         panels[a, s] = panel
         row.update(model_coverage=panel[0].tolist(), model_coverage_sha256=br.bf.digest(panel))
+    return runs, snapshots, coverage, panels
+
+
+def process(phase, action, seal):
+    reg, registration, ref = register(phase)
+    path = common.ROOT / f'{phase}_inputs.json'
+    if seal or action == 'run':
+        space()
+    guard.FREEZE(path, reg, 'run' if seal else 'report')
+    if action == 'check':
+        print('CHECKED', phase, 'cross-model coverage and matched hits')
+        return
+    runs, snapshots, coverage, panels = replay(phase, registration, ref)
     check(register(phase)[0] == reg, 'Changed model inputs')
     guard.FREEZE(path, reg, 'report')
     summary = dict(reg, inputs_sha256=common.sha256(path), runs=runs,
-                   model_coverage=box.summarize(panels, len(ids)),
+                   model_coverage=box.summarize(panels, len(registration[2][2])),
                    unique_targets=unique_targets(snapshots, coverage))
     if action == 'run':
         space()
